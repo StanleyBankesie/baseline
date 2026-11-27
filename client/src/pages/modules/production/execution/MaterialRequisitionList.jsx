@@ -14,7 +14,7 @@ import {
   ChevronRight,
   ClipboardList,
   AlertCircle
-} from "lucide-react";
+, Package } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "api/client";
 import { toast } from "react-toastify";
@@ -73,21 +73,25 @@ export default function MaterialRequisitionList() {
 
   return (
     <div className="space-y-6">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/production?section=Shop%20Floor%20%26%20Execution" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
           <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300">Production Material Requisitions</h1>
-            <p className="text-sm mt-1">List, review, and manage factory floor material requisitions</p>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Package size={24} className="text-brand-900 dark:text-brand-400" /> Production Material Requisitions
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              List, review, and manage factory floor material requisitions
+            </p>
           </div>
-          <div className="flex gap-2">
-            <Link to="/production?section=Shop%20Floor%20%26%20Execution" className="font-sans btn btn-secondary">
-              Return to Menu
-            </Link>
-            
-            <Link to="/production/execution/material-requisition/new" className="btn-success">
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/production/execution/material-requisition/new" className="btn btn-primary inline-flex items-center gap-2">
               Create New
             </Link>
-          </div>
         </div>
       </div>
 

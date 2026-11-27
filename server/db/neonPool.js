@@ -71,7 +71,20 @@ const DATABASE_URL_UNPOOLED = resolveEnvVar("DATABASE_URL_UNPOOLED") || DATABASE
 // Parse pool limits from environment
 const maxConnections = Number(process.env.NEON_POOL_MAX) || 20;
 const idleTimeoutMillis = Number(process.env.NEON_IDLE_TIMEOUT_MS) || 30000;
-const connectionTimeoutMillis = Number(process.env.NEON_CONNECT_TIMEOUT_MS) || 10000;
+const connectionTimeoutMillis = Number(process.env.NEON_CONNECT_TIMEOUT_MS) || 1500;
+
+// Circuit breaker state for Neon PostgreSQL
+let _circuitOpenUntil = 0;
+const CIRCUIT_BREAKER_DURATION_MS = 60000; // Fast-fail for 60 seconds once tripped
+
+export function isNeonCircuitOpen() {
+  return Date.now() < _circuitOpenUntil;
+}
+
+export function tripNeonCircuit(durationMs = CIRCUIT_BREAKER_DURATION_MS) {
+  _circuitOpenUntil = Date.now() + durationMs;
+  console.warn(`[NeonPool] Circuit tripped. Fast-failing Neon queries for ${durationMs / 1000}s.`);
+}
 
 // Primary connection pool (pooled, PgBouncer / Neon connection pooler)
 let pooledInstance = null;
@@ -187,7 +200,16 @@ export function formatNeonQuery(sql, params) {
  * @returns {Promise<Array>} Result rows
  */
 export async function neonQuery(sql, params) {
-  const pool = await getNeonPool();
+  if (isNeonCircuitOpen()) {
+    throw new Error("[NeonPool] Circuit breaker is OPEN. Neon connection is currently unavailable.");
+  }
+  let pool;
+  try {
+    pool = await getNeonPool();
+  } catch (err) {
+    tripNeonCircuit();
+    throw err;
+  }
   const { text, values } = formatNeonQuery(sql, params);
 
   const start = Date.now();
@@ -197,6 +219,14 @@ export async function neonQuery(sql, params) {
   } catch (err) {
     const duration = Date.now() - start;
     console.error(`[NeonQuery Error] (${duration}ms) ${err.message}\nSQL: ${text.slice(0, 300)}`);
+    if (
+      err.message?.includes("timeout") ||
+      err.message?.includes("Connection terminated") ||
+      err.code === "ECONNREFUSED" ||
+      err.code === "ETIMEDOUT"
+    ) {
+      tripNeonCircuit();
+    }
     throw err;
   }
 }
@@ -209,9 +239,30 @@ export async function neonQuery(sql, params) {
  * @returns {Promise<any>} Full pg Result object
  */
 export async function neonDirectQuery(sql, params) {
-  const pool = await getNeonDirectPool();
+  if (isNeonCircuitOpen()) {
+    throw new Error("[NeonPool] Circuit breaker is OPEN. Neon connection is currently unavailable.");
+  }
+  let pool;
+  try {
+    pool = await getNeonDirectPool();
+  } catch (err) {
+    tripNeonCircuit();
+    throw err;
+  }
   const { text, values } = formatNeonQuery(sql, params);
-  return pool.query(text, values);
+  try {
+    return await pool.query(text, values);
+  } catch (err) {
+    if (
+      err.message?.includes("timeout") ||
+      err.message?.includes("Connection terminated") ||
+      err.code === "ECONNREFUSED" ||
+      err.code === "ETIMEDOUT"
+    ) {
+      tripNeonCircuit();
+    }
+    throw err;
+  }
 }
 
 /**

@@ -6,7 +6,7 @@ import MobileMovingCarousel from "@/components/MobileMovingCarousel";
 
 import React, { useEffect, useMemo, useState } from "react";
 import ReverseApprovalButton from "../../../components/ReverseApprovalButton.jsx";
-import { Printer, FileText, Paperclip, Activity, Clock, CheckCircle2, Truck } from "lucide-react";
+import { Printer, FileText, Paperclip, Activity, Clock, CheckCircle2, Truck , ArrowLeft, Package } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { api } from "api/client";
@@ -234,28 +234,27 @@ export default function StockTransferList() {
     <div className="space-y-6">
             
 
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                Stock Transfers
-              </h1>
-              <p className="hidden sm:block text-sm mt-1">
-                Transfer stock between warehouses and branches
-              </p>
-            </div>
-            <div className="grid grid-cols-2 sm:flex gap-2">
-              <Link to="/inventory?section=Stock%20Operations" className="btn btn-secondary">
-                Return to Menu
-              </Link>
-              <Link to="/inventory/stock-transfers/new" className="btn-success">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/inventory?section=Stock%20Operations" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Package size={24} className="text-brand-900 dark:text-brand-400" /> Stock Transfers
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Transfer stock between warehouses and branches
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/inventory/stock-transfers/new" className="btn btn-primary inline-flex items-center gap-2">
                 + New Transfer
-              </Link>
-            </div>
-          </div>
-        </div>
-        </div>
+              </Link>
+        </div>
+      </div>
 
       {/* Metric Stats Cards Carousel */}
       {/* Metric Stats Cards */}
@@ -307,7 +306,7 @@ export default function StockTransferList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

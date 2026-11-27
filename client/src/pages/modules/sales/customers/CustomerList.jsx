@@ -22,7 +22,7 @@ import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
-import { UserCheck, Users, UserX, Building2 } from "lucide-react";
+import { UserCheck, Users, UserX, Building2 , ArrowLeft } from "lucide-react";
 
 /**
  *  component
@@ -172,42 +172,36 @@ export default function CustomerList() {
 
   return (
     <div className="space-y-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300">
-              Customer Setup
-            </h1>
-            <p className="text-sm mt-1">
-              Manage customers and their information
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <button onClick={downloadTemplate} className="btn btn-secondary">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/sales?section=Customer%20Management" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Users size={24} className="text-brand-900 dark:text-brand-400" /> Customer Setup
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Manage customers and their information
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button onClick={downloadTemplate} className="btn btn-secondary">
               Template
-            </button>
-            <button
+            </button>
+          <button
               className={`btn btn-primary ${importLoading ? "opacity-50 cursor-not-allowed" : ""}`}
               onClick={() => fileInputRef.current?.click()}
               disabled={loading || importLoading}
             >
               {importLoading ? "Importing..." : "Import"}
-            </button>
-            <input
-              type="file"
-              ref={fileInputRef}
-              className="hidden"
-              accept=".xlsx, .xls"
-              onChange={handleImport}
-            />
-            <Link to="/sales?section=Customer%20Management" className="btn btn-secondary">
-              Return to Menu
-            </Link>
-            <Link to="/sales/customers/new" className="btn-success">
+            </button>
+          <Link to="/sales/customers/new" className="btn btn-primary inline-flex items-center gap-2">
               + New Customer
-            </Link>
-          </div>
-        </div>
+            </Link>
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -259,7 +253,7 @@ export default function CustomerList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

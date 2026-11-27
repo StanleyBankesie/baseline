@@ -7,79 +7,79 @@ import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { api } from "../../../api/client.js";
 
-import EmployeeList from "./employees/EmployeeList.jsx";
-import EmployeeForm from "./employees/EmployeeForm.jsx";
-import HRSetup from "./HRSetup.jsx";
-import OrganogramPage from "./organogram/OrganogramPage.jsx";
-import LeaveSetupList from "./leave-setup/LeaveSetupList.jsx";
-import LeaveSetupForm from "./leave-setup/LeaveSetupForm.jsx";
-import ShiftList from "./shifts/ShiftList.jsx";
-import ShiftForm from "./shifts/ShiftForm.jsx";
-import WorkScheduleManagement from "./work-schedules/WorkScheduleManagement.jsx";
-import RosterManagement from "./roster/RosterManagement.jsx";
-import AttendanceList from "./attendance/AttendanceList.jsx";
-import AttendanceForm from "./attendance/AttendanceForm.jsx";
-import SalaryConfigList from "./salary-config/SalaryConfigList.jsx";
-import SalaryConfigForm from "./salary-config/SalaryConfigForm.jsx";
-import BaseSalariesPage from "./salary-config/BaseSalariesPage.jsx";
-import SalaryStructurePage from "./salary-config/SalaryStructurePage.jsx";
-import TaxConfigList from "./tax-config/TaxConfigList.jsx";
-import TaxConfigForm from "./tax-config/TaxConfigForm.jsx";
-import TaxReliefList from "./tax-reliefs/TaxReliefList.jsx";
-import AllowanceList from "./allowances/AllowanceList.jsx";
-import AllowanceForm from "./allowances/AllowanceForm.jsx";
-import LoanList from "./loans/LoanList.jsx";
-import LoanForm from "./loans/LoanForm.jsx";
-import LoanDisbursementPage from "./loans/LoanDisbursementPage.jsx";
-import LoanRequestList from "./loans/LoanRequestList.jsx";
-import LoanRequestForm from "./loans/LoanRequestForm.jsx";
-import PayslipList from "./payslips/PayslipList.jsx";
-import PayslipForm from "./payslips/PayslipForm.jsx";
-import PromotionList from "./promotions/PromotionList.jsx";
-import PromotionForm from "./promotions/PromotionForm.jsx";
-import RequisitionList from "./recruitment/RequisitionList.jsx";
-import RequisitionForm from "./recruitment/RequisitionForm.jsx";
-import CandidatesList from "./recruitment/CandidatesList.jsx";
-import CandidateForm from "./recruitment/CandidateForm.jsx";
-import InterviewsList from "./recruitment/InterviewsList.jsx";
-import InterviewForm from "./recruitment/InterviewForm.jsx";
-import OffersList from "./recruitment/OffersList.jsx";
-import OfferForm from "./recruitment/OfferForm.jsx";
+const EmployeeList = React.lazy(() => import("./employees/EmployeeList.jsx"));
+const EmployeeForm = React.lazy(() => import("./employees/EmployeeForm.jsx"));
+const HRSetup = React.lazy(() => import("./HRSetup.jsx"));
+const OrganogramPage = React.lazy(() => import("./organogram/OrganogramPage.jsx"));
+const LeaveSetupList = React.lazy(() => import("./leave-setup/LeaveSetupList.jsx"));
+const LeaveSetupForm = React.lazy(() => import("./leave-setup/LeaveSetupForm.jsx"));
+const ShiftList = React.lazy(() => import("./shifts/ShiftList.jsx"));
+const ShiftForm = React.lazy(() => import("./shifts/ShiftForm.jsx"));
+const WorkScheduleManagement = React.lazy(() => import("./work-schedules/WorkScheduleManagement.jsx"));
+const RosterManagement = React.lazy(() => import("./roster/RosterManagement.jsx"));
+const AttendanceList = React.lazy(() => import("./attendance/AttendanceList.jsx"));
+const AttendanceForm = React.lazy(() => import("./attendance/AttendanceForm.jsx"));
+const SalaryConfigList = React.lazy(() => import("./salary-config/SalaryConfigList.jsx"));
+const SalaryConfigForm = React.lazy(() => import("./salary-config/SalaryConfigForm.jsx"));
+const BaseSalariesPage = React.lazy(() => import("./salary-config/BaseSalariesPage.jsx"));
+const SalaryStructurePage = React.lazy(() => import("./salary-config/SalaryStructurePage.jsx"));
+const TaxConfigList = React.lazy(() => import("./tax-config/TaxConfigList.jsx"));
+const TaxConfigForm = React.lazy(() => import("./tax-config/TaxConfigForm.jsx"));
+const TaxReliefList = React.lazy(() => import("./tax-reliefs/TaxReliefList.jsx"));
+const AllowanceList = React.lazy(() => import("./allowances/AllowanceList.jsx"));
+const AllowanceForm = React.lazy(() => import("./allowances/AllowanceForm.jsx"));
+const LoanList = React.lazy(() => import("./loans/LoanList.jsx"));
+const LoanForm = React.lazy(() => import("./loans/LoanForm.jsx"));
+const LoanDisbursementPage = React.lazy(() => import("./loans/LoanDisbursementPage.jsx"));
+const LoanRequestList = React.lazy(() => import("./loans/LoanRequestList.jsx"));
+const LoanRequestForm = React.lazy(() => import("./loans/LoanRequestForm.jsx"));
+const PayslipList = React.lazy(() => import("./payslips/PayslipList.jsx"));
+const PayslipForm = React.lazy(() => import("./payslips/PayslipForm.jsx"));
+const PromotionList = React.lazy(() => import("./promotions/PromotionList.jsx"));
+const PromotionForm = React.lazy(() => import("./promotions/PromotionForm.jsx"));
+const RequisitionList = React.lazy(() => import("./recruitment/RequisitionList.jsx"));
+const RequisitionForm = React.lazy(() => import("./recruitment/RequisitionForm.jsx"));
+const CandidatesList = React.lazy(() => import("./recruitment/CandidatesList.jsx"));
+const CandidateForm = React.lazy(() => import("./recruitment/CandidateForm.jsx"));
+const InterviewsList = React.lazy(() => import("./recruitment/InterviewsList.jsx"));
+const InterviewForm = React.lazy(() => import("./recruitment/InterviewForm.jsx"));
+const OffersList = React.lazy(() => import("./recruitment/OffersList.jsx"));
+const OfferForm = React.lazy(() => import("./recruitment/OfferForm.jsx"));
 import PayrollDashboard from "./payroll/PayrollDashboard.jsx";
-import SalaryProcessing from "./payroll/SalaryProcessing.jsx";
-import SalaryPostingPage from "./payroll/SalaryPostingPage.jsx";
-import ManualPayrollComponents from "./payroll/ManualPayrollComponents.jsx";
-import SalaryExemptionsPage from "./payroll/SalaryExemptionsPage.jsx";
+const SalaryProcessing = React.lazy(() => import("./payroll/SalaryProcessing.jsx"));
+const SalaryPostingPage = React.lazy(() => import("./payroll/SalaryPostingPage.jsx"));
+const ManualPayrollComponents = React.lazy(() => import("./payroll/ManualPayrollComponents.jsx"));
+const SalaryExemptionsPage = React.lazy(() => import("./payroll/SalaryExemptionsPage.jsx"));
 import LeaveRequestForm from "./leave/LeaveRequestForm.jsx"; // Keeping file loosely to not break anything
-import LeaveApprovals from "./leave/LeaveApprovals.jsx";
-import LeaveCalendar from "./leave/LeaveCalendar.jsx";
+const LeaveApprovals = React.lazy(() => import("./leave/LeaveApprovals.jsx"));
+const LeaveCalendar = React.lazy(() => import("./leave/LeaveCalendar.jsx"));
 import LeaveManagementDashboard from "./leave/LeaveManagementDashboard.jsx";
-import LeaveScheduling from "./leave/LeaveScheduling.jsx";
-import LeaveRoster from "./leave/LeaveRoster.jsx";
-import LeaveBalances from "./leave/LeaveBalances.jsx";
-import LeaveApplication from "./leave/LeaveApplication.jsx";
-import LeaveRecords from "./leave/LeaveRecords.jsx";
-import KPISetup from "./performance/KPISetup.jsx";
-import AppraisalForm from "./performance/AppraisalForm.jsx";
-import SubmitAppraisals from "./performance/SubmitAppraisals.jsx";
-import TrainingPrograms from "./training/TrainingPrograms.jsx";
-import TrainingHistory from "./training/TrainingHistory.jsx";
-import PolicyList from "./compliance/PolicyList.jsx";
-import PolicyForm from "./compliance/PolicyForm.jsx";
-import PolicyViewer from "./compliance/PolicyViewer.jsx";
-import ExitRequest from "./exit/ExitRequest.jsx";
-import ClearanceTracking from "./exit/ClearanceTracking.jsx";
-import TimesheetReport from "./attendance/TimesheetReport.jsx";
+const LeaveScheduling = React.lazy(() => import("./leave/LeaveScheduling.jsx"));
+const LeaveRoster = React.lazy(() => import("./leave/LeaveRoster.jsx"));
+const LeaveBalances = React.lazy(() => import("./leave/LeaveBalances.jsx"));
+const LeaveApplication = React.lazy(() => import("./leave/LeaveApplication.jsx"));
+const LeaveRecords = React.lazy(() => import("./leave/LeaveRecords.jsx"));
+const KPISetup = React.lazy(() => import("./performance/KPISetup.jsx"));
+const AppraisalForm = React.lazy(() => import("./performance/AppraisalForm.jsx"));
+const SubmitAppraisals = React.lazy(() => import("./performance/SubmitAppraisals.jsx"));
+const TrainingPrograms = React.lazy(() => import("./training/TrainingPrograms.jsx"));
+const TrainingHistory = React.lazy(() => import("./training/TrainingHistory.jsx"));
+const PolicyList = React.lazy(() => import("./compliance/PolicyList.jsx"));
+const PolicyForm = React.lazy(() => import("./compliance/PolicyForm.jsx"));
+const PolicyViewer = React.lazy(() => import("./compliance/PolicyViewer.jsx"));
+const ExitRequest = React.lazy(() => import("./exit/ExitRequest.jsx"));
+const ClearanceTracking = React.lazy(() => import("./exit/ClearanceTracking.jsx"));
+const TimesheetReport = React.lazy(() => import("./attendance/TimesheetReport.jsx"));
 import AttendanceDashboard from "./attendance/AttendanceDashboard.jsx";
-import BulkAttendance from "./attendance/BulkAttendance.jsx";
-import TimesheetView from "./attendance/TimesheetView.jsx";
-import BiometricClockPage from "./attendance/BiometricClockPage.jsx";
-import BiometricDevicesPage from "./attendance/BiometricDevicesPage.jsx";
-import BiometricSettingsPage from "./attendance/BiometricSettingsPage.jsx";
-import BiometricAnalyticsPage from "./attendance/BiometricAnalyticsPage.jsx";
-import MedicalPolicyList from "./medical-policies/MedicalPolicyList.jsx";
-import MedicalPolicyForm from "./medical-policies/MedicalPolicyForm.jsx";
-import HRReports from "./reports/HRReports.jsx";
+const BulkAttendance = React.lazy(() => import("./attendance/BulkAttendance.jsx"));
+const TimesheetView = React.lazy(() => import("./attendance/TimesheetView.jsx"));
+const BiometricClockPage = React.lazy(() => import("./attendance/BiometricClockPage.jsx"));
+const BiometricDevicesPage = React.lazy(() => import("./attendance/BiometricDevicesPage.jsx"));
+const BiometricSettingsPage = React.lazy(() => import("./attendance/BiometricSettingsPage.jsx"));
+const BiometricAnalyticsPage = React.lazy(() => import("./attendance/BiometricAnalyticsPage.jsx"));
+const MedicalPolicyList = React.lazy(() => import("./medical-policies/MedicalPolicyList.jsx"));
+const MedicalPolicyForm = React.lazy(() => import("./medical-policies/MedicalPolicyForm.jsx"));
+const HRReports = React.lazy(() => import("./reports/HRReports.jsx"));
 import ModuleDashboard from "../../../components/ModuleDashboard.jsx";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 
@@ -1016,6 +1016,7 @@ function HRDashboard() {
 export default function HumanResourcesHome() {
   return (
     <ModuleLayout sections={humanResourcesSections} moduleKey="human-resources">
+      <React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading Human Resources...</div>}>
       <Routes>
         <Route index element={<HRDashboard />} />
         <Route
@@ -1153,6 +1154,7 @@ export default function HumanResourcesHome() {
         <Route path="reports/:reportId" element={<HRReports />} />
         <Route path="*" element={<Navigate to="/human-resources" replace />} />
       </Routes>
+      </React.Suspense>
     </ModuleLayout>
   );
 }

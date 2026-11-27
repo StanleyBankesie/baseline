@@ -1,5 +1,5 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Activity, Clock, CheckCircle2, RotateCcw } from "lucide-react";
+import { Activity, Clock, CheckCircle2, RotateCcw , ArrowLeft, Truck } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircleOutlined, CloseOutlined } from "@ant-design/icons";
@@ -73,14 +73,21 @@ export default function TripReturnList() {
     <div className="space-y-4">
             
 
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center p-4">
-          <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300">Trip & Dispatch Returns</h1>
-            <p className="hidden sm:block text-sm mt-1">Confirm and complete active transport trips</p>
-          </div>
-          <button onClick={() => window.history.back()} className="btn btn-secondary">Back</button>
-        </div>
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button onClick={() => window.history.back()} className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Truck size={24} className="text-brand-900 dark:text-brand-400" /> Trip & Dispatch Returns
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Confirm and complete active transport trips
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Metric Stats Cards Carousel */}
@@ -133,7 +140,7 @@ export default function TripReturnList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

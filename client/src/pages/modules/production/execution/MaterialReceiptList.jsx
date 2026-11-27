@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, RefreshCw } from "lucide-react";
+import { Plus, RefreshCw , ArrowLeft, Package } from "lucide-react";
 import { api } from "api/client";
 import { toast } from "react-toastify";
 import { filterAndSort } from "@/utils/searchUtils.js";
@@ -54,21 +54,25 @@ export default function MaterialReceiptList() {
 
   return (
     <div className="space-y-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">Material Receipts</h1>
-              <p className="text-sm mt-1">Receive materials issued from Inventory to Production</p>
-            </div>
-            <div className="flex gap-2">
-              <button onClick={() => window.history.back()} className="btn btn-secondary">Back</button>
-              
-              <Link to="/production/execution/material-receipt/new" className="btn-success flex items-center gap-2">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button onClick={() => window.history.back()} className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Package size={24} className="text-brand-900 dark:text-brand-400" /> Material Receipts
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Receive materials issued from Inventory to Production
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/production/execution/material-receipt/new" className="btn btn-primary inline-flex items-center gap-2">
                 <Plus size={16} />Receive{pendingIssues > 0 ? ` (${pendingIssues})` : ""}
               </Link>
-            </div>
-          </div>
         </div>
       </div>
 

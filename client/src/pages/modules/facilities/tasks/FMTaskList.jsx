@@ -14,7 +14,7 @@ import MobileMovingCarousel from "@/components/MobileMovingCarousel";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 
-import { CheckCircle2, Loader2, Check, X, Activity, ListTodo, Clock } from "lucide-react";
+import { CheckCircle2, Loader2, Check, X, Activity, ListTodo, Clock , ArrowLeft, ClipboardList } from "lucide-react";
 
 import { Link } from "react-router-dom";
 
@@ -460,32 +460,24 @@ export default function FMTaskList() {
 
       {/* Header */}
 
-      <div className="card shadow-md">
-
-        <div className="card-header bg-brand text-white rounded-t-lg p-5">
-
-          <div className="flex justify-between items-center">
-
-            <div>
-
-              <h1 className="text-2xl font-bold">FM Task Management</h1>
-
-              <p className="text-sm opacity-90">Facilities task allocation, work order tracking & assignment management</p>
-
-            </div>
-
-            <div className="flex gap-2">
-
-              <button onClick={() => window.history.back()} className="btn btn-secondary text-xs">Back</button>
-
-              <Link to="/facilities/tasks/new" className="btn-success text-xs">+ Add Task</Link>
-
-            </div>
-
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button onClick={() => window.history.back()} className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <ClipboardList size={24} className="text-brand-900 dark:text-brand-400" /> FM Task Management
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Facilities task allocation, work order tracking & assignment management
+            </p>
           </div>
-
         </div>
-
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/facilities/tasks/new" className="btn btn-primary inline-flex items-center gap-2">+ Add Task</Link>
+        </div>
       </div>
 
 
@@ -588,7 +580,7 @@ export default function FMTaskList() {
 
               </div>
 
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
 
                 {stat.icon}
 

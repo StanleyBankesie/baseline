@@ -1,5 +1,7 @@
-import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Send, X, CheckCircle2, ShoppingBag, Clock, DollarSign } from "lucide-react";
+import MobileMovingCarousel from "@/components/MobileMovingCarousel";
+import { useSalesProcessFlow, SALES_FLOW_LABELS } from "@/hooks/useSalesProcessFlow";
+import { Send, X, CheckCircle2, ShoppingBag, Clock, DollarSign, ArrowLeft, ClipboardList, FileText } from "lucide-react";
+import ConvertSinModal from "../issue-notes/ConvertSinModal.jsx";
 /**
  * @fileoverview SalesOrderList component.
  * Provides functionality for SalesOrderList.
@@ -30,7 +32,8 @@ import ViewToggle from "@/components/ViewToggle";
  * @returns {JSX.Element} The rendered component
  */
 export default function SalesOrderList() {
-  const [viewMode, setViewMode] = useViewMode();
+  const [viewMode, setViewMode] = useViewMode();
+  const { salesFlow, showConvertSinForOrder } = useSalesProcessFlow();
   const navigate = useNavigate();
   const location = useLocation();
   const {
@@ -48,7 +51,8 @@ export default function SalesOrderList() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [pagination, setPagination] = useState({ page: 1, pageSize: 50, total: 0, totalPages: 0 });
-  const [showForwardModal, setShowForwardModal] = useState(false);
+  const [showForwardModal, setShowForwardModal] = useState(false);
+  const [showSinModal, setShowSinModal] = useState(false);
   const [wfLoading, setWfLoading] = useState(false);
   const [wfError, setWfError] = useState("");
   const [candidateWorkflow, setCandidateWorkflow] = useState(null);
@@ -1070,29 +1074,29 @@ export default function SalesOrderList() {
 
   return (
     <div className="space-y-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                Sales Orders
-              </h1>
-              <p className="text-sm mt-1">
-                Manage customer orders and track fulfillment
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Link to="/sales?section=Sales%20Transactions" className="btn btn-secondary">
-                Return to Menu
-              </Link>
-              {canCreateOnPage() && (
-                <Link to="/sales/sales-orders/new" className="btn-success">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/sales?section=Sales%20Transactions" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <ClipboardList size={24} className="text-brand-900 dark:text-brand-400" /> Sales Orders
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Manage customer orders and track fulfillment <span className="ml-2 badge badge-sm bg-white/20 border-none text-white">{SALES_FLOW_LABELS[salesFlow] || salesFlow}</span>
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {canCreateOnPage() && (
+                <>{showConvertSinForOrder && <button type="button" onClick={() => setShowSinModal(true)} className="btn btn-secondary inline-flex items-center gap-2"><FileText size={16} /> Convert Sales Issue</button>}
+                <Link to="/sales/sales-orders/new" className="btn btn-primary inline-flex items-center gap-2">
                   + New Sales Order
                 </Link>
-              )}
-            </div>
-          </div>
-        </div>
+              </>)}
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -1144,7 +1148,7 @@ export default function SalesOrderList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>
@@ -1295,6 +1299,26 @@ export default function SalesOrderList() {
                             </button>
                           </div>
 
+                                                    {!["CANCELLED", "REJECTED"].includes(displayStatus) && (
+                            salesFlow === "DELIVERY_BEFORE_INVOICE" && !order.pre_issued_from_sin ? (
+                              <button
+                                type="button"
+                                className="btn btn-xs btn-warning whitespace-nowrap h-9 px-3"
+                                onClick={() => navigate(`/sales/delivery/new?sales_order_id=${order.id}`)}
+                              >
+                                Create Delivery
+                              </button>
+                            ) : !order.has_invoice ? (
+                              <button
+                                type="button"
+                                className="btn btn-xs btn-primary text-white whitespace-nowrap h-9 px-3"
+                                onClick={() => navigate(`/sales/invoices/new?sales_order_id=${order.id}`)}
+                              >
+                                Create Invoice
+                              </button>
+                            ) : null
+                          )}
+
                           {/* Slot 2: Edit */}
                           <div className="min-w-[80px]">
                             {!["APPROVED", "POSTED"].includes(displayStatus) &&
@@ -1612,7 +1636,8 @@ export default function SalesOrderList() {
           setActiveDocId(null);
         }}
         docType="sales-order"
-        docId={activeDocId}
+        docId={activeDocId} />
+      {showSinModal && <ConvertSinModal mode="order" onClose={() => setShowSinModal(false)} onConverted={() => fetchOrders()} />}
       />
     </div>
   );

@@ -36,7 +36,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate, useLocation } from "react-router-dom";
 
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
 
@@ -185,8 +185,22 @@ const STANDARD_UOMS = ["EA", "HRS", "DAYS", "M", "M2", "M3", "KG", "TONNES", "LO
 
 
 export default function ProjectCostingEstimationPage() {
-
+  const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
+
+  const handleBack = () => {
+    if (location.state?.from) {
+      navigate(location.state.from);
+    } else if (searchParams.get("from") === "plan") {
+      const pId = searchParams.get("projectId") || searchParams.get("project_id") || selectedProjectId;
+      navigate(pId ? `/project-management/plan?projectId=${pId}` : "/project-management/plan");
+    } else if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/project-management");
+    }
+  };
 
   const initialProjectId = searchParams.get("projectId") || searchParams.get("project_id") || "";
 
@@ -1929,20 +1943,14 @@ export default function ProjectCostingEstimationPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
 
           <div className="flex items-center gap-3">
-
-            <Link
-
-              to="/project-management"
-
-              className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
-
-              title="Back to Project Management"
-
+            <button
+              type="button"
+              onClick={handleBack}
+              className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+              title="Back"
             >
-
               <ArrowLeft className="w-5 h-5" />
-
-            </Link>
+            </button>
 
             <div className="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-sm shadow-emerald-500/20">
 
@@ -2454,7 +2462,7 @@ export default function ProjectCostingEstimationPage() {
 
               </div>
 
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
 
                 {stat.icon}
 

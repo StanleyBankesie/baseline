@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from "api/client";
 import { toast } from "react-toastify";
-import { Mail, Activity, Clock, CheckCircle2, TrendingUp } from "lucide-react";
+import { Mail, Activity, Clock, CheckCircle2, TrendingUp , ArrowLeft, ClipboardList } from "lucide-react";
 import { usePermission } from '../../../../auth/PermissionContext.jsx';
 import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
@@ -47,23 +47,26 @@ export default function PromotionList() {
     <div className="space-y-4">
             
 
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300">Promotions & Reassignments</h1>
-            <p className="hidden sm:block text-sm mt-1">Track employee promotions, role reassignments, and lateral transfers</p>
-          </div>
-          <div className="grid grid-cols-2 sm:flex gap-2">
-            <Link to="/human-resources?section=Employee%20Management" className="btn btn-secondary">Return to Menu</Link>
-            {canPerformAction('human-resources:promotions', 'create') && (
-              <Link to="/human-resources/promotions/new" className="btn-success">+ New</Link>
-            )}
-          </div>
-        </div>
-
-      
-
-
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/human-resources?section=Employee%20Management" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <ClipboardList size={24} className="text-brand-900 dark:text-brand-400" /> Promotions & Reassignments
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Track employee promotions, role reassignments, and lateral transfers
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {canPerformAction('human-resources:promotions', 'create') && (
+              <Link to="/human-resources/promotions/new" className="btn btn-primary inline-flex items-center gap-2">+ New</Link>
+            )}
+        </div>
       </div>
 
       {/* Metric Stats Cards Carousel */}
@@ -116,7 +119,7 @@ export default function PromotionList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

@@ -25,7 +25,7 @@ const TEMPLATE_HEADERS = [
 ];
 
 import { usePermission } from "@/auth/PermissionContext.jsx";
-import { AlertCircle, ArrowLeft } from "lucide-react";
+import { AlertCircle, ArrowLeft , FileText } from "lucide-react";
 
 /**
  *  component
@@ -218,17 +218,20 @@ export default function VoucherImportPage() {
   return (
     <div className="space-y-6">
       <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
+        {/* Canonical List Page Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <Link to="/finance" className="btn btn-secondary inline-flex items-center gap-1.5">
+              <ArrowLeft size={16} /> Back
+            </Link>
             <div>
-              <h1 className="text-2xl font-bold">Import Vouchers</h1>
-              <p className="text-sm mt-1">
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <FileText size={24} className="text-brand-900 dark:text-brand-400" /> Import Vouchers
+              </h1>
+              <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
                 Download a template, fill in your data, and upload to bulk import vouchers
               </p>
             </div>
-            <Link to="/finance" className="font-sans btn btn-secondary">
-              Return to Menu
-            </Link>
           </div>
         </div>
         <div className="card-body space-y-6">

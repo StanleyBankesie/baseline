@@ -9,6 +9,7 @@ import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
+import { ArrowLeft, FileText } from "lucide-react";
 
 /**
  *  component
@@ -22,10 +23,22 @@ export default function CustomerCreditList() {
 
   return (
     <div className="space-y-4">
-      <div className="card"><div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center">
-        <div><h1 className="text-2xl font-bold dark:text-brand-300">Customer Credit Limits</h1><p className="text-sm mt-1">Credit limit setup (placeholder)</p></div>
-        <button onClick={() => window.history.back()} className="btn btn-secondary">Back</button>
-      </div></div>
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button onClick={() => window.history.back()} className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <FileText size={24} className="text-brand-900 dark:text-brand-400" /> Customer Credit Limits
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Credit limit setup (placeholder)
+            </p>
+          </div>
+        </div>
+      </div>
 
       <div className="card"><div className="card-body overflow-x-auto">
         <table className={"table " + (viewMode === 'grid' ? 'table-grid-mode' : '')}><thead><tr><SortableHeader label="Customer" sortKey="customer" currentKey={sortKey} direction={sortDir} onToggle={toggle} /><SortableHeader label="Credit Limit" sortKey="creditLimit" currentKey={sortKey} direction={sortDir} onToggle={toggle} className="text-right" /><SortableHeader label="Currency" sortKey="currency" currentKey={sortKey} direction={sortDir} onToggle={toggle} /><th />                    <SortableHeader label="Created By" sortKey="created_by_name" currentKey={sortKey} direction={sortDir} onToggle={toggle} />

@@ -6,66 +6,66 @@
 import React from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 
-import StockAdjustmentList from "./StockAdjustmentList.jsx";
-import StockAdjustmentForm from "./StockAdjustmentForm.jsx";
-import StockTransferList from "./StockTransferList.jsx";
-import StockTransferForm from "./StockTransferForm.jsx";
-import MaterialRequisitionList from "./MaterialRequisitionList.jsx";
-import MaterialRequisitionForm from "./MaterialRequisitionForm.jsx";
-import ItemsList from "./ItemsList.jsx";
-import ItemForm from "./ItemForm.jsx";
-import WarehousesList from "./WarehousesList.jsx";
-import WarehouseForm from "./WarehouseForm.jsx";
-import GRNLocalList from "./GRNLocalList.jsx";
-import GRNLocalForm from "./GRNLocalForm.jsx";
-import GRNImportList from "./GRNImportList.jsx";
-import GRNImportForm from "./GRNImportForm.jsx";
-import TransferAcceptanceList from "./TransferAcceptanceList.jsx";
-import TransferAcceptanceForm from "./TransferAcceptanceForm.jsx";
-import StockTakeList from "./StockTakeList.jsx";
-import StockTakeForm from "./StockTakeForm.jsx";
-import DailyStockTakeList from "./DailyStockTakeList.jsx";
-import DailyStockTakeForm from "./DailyStockTakeForm.jsx";
-import PhysicalStockTakeList from "./PhysicalStockTakeList.jsx";
-import PhysicalStockTakeForm from "./PhysicalStockTakeForm.jsx";
-import ItemGroupsList from "./ItemGroupsList.jsx";
-import ItemGroupForm from "./ItemGroupForm.jsx";
-import UnitConversionsList from "./UnitConversionsList.jsx";
-import ItemBatchesList from "./ItemBatchesList.jsx";
+const StockAdjustmentList = React.lazy(() => import("./StockAdjustmentList.jsx"));
+const StockAdjustmentForm = React.lazy(() => import("./StockAdjustmentForm.jsx"));
+const StockTransferList = React.lazy(() => import("./StockTransferList.jsx"));
+const StockTransferForm = React.lazy(() => import("./StockTransferForm.jsx"));
+const MaterialRequisitionList = React.lazy(() => import("./MaterialRequisitionList.jsx"));
+const MaterialRequisitionForm = React.lazy(() => import("./MaterialRequisitionForm.jsx"));
+const ItemsList = React.lazy(() => import("./ItemsList.jsx"));
+const ItemForm = React.lazy(() => import("./ItemForm.jsx"));
+const WarehousesList = React.lazy(() => import("./WarehousesList.jsx"));
+const WarehouseForm = React.lazy(() => import("./WarehouseForm.jsx"));
+const GRNLocalList = React.lazy(() => import("./GRNLocalList.jsx"));
+const GRNLocalForm = React.lazy(() => import("./GRNLocalForm.jsx"));
+const GRNImportList = React.lazy(() => import("./GRNImportList.jsx"));
+const GRNImportForm = React.lazy(() => import("./GRNImportForm.jsx"));
+const TransferAcceptanceList = React.lazy(() => import("./TransferAcceptanceList.jsx"));
+const TransferAcceptanceForm = React.lazy(() => import("./TransferAcceptanceForm.jsx"));
+const StockTakeList = React.lazy(() => import("./StockTakeList.jsx"));
+const StockTakeForm = React.lazy(() => import("./StockTakeForm.jsx"));
+const DailyStockTakeList = React.lazy(() => import("./DailyStockTakeList.jsx"));
+const DailyStockTakeForm = React.lazy(() => import("./DailyStockTakeForm.jsx"));
+const PhysicalStockTakeList = React.lazy(() => import("./PhysicalStockTakeList.jsx"));
+const PhysicalStockTakeForm = React.lazy(() => import("./PhysicalStockTakeForm.jsx"));
+const ItemGroupsList = React.lazy(() => import("./ItemGroupsList.jsx"));
+const ItemGroupForm = React.lazy(() => import("./ItemGroupForm.jsx"));
+const UnitConversionsList = React.lazy(() => import("./UnitConversionsList.jsx"));
+const ItemBatchesList = React.lazy(() => import("./ItemBatchesList.jsx"));
 
-import StockUpdationList from "./StockUpdationList.jsx";
-import StockUpdationForm from "./StockUpdationForm.jsx";
-import StockVerificationList from "./StockVerificationList.jsx";
-import StockVerificationForm from "./StockVerificationForm.jsx";
-import ReturnToStoresList from "./ReturnToStoresList.jsx";
-import ReturnToStoresForm from "./ReturnToStoresForm.jsx";
-import IssueToRequirementList from "./IssueToRequirementList.jsx";
-import IssueToRequirementForm from "./IssueToRequirementForm.jsx";
+const StockUpdationList = React.lazy(() => import("./StockUpdationList.jsx"));
+const StockUpdationForm = React.lazy(() => import("./StockUpdationForm.jsx"));
+const StockVerificationList = React.lazy(() => import("./StockVerificationList.jsx"));
+const StockVerificationForm = React.lazy(() => import("./StockVerificationForm.jsx"));
+const ReturnToStoresList = React.lazy(() => import("./ReturnToStoresList.jsx"));
+const ReturnToStoresForm = React.lazy(() => import("./ReturnToStoresForm.jsx"));
+const IssueToRequirementList = React.lazy(() => import("./IssueToRequirementList.jsx"));
+const IssueToRequirementForm = React.lazy(() => import("./IssueToRequirementForm.jsx"));
 import ModuleDashboard from "../../../components/ModuleDashboard.jsx";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 import { api } from "../../../api/client.js";
-import StockReorderPage from "./StockReorderPage.jsx";
-import StockUploadPage from "./StockUploadPage.jsx";
-import InventoryHealthMonitorPage from "./reports/InventoryHealthMonitorPage.jsx";
-import PeriodicalStockSummaryPage from "./reports/PeriodicalStockSummaryPage.jsx";
-import PeriodicalStockStatementPage from "./reports/PeriodicalStockStatementPage.jsx";
-import IssueRegisterReportPage from "./reports/IssueRegisterReportPage.jsx";
-import StockTransferRegisterReportPage from "./reports/StockTransferRegisterReportPage.jsx";
-import StockVerificationReportPage from "./reports/StockVerificationReportPage.jsx";
-import StockAgingAnalysisReportPage from "./reports/StockAgingAnalysisReportPage.jsx";
-import SlowMovingReportPage from "./reports/SlowMovingReportPage.jsx";
-import FastMovingReportPage from "./reports/FastMovingReportPage.jsx";
-import NonMovingReportPage from "./reports/NonMovingReportPage.jsx";
-import StockBalancesReportPage from "./reports/StockBalancesReportPage.jsx";
-import StockValueReportPage from "./reports/StockValueReportPage.jsx";
-import MaterialReturnReportPage from "./reports/MaterialReturnReportPage.jsx";
-import StockAdjustmentReportPage from "./reports/StockAdjustmentReportPage.jsx";
-import LowStockNotificationsPage from "./LowStockNotificationsPage.jsx";
-import InventoryReportsPage from "./reports/InventoryReportsPage.jsx";
-import ExpiredItemsReportPage from "./reports/ExpiredItemsReportPage.jsx";
-import StockBalancesPage from "./StockBalancesPage.jsx";
-import StockJournalList from "./StockJournalList.jsx";
-import StockJournalForm from "./StockJournalForm.jsx";
+const StockReorderPage = React.lazy(() => import("./StockReorderPage.jsx"));
+const StockUploadPage = React.lazy(() => import("./StockUploadPage.jsx"));
+const InventoryHealthMonitorPage = React.lazy(() => import("./reports/InventoryHealthMonitorPage.jsx"));
+const PeriodicalStockSummaryPage = React.lazy(() => import("./reports/PeriodicalStockSummaryPage.jsx"));
+const PeriodicalStockStatementPage = React.lazy(() => import("./reports/PeriodicalStockStatementPage.jsx"));
+const IssueRegisterReportPage = React.lazy(() => import("./reports/IssueRegisterReportPage.jsx"));
+const StockTransferRegisterReportPage = React.lazy(() => import("./reports/StockTransferRegisterReportPage.jsx"));
+const StockVerificationReportPage = React.lazy(() => import("./reports/StockVerificationReportPage.jsx"));
+const StockAgingAnalysisReportPage = React.lazy(() => import("./reports/StockAgingAnalysisReportPage.jsx"));
+const SlowMovingReportPage = React.lazy(() => import("./reports/SlowMovingReportPage.jsx"));
+const FastMovingReportPage = React.lazy(() => import("./reports/FastMovingReportPage.jsx"));
+const NonMovingReportPage = React.lazy(() => import("./reports/NonMovingReportPage.jsx"));
+const StockBalancesReportPage = React.lazy(() => import("./reports/StockBalancesReportPage.jsx"));
+const StockValueReportPage = React.lazy(() => import("./reports/StockValueReportPage.jsx"));
+const MaterialReturnReportPage = React.lazy(() => import("./reports/MaterialReturnReportPage.jsx"));
+const StockAdjustmentReportPage = React.lazy(() => import("./reports/StockAdjustmentReportPage.jsx"));
+const LowStockNotificationsPage = React.lazy(() => import("./LowStockNotificationsPage.jsx"));
+const InventoryReportsPage = React.lazy(() => import("./reports/InventoryReportsPage.jsx"));
+const ExpiredItemsReportPage = React.lazy(() => import("./reports/ExpiredItemsReportPage.jsx"));
+const StockBalancesPage = React.lazy(() => import("./StockBalancesPage.jsx"));
+const StockJournalList = React.lazy(() => import("./StockJournalList.jsx"));
+const StockJournalForm = React.lazy(() => import("./StockJournalForm.jsx"));
 // Removed Sales Return from Inventory, and moved Purchase Return to Purchase module
 
 function InventoryFeaturePage({ title, description }) {
@@ -783,7 +783,17 @@ function StockUpdationAndVerificationPage() {
 export default function InventoryHome() {
   return (
     <ModuleLayout sections={inventorySections} moduleKey="inventory">
-      <Routes>
+      <React.Suspense
+        fallback={
+          <div className="flex items-center justify-center min-h-[40vh] p-8">
+            <div className="flex flex-col items-center gap-3">
+              <div className="w-8 h-8 border-2 border-[#0e3646] border-t-transparent rounded-full animate-spin" />
+              <span className="text-xs text-slate-400">Loading page...</span>
+            </div>
+          </div>
+        }
+      >
+        <Routes>
         <Route index element={<InventoryHomeIndex />} />
         <Route path="stock" element={<StockBalancesPage />} />
         <Route path="stock-balances" element={<StockBalancesPage />} />
@@ -918,6 +928,7 @@ export default function InventoryHome() {
       <Route path="reports/non-moving" element={<NonMovingReportPage />} />
       <Route path="*" element={<Navigate to="/inventory" replace />} />
       </Routes>
+      </React.Suspense>
     </ModuleLayout>
   );
 }

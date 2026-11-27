@@ -1,5 +1,5 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Activity, Clock, CheckCircle2, Fuel } from "lucide-react";
+import { Activity, Clock, CheckCircle2, Fuel , ArrowLeft, Truck } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { PlusOutlined, DeleteOutlined, CloseOutlined } from "@ant-design/icons";
@@ -95,20 +95,26 @@ export default function FuelExpenseList() {
     <div className="space-y-4">
             
 
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center p-4">
-          <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300">Fuel & Vehicle Expense Requests</h1>
-            <p className="hidden sm:block text-sm mt-1">Manage fuel and other vehicle expenses</p>
-          </div>
-          <div className="grid grid-cols-2 sm:flex gap-2">
-            <button onClick={() => window.history.back()} className="btn btn-secondary">Back</button>
-            <button className="btn-success btn" onClick={handleOpenCreate}>
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button onClick={() => window.history.back()} className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Truck size={24} className="text-brand-900 dark:text-brand-400" /> Fuel & Vehicle Expense Requests
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Manage fuel and other vehicle expenses
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="btn btn-primary inline-flex items-center gap-2" onClick={handleOpenCreate}>
               <PlusOutlined /> Create Request
-            </button>
-          </div>
-        </div>
-
+            </button>
+        </div>
       </div>
       
       {/* Metric Stats Cards Carousel */}
@@ -161,7 +167,7 @@ export default function FuelExpenseList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

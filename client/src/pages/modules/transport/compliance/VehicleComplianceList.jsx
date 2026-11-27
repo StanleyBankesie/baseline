@@ -1,5 +1,5 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Activity, Clock, CheckCircle2, ShieldCheck } from "lucide-react";
+import { Activity, Clock, CheckCircle2, ShieldCheck , ArrowLeft, Truck } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined, PrinterOutlined, ExportOutlined, RetweetOutlined } from "@ant-design/icons";
@@ -123,26 +123,27 @@ export default function VehicleComplianceList({ isTab = false }) {
         <>
               
 
-      <div className="card">
-          <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                Vehicle Compliance
-              </h1>
-              <p className="hidden sm:block text-sm mt-1">
-                Manage vehicle insurance, roadworthy, and licenses
-              </p>
-            </div>
-            <div className="grid grid-cols-2 sm:flex gap-2">
-              <button onClick={() => window.history.back()} className="btn btn-secondary">
-                ← Back
-              </button>
-              <button className="btn-success" onClick={handleAdd}>
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button onClick={() => window.history.back()} className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Truck size={24} className="text-brand-900 dark:text-brand-400" /> Vehicle Compliance
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Manage vehicle insurance, roadworthy, and licenses
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="btn btn-primary inline-flex items-center gap-2" onClick={handleAdd}>
                 <PlusOutlined /> Add New
-              </button>
-            </div>
-          </div>
-        </div>
+              </button>
+        </div>
+      </div>
         </>
       ) : (
         <div className="flex justify-between items-center mb-4">
@@ -206,7 +207,7 @@ export default function VehicleComplianceList({ isTab = false }) {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

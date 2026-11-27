@@ -8,6 +8,7 @@ import {
 } from "@ant-design/icons";
 import api from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import { ArrowLeft, Truck } from "lucide-react";
 
 export default function TransportRequests() {
   const navigate = useNavigate();
@@ -49,24 +50,25 @@ export default function TransportRequests() {
 
   return (
     <div className="space-y-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/transport" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
           <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300">
-              Transport Requests
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Truck size={24} className="text-brand-900 dark:text-brand-400" /> Transport Requests
             </h1>
-            <p className="text-sm mt-1">
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
               Manage and track all transport requests
             </p>
           </div>
-          <div className="flex gap-2">
-            <Link to="/transport" className="btn btn-secondary">
-              Return to Menu
-            </Link>
-            <button className="btn-success" onClick={handleAdd}>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="btn btn-primary inline-flex items-center gap-2" onClick={handleAdd}>
               <PlusOutlined /> New Request
             </button>
-          </div>
         </div>
       </div>
       <div className="card">

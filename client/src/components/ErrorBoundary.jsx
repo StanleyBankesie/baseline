@@ -50,16 +50,38 @@ export default class ErrorBoundary extends React.Component {
           <p style={{ color: "#666", marginBottom: "24px", maxWidth: "480px" }}>
             The application encountered an unexpected error. Please try refreshing the page.
           </p>
-          <button
-            onClick={() => this.setState({ hasError: false, error: null })}
-            style={{
-              padding: "12px 32px", fontSize: "16px", fontWeight: 600,
-              color: "#fff", background: "#0d6efd", border: "none",
-              borderRadius: "8px", cursor: "pointer"
-            }}
-          >
-            Try Again
-          </button>
+          <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", justifyContent: "center" }}>
+            <button
+              onClick={() => {
+                if (
+                  this.state.error?.message?.includes("dynamically imported module") ||
+                  this.state.error?.message?.includes("Loading chunk") ||
+                  this.state.error?.message?.includes("Failed to fetch")
+                ) {
+                  window.location.reload();
+                } else {
+                  this.setState({ hasError: false, error: null });
+                }
+              }}
+              style={{
+                padding: "12px 32px", fontSize: "16px", fontWeight: 600,
+                color: "#fff", background: "#0d6efd", border: "none",
+                borderRadius: "8px", cursor: "pointer"
+              }}
+            >
+              Try Again
+            </button>
+            <button
+              onClick={() => window.location.reload()}
+              style={{
+                padding: "12px 28px", fontSize: "16px", fontWeight: 600,
+                color: "#495057", background: "#e9ecef", border: "1px solid #ced4da",
+                borderRadius: "8px", cursor: "pointer"
+              }}
+            >
+              Reload Page
+            </button>
+          </div>
           {this.state.error && (
             <details open style={{ marginTop: "24px", color: "#999", fontSize: "12px" }}>
               <summary>Error details</summary>

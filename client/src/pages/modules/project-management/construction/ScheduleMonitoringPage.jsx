@@ -5,7 +5,7 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   TrendingUp,
   ArrowLeft,
@@ -21,8 +21,10 @@ import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 
 export default function ScheduleMonitoringPage() {
+  const [searchParams] = useSearchParams();
+  const initialProjectId = searchParams.get("projectId") || searchParams.get("project_id") || "";
   const [projects, setProjects] = useState([]);
-  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [selectedProjectId, setSelectedProjectId] = useState(initialProjectId);
   const [loading, setLoading] = useState(false);
   const [tasks, setTasks] = useState([]);
   const [scheduleData, setScheduleData] = useState({

@@ -16,7 +16,7 @@ import MobileMovingCarousel from "@/components/MobileMovingCarousel";
 
 import React, { useState, useEffect } from "react";
 
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 
 import {
 
@@ -61,6 +61,22 @@ import CloudinaryDocumentUploader from "../components/CloudinaryDocumentUploader
 
 
 export default function DocumentRegisterPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+
+  const handleBack = () => {
+    if (location.state?.from) {
+      navigate(location.state.from);
+    } else if (searchParams.get("from") === "plan") {
+      const pId = searchParams.get("project_id") || searchParams.get("projectId") || selectedProjectId;
+      navigate(pId ? `/project-management/plan?projectId=${pId}` : "/project-management/plan");
+    } else if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/project-management");
+    }
+  };
 
   const [activeTab, setActiveTab] = useState("documents"); // 'documents' | 'rfis'
 
@@ -333,13 +349,13 @@ export default function DocumentRegisterPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
 
         <div className="flex items-center gap-4">
-
-          <Link to="/project-management" className="btn btn-secondary inline-flex items-center gap-1.5">
-
+          <button
+            type="button"
+            onClick={handleBack}
+            className="btn btn-secondary inline-flex items-center gap-1.5 cursor-pointer"
+          >
             <ArrowLeft size={16} /> Back
-
-          </Link>
-
+          </button>
           <div>
 
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
@@ -550,7 +566,7 @@ export default function DocumentRegisterPage() {
 
               </div>
 
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
 
                 {stat.icon}
 

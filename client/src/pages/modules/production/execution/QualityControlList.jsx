@@ -22,7 +22,7 @@ import {
   AlertTriangle,
   RotateCcw,
   Check
-} from "lucide-react";
+, ArrowLeft } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "api/client";
 import { toast } from "react-toastify";
@@ -95,26 +95,26 @@ export default function QualityControlList() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto p-4 md:p-6 animate-in fade-in duration-300">
       {/* Top Banner */}
-      <div className="card">
-        <div className="card-header bg-brand-900 text-white dark:bg-brand-950 rounded-t-lg flex flex-wrap justify-between items-center gap-4">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/production?section=Shop%20Floor%20%26%20Execution" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
           <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300 flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <ShieldCheck className="h-7 w-7 text-amber-400" />
               Quality Control (QC) Inspections
             </h1>
-            <p className="text-sm mt-1 text-slate-100">
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
               Audit factory execution outputs, review criteria scorecards, and verify finished goods warehouse transfers.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to="/production?section=Shop%20Floor%20%26%20Execution" className="font-sans btn btn-secondary">
-              Return to Menu
-            </Link>
-            
-            <Link to="/production/execution/output" className="btn-success flex items-center gap-1.5">
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/production/execution/output" className="btn btn-primary inline-flex items-center gap-2">
               <Plus size={16} /> New Inspection
             </Link>
-          </div>
         </div>
       </div>
 

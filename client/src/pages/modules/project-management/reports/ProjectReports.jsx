@@ -17,7 +17,10 @@ import {
   Scale,
   Warehouse,
   PieChart,
-  Users
+  Users,
+  Flag,
+  ListTree,
+  Layers,
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 
@@ -220,6 +223,42 @@ export default function ProjectReports() {
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               Payment vouchers, direct site expenses, and subcontractor disbursements
+            </p>
+          </div>
+        </Link>
+
+        {/* Project Milestone Roadmap Report */}
+        <Link
+          to="/project-management/reports/milestone-roadmap"
+          className="group bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-brand-200 dark:hover:border-brand-900 transition-all duration-300 flex items-start gap-4"
+        >
+          <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 shadow-sm group-hover:scale-105 transition-transform">
+            <ListTree size={20} />
+          </div>
+          <div className="flex-1">
+            <h3 className="font-bold text-slate-900 dark:text-white group-hover:text-rose-600 transition-colors">
+              Project Milestone Roadmap Report
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Chronological phase-gate roadmap of scheduled checkpoints, delivery sequence, target gates, and actual completion timestamps
+            </p>
+          </div>
+        </Link>
+
+        {/* Work Plan & WBS Breakdown Report */}
+        <Link
+          to="/project-management/reports/workplan-wbs"
+          className="group bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:border-brand-200 dark:hover:border-brand-900 transition-all duration-300 flex items-start gap-4"
+        >
+          <div className="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 shadow-sm group-hover:scale-105 transition-transform">
+            <Layers size={20} />
+          </div>
+          <div className="flex-1">
+            <h3 className="font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 transition-colors">
+              Work Plan &amp; WBS Breakdown Report
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              Hierarchical operational work breakdown structure, task execution windows, deliverables, and scope progress
             </p>
           </div>
         </Link>

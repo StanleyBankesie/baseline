@@ -5,32 +5,32 @@
 
 import React from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
-import ModuleDashboard from "../../../components/ModuleDashboard";
+import ModuleDashboard from "../../../components/ModuleDashboard.jsx";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 import { api } from "../../../api/client.js";
 import { useAuth } from "../../../auth/AuthContext.jsx";
-import UserList from "./users/UserList.jsx";
-import UserForm from "./users/UserForm.jsx";
-import BranchList from "./branches/BranchList.jsx";
-import BranchForm from "./branches/BranchForm.jsx";
-import WorkflowList from "./workflows/WorkflowList.jsx";
-import WorkflowForm from "./workflows/WorkflowForm.jsx";
-import MyApprovals from "./workflows/MyApprovals.jsx";
-import ApprovedDocuments from "./workflows/ApprovedDocuments.jsx";
-import SentDocuments from "./workflows/SentDocuments.jsx";
-import DocumentReview from "./workflows/DocumentReview.jsx";
-import SystemLogBookPage from "./reports/SystemLogBookPage.jsx";
-import UserLoginActivityReportPage from "./reports/UserLoginActivityReportPage.jsx";
-import SettingsPage from "./SettingsPage.jsx";
-import DiagnosticsPage from "./DiagnosticsPage.jsx";
-import DocumentTemplatesPage from "./templates/DocumentTemplatesPage.jsx";
-import RoleManagement from "./access-control/RoleManagementNew.jsx";
-import UserOverrides from "./access-control/UserOverrides.jsx";
-import ExceptionalPermissionsList from "./access-control/ExceptionalPermissionsList.jsx";
-import UserPermissions from "./access-control/UserPermissionsNew.jsx";
+const UserList = React.lazy(() => import("./users/UserList.jsx"));
+const UserForm = React.lazy(() => import("./users/UserForm.jsx"));
+const BranchList = React.lazy(() => import("./branches/BranchList.jsx"));
+const BranchForm = React.lazy(() => import("./branches/BranchForm.jsx"));
+const WorkflowList = React.lazy(() => import("./workflows/WorkflowList.jsx"));
+const WorkflowForm = React.lazy(() => import("./workflows/WorkflowForm.jsx"));
+const MyApprovals = React.lazy(() => import("./workflows/MyApprovals.jsx"));
+const ApprovedDocuments = React.lazy(() => import("./workflows/ApprovedDocuments.jsx"));
+const SentDocuments = React.lazy(() => import("./workflows/SentDocuments.jsx"));
+const DocumentReview = React.lazy(() => import("./workflows/DocumentReview.jsx"));
+const SystemLogBookPage = React.lazy(() => import("./reports/SystemLogBookPage.jsx"));
+const UserLoginActivityReportPage = React.lazy(() => import("./reports/UserLoginActivityReportPage.jsx"));
+const SettingsPage = React.lazy(() => import("./SettingsPage.jsx"));
+const DiagnosticsPage = React.lazy(() => import("./DiagnosticsPage.jsx"));
+const DocumentTemplatesPage = React.lazy(() => import("./templates/DocumentTemplatesPage.jsx"));
+const RoleManagement = React.lazy(() => import("./access-control/RoleManagementNew.jsx"));
+const UserOverrides = React.lazy(() => import("./access-control/UserOverrides.jsx"));
+const ExceptionalPermissionsList = React.lazy(() => import("./access-control/ExceptionalPermissionsList.jsx"));
+const UserPermissions = React.lazy(() => import("./access-control/UserPermissionsNew.jsx"));
 import DashboardPermissions from "../../../pages/admin/DashboardPermissions.jsx";
-import NotificationSettings from "./notifications/NotificationSettings.jsx";
-import AdminAnalytics from "../business-intelligence/AdminAnalytics.jsx";
+const NotificationSettings = React.lazy(() => import("./notifications/NotificationSettings.jsx"));
+const AdminAnalytics = React.lazy(() => import("../business-intelligence/AdminAnalytics.jsx"));
 
 export const administrationSections = [
   {
@@ -304,6 +304,7 @@ function AdministrationLanding() {
 export default function AdministrationHome() {
   return (
     <ModuleLayout sections={administrationSections} moduleKey="administration">
+      <React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading Administration...</div>}>
       <Routes>
         <Route path="/" element={<AdministrationLanding />} />
         <Route path="/dashboard" element={<div className="p-6"><AdminAnalytics /></div>} />
@@ -354,6 +355,7 @@ export default function AdministrationHome() {
         element={<UserPermissions />}
       />
       <Route path="/access/dashboard-permissions" element={<DashboardPermissions />} />
+      <Route path="/dashboard-permissions" element={<DashboardPermissions />} />
       <Route path="/access/user-overrides" element={<UserOverrides />} />
       <Route path="/access/user-overrides/new" element={<UserOverrides initialCreate={true} />} />
       <Route
@@ -365,6 +367,7 @@ export default function AdministrationHome() {
         element={<ExceptionalPermissionsList />}
       />
       </Routes>
+      </React.Suspense>
     </ModuleLayout>
   );
 }

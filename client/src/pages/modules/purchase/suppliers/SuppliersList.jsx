@@ -14,7 +14,7 @@ import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
-import { Users, Building2, UserCheck, ShieldCheck } from "lucide-react";
+import { Users, Building2, UserCheck, ShieldCheck , ArrowLeft } from "lucide-react";
 
 /**
  *  component
@@ -80,27 +80,26 @@ export default function SuppliersList() {
 
   return (
     <div className="space-y-6">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                Supplier Details Setup
-              </h1>
-              <p className="text-sm mt-1">
-                Add and manage supplier master data
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Link to="/purchase?section=Procurement" className="btn btn-secondary">
-                Return to Menu
-              </Link>
-              <Link to="/purchase/suppliers/new" className="btn-success">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/purchase?section=Procurement" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Users size={24} className="text-brand-900 dark:text-brand-400" /> Supplier Details Setup
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Add and manage supplier master data
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/purchase/suppliers/new" className="btn btn-primary inline-flex items-center gap-2">
                 + New Supplier
-              </Link>
-            </div>
-          </div>
-        </div>
+              </Link>
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -152,7 +151,7 @@ export default function SuppliersList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

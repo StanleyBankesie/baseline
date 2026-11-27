@@ -1,5 +1,5 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Activity, Clock, CheckCircle2, MapPin } from "lucide-react";
+import { Activity, Clock, CheckCircle2, MapPin , ArrowLeft, Truck } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { EnvironmentOutlined } from "@ant-design/icons";
@@ -33,23 +33,21 @@ export default function TripTrackingList() {
     <div className="space-y-4">
             
 
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300">
-              GPS Tracking List
-            </h1>
-            <p className="hidden sm:block text-sm mt-1">
-              Select a trip to view its live GPS tracking map
-            </p>
-          </div>
-          <div className="grid grid-cols-2 sm:flex gap-2">
-            <Link to="/transport" className="btn btn-secondary">
-              Return to Menu
-            </Link>
-          </div>
-        </div>
-
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/transport" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Truck size={24} className="text-brand-900 dark:text-brand-400" /> GPS Tracking List
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Select a trip to view its live GPS tracking map
+            </p>
+          </div>
+        </div>
       </div>
       
       {/* Metric Stats Cards Carousel */}
@@ -102,7 +100,7 @@ export default function TripTrackingList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

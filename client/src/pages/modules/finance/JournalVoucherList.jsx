@@ -18,6 +18,7 @@ import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
+import { ArrowLeft, FileText } from "lucide-react";
 
 /**
  *  component
@@ -86,20 +87,23 @@ export default function JournalVoucherList() {
   return (
     <div className="space-y-6">
       <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300">
-              Journal Vouchers
-            </h1>
-            <p className="text-sm mt-1">
-              Manage general ledger journal entries
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <Link to="/finance?section=Voucher%20Management" className="font-sans btn btn-secondary">
-              Return to Menu
+        {/* Canonical List Page Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <Link to="/finance?section=Voucher%20Management" className="btn btn-secondary inline-flex items-center gap-1.5">
+              <ArrowLeft size={16} /> Back
             </Link>
-            <Link to="/finance/journal-voucher/create" className="btn-success">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <FileText size={24} className="text-brand-900 dark:text-brand-400" /> Journal Vouchers
+              </h1>
+              <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+                Manage general ledger journal entries
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link to="/finance/journal-voucher/create" className="btn btn-primary inline-flex items-center gap-2">
               Create New
             </Link>
           </div>

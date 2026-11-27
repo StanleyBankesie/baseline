@@ -10,6 +10,7 @@ import { api } from "api/client";
 import { filterAndSort } from "@/utils/searchUtils.js";
 import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
+import { ArrowLeft, Package } from "lucide-react";
 
 /**
  *  component
@@ -61,26 +62,28 @@ export default function ServiceConfirmationsList() {
   return (
     <div className="space-y-6">
       <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white"><div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                Service Confirmation
+        {/* Canonical List Page Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <Link to="/inventory?section=Stock%20Operations" className="btn btn-secondary inline-flex items-center gap-1.5">
+              <ArrowLeft size={16} /> Back
+            </Link>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <Package size={24} className="text-brand-900 dark:text-brand-400" /> Service Confirmation
               </h1>
-              <p className="text-sm mt-1">
+              <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
                 Confirm service receipts
               </p>
             </div>
-            <div className="flex gap-2">
-              <Link to="/inventory?section=Stock%20Operations" className="btn btn-secondary">
-                Return to Menu
-              </Link>
-              <Link
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
                 to="/purchase/service-confirmation/new"
-                className="btn-success"
+                className="btn btn-primary inline-flex items-center gap-2"
               >
                 + New Confirmation
               </Link>
-            </div>
           </div>
         </div>
 

@@ -1,5 +1,5 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Send, X, Activity, Clock, CheckCircle2, FileText } from "lucide-react";
+import { Send, X, Activity, Clock, CheckCircle2, FileText , ArrowLeft, Truck } from "lucide-react";
 /**
  * @fileoverview BillingList component.
  * Provides functionality for BillingList.
@@ -548,27 +548,26 @@ export default function BillingList() {
     <div className="space-y-4">
             
 
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                Sales Billings
-              </h1>
-              <p className="hidden sm:block text-sm mt-1">
-                Generate and manage customer billing
-              </p>
-            </div>
-            <div className="grid grid-cols-2 sm:flex gap-2">
-              <Link to="/transport" className="btn btn-secondary">
-                Return to Menu
-              </Link>
-              <Link to="/transport/billing/new" className="btn-success">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/transport" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Truck size={24} className="text-brand-900 dark:text-brand-400" /> Sales Billings
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Generate and manage customer billing
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/transport/billing/new" className="btn btn-primary inline-flex items-center gap-2">
                 + New Billing
-              </Link>
-            </div>
-          </div>
-        </div>
+              </Link>
+        </div>
       </div>
 
       <div className="card">
@@ -624,7 +623,7 @@ export default function BillingList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

@@ -8,7 +8,7 @@ import MobileMovingCarousel from "@/components/MobileMovingCarousel";
 
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
-import { Layers, FolderTree, Package, Ruler, Plus, Search, X, Activity, Clock, CheckCircle2, Boxes } from "lucide-react";
+import { Layers, FolderTree, Package, Ruler, Plus, Search, X, Activity, Clock, CheckCircle2, Boxes , ArrowLeft } from "lucide-react";
 import { api } from "api/client";
 import { toast } from "react-toastify";
 import { filterAndSort } from "@/utils/searchUtils.js";
@@ -421,39 +421,32 @@ const DEFAULT_PRESET_ITEM_TYPES = [
   return (
     <div className="space-y-6 no-overview" data-no-overview="true">
       {/* Top Banner Card */}
-      <div className="card bg-brand text-white rounded-xl overflow-hidden shadow">
-        <div className="p-6">
-          <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                Item Classification
-              </h1>
-              <p className="text-sm mt-1 text-slate-100 opacity-90">
-                Manage your catalog hierarchy: Item Types &rarr; Item Groups &rarr; Item Categories, and Units of Measure.
-              </p>
-            </div>
-
-      
-
-            <div className="flex flex-wrap gap-2 w-full md:w-auto">
-              <Link
-                to="/inventory?section=Stock%20Operations"
-                className="btn btn-secondary text-sm"
-              >
-                Return to Menu
-              </Link>
-              <button
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/inventory?section=Stock%20Operations" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Package size={24} className="text-brand-900 dark:text-brand-400" /> Item Classification
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Manage your catalog hierarchy: Item Types &rarr; Item Groups &rarr; Item Categories, and Units of Measure.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
                 type="button"
                 onClick={() => handleOpenModal("group", "create")}
-                className="btn-success text-sm flex items-center gap-1.5"
+                className="btn btn-primary inline-flex items-center gap-2"
                 data-rbac-exempt="true"
               >
                 <Plus className="w-4 h-4" />
                 <span>+ Add Classification</span>
-              </button>
-            </div>
-          </div>
-        </div>
+              </button>
+        </div>
       </div>
 
       {/* Global Search and Classification Pills */}
@@ -537,7 +530,7 @@ const DEFAULT_PRESET_ITEM_TYPES = [
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

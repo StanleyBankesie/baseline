@@ -167,6 +167,9 @@ export default function InvoiceForm() {
   });
   const [unitConversions, setUnitConversions] = useState([]);
   const [autoDelivery, setAutoDelivery] = useState(false);
+  const [linkedDeliveryId, setLinkedDeliveryId] = useState(
+    () => searchParams.get("delivery_id") || "",
+  );
   const [projects, setProjects] = useState([]);
 
   const baseCurrencyCode = React.useMemo(() => {
@@ -275,6 +278,77 @@ export default function InvoiceForm() {
             invoice_no: p.invoice_no || "INV-000001",
           }));
         });
+      const delivIdParam = searchParams.get("delivery_id");
+      const soIdParam = searchParams.get("sales_order_id");
+      if (delivIdParam) {
+        api
+          .get(`/sales/deliveries/${delivIdParam}`)
+          .then((res) => {
+            const d = res.data?.item || res.data;
+            const details = res.data?.details || d?.items || [];
+            if (!d) return;
+            setLinkedDeliveryId(String(d.id));
+            setAutoDelivery(false);
+            setForm((p) => ({
+              ...p,
+              customer_id: String(d.customer_id || ""),
+              sales_order_id: d.sales_order_id ? String(d.sales_order_id) : "",
+              warehouse_id: d.warehouse_id ? String(d.warehouse_id) : p.warehouse_id,
+              remarks: d.delivery_no ? `Invoice for Delivery ${d.delivery_no}` : p.remarks,
+            }));
+            if (Array.isArray(details) && details.length > 0) {
+              setLines(
+                details.map((it, idx) => ({
+                  row_id: `del_${idx}_${Date.now()}`,
+                  item_id: String(it.item_id),
+                  item_code: it.item_code || "",
+                  item_name: it.item_name || "",
+                  qty: String(it.quantity || 0),
+                  unit_price: String(it.unit_price || 0),
+                  discount_percent: "0",
+                  tax_type: "",
+                  uom: it.uom || "PCS",
+                })),
+              );
+            }
+          })
+          .catch(() => {});
+      } else if (soIdParam) {
+        api
+          .get(`/sales/orders/${soIdParam}/reconciliation`)
+          .then((res) => {
+            const { order, lines: reconLines } = res.data || {};
+            if (!order) return;
+            if (Number(order.pre_issued_from_sin) === 1 || (reconLines || []).some((l) => Number(l.delivered_qty) > 0)) {
+              setAutoDelivery(false);
+            }
+            setForm((p) => ({
+              ...p,
+              customer_id: String(order.customer_id || ""),
+              sales_order_id: String(order.id),
+              warehouse_id: order.warehouse_id ? String(order.warehouse_id) : p.warehouse_id,
+              price_type: order.price_type || p.price_type,
+              payment_type: order.payment_type || p.payment_type,
+            }));
+            const invLines = (reconLines || []).filter((l) => Number(l.outstanding_to_invoice) > 0);
+            if (invLines.length > 0) {
+              setLines(
+                invLines.map((l, idx) => ({
+                  row_id: `so_${idx}_${Date.now()}`,
+                  item_id: String(l.item_id),
+                  item_code: l.item_code || "",
+                  item_name: l.item_name || "",
+                  qty: String(l.outstanding_to_invoice),
+                  unit_price: String(l.unit_price || 0),
+                  discount_percent: String(l.discount_percent || 0),
+                  tax_type: "",
+                  uom: l.uom || "PCS",
+                })),
+              );
+            }
+          })
+          .catch(() => {});
+      }
     }
   }, [isEdit, id]);
   useEffect(() => {
@@ -1708,6 +1782,9 @@ export default function InvoiceForm() {
           : null,
         ...(form.sales_order_id
           ? { sales_order_id: Number(form.sales_order_id) }
+          : {}),
+        ...(linkedDeliveryId
+          ? { delivery_id: Number(linkedDeliveryId) }
           : {}),
         items: workingLines.map((l) => {
           const rawTax = l.tax_type;

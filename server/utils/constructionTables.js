@@ -444,7 +444,9 @@ export async function ensureConstructionTables() {
     // 8. Construction Planning, Critical Path (CPM) & EOT
     const taskAlterations = [
       "ADD COLUMN wbs_code VARCHAR(50) NULL AFTER phase_id",
-      "ADD COLUMN early_start DATE NULL AFTER end_date",
+      "ADD COLUMN actual_start_date DATETIME NULL AFTER end_date",
+      "ADD COLUMN actual_end_date DATETIME NULL AFTER actual_start_date",
+      "ADD COLUMN early_start DATE NULL AFTER actual_end_date",
       "ADD COLUMN early_finish DATE NULL AFTER early_start",
       "ADD COLUMN late_start DATE NULL AFTER early_finish",
       "ADD COLUMN late_finish DATE NULL AFTER late_start",
@@ -727,6 +729,25 @@ export async function ensureConstructionTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
 
+    try {
+      const colRows = await query(`SHOW COLUMNS FROM pm_subcontracts LIKE 'scope_id'`);
+      if (!colRows || !colRows.length) {
+        await query(`ALTER TABLE pm_subcontracts ADD COLUMN scope_id INT NULL AFTER project_id`);
+      }
+    } catch (_) {}
+    try {
+      const colRows = await query(`SHOW COLUMNS FROM pm_subcontracts LIKE 'wbs_code'`);
+      if (!colRows || !colRows.length) {
+        await query(`ALTER TABLE pm_subcontracts ADD COLUMN wbs_code VARCHAR(100) NULL AFTER scope_id`);
+      }
+    } catch (_) {}
+    try {
+      const colRows = await query(`SHOW COLUMNS FROM pm_subcontracts LIKE 'task_id'`);
+      if (!colRows || !colRows.length) {
+        await query(`ALTER TABLE pm_subcontracts ADD COLUMN task_id INT NULL AFTER wbs_code`);
+      }
+    } catch (_) {}
+
     await query(`
       CREATE TABLE IF NOT EXISTS pm_subcontract_valuations (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -760,6 +781,19 @@ export async function ensureConstructionTables() {
         KEY idx_pm_subval_proj (project_id)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     `);
+
+    try {
+      const colRows = await query(`SHOW COLUMNS FROM pm_subcontract_valuations LIKE 'service_bill_id'`);
+      if (!colRows || !colRows.length) {
+        await query(`ALTER TABLE pm_subcontract_valuations ADD COLUMN service_bill_id BIGINT UNSIGNED NULL AFTER voucher_id`);
+      }
+    } catch (_) {}
+    try {
+      const colRows2 = await query(`SHOW COLUMNS FROM pm_subcontract_valuations LIKE 'payment_status'`);
+      if (!colRows2 || !colRows2.length) {
+        await query(`ALTER TABLE pm_subcontract_valuations ADD COLUMN payment_status VARCHAR(30) NOT NULL DEFAULT 'UNPAID' AFTER status`);
+      }
+    } catch (_) {}
 
     await query(`
       CREATE TABLE IF NOT EXISTS pm_subcontract_valuation_lines (

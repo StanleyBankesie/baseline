@@ -30,7 +30,7 @@ import React, {
 
 
 
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate, useLocation } from "react-router-dom";
 
 
 
@@ -855,10 +855,22 @@ const TEAM_MEMBER_COLOR_PALETTES = [
 
 
 export default function TaskAssignmentKanban() {
-
-
-
+  const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
+
+  const handleBack = () => {
+    if (location.state?.from) {
+      navigate(location.state.from);
+    } else if (searchParams.get("from") === "plan") {
+      const pId = searchParams.get("project_id") || searchParams.get("projectId") || selectedProjectId;
+      navigate(pId ? `/project-management/plan?projectId=${pId}` : "/project-management/plan");
+    } else if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/project-management");
+    }
+  };
 
 
 
@@ -4199,33 +4211,13 @@ export default function TaskAssignmentKanban() {
 
 
         <div className="flex items-center gap-4">
-
-
-
-          <Link
-
-
-
-            to="/project-management"
-
-
-
-            className="btn btn-secondary inline-flex items-center gap-1.5 text-sm"
-
-
-
+          <button
+            type="button"
+            onClick={handleBack}
+            className="btn btn-secondary inline-flex items-center gap-1.5 text-sm cursor-pointer"
           >
-
-
-
             <ArrowLeft size={16} /> Back
-
-
-
-          </Link>
-
-
-
+          </button>
           <div>
 
 
@@ -4366,11 +4358,11 @@ export default function TaskAssignmentKanban() {
 
 
 
-            icon: <ListTodo size={20} className="stroke-[2.5]" />,
+            icon: <ListTodo size={20} className="stroke-[2.5] text-white" />,
 
 
 
-            color: "bg-brand-900 dark:bg-brand-700",
+            color: "bg-brand-900 dark:bg-brand-700 text-white",
 
 
 
@@ -4390,11 +4382,11 @@ export default function TaskAssignmentKanban() {
 
 
 
-            icon: <UserCheck size={20} className="stroke-[2.5]" />,
+            icon: <UserCheck size={20} className="stroke-[2.5] text-white" />,
 
 
 
-            color: "bg-emerald-600",
+            color: "bg-emerald-600 text-white",
 
 
 
@@ -4414,11 +4406,11 @@ export default function TaskAssignmentKanban() {
 
 
 
-            icon: <Users size={20} className="stroke-[2.5]" />,
+            icon: <Users size={20} className="stroke-[2.5] text-white" />,
 
 
 
-            color: "bg-amber-500",
+            color: "bg-amber-500 text-white",
 
 
 
@@ -4438,11 +4430,11 @@ export default function TaskAssignmentKanban() {
 
 
 
-            icon: <Layers size={20} className="stroke-[2.5]" />,
+            icon: <Layers size={20} className="stroke-[2.5] text-white" />,
 
 
 
-            color: "bg-sky-600 dark:bg-sky-500",
+            color: "bg-sky-600 dark:bg-sky-500 text-white",
 
 
 
@@ -4534,7 +4526,7 @@ export default function TaskAssignmentKanban() {
 
 
 
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} text-white shadow-sm flex items-center justify-center`}>
 
 
 
@@ -5659,6 +5651,30 @@ export default function TaskAssignmentKanban() {
 
 
                               </h4>
+
+                              {/* Target & Actual Schedule Badges */}
+                              <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-700/60 space-y-1">
+                                {(task.start_date || task.end_date) && (
+                                  <div className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400">
+                                    <Calendar size={10} className="text-sky-500 shrink-0" />
+                                    <span className="font-semibold text-slate-600 dark:text-slate-300">Target:</span>
+                                    <span className="truncate">
+                                      {task.start_date ? String(task.start_date).split("T")[0] : "—"} → {task.end_date ? String(task.end_date).split("T")[0] : "—"}
+                                    </span>
+                                  </div>
+                                )}
+                                {(task.actual_start_date || task.actual_end_date) ? (
+                                  <div className="flex items-center gap-1 text-[10px]">
+                                    <Clock size={10} className={task.actual_end_date ? "text-emerald-500 shrink-0" : "text-blue-500 shrink-0"} />
+                                    <span className={`font-semibold ${task.actual_end_date ? "text-emerald-700 dark:text-emerald-400" : "text-blue-700 dark:text-blue-400"}`}>Actual:</span>
+                                    <span className="truncate text-slate-600 dark:text-slate-300">
+                                      {task.actual_start_date ? new Date(task.actual_start_date).toLocaleDateString(undefined, { month: "numeric", day: "numeric" }) : "—"}
+                                      {" → "}
+                                      {task.actual_end_date ? new Date(task.actual_end_date).toLocaleDateString(undefined, { month: "numeric", day: "numeric" }) : "In Prog"}
+                                    </span>
+                                  </div>
+                                ) : null}
+                              </div>
 
 
 

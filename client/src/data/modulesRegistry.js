@@ -17,6 +17,7 @@ export const MODULES_REGISTRY = {
       { key: "roles", label: "Role Setup", type: "feature" },
       { key: "user-permissions", label: "User Permissions", type: "feature" },
       { key: "user-overrides", label: "Exceptional Permissions", type: "feature" },
+      { key: "dashboard-permissions", label: "Dashboard Permissions", type: "feature" },
 
       { key: "users", label: "User Management", type: "feature" },
       { key: "settings", label: "Settings", type: "feature" },
@@ -382,6 +383,8 @@ export const MODULES_REGISTRY = {
     features: [
       { key: "dashboard", label: "Project Management Dashboard", type: "feature" },
       { key: "mindmap", label: "Project Mindmap", type: "feature" },
+      { key: "notes", label: "Project Notes", type: "feature" },
+      { key: "plan", label: "Project Plan", type: "feature" },
       { key: "projects", label: "Projects", type: "feature" },
       { key: "tasks", label: "Task Management", type: "feature" },
       { key: "setup", label: "Setup", type: "feature" },
@@ -406,7 +409,8 @@ export const MODULES_REGISTRY = {
       { key: "cost-control", label: "Cost Control & EVM", type: "feature" },
       { key: "schedule", label: "Planning & CPM Schedule", type: "feature" },
       { key: "daily-reports", label: "Daily Site Diary (DSR)", type: "feature" },
-      { key: "subcontracts", label: "Subcontractors & IPCs", type: "feature" },
+      { key: "subcontracts", label: "Subcontractor Agreements & IPCs", type: "feature" },
+      { key: "pm-service-bills", label: "Subcontractor Bills & Claims", type: "feature" },
       { key: "client-valuations", label: "Client Valuations (IPAs)", type: "feature" },
       { key: "variations", label: "Variations & Change Orders", type: "feature" },
       { key: "quality-control", label: "Quality Control (QA/QC)", type: "feature" },
@@ -428,8 +432,19 @@ export const MODULES_REGISTRY = {
       { key: "resource-allocation-report", label: "Resource Allocation Report", type: "feature" },
     ],
     dashboards: [
-
-
+      { key: "dashboard", label: "Project Dashboard", type: "dashboard" },
+      { key: "pm-total-projects", label: "Total Projects", type: "dashboard" },
+      { key: "pm-active-projects", label: "Active Projects", type: "dashboard" },
+      { key: "pm-open-tasks", label: "Open Tasks", type: "dashboard" },
+      { key: "pm-overdue-tasks", label: "Overdue Tasks", type: "dashboard" },
+      { key: "pm-total-milestones", label: "Total Milestones", type: "dashboard" },
+      { key: "pm-achieved-milestones", label: "Achieved Milestones", type: "dashboard" },
+      { key: "pm-total-budget", label: "Total Project Budget", type: "dashboard" },
+      { key: "pm-logged-hours", label: "Total Logged Hours", type: "dashboard" },
+      { key: "pm-pending-requisitions", label: "Pending Requisitions", type: "dashboard" },
+      { key: "pm-open-claims", label: "Open Payment Claims", type: "dashboard" },
+      { key: "pm-active-variations", label: "Active Variations", type: "dashboard" },
+      { key: "pm-open-snags", label: "Open Snags & Issues", type: "dashboard" },
     ]
   },
 

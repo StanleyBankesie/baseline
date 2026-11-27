@@ -30,6 +30,139 @@ import {
   Lock,
 } from "lucide-react";
 
+const MONTHS = [
+  { value: 1, label: "January" },
+  { value: 2, label: "February" },
+  { value: 3, label: "March" },
+  { value: 4, label: "April" },
+  { value: 5, label: "May" },
+  { value: 6, label: "June" },
+  { value: 7, label: "July" },
+  { value: 8, label: "August" },
+  { value: 9, label: "September" },
+  { value: 10, label: "October" },
+  { value: 11, label: "November" },
+  { value: 12, label: "December" },
+];
+
+function PeriodMultiSelect({ value = [], onChange }) {
+  const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState({ top: 0, left: 0, width: 220 });
+  const btnRef = React.useRef(null);
+  const menuRef = React.useRef(null);
+
+  const selected = Array.isArray(value) ? value.map(Number).filter((n) => n >= 1 && n <= 12) : [];
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (e) => {
+      if (
+        btnRef.current &&
+        !btnRef.current.contains(e.target) &&
+        menuRef.current &&
+        !menuRef.current.contains(e.target)
+      ) {
+        setOpen(false);
+      }
+    };
+    const handleScroll = () => setOpen(false);
+    document.addEventListener("mousedown", handleOutside);
+    window.addEventListener("scroll", handleScroll, true);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      window.removeEventListener("scroll", handleScroll, true);
+    };
+  }, [open]);
+
+  const toggleOpen = () => {
+    if (!open && btnRef.current) {
+      const rect = btnRef.current.getBoundingClientRect();
+      setCoords({
+        top: rect.bottom + 4,
+        left: Math.min(rect.left, window.innerWidth - 240),
+        width: Math.max(rect.width, 220),
+      });
+    }
+    setOpen((prev) => !prev);
+  };
+
+  const toggleMonth = (m) => {
+    const exists = selected.includes(m);
+    const next = exists
+      ? selected.filter((x) => x !== m)
+      : [...selected, m].sort((a, b) => a - b);
+    onChange(next);
+  };
+
+  const label =
+    selected.length === 0
+      ? "Select Period"
+      : selected.length === 12
+      ? "All Months"
+      : selected
+          .map((m) => MONTHS.find((item) => item.value === m)?.label)
+          .filter(Boolean)
+          .join(", ");
+
+  return (
+    <div className="relative w-full">
+      <button
+        ref={btnRef}
+        type="button"
+        onClick={toggleOpen}
+        className="select select-bordered select-sm w-full text-left flex items-center justify-between font-normal truncate"
+        title={label}
+      >
+        <span className="truncate">{label}</span>
+      </button>
+
+      {open && (
+        <div
+          ref={menuRef}
+          style={{ top: coords.top, left: coords.left, width: coords.width }}
+          className="fixed z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl p-2 space-y-1.5"
+        >
+          <div className="flex items-center justify-between pb-1.5 border-b border-gray-100 dark:border-gray-700 text-[11px]">
+            <button
+              type="button"
+              onClick={() => onChange([])}
+              className="text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 px-2 py-0.5 rounded"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              onClick={() => onChange(MONTHS.map((m) => m.value))}
+              className="text-emerald-600 hover:underline px-1"
+            >
+              Select All
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-1 max-h-52 overflow-y-auto">
+            {MONTHS.map((m) => {
+              const checked = selected.includes(m.value);
+              return (
+                <label
+                  key={m.value}
+                  className="flex items-center gap-1.5 px-1.5 py-1 rounded hover:bg-gray-50 dark:hover:bg-gray-700/60 cursor-pointer text-xs font-normal"
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleMonth(m.value)}
+                    className="checkbox checkbox-xs checkbox-success"
+                  />
+                  <span>{m.label}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const fmt = (n) =>
   Number(n || 0).toLocaleString(undefined, {
     minimumFractionDigits: 2,
@@ -50,8 +183,8 @@ export default function BudgetPage() {
   const [filterStatus, setFilterStatus] = useState("");
   const [filterType, setFilterType] = useState("");
 
-  // Create / Edit Modal state
-  const [showModal, setShowModal] = useState(false);
+  // Create / Edit Form Page state
+  const [showFormPage, setShowFormPage] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -116,7 +249,12 @@ export default function BudgetPage() {
         setDepartments(deptRes.value.data?.data || deptRes.value.data?.items || []);
       }
       if (projRes.status === "fulfilled") {
-        setProjects(projRes.value.data?.projects || projRes.value.data?.data || []);
+        setProjects(
+          projRes.value.data?.items ||
+            projRes.value.data?.projects ||
+            projRes.value.data?.data ||
+            []
+        );
       }
       if (accRes.status === "fulfilled") {
         setAccounts(accRes.value.data?.items || []);
@@ -154,7 +292,7 @@ export default function BudgetPage() {
           cost_center_id: "",
           project_id: "",
           department_id: "",
-          period_month: "",
+          period_months: [],
           planned_quantity: 1,
           unit_cost: 0,
           budget_amount: 0,
@@ -162,7 +300,7 @@ export default function BudgetPage() {
         },
       ],
     });
-    setShowModal(true);
+    setShowFormPage(true);
   };
 
   const handleOpenEdit = async (budget) => {
@@ -171,6 +309,49 @@ export default function BudgetPage() {
       const res = await api.get(`/finance/budgets/${budget.id}`);
       const b = res.data?.data;
       setEditingId(budget.id);
+
+      const groupedLines = [];
+      const lineIndexByKey = new Map();
+      for (const l of b.lines || []) {
+        const key = [
+          l.account_id,
+          l.cost_center_id || "",
+          l.project_id || "",
+          l.department_id || "",
+          Number(l.unit_cost) || 0,
+          l.notes || "",
+        ].join("|");
+
+        if (l.period_month && lineIndexByKey.has(key)) {
+          const idx = lineIndexByKey.get(key);
+          const m = Number(l.period_month);
+          if (!groupedLines[idx].period_months.includes(m)) {
+            groupedLines[idx].period_months.push(m);
+            groupedLines[idx].period_months.sort((a, b) => a - b);
+          }
+          groupedLines[idx].planned_quantity =
+            Math.round(((Number(groupedLines[idx].planned_quantity) || 0) + (Number(l.planned_quantity) || 0)) * 10000) / 10000;
+          groupedLines[idx].budget_amount =
+            Math.round(((Number(groupedLines[idx].budget_amount) || 0) + (Number(l.budget_amount) || 0)) * 100) / 100;
+        } else {
+          const entry = {
+            account_id: l.account_id,
+            cost_center_id: l.cost_center_id || "",
+            project_id: l.project_id || "",
+            department_id: l.department_id || "",
+            period_months: l.period_month ? [Number(l.period_month)] : [],
+            planned_quantity: Number(l.planned_quantity) || 0,
+            unit_cost: Number(l.unit_cost) || 0,
+            budget_amount: Number(l.budget_amount) || 0,
+            notes: l.notes || "",
+          };
+          if (l.period_month) {
+            lineIndexByKey.set(key, groupedLines.length);
+          }
+          groupedLines.push(entry);
+        }
+      }
+
       setFormData({
         fiscal_year_id: b.fiscal_year_id || "",
         budget_code: b.budget_code || "",
@@ -184,19 +365,9 @@ export default function BudgetPage() {
         end_date: b.end_date ? String(b.end_date).substring(0, 10) : "",
         description: b.description || "",
         notes: b.notes || "",
-        lines: (b.lines || []).map((l) => ({
-          account_id: l.account_id,
-          cost_center_id: l.cost_center_id || "",
-          project_id: l.project_id || "",
-          department_id: l.department_id || "",
-          period_month: l.period_month || "",
-          planned_quantity: Number(l.planned_quantity) || 1,
-          unit_cost: Number(l.unit_cost) || 0,
-          budget_amount: Number(l.budget_amount) || 0,
-          notes: l.notes || "",
-        })),
+        lines: groupedLines,
       });
-      setShowModal(true);
+      setShowFormPage(true);
     } catch (err) {
       toast.error("Failed to fetch budget details");
     } finally {
@@ -313,7 +484,7 @@ export default function BudgetPage() {
           cost_center_id: prev.cost_center_id || "",
           project_id: prev.project_id || "",
           department_id: prev.department_id || "",
-          period_month: "",
+          period_months: [],
           planned_quantity: 1,
           unit_cost: 0,
           budget_amount: 0,
@@ -362,16 +533,55 @@ export default function BudgetPage() {
       return;
     }
 
+    const expandedLines = [];
+    for (const line of formData.lines || []) {
+      if (!line.account_id) continue;
+      const months = Array.isArray(line.period_months) ? line.period_months : [];
+      if (months.length === 0) {
+        expandedLines.push({
+          ...line,
+          period_month: null,
+        });
+      } else {
+        const count = months.length;
+        const totalAmt = Number(line.budget_amount) || 0;
+        const totalQty = Number(line.planned_quantity) || 0;
+        const baseAmt = Math.floor((totalAmt / count) * 100) / 100;
+        const baseQty = Math.floor((totalQty / count) * 10000) / 10000;
+
+        months.forEach((m, i) => {
+          const isLast = i === count - 1;
+          const amt = isLast
+            ? Math.round((totalAmt - baseAmt * (count - 1)) * 100) / 100
+            : baseAmt;
+          const qty = isLast
+            ? Math.round((totalQty - baseQty * (count - 1)) * 10000) / 10000
+            : baseQty;
+          expandedLines.push({
+            ...line,
+            period_month: Number(m),
+            planned_quantity: qty,
+            budget_amount: amt,
+          });
+        });
+      }
+    }
+
+    const payload = {
+      ...formData,
+      lines: expandedLines,
+    };
+
     try {
       setSaving(true);
       if (editingId) {
-        await api.put(`/finance/budgets/${editingId}`, formData);
+        await api.put(`/finance/budgets/${editingId}`, payload);
         toast.success("Budget updated successfully");
       } else {
-        await api.post("/finance/budgets", formData);
+        await api.post("/finance/budgets", payload);
         toast.success("Draft budget created successfully");
       }
-      setShowModal(false);
+      setShowFormPage(false);
       loadData();
     } catch (err) {
       toast.error(err?.response?.data?.error || "Error saving budget");
@@ -379,6 +589,293 @@ export default function BudgetPage() {
       setSaving(false);
     }
   };
+
+  if (showFormPage) {
+    return (
+      <div className="p-6 max-w-7xl mx-auto space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => setShowFormPage(false)}
+              className="btn btn-secondary inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft size={16} /> Back to Budgets
+            </button>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <DollarSign className="w-6 h-6 text-emerald-600" />
+                {editingId ? "Edit Draft Budget" : "Create Financial Budget"}
+              </h1>
+              <p className="text-slate-500 text-sm mt-0.5">
+                Configure budget header dimensions and allocate amounts across GL accounts and periods.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <form
+          onSubmit={handleSubmit}
+          className="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-700 space-y-6"
+        >
+          {/* Header Fields */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div>
+              <label className="text-xs font-normal text-gray-600 dark:text-gray-300">Fiscal Year *</label>
+              <select
+                value={formData.fiscal_year_id}
+                onChange={(e) => setFormData({ ...formData, fiscal_year_id: e.target.value })}
+                className="select select-bordered select-sm w-full mt-1"
+                required
+              >
+                <option value="">Select Fiscal Year</option>
+                {fiscalYears.map((fy) => (
+                  <option key={fy.id} value={fy.id}>
+                    {fy.code} ({fy.start_date?.substring(0, 10)} to {fy.end_date?.substring(0, 10)})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="text-xs font-normal text-gray-600 dark:text-gray-300">Budget Code</label>
+              <input
+                type="text"
+                value={formData.budget_code}
+                onChange={(e) => setFormData({ ...formData, budget_code: e.target.value })}
+                className="input input-bordered input-sm w-full mt-1 font-mono"
+                placeholder="e.g. BUD-2026-001"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-normal text-gray-600 dark:text-gray-300">Budget Name *</label>
+              <input
+                type="text"
+                value={formData.budget_name}
+                onChange={(e) => setFormData({ ...formData, budget_name: e.target.value })}
+                className="input input-bordered input-sm w-full mt-1"
+                placeholder="e.g. FY2026 Operations Budget"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-normal text-gray-600 dark:text-gray-300">Budget Type</label>
+              <select
+                value={formData.budget_type}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    budget_type: e.target.value,
+                    department_id: e.target.value === "DEPARTMENTAL" ? formData.department_id : "",
+                  })
+                }
+                className="select select-bordered select-sm w-full mt-1"
+              >
+                <option value="OPEX">Operating Expense (OPEX)</option>
+                <option value="CAPEX">Capital Expenditure (CAPEX)</option>
+                <option value="PROJECT">Project Specific Budget</option>
+                <option value="DEPARTMENTAL">Departmental Budget</option>
+                <option value="REVENUE">Revenue Target</option>
+              </select>
+            </div>
+
+            {formData.budget_type === "DEPARTMENTAL" && (
+              <div>
+                <label className="text-xs font-normal text-gray-600 dark:text-gray-300">Department</label>
+                <select
+                  value={formData.department_id}
+                  onChange={(e) => setFormData({ ...formData, department_id: e.target.value })}
+                  className="select select-bordered select-sm w-full mt-1"
+                >
+                  <option value="">Select Department</option>
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name || d.dept_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label className="text-xs font-normal text-gray-600 dark:text-gray-300">Project Dimension (Optional)</label>
+              <select
+                value={formData.project_id}
+                onChange={(e) => setFormData({ ...formData, project_id: e.target.value })}
+                className="select select-bordered select-sm w-full mt-1"
+              >
+                <option value="">None / Corporate</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.project_code ? `${p.project_code} - ${p.project_name || p.name}` : p.project_name || p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="text-xs font-normal text-gray-600 dark:text-gray-300">Cost Center</label>
+              <select
+                value={formData.cost_center_id}
+                onChange={(e) => setFormData({ ...formData, cost_center_id: e.target.value })}
+                className="select select-bordered select-sm w-full mt-1"
+              >
+                <option value="">All / Entire Company</option>
+                {costCenters.map((cc) => (
+                  <option key={cc.id} value={cc.id}>
+                    {cc.code} - {cc.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Line Items */}
+          <div className="border-t border-gray-100 dark:border-gray-700 pt-5 space-y-3">
+            <div className="flex flex-wrap justify-between items-center gap-3">
+              <h4 className="text-sm font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4 text-emerald-600" /> Account Allocations ({formData.lines.length})
+              </h4>
+              <div className="flex items-center gap-4">
+                <span className="text-xs font-semibold text-gray-500">
+                  Total Allocated:{" "}
+                  <strong className="text-emerald-700 dark:text-emerald-400 font-mono text-sm">
+                    GH₵{fmt(totalCalculated)}
+                  </strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleAddLine}
+                  className="btn btn-xs btn-outline border-emerald-600 text-emerald-600 hover:bg-emerald-50 flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add Account Line
+                </button>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto border rounded-lg border-gray-200 dark:border-gray-700">
+              <table className="table table-compact w-full text-xs">
+                <thead className="bg-gray-50 dark:bg-gray-900/50 text-gray-700 dark:text-gray-300 [&_th]:font-normal">
+                  <tr>
+                    <th className="min-w-[240px] font-normal">GL Account *</th>
+                    <th className="min-w-[180px] font-normal">Period</th>
+                    <th className="min-w-[120px] text-right font-normal">Planned Qty</th>
+                    <th className="min-w-[140px] text-right font-normal">Unit Cost</th>
+                    <th className="min-w-[160px] text-right font-normal">Budget Amount *</th>
+                    <th className="min-w-[220px] font-normal">Notes</th>
+                    <th className="w-10"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {formData.lines.map((line, idx) => (
+                    <tr key={idx}>
+                      <td>
+                        <select
+                          value={line.account_id}
+                          onChange={(e) => handleLineChange(idx, "account_id", e.target.value)}
+                          className="select select-bordered select-sm w-full"
+                          required
+                        >
+                          <option value="">Select Account</option>
+                          {accounts.map((acc) => (
+                            <option key={acc.id} value={acc.id}>
+                              {acc.code} - {acc.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <PeriodMultiSelect
+                          value={line.period_months}
+                          onChange={(months) => handleLineChange(idx, "period_months", months)}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          step="1"
+                          value={line.planned_quantity}
+                          onChange={(e) => handleLineChange(idx, "planned_quantity", e.target.value)}
+                          className="input input-bordered input-sm w-full text-right"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={line.unit_cost}
+                          onChange={(e) => handleLineChange(idx, "unit_cost", e.target.value)}
+                          className="input input-bordered input-sm w-full text-right"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={line.budget_amount}
+                          onChange={(e) => handleLineChange(idx, "budget_amount", e.target.value)}
+                          className="input input-bordered input-sm w-full text-right font-mono font-medium"
+                          required
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          value={line.notes}
+                          onChange={(e) => handleLineChange(idx, "notes", e.target.value)}
+                          className="input input-bordered input-sm w-full"
+                          placeholder="Remarks"
+                        />
+                      </td>
+                      <td className="text-center">
+                        {formData.lines.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveLine(idx)}
+                            className="text-red-500 hover:text-red-700"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex justify-between items-center pt-4 border-t border-gray-100 dark:border-gray-700">
+            <div className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+              Total Budget:{" "}
+              <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">
+                GH₵{fmt(totalCalculated)}
+              </span>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowFormPage(false)}
+                className="btn btn-sm btn-ghost"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="btn btn-sm btn-primary bg-emerald-600 hover:bg-emerald-700 border-none text-white"
+              >
+                {saving ? "Saving..." : editingId ? "Update Draft" : "Save Draft"}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
@@ -658,259 +1155,6 @@ export default function BudgetPage() {
           </table>
         </div>
       </div>
-
-      {/* Create / Edit Budget Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-4xl w-full p-6 shadow-2xl border border-gray-200 dark:border-gray-700 max-h-[90vh] flex flex-col">
-            <div className="flex justify-between items-center pb-4 border-b border-gray-100 dark:border-gray-700">
-              <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <DollarSign className="w-6 h-6 text-emerald-600" />
-                {editingId ? "Edit Draft Budget" : "Create Financial Budget"}
-              </h3>
-              <button
-                onClick={() => setShowModal(false)}
-                className="btn btn-sm btn-circle btn-ghost text-gray-500"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto py-4 space-y-5">
-              {/* Header Fields */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-300">Fiscal Year *</label>
-                  <select
-                    value={formData.fiscal_year_id}
-                    onChange={(e) => setFormData({ ...formData, fiscal_year_id: e.target.value })}
-                    className="select select-bordered select-sm w-full mt-1"
-                    required
-                  >
-                    <option value="">Select Fiscal Year</option>
-                    {fiscalYears.map((fy) => (
-                      <option key={fy.id} value={fy.id}>
-                        {fy.code} ({fy.start_date?.substring(0, 10)} to {fy.end_date?.substring(0, 10)})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-300">Budget Code</label>
-                  <input
-                    type="text"
-                    value={formData.budget_code}
-                    onChange={(e) => setFormData({ ...formData, budget_code: e.target.value })}
-                    className="input input-bordered input-sm w-full mt-1 font-mono"
-                    placeholder="e.g. BUD-2026-001"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-300">Budget Name *</label>
-                  <input
-                    type="text"
-                    value={formData.budget_name}
-                    onChange={(e) => setFormData({ ...formData, budget_name: e.target.value })}
-                    className="input input-bordered input-sm w-full mt-1"
-                    placeholder="e.g. FY2026 Operations Budget"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-300">Budget Type</label>
-                  <select
-                    value={formData.budget_type}
-                    onChange={(e) => setFormData({ ...formData, budget_type: e.target.value })}
-                    className="select select-bordered select-sm w-full mt-1"
-                  >
-                    <option value="OPEX">Operating Expense (OPEX)</option>
-                    <option value="CAPEX">Capital Expenditure (CAPEX)</option>
-                    <option value="PROJECT">Project Specific Budget</option>
-                    <option value="DEPARTMENTAL">Departmental Budget</option>
-                    <option value="REVENUE">Revenue Target</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-300">Project Dimension (Optional)</label>
-                  <select
-                    value={formData.project_id}
-                    onChange={(e) => setFormData({ ...formData, project_id: e.target.value })}
-                    className="select select-bordered select-sm w-full mt-1"
-                  >
-                    <option value="">None / Corporate</option>
-                    {projects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.project_code} - {p.project_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-gray-600 dark:text-gray-300">Cost Center</label>
-                  <select
-                    value={formData.cost_center_id}
-                    onChange={(e) => setFormData({ ...formData, cost_center_id: e.target.value })}
-                    className="select select-bordered select-sm w-full mt-1"
-                  >
-                    <option value="">All / Entire Company</option>
-                    {costCenters.map((cc) => (
-                      <option key={cc.id} value={cc.id}>
-                        {cc.code} - {cc.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Line Items */}
-              <div className="border-t border-gray-100 dark:border-gray-700 pt-4 space-y-3">
-                <div className="flex justify-between items-center">
-                  <h4 className="text-sm font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2">
-                    <FileSpreadsheet className="w-4 h-4 text-emerald-600" /> Account Allocations ({formData.lines.length})
-                  </h4>
-                  <div className="flex items-center gap-4">
-                    <span className="text-xs font-semibold text-gray-500">
-                      Total Allocated: <strong className="text-emerald-700 dark:text-emerald-400 font-mono text-sm">GH₵{fmt(totalCalculated)}</strong>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleAddLine}
-                      className="btn btn-xs btn-outline border-emerald-600 text-emerald-600 hover:bg-emerald-50 flex items-center gap-1"
-                    >
-                      <Plus className="w-3.5 h-3.5" /> Add Account Line
-                    </button>
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto max-h-64 border rounded-lg border-gray-200 dark:border-gray-700">
-                  <table className="table table-compact w-full text-xs">
-                    <thead className="bg-gray-50 dark:bg-gray-900/50">
-                      <tr>
-                        <th className="w-1/3">GL Account *</th>
-                        <th className="w-20">Period</th>
-                        <th className="w-20 text-right">Planned Qty</th>
-                        <th className="w-24 text-right">Unit Cost</th>
-                        <th className="w-28 text-right">Budget Amount *</th>
-                        <th>Notes</th>
-                        <th className="w-8"></th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                      {formData.lines.map((line, idx) => (
-                        <tr key={idx}>
-                          <td>
-                            <select
-                              value={line.account_id}
-                              onChange={(e) => handleLineChange(idx, "account_id", e.target.value)}
-                              className="select select-bordered select-xs w-full"
-                              required
-                            >
-                              <option value="">Select Account</option>
-                              {accounts.map((acc) => (
-                                <option key={acc.id} value={acc.id}>
-                                  {acc.code} - {acc.name}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td>
-                            <select
-                              value={line.period_month}
-                              onChange={(e) => handleLineChange(idx, "period_month", e.target.value)}
-                              className="select select-bordered select-xs w-full"
-                            >
-                              <option value="">Full Year</option>
-                              {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                                <option key={m} value={m}>M{m}</option>
-                              ))}
-                            </select>
-                          </td>
-                          <td>
-                            <input
-                              type="number"
-                              step="1"
-                              value={line.planned_quantity}
-                              onChange={(e) => handleLineChange(idx, "planned_quantity", e.target.value)}
-                              className="input input-bordered input-xs w-full text-right"
-                            />
-                          </td>
-                          <td>
-                            <input
-                              type="number"
-                              step="0.01"
-                              value={line.unit_cost}
-                              onChange={(e) => handleLineChange(idx, "unit_cost", e.target.value)}
-                              className="input input-bordered input-xs w-full text-right"
-                            />
-                          </td>
-                          <td>
-                            <input
-                              type="number"
-                              step="0.01"
-                              value={line.budget_amount}
-                              onChange={(e) => handleLineChange(idx, "budget_amount", e.target.value)}
-                              className="input input-bordered input-xs w-full text-right font-mono font-medium"
-                              required
-                            />
-                          </td>
-                          <td>
-                            <input
-                              type="text"
-                              value={line.notes}
-                              onChange={(e) => handleLineChange(idx, "notes", e.target.value)}
-                              className="input input-bordered input-xs w-full"
-                              placeholder="Remarks"
-                            />
-                          </td>
-                          <td className="text-center">
-                            {formData.lines.length > 1 && (
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveLine(idx)}
-                                className="text-red-500 hover:text-red-700"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div className="flex justify-between items-center pt-4 border-t border-gray-100 dark:border-gray-700">
-                <div className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                  Total Budget: <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">GH₵{fmt(totalCalculated)}</span>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowModal(false)}
-                    className="btn btn-sm btn-ghost"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={saving}
-                    className="btn btn-sm btn-primary bg-emerald-600 hover:bg-emerald-700 border-none text-white"
-                  >
-                    {saving ? "Saving..." : editingId ? "Update Draft" : "Save Draft"}
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Reject Modal */}
       {showRejectModal && (

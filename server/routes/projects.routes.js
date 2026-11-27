@@ -18,6 +18,8 @@ import * as finalAccountController from "../controllers/finalAccount.controller.
 import * as paymentClaimController from "../controllers/paymentClaim.controller.js";
 import * as qualityControlController from "../controllers/qualityControl.controller.js";
 import * as riskManagementController from "../controllers/riskManagement.controller.js";
+import * as projectPlanController from "../controllers/projectPlan.controller.js";
+import * as milestonesController from "../controllers/milestones.controller.js";
 
 import constructionRoutes from "./construction.routes.js";
 
@@ -435,6 +437,190 @@ router.put(
   requireCompanyScope,
   requirePermission("PM.PROJECT.MANAGE"),
   projectsController.updateProjectTeamLead,
+);
+
+// ==========================================
+// MASTER PROJECT PLAN & COORDINATION HUB ROUTES
+// ==========================================
+router.get(
+  ["/projects/:id(\\d+)/plan", "/:id(\\d+)/plan"],
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PM.PROJECT.VIEW"),
+  projectPlanController.getProjectPlan,
+);
+
+router.put(
+  ["/projects/:id(\\d+)/plan", "/:id(\\d+)/plan"],
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PM.PROJECT.MANAGE"),
+  projectPlanController.saveProjectPlanDraft,
+);
+
+router.post(
+  ["/projects/:id(\\d+)/plan/submit", "/:id(\\d+)/plan/submit"],
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PM.PROJECT.MANAGE"),
+  projectPlanController.submitProjectPlanForReview,
+);
+
+router.post(
+  ["/projects/:id(\\d+)/plan/approve", "/:id(\\d+)/plan/approve"],
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PM.PROJECT.MANAGE"),
+  projectPlanController.approveProjectPlan,
+);
+
+router.post(
+  ["/projects/:id(\\d+)/plan/revise", "/:id(\\d+)/plan/revise"],
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PM.PROJECT.MANAGE"),
+  projectPlanController.reviseProjectPlan,
+);
+
+router.get(
+  ["/projects/:id(\\d+)/plan/baselines", "/:id(\\d+)/plan/baselines"],
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PM.PROJECT.VIEW"),
+  projectPlanController.listPlanBaselines,
+);
+
+router.post(
+  ["/projects/:id(\\d+)/plan/ai-intelligence", "/:id(\\d+)/plan/ai-intelligence"],
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PM.PROJECT.VIEW"),
+  projectPlanController.generatePlanIntelligence,
+);
+
+router.get(
+  ["/projects/:id(\\d+)/plan/documents", "/:id(\\d+)/plan/documents"],
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PM.PROJECT.VIEW"),
+  projectPlanController.listProjectPlanDocuments,
+);
+
+router.post(
+  ["/projects/:id(\\d+)/plan/documents", "/:id(\\d+)/plan/documents"],
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PM.PROJECT.MANAGE"),
+  projectPlanController.uploadProjectPlanDocument,
+);
+
+router.post(
+  ["/projects/:id(\\d+)/plan/documents/:documentId(\\d+)/revisions", "/:id(\\d+)/plan/documents/:documentId(\\d+)/revisions"],
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PM.PROJECT.MANAGE"),
+  projectPlanController.uploadDocumentRevision,
+);
+
+router.post(
+  ["/projects/:id(\\d+)/plan/documents/:documentId(\\d+)/revisions/:revisionId(\\d+)/restore", "/:id(\\d+)/plan/documents/:documentId(\\d+)/revisions/:revisionId(\\d+)/restore"],
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PM.PROJECT.MANAGE"),
+  projectPlanController.restoreDocumentRevision,
+);
+
+router.delete(
+  ["/projects/:id(\\d+)/plan/documents/:documentId(\\d+)", "/:id(\\d+)/plan/documents/:documentId(\\d+)"],
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PM.PROJECT.MANAGE"),
+  projectPlanController.deleteProjectPlanDocument,
+);
+
+// ==========================================
+// PROJECT MILESTONE MANAGEMENT ROUTES
+// ==========================================
+router.get(
+  "/milestones",
+  requireAuth,
+  requireCompanyScope,
+  milestonesController.listAllMilestones,
+);
+
+router.get(
+  ["/projects/:projectId(\\d+)/milestones", "/:projectId(\\d+)/milestones"],
+  requireAuth,
+  requireCompanyScope,
+  milestonesController.listProjectMilestones,
+);
+
+router.post(
+  ["/projects/:projectId(\\d+)/milestones/detect", "/:projectId(\\d+)/milestones/detect"],
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PM.PROJECT.MANAGE"),
+  milestonesController.runMilestoneDetection,
+);
+
+router.post(
+  "/milestones",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PM.PROJECT.MANAGE"),
+  milestonesController.createManualMilestone,
+);
+
+router.put(
+  "/milestones/:id(\\d+)",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PM.PROJECT.MANAGE"),
+  milestonesController.updateMilestone,
+);
+
+router.delete(
+  "/milestones/:id(\\d+)",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PM.PROJECT.MANAGE"),
+  milestonesController.deleteMilestone,
+);
+
+router.post(
+  "/milestones/:id(\\d+)/accept",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PM.PROJECT.MANAGE"),
+  milestonesController.acceptMilestoneSuggestion,
+);
+
+router.post(
+  "/milestones/:id(\\d+)/reject",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PM.PROJECT.MANAGE"),
+  milestonesController.rejectMilestoneSuggestion,
+);
+
+router.post(
+  "/milestones/:id(\\d+)/toggle-inspection",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PM.PROJECT.MANAGE"),
+  milestonesController.toggleMilestoneInspection,
 );
 
 /**

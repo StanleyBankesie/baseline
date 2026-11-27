@@ -7,7 +7,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
-import { Search, Send } from "lucide-react";
+import { Search, Send , ArrowLeft, Package } from "lucide-react";
 import { filterAndSort } from "@/utils/searchUtils.js";
 import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import ReverseApprovalButton from "../../../../components/ReverseApprovalButton.jsx";
@@ -354,24 +354,25 @@ export default function PurchaseReturnList() {
   return (
     <div className="space-y-6">
       <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg p-4">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+        {/* Canonical List Page Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <Link to="/purchase" className="btn btn-secondary inline-flex items-center gap-1.5">
+              <ArrowLeft size={16} /> Back
+            </Link>
             <div>
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <span>↩️</span> Purchase Returns
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <Package size={24} className="text-brand-900 dark:text-brand-400" /> <span>↩️</span> Purchase Returns
               </h1>
-              <p className="text-sm text-brand-100 mt-1">
+              <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
                 Process supplier returns
               </p>
             </div>
-            <div className="flex gap-2">
-              <Link to="/purchase" className="btn btn-secondary">
-                Return to Menu
-              </Link>
-              <Link to="/purchase/purchase-returns/new" className="btn btn-primary">
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link to="/purchase/purchase-returns/new" className="btn btn-primary">
                 New Purchase Return
               </Link>
-            </div>
           </div>
         </div>
         <div className="card-body">

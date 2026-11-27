@@ -10,46 +10,46 @@ import ModuleLayout from "../../../components/ModuleLayout.jsx";
 import api from "../../../api/client.js";
 import { useAuth } from "../../../auth/AuthContext.jsx";
 
-import RequestForQuotationList from "./rfq/RequestForQuotationList.jsx";
-import RequestForQuotationForm from "./rfq/RequestForQuotationForm.jsx";
-import SupplierQuotationsList from "./supplier-quotations/SupplierQuotationsList.jsx";
-import SupplierQuotationForm from "./supplier-quotations/SupplierQuotationForm.jsx";
-import QuotationAnalysis from "./quotation-analysis/QuotationAnalysis.jsx";
-import PurchaseOrdersLocalList from "./purchase-orders-local/PurchaseOrdersLocalList.jsx";
-import PurchaseOrdersLocalForm from "./purchase-orders-local/PurchaseOrdersLocalForm.jsx";
-import PurchaseOrdersImportList from "./purchase-orders-import/PurchaseOrdersImportList.jsx";
-import PurchaseOrdersImportForm from "./purchase-orders-import/PurchaseOrdersImportForm.jsx";
-import ShippingAdviceList from "./shipping-advice/ShippingAdviceList.jsx";
-import ShippingAdviceForm from "./shipping-advice/ShippingAdviceForm.jsx";
-import PortClearancesList from "./port-clearances/PortClearancesList.jsx";
-import PortClearancesForm from "./port-clearances/PortClearancesForm.jsx";
-import PurchaseBillsList from "./purchase-bills/PurchaseBillsList.jsx";
-import PurchaseBillsForm from "./purchase-bills/PurchaseBillsForm.jsx";
-import SuppliersList from "./suppliers/SuppliersList.jsx";
-import SupplierForm from "./suppliers/SupplierForm.jsx";
-import ImportOrderTrackingReportPage from "./reports/ImportOrderTrackingReportPage.jsx";
-import LocalOrderTrackingReportPage from "./reports/LocalOrderTrackingReportPage.jsx";
-import PurchaseTrackingReportPage from "./reports/PurchaseTrackingReportPage.jsx";
-import SupplierQuotationAnalysisReportPage from "./reports/SupplierQuotationAnalysisReportPage.jsx";
-import PendingGrnToBillLocalReportPage from "./reports/PendingGrnToBillLocalReportPage.jsx";
-import PendingGrnToBillImportReportPage from "./reports/PendingGrnToBillImportReportPage.jsx";
-import ImportOrderListReportPage from "./reports/ImportOrderListReportPage.jsx";
-import PendingShipmentDetailsReportPage from "./reports/PendingShipmentDetailsReportPage.jsx";
-import PurchaseRegisterReportPage from "./reports/PurchaseRegisterReportPage.jsx";
-import ServiceBillsList from "./service-bills/ServiceBillsList.jsx";
-import ServiceBillForm from "./service-bills/ServiceBillForm.jsx";
-import ServiceConfirmationsList from "./service-confirmations/ServiceConfirmationsList.jsx";
-import ServiceConfirmationForm from "./service-confirmations/ServiceConfirmationForm.jsx";
-import ServiceRequestsList from "./service-requests/ServiceRequestsList.jsx";
-import ServiceRequestForm from "./service-requests/ServiceRequestForm.jsx";
-import DirectPurchase from "./direct-purchase/DirectPurchase.jsx";
-import DirectPurchaseList from "./direct-purchase/DirectPurchaseList.jsx";
-import GeneralRequisitionList from "./general-requisitions/GeneralRequisitionList.jsx";
-import GeneralRequisitionForm from "./general-requisitions/GeneralRequisitionForm.jsx";
-import PurchaseReturnList from "../inventory/purchase-returns/PurchaseReturnList.jsx";
-import PurchaseReturnForm from "../inventory/purchase-returns/PurchaseReturnForm.jsx";
-import PurchaseSetupPage from "./setup/PurchaseSetupPage.jsx";
-import PurchaseUploadPage from "./PurchaseUploadPage.jsx";
+const RequestForQuotationList = React.lazy(() => import("./rfq/RequestForQuotationList.jsx"));
+const RequestForQuotationForm = React.lazy(() => import("./rfq/RequestForQuotationForm.jsx"));
+const SupplierQuotationsList = React.lazy(() => import("./supplier-quotations/SupplierQuotationsList.jsx"));
+const SupplierQuotationForm = React.lazy(() => import("./supplier-quotations/SupplierQuotationForm.jsx"));
+const QuotationAnalysis = React.lazy(() => import("./quotation-analysis/QuotationAnalysis.jsx"));
+const PurchaseOrdersLocalList = React.lazy(() => import("./purchase-orders-local/PurchaseOrdersLocalList.jsx"));
+const PurchaseOrdersLocalForm = React.lazy(() => import("./purchase-orders-local/PurchaseOrdersLocalForm.jsx"));
+const PurchaseOrdersImportList = React.lazy(() => import("./purchase-orders-import/PurchaseOrdersImportList.jsx"));
+const PurchaseOrdersImportForm = React.lazy(() => import("./purchase-orders-import/PurchaseOrdersImportForm.jsx"));
+const ShippingAdviceList = React.lazy(() => import("./shipping-advice/ShippingAdviceList.jsx"));
+const ShippingAdviceForm = React.lazy(() => import("./shipping-advice/ShippingAdviceForm.jsx"));
+const PortClearancesList = React.lazy(() => import("./port-clearances/PortClearancesList.jsx"));
+const PortClearancesForm = React.lazy(() => import("./port-clearances/PortClearancesForm.jsx"));
+const PurchaseBillsList = React.lazy(() => import("./purchase-bills/PurchaseBillsList.jsx"));
+const PurchaseBillsForm = React.lazy(() => import("./purchase-bills/PurchaseBillsForm.jsx"));
+const SuppliersList = React.lazy(() => import("./suppliers/SuppliersList.jsx"));
+const SupplierForm = React.lazy(() => import("./suppliers/SupplierForm.jsx"));
+const ImportOrderTrackingReportPage = React.lazy(() => import("./reports/ImportOrderTrackingReportPage.jsx"));
+const LocalOrderTrackingReportPage = React.lazy(() => import("./reports/LocalOrderTrackingReportPage.jsx"));
+const PurchaseTrackingReportPage = React.lazy(() => import("./reports/PurchaseTrackingReportPage.jsx"));
+const SupplierQuotationAnalysisReportPage = React.lazy(() => import("./reports/SupplierQuotationAnalysisReportPage.jsx"));
+const PendingGrnToBillLocalReportPage = React.lazy(() => import("./reports/PendingGrnToBillLocalReportPage.jsx"));
+const PendingGrnToBillImportReportPage = React.lazy(() => import("./reports/PendingGrnToBillImportReportPage.jsx"));
+const ImportOrderListReportPage = React.lazy(() => import("./reports/ImportOrderListReportPage.jsx"));
+const PendingShipmentDetailsReportPage = React.lazy(() => import("./reports/PendingShipmentDetailsReportPage.jsx"));
+const PurchaseRegisterReportPage = React.lazy(() => import("./reports/PurchaseRegisterReportPage.jsx"));
+const ServiceBillsList = React.lazy(() => import("./service-bills/ServiceBillsList.jsx"));
+const ServiceBillForm = React.lazy(() => import("./service-bills/ServiceBillForm.jsx"));
+const ServiceConfirmationsList = React.lazy(() => import("./service-confirmations/ServiceConfirmationsList.jsx"));
+const ServiceConfirmationForm = React.lazy(() => import("./service-confirmations/ServiceConfirmationForm.jsx"));
+const ServiceRequestsList = React.lazy(() => import("./service-requests/ServiceRequestsList.jsx"));
+const ServiceRequestForm = React.lazy(() => import("./service-requests/ServiceRequestForm.jsx"));
+const DirectPurchase = React.lazy(() => import("./direct-purchase/DirectPurchase.jsx"));
+const DirectPurchaseList = React.lazy(() => import("./direct-purchase/DirectPurchaseList.jsx"));
+const GeneralRequisitionList = React.lazy(() => import("./general-requisitions/GeneralRequisitionList.jsx"));
+const GeneralRequisitionForm = React.lazy(() => import("./general-requisitions/GeneralRequisitionForm.jsx"));
+const PurchaseReturnList = React.lazy(() => import("../inventory/purchase-returns/PurchaseReturnList.jsx"));
+const PurchaseReturnForm = React.lazy(() => import("../inventory/purchase-returns/PurchaseReturnForm.jsx"));
+const PurchaseSetupPage = React.lazy(() => import("./setup/PurchaseSetupPage.jsx"));
+const PurchaseUploadPage = React.lazy(() => import("./PurchaseUploadPage.jsx"));
 
 function PurchaseFeaturePage({ title, description }) {
   return (
@@ -572,7 +572,17 @@ function PurchaseHomeIndex() {
 export default function PurchaseHome() {
   return (
     <ModuleLayout sections={purchaseSections} moduleKey="purchase">
-      <Routes>
+      <React.Suspense
+        fallback={
+          <div className="flex items-center justify-center min-h-[40vh] p-8">
+            <div className="flex flex-col items-center gap-3">
+              <div className="w-8 h-8 border-2 border-[#0e3646] border-t-transparent rounded-full animate-spin" />
+              <span className="text-xs text-slate-400">Loading page...</span>
+            </div>
+          </div>
+        }
+      >
+        <Routes>
         <Route index element={<PurchaseHomeIndex />} />
         <Route path="direct-purchase" element={<DirectPurchaseList />} />
         <Route path="direct-purchase/new" element={<DirectPurchase />} />
@@ -836,6 +846,7 @@ export default function PurchaseHome() {
         />
         <Route path="*" element={<Navigate to="/purchase" replace />} />
       </Routes>
+      </React.Suspense>
     </ModuleLayout>
   );
 }

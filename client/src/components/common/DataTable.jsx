@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { UpOutlined, DownOutlined, FilterOutlined } from '@ant-design/icons';
+import { ChevronUp, ChevronDown, Filter } from 'lucide-react';
 
 /**
  * Reusable DataTable component with column filtering and sorting.
@@ -105,20 +105,20 @@ export default function DataTable({ data = [], columns = [], defaultSortColumn =
                     {col.sortable !== false && (
                       <span className="text-slate-400">
                         {sortConfig.key === col.header ? (
-                          sortConfig.direction === 'asc' ? <UpOutlined className="text-brand text-[10px]" /> : <DownOutlined className="text-brand text-[10px]" />
+                          sortConfig.direction === 'asc' ? <ChevronUp className="text-brand w-3.5 h-3.5 inline" /> : <ChevronDown className="text-brand w-3.5 h-3.5 inline" />
                         ) : (
-                          <UpOutlined className="opacity-30 text-[10px]" />
+                          <ChevronUp className="opacity-30 w-3.5 h-3.5 inline" />
                         )}
                       </span>
                     )}
                   </div>
                   {col.filterable !== false && (
                     <div className="relative">
-                      <FilterOutlined className="absolute left-2 top-3 text-slate-400 text-[10px]" />
+                      <Filter className="absolute left-2 top-2.5 text-slate-400 w-3.5 h-3.5" />
                       <input 
                         type="text" 
                         placeholder="Filter..." 
-                        className="input input-sm w-full pl-6 text-xs font-normal"
+                        className="input input-sm w-full pl-7 text-xs font-normal"
                         value={filters[col.header] || ''}
                         onChange={(e) => handleFilterChange(col.header, e.target.value)}
                       />

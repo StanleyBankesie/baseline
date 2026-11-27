@@ -5,7 +5,11 @@ import path from "path";
 export default defineConfig({
   base: "/",
   plugins: [react()],
+  optimizeDeps: {
+    include: ["@ant-design/icons"],
+  },
   build: {
+    emptyOutDir: false,
     sourcemap: false,
     target: "esnext",
     chunkSizeWarningLimit: 2000,

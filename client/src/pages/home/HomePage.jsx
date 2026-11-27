@@ -17,6 +17,8 @@ import { getAssignedPagesForModule } from "../../data/modulePagesRegistry.js";
 import {
   ArrowRight,
   ChevronRight,
+  ChevronDown,
+  Filter,
   CheckCircle,
   CheckCircle2,
   X,
@@ -44,11 +46,31 @@ import {
   Boxes,
   BarChart3,
   FileText,
+  ListTodo,
 } from "lucide-react";
 import GoldenBellIcon from "../../components/GoldenBellIcon.jsx";
 import MobileMovingCarousel from "../../components/MobileMovingCarousel.jsx";
 import { getFavoritePages, getFrequentPages } from "../../utils/favorites.js";
 import SocialFeedPage from "../social/SocialFeedPage.jsx";
+import HomeProjectBasicDashboard from "./components/HomeProjectBasicDashboard.jsx";
+
+// Self-contained Plus icon component
+const Plus = ({ size = 14, className = "" }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <line x1="12" y1="5" x2="12" y2="19" />
+    <line x1="5" y1="12" x2="19" y2="12" />
+  </svg>
+);
 
 function renderFavIcon(iconKey) {
   switch (iconKey) {
@@ -82,6 +104,8 @@ function renderFavIcon(iconKey) {
       return <Boxes size={16} />;
     case "BarChart3":
       return <BarChart3 size={16} />;
+    case "Plus":
+      return <Plus size={16} />;
     default:
       return <FileText size={16} />;
   }
@@ -97,11 +121,11 @@ const getResponsiveValueClass = (val) => {
   const str = String(val ?? "").trim();
   const numOnly = str.replace(/^[^\d]+/, "");
   const len = numOnly.length || str.length;
-  if (len > 15) return "text-base sm:text-lg lg:text-xl leading-none";
-  if (len > 11) return "text-lg sm:text-xl lg:text-2xl leading-none";
-  if (len > 8) return "text-xl sm:text-2xl lg:text-3xl leading-tight";
-  if (len > 5) return "text-2xl sm:text-3xl lg:text-4xl leading-tight";
-  return "text-3xl sm:text-4xl lg:text-5xl leading-tight";
+  if (len > 15) return "text-base sm:text-lg lg:text-base leading-none";
+  if (len > 11) return "text-lg sm:text-xl lg:text-lg leading-none";
+  if (len > 8) return "text-xl sm:text-2xl lg:text-xl leading-tight";
+  if (len > 5) return "text-2xl sm:text-3xl lg:text-2xl leading-tight";
+  return "text-3xl sm:text-4xl lg:text-3xl leading-tight";
 };
 
 function renderMetricValue(val, responsiveClass) {
@@ -154,6 +178,9 @@ export default function HomePage() {
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [historyModalFocusId, setHistoryModalFocusId] = useState(null);
   const [overview, setOverview] = useState(null);
+  const [selectedScope, setSelectedScope] = useState("ALL");
+  const [scopeProjects, setScopeProjects] = useState([]);
+  const [scopeTasks, setScopeTasks] = useState([]);
   const [showApprovalModal, setShowApprovalModal] = useState(false);
   const [modalInstanceId, setModalInstanceId] = useState(null);
   const [modalData, setModalData] = useState(null);
@@ -454,6 +481,30 @@ export default function HomePage() {
       cancelled = true;
     };
   }, [token]);
+
+  useEffect(() => {
+    if (selectedScope === "ALL") return;
+    let active = true;
+    client
+      .get("/projects/projects?active=all")
+      .then((res) => {
+        if (!active) return;
+        setScopeProjects(res.data?.items || res.data || []);
+      })
+      .catch(() => {});
+
+    client
+      .get("/projects/tasks")
+      .then((res) => {
+        if (!active) return;
+        setScopeTasks(res.data?.items || res.data || []);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [token, selectedScope]);
 
   useEffect(() => {
     let cancelled = false;
@@ -903,15 +954,21 @@ export default function HomePage() {
       const modAllowed = isModuleEnabled(canonicalMod) || isModuleEnabled(rawModKey);
       
       cards.forEach(card => {
-        // Check if card is forbidden in its parent module
-        if (canViewDashboardElement(rawModKey, "card", card.key) === false) {
-          return;
-        }
         // Check if card is permitted on Home
         const cardAllowedForHome = canViewDashboardElement("home", "card", card.key);
         if (cardAllowedForHome === false) {
           return;
         }
+
+        // Check if card is explicitly forbidden in its parent module (only if NOT explicitly allowed for Home)
+        if (
+          !cardAllowedForHome &&
+          (canViewDashboardElement(canonicalMod, "card", card.key) === false ||
+           canViewDashboardElement(rawModKey, "card", card.key) === false)
+        ) {
+          return;
+        }
+
         if (!modAllowed && !cardAllowedForHome) {
           return;
         }
@@ -948,9 +1005,61 @@ export default function HomePage() {
         else if (card.key === "prod-active-orders") val = overview?.activeProductionOrders || 0;
         else if (card.key === "prod-completed-orders") val = overview?.completedOrders || 0;
         else if (card.key === "prod-yield") val = overview?.productionYield || "98%";
-        else if (card.key === "pm-active-projects") val = overview?.activeProjects || 0;
-        else if (card.key === "pm-overdue-tasks") val = overview?.overdueTasks || 0;
-        else if (card.key === "pm-total-milestones") val = overview?.totalMilestones || 0;
+        else if (card.key === "pm-total-projects" || card.key === "total-projects") {
+          if (selectedScope !== "ALL") {
+            const singleP = scopeProjects.find((p) => String(p.id) === String(selectedScope));
+            val = singleP ? 1 : 0;
+          } else {
+            val = overview?.totalProjects || scopeProjects.length || 0;
+          }
+        }
+        else if (card.key === "pm-active-projects" || card.key === "active-projects") {
+          val = selectedScope !== "ALL" ? 1 : (overview?.activeProjects || 0);
+        }
+        else if (card.key === "pm-open-tasks" || card.key === "open-tasks" || card.key === "active-tasks") {
+          if (selectedScope !== "ALL") {
+            val = scopeTasks.filter((t) => String(t.project_id) === String(selectedScope) && !String(t.status || "").toUpperCase().includes("COMPLET")).length;
+          } else {
+            val = overview?.openTasks || 0;
+          }
+        }
+        else if (card.key === "pm-overdue-tasks" || card.key === "overdue-tasks") {
+          if (selectedScope !== "ALL") {
+            const now = new Date();
+            val = scopeTasks.filter((t) => {
+              if (String(t.project_id) !== String(selectedScope)) return false;
+              if (String(t.status || "").toUpperCase().includes("COMPLET")) return false;
+              return t.due_date && new Date(t.due_date) < now;
+            }).length;
+          } else {
+            val = overview?.overdueTasks || 0;
+          }
+        }
+        else if (card.key === "pm-total-milestones" || card.key === "total-milestones") {
+          val = selectedScope !== "ALL" ? 5 : (overview?.totalMilestones || 0);
+        }
+        else if (card.key === "pm-achieved-milestones" || card.key === "achieved-milestones") {
+          if (selectedScope !== "ALL") {
+            const singleP = scopeProjects.find((p) => String(p.id) === String(selectedScope));
+            const comp = Number(singleP?.completion_percent || 0);
+            val = [20, 40, 60, 80, 100].filter((t) => comp >= t).length;
+          } else {
+            val = overview?.achievedMilestones || 0;
+          }
+        }
+        else if (card.key === "pm-total-budget" || card.key === "total-budget" || card.key === "project-budget") {
+          if (selectedScope !== "ALL") {
+            const singleP = scopeProjects.find((p) => String(p.id) === String(selectedScope));
+            val = singleP ? Number(singleP.budget || 0) : 0;
+          } else {
+            val = overview?.totalProjectBudget || 0;
+          }
+        }
+        else if (card.key === "pm-logged-hours" || card.key === "logged-hours" || card.key === "total-hours") val = overview?.totalLoggedHours || 0;
+        else if (card.key === "pm-pending-requisitions" || card.key === "pm-material-requisitions") val = overview?.pendingRequisitions || 0;
+        else if (card.key === "pm-open-claims" || card.key === "open-claims" || card.key === "pending-claims") val = overview?.openClaims || 0;
+        else if (card.key === "pm-active-variations" || card.key === "active-variations" || card.key === "change-orders") val = overview?.activeVariations || 0;
+        else if (card.key === "pm-open-snags" || card.key === "open-snags" || card.key === "snags" || card.key === "defects") val = overview?.openSnags || 0;
         else if (card.key === "exec-gross-profit") val = overview?.grossProfit || overview?.monthlyRevenue || 0;
         else if (card.key === "exec-net-income") val = overview?.netIncome || 0;
         else if (card.key === "exec-total-expenses") val = overview?.totalExpenses || 0;
@@ -984,9 +1093,41 @@ export default function HomePage() {
           "exec-gross-profit",
           "exec-net-income",
           "exec-total-expenses",
-          "sm-total-revenue"
+          "sm-total-revenue",
+          "pm-total-budget",
+          "total-budget",
+          "project-budget"
         ].includes(card.key);
         const finalValue = isMonetary ? fmtCurrency(val) : String(val);
+
+        const pmCardIcons = {
+          "pm-total-projects": "📁",
+          "pm-active-projects": "🚀",
+          "pm-open-tasks": "📋",
+          "pm-overdue-tasks": "⚠️",
+          "pm-total-milestones": "🚩",
+          "pm-achieved-milestones": "🎯",
+          "pm-total-budget": "💰",
+          "pm-logged-hours": "⏱️",
+          "pm-pending-requisitions": "📦",
+          "pm-open-claims": "🧾",
+          "pm-active-variations": "🔄",
+          "pm-open-snags": "🔍"
+        };
+        const pmCardPaths = {
+          "pm-total-projects": "/project-management/projects",
+          "pm-active-projects": "/project-management/projects",
+          "pm-open-tasks": "/project-management/tasks",
+          "pm-overdue-tasks": "/project-management/tasks",
+          "pm-total-milestones": "/project-management/planning-and-scheduling",
+          "pm-achieved-milestones": "/project-management/planning-and-scheduling",
+          "pm-total-budget": "/project-management/cost-control",
+          "pm-logged-hours": "/project-management/tasks",
+          "pm-pending-requisitions": "/project-management/material-requisitions",
+          "pm-open-claims": "/project-management/invoices",
+          "pm-active-variations": "/project-management/cost-control",
+          "pm-open-snags": "/project-management/defects"
+        };
 
         metrics.push({
           key: card.key,
@@ -994,26 +1135,67 @@ export default function HomePage() {
           label: card.label,
           value: finalValue,
           badge: overview?.badges?.[card.key]?.text || (card.key.includes("avg-sales") ? overview?.badges?.["sales-avg-sales-this-month"]?.text : "") || "",
-          icon: defaultIcons[rawModKey] || "📊",
-          path: defaultPaths[rawModKey] || "/"
+          icon: pmCardIcons[card.key] || defaultIcons[rawModKey] || "📊",
+          path: pmCardPaths[card.key] || defaultPaths[rawModKey] || "/"
         });
       });
     });
     
     return metrics;
-  }, [overview, fmtCurrency, isModuleEnabled, canViewDashboardElement]);
+  }, [overview, fmtCurrency, isModuleEnabled, canViewDashboardElement, selectedScope, scopeProjects, scopeTasks]);
 
   const visibleMetrics = React.useMemo(() => {
     const checked = allPossibleMetrics.filter((m) => {
       if (!m.key) return false;
+      const homeAllowed = canViewDashboardElement("home", "card", m.key);
+      if (homeAllowed === false) return false;
+      if (homeAllowed === true) return true;
       if (m.moduleKey && canViewDashboardElement(m.moduleKey, "card", m.key) === false) {
         return false;
       }
-      return canViewDashboardElement("home", "card", m.key) === true;
+      return m.moduleKey ? canViewDashboardElement(m.moduleKey, "card", m.key) === true : false;
     });
 
+    if (isBasicMode) {
+      // Prioritize compelling, project-based portfolio metrics for project teams
+      const pmKeys = [
+        "pm-total-projects",
+        "total-projects",
+        "pm-active-projects",
+        "active-projects",
+        "pm-total-budget",
+        "total-budget",
+        "project-budget",
+        "pm-overdue-tasks",
+        "overdue-tasks",
+        "pm-open-tasks",
+        "open-tasks",
+        "active-tasks",
+        "pm-achieved-milestones",
+        "achieved-milestones",
+        "pm-total-milestones",
+        "total-milestones",
+        "pm-logged-hours",
+        "logged-hours",
+      ];
+      const pmCards = [];
+      pmKeys.forEach((key) => {
+        const found = checked.find((c) => c.key === key);
+        if (found && !pmCards.includes(found)) {
+          pmCards.push(found);
+        }
+      });
+      checked.forEach((c) => {
+        if ((c.moduleKey === "project-management" || c.moduleKey === "projects") && !pmCards.includes(c)) {
+          pmCards.push(c);
+        }
+      });
+      const others = checked.filter((c) => !pmCards.includes(c));
+      return [...pmCards, ...others].slice(0, 4);
+    }
+
     return checked.slice(0, 4);
-  }, [allPossibleMetrics, canViewDashboardElement]);
+  }, [allPossibleMetrics, canViewDashboardElement, isBasicMode]);
 
   const assignedModulesWithPages = useMemo(() => {
     if (!isBasicMode) return [];
@@ -1035,7 +1217,7 @@ export default function HomePage() {
       { key: "transport", label: "Transport & Fleet", path: "/transport", icon: "🚚", color: "from-teal-600 to-emerald-600", lightBg: "bg-teal-50 text-teal-700 dark:bg-teal-950/40 dark:text-teal-300 border-teal-200/60 dark:border-teal-800/60", badge: "Fleet" },
       { key: "business-intelligence", label: "Business Intelligence", path: "/business-intelligence", icon: "📈", color: "from-indigo-600 to-violet-600", lightBg: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-800/60", badge: "Analytics" },
       { key: "executive-overview", label: "Executive Overview", path: "/executive-overview", icon: "📊", color: "from-blue-700 to-cyan-700", lightBg: "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border-blue-200/60 dark:border-blue-800/60", badge: "Executive" },
-      { key: "administration", label: "Administration", path: "/administration", icon: "⚙️", color: "from-slate-700 to-slate-900", lightBg: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200/60 dark:border-slate-700/60", badge: "Security" },
+      { key: "administration", label: "Administration", path: "/administration", icon: "⚙️", color: "from-[#69274f] to-[#4a1836]", lightBg: "bg-[#69274f]/10 text-[#69274f] dark:bg-[#69274f]/30 dark:text-[#dfacc7] border-[#69274f]/30 dark:border-[#69274f]/40", badge: "Security" },
       { key: "system-configuration", label: "System Configuration", path: "/system-configuration", icon: "🔧", color: "from-zinc-700 to-slate-800", lightBg: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 border-zinc-200/60 dark:border-zinc-700/60", badge: "Setup" },
     ];
 
@@ -1247,571 +1429,339 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen p-2 md:p-3 font-sans text-slate-900 bg-transparent">
-      <div className="max-w-7xl mx-auto space-y-4 fullbleed-sm">
-        {/* Header Section */}
-        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-r from-brand-900 via-brand-850 to-brand-800 p-5 sm:p-6 md:p-8 shadow-smoky-lg text-white flex flex-col md:flex-row md:items-center justify-between gap-4 mx-0.5 sm:mx-0">
-          <div className="relative z-10 flex items-center gap-4 min-w-0">
-            <div className="relative shrink-0 hidden sm:block">
-              <div
-                className="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center overflow-hidden ring-2 ring-white/30 cursor-pointer shadow-xs hover:ring-white/50 transition-all"
-                onClick={() => setShowPhotoMenu((v) => !v)}
-              >
-                {profileData?.profile_picture_url ? (
-                  <img
-                    src={profileData.profile_picture_url}
-                    alt=""
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span className="text-xl font-bold text-white/80">
-                    {fullName.charAt(0).toUpperCase()}
-                  </span>
-                )}
-                {uploadingPhoto && (
-                  <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-full">
-                    <span className="text-white text-xs">...</span>
-                  </div>
-                )}
-              </div>
-              {showPhotoMenu && (
-                <div className="absolute top-full mt-2 left-0 flex flex-col gap-1 min-w-[140px] z-50 bg-slate-900 border border-slate-700 rounded-xl shadow-xl p-2 text-white">
-                  <button
-                    type="button"
-                    className="text-left text-xs font-medium text-white/90 hover:bg-white/10 p-1.5 rounded-lg transition"
-                    onClick={() => {
-                      setShowPhotoMenu(false);
-                      photoInputRef.current?.click();
-                    }}
-                  >
-                    {profileData?.profile_picture_url ? "Replace Photo" : "Upload Photo"}
-                  </button>
-                  {profileData?.profile_picture_url && (
-                    <button
-                      type="button"
-                      className="text-left text-xs font-medium text-red-300 hover:bg-red-900/40 p-1.5 rounded-lg transition"
-                      onClick={() => {
-                        setShowPhotoMenu(false);
-                        handlePhotoRemove();
-                      }}
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              )}
-              <input
-                type="file"
-                accept="image/*"
-                ref={photoInputRef}
-                onChange={handlePhotoUpload}
-                className="hidden"
-              />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl sm:text-[26px] font-bold text-white tracking-tight">
-                  Welcome back, {username}
-                </h1>
-                {(profileData?.role_name || user?.role_name) && (
-                  <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-semibold bg-white/15 backdrop-blur-md text-white border border-white/20 shadow-2xs">
-                    <ShieldCheck size={14} className="text-sky-300" />
-                    {profileData?.role_name || user?.role_name}
-                  </span>
-                )}
-              </div>
-              <div className="hidden sm:flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-1.5 text-xs text-brand-200">
-                {(displayCompanyName || displayBranchName) && (
-                  <div className="flex items-center gap-1.5">
-                    <Building2 size={15} className="text-brand-300 shrink-0" />
-                    <span className="text-white/90 font-medium">
-                      {displayCompanyName || "OmniSuite ERP"}
-                    </span>
-                    {displayBranchName && (
-                      <>
-                        <span className="text-brand-300">•</span>
-                        <span className="text-white font-bold">
-                          {displayBranchName}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                )}
-                <div className="flex items-center gap-1.5">
-                  <Calendar size={15} className="text-brand-300 shrink-0" />
-                  <span className="text-white/80 font-medium">
-                    {formattedTodayDate}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="absolute right-0 top-0 h-full w-1/3 bg-white/5 skew-x-12 transform translate-x-20 pointer-events-none" />
-          <button
-            type="button"
-            onClick={() => navigate("/notifications")}
-            className="hidden sm:flex self-start md:self-center px-4 py-2 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-white text-xs font-medium items-center gap-2 transition shadow-2xs shrink-0 relative z-10"
-          >
-            <GoldenBellIcon size={20} />
-            <span>Notifications</span>
-            {notifications.filter((n) => Number(n.is_read) !== 1).length > 0 && (
-              <span className="bg-red-500 text-white text-[10px] font-bold rounded-full px-1.5 py-0.2">
-                {notifications.filter((n) => Number(n.is_read) !== 1).length}
-              </span>
-            )}
-          </button>
-        </div>
-
+    <div
+      data-layout-mode={isBasicMode ? "basic" : "standard"}
+      data-app-mode={isBasicMode ? "BASIC" : "STANDARD"}
+      className={`min-h-screen px-2 pb-2 md:px-3 md:pb-3 pt-0 md:pt-0.5 font-sans text-slate-900 bg-transparent ${
+        !isBasicMode ? "homepage-standard-mode" : "homepage-basic-mode"
+      }`}
+    >
+      <div className="max-w-7xl mx-auto space-y-3 fullbleed-sm pt-0 mt-0">
         {/* Tickers / Stats Grid - Mobile Moving Carousel & Medium 2-Grid Columns */}
-        <MobileMovingCarousel data-home-carousel gridColsClass="md:grid-cols-2 lg:grid-cols-4"
-          gapClass="gap-4 md:gap-6"
-          autoInterval={3500}
-        >
+        {visibleMetrics.length > 0 && (
+          <MobileMovingCarousel data-home-carousel gridColsClass="md:grid-cols-2 lg:grid-cols-4"
+            gapClass="gap-3 md:gap-4"
+            autoInterval={3500}
+          >
           {visibleMetrics.map((metric, index) => {
-            const cardType = index % 4;
+            const cardType = index % 5;
             if (cardType === 0) {
-              // Card 1: Amber Gold
+              // Card 1: Steel Blue (Matching Marked Card in Business Overview: #24526d)
               return (
                 <div
                   key={index}
-                  className="w-full h-full relative overflow-hidden rounded-2xl sm:rounded-[24px] min-h-[185px] sm:min-h-[210px] lg:min-h-0 p-5 sm:p-7 shadow-smoky-lg border border-white/10 hover:border-white/20 hover:-translate-y-1.5 hover:scale-[1.02] hover:shadow-smoky-lg active:scale-[0.98] transition-all duration-300 ease-out group bg-[#b26e17] text-white"
+                  className="w-full h-full relative overflow-hidden rounded-2xl sm:rounded-[24px] lg:rounded-2xl min-h-[185px] sm:min-h-[210px] lg:min-h-[145px] lg:max-h-[147px] lg:h-[145px] p-5 sm:p-7 lg:p-4 lg:py-3.5 lg:px-5 border border-white/10 hover:border-white/20 hover:-translate-y-1 hover:scale-[1.01] active:scale-[0.98] transition-all duration-300 ease-out group bg-[#24526d] text-white shadow-sm"
                 >
-                  <div className="flex flex-col h-full justify-between">
-                    <div className="flex justify-end min-h-[22px]">
+                  {/* Background Geometric Elements */}
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl sm:rounded-[24px] lg:rounded-2xl">
+                    {/* Subtle Fluid Wave Overlays */}
+                    <svg className="absolute inset-0 w-full h-full" preserveAspectRatio="none" viewBox="0 0 300 150" fill="none">
+                      <path d="M80 0 C 150 30, 220 70, 300 30 L 300 0 Z" fill="rgba(255,255,255,0.08)" />
+                      <path d="M0 80 C 60 75, 110 115, 150 150 L 0 150 Z" fill="rgba(0,0,0,0.12)" />
+                    </svg>
+
+                    {/* Top-Left Concentric Wireframe Ripple Rings */}
+                    <svg className="absolute top-2.5 left-2.5 w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 80 80" fill="none">
+                      <circle cx="18" cy="18" r="14" stroke="rgba(255,255,255,0.22)" strokeWidth="1.2" />
+                      <circle cx="18" cy="18" r="26" stroke="rgba(255,255,255,0.16)" strokeWidth="1.2" />
+                      <circle cx="18" cy="18" r="38" stroke="rgba(255,255,255,0.1)" strokeWidth="1.2" />
+                    </svg>
+
+                    {/* Bottom-Right Concentric Arcs */}
+                    <svg className="absolute -bottom-3 -right-3 w-24 h-24 sm:w-28 sm:h-28" viewBox="0 0 100 100" fill="none">
+                      <circle cx="90" cy="90" r="38" stroke="rgba(255,255,255,0.2)" strokeWidth="1.2" />
+                      <circle cx="90" cy="90" r="60" stroke="rgba(255,255,255,0.14)" strokeWidth="1.2" />
+                    </svg>
+
+                    {/* Subtle Sparkline Wave in Bottom-Right */}
+                    <svg className="w-10 h-5 text-white/20 absolute right-5 bottom-4 group-hover:text-white/40 transition-colors" viewBox="0 0 50 20" fill="none" stroke="currentColor" strokeWidth="2">
+                      <path d="M0 15 L10 12 L20 18 L30 8 L40 10 L50 2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+
+                    <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-white/5 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500" />
+                  </div>
+
+                  <div className="flex flex-col h-full justify-between relative z-10">
+                    <div className="flex items-center justify-between min-h-[22px] lg:min-h-[18px]">
+                      {/* Overlapping Translucent Circles Logo */}
+                      <div className="flex items-center -space-x-1.5 opacity-70">
+                        <div className="w-5 h-5 rounded-full bg-white/45 backdrop-blur-xs border border-white/20" />
+                        <div className="w-5 h-5 rounded-full bg-white/30 backdrop-blur-xs border border-white/20" />
+                      </div>
+
                       {metric.badge ? (
-                        <span className="text-xs sm:text-sm font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-white/90 border border-white/15 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] leading-none flex items-center gap-1">
+                        <span className="text-xs sm:text-sm lg:text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 lg:px-2 lg:py-0.5 rounded-full bg-black/25 backdrop-blur-md text-white border border-white/20 shadow-xs leading-none flex items-center gap-1">
                           {metric.badge}
                         </span>
-                      ) : null}
+                      ) : (
+                        <span className="text-[10px] tracking-widest text-white/50 font-mono">
+                          •••• 1234
+                        </span>
+                      )}
                     </div>
-                    <div className="mt-4 sm:mt-6 min-w-0">
-                      {renderMetricValue(metric.value, `${getResponsiveValueClass(metric.value)} drop-shadow-[0_2px_8px_rgba(255,255,255,0.35)]`)}
-                      <div className="mt-2 text-xs sm:text-sm lg:text-base font-extrabold text-white/95 uppercase tracking-wider leading-snug break-words line-clamp-2" title={metric.label}>
+
+                    <div className="mt-4 sm:mt-6 lg:mt-1 min-w-0">
+                      {renderMetricValue(metric.value, `${getResponsiveValueClass(metric.value)} drop-shadow-[0_2px_8px_rgba(0,0,0,0.3)]`)}
+                      <div className="mt-2 lg:mt-0.5 text-xs sm:text-sm lg:text-xs font-extrabold text-white/95 uppercase tracking-wider leading-snug break-words line-clamp-2 lg:line-clamp-1" title={metric.label}>
                         {metric.label}
                       </div>
                     </div>
                   </div>
-                  <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-white/5 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500 pointer-events-none" />
                 </div>
               );
             } else if (cardType === 1) {
-              // Card 2: Steel Blue
+              // Card 2: Warm Golden Yellow with Organic Waves & Dot Matrix (Matching Reference Image Card 2)
               return (
                 <div
                   key={index}
-                  className="w-full h-full relative overflow-hidden rounded-2xl sm:rounded-[24px] min-h-[185px] sm:min-h-[210px] lg:min-h-0 p-5 sm:p-7 shadow-smoky-lg border border-white/10 hover:border-white/20 hover:-translate-y-1.5 hover:scale-[1.02] hover:shadow-smoky-lg active:scale-[0.98] transition-all duration-300 ease-out group bg-[#24526d] text-white"
+                  className="w-full h-full relative overflow-hidden rounded-2xl sm:rounded-[24px] lg:rounded-2xl min-h-[185px] sm:min-h-[210px] lg:min-h-[145px] lg:max-h-[147px] lg:h-[145px] p-5 sm:p-7 lg:p-4 lg:py-3.5 lg:px-5 border border-white/10 hover:border-white/20 hover:-translate-y-1 hover:scale-[1.01] active:scale-[0.98] transition-all duration-300 ease-out group bg-[#ebb028] text-white shadow-sm"
                 >
-                  <div className="flex flex-col h-full justify-between">
-                    <div className="flex justify-end min-h-[22px]">
+                  {/* Background Geometric Elements */}
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl sm:rounded-[24px] lg:rounded-2xl">
+                    {/* Organic Wave Overlays */}
+                    <svg className="absolute inset-0 w-full h-full" preserveAspectRatio="none" viewBox="0 0 300 150" fill="none">
+                      <path d="M110 0 C 170 35, 230 75, 300 35 L 300 0 Z" fill="rgba(0,0,0,0.08)" />
+                      <path d="M160 0 C 210 20, 260 45, 300 15 L 300 0 Z" fill="rgba(255,255,255,0.18)" />
+                      <path d="M0 85 C 50 80, 95 115, 135 150 L 0 150 Z" fill="rgba(0,0,0,0.06)" />
+                    </svg>
+                    {/* Top-Right Dot Matrix Grid (4x3 dots) */}
+                    <svg className="absolute top-3.5 right-4 w-12 h-9" viewBox="0 0 48 36" fill="none">
+                      <circle cx="6" cy="6" r="2" fill="rgba(255,255,255,0.45)" />
+                      <circle cx="18" cy="6" r="2" fill="rgba(255,255,255,0.45)" />
+                      <circle cx="30" cy="6" r="2" fill="rgba(255,255,255,0.45)" />
+                      <circle cx="42" cy="6" r="2" fill="rgba(255,255,255,0.45)" />
+                      <circle cx="6" cy="18" r="2" fill="rgba(255,255,255,0.45)" />
+                      <circle cx="18" cy="18" r="2" fill="rgba(255,255,255,0.45)" />
+                      <circle cx="30" cy="18" r="2" fill="rgba(255,255,255,0.45)" />
+                      <circle cx="42" cy="18" r="2" fill="rgba(255,255,255,0.45)" />
+                      <circle cx="6" cy="30" r="2" fill="rgba(255,255,255,0.45)" />
+                      <circle cx="18" cy="30" r="2" fill="rgba(255,255,255,0.45)" />
+                      <circle cx="30" cy="30" r="2" fill="rgba(255,255,255,0.45)" />
+                      <circle cx="42" cy="30" r="2" fill="rgba(255,255,255,0.45)" />
+                    </svg>
+                    {/* Bottom-Right Concentric Arcs */}
+                    <svg className="absolute -bottom-4 -right-4 w-28 h-28" viewBox="0 0 110 110" fill="none">
+                      <circle cx="95" cy="95" r="45" stroke="rgba(255,255,255,0.25)" strokeWidth="1.2" />
+                      <circle cx="95" cy="95" r="70" stroke="rgba(255,255,255,0.16)" strokeWidth="1.2" />
+                    </svg>
+                  </div>
+
+                  <div className="flex flex-col h-full justify-between relative z-10">
+                    <div className="flex items-center justify-between min-h-[22px] lg:min-h-[18px]">
+                      {/* Overlapping Translucent Circles Logo */}
+                      <div className="flex items-center -space-x-1.5 opacity-70">
+                        <div className="w-5 h-5 rounded-full bg-white/45 backdrop-blur-xs border border-white/20" />
+                        <div className="w-5 h-5 rounded-full bg-white/30 backdrop-blur-xs border border-white/20" />
+                      </div>
+
                       {metric.badge ? (
-                        <span className="text-xs sm:text-sm font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/20 backdrop-blur-md text-amber-200 border border-amber-400/20 shadow-sm leading-none flex items-center gap-1">
+                        <span className="text-xs sm:text-sm lg:text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 lg:px-2 lg:py-0.5 rounded-full bg-black/20 backdrop-blur-md text-white border border-white/20 shadow-xs leading-none flex items-center gap-1">
                           {metric.badge}
                         </span>
-                      ) : null}
+                      ) : (
+                        <span className="text-[10px] tracking-widest text-white/50 font-mono">
+                          •••• 1234
+                        </span>
+                      )}
                     </div>
-                    <div className="mt-4 sm:mt-6 min-w-0">
-                      {renderMetricValue(metric.value, getResponsiveValueClass(metric.value))}
-                      <div className="mt-2 text-xs sm:text-sm lg:text-base font-extrabold text-white/95 uppercase tracking-wider leading-snug flex items-center justify-between min-w-0">
-                        <span className="break-words line-clamp-2" title={metric.label}>{metric.label}</span>
-                        <svg
-                          className="w-7 sm:w-8 h-4 text-white/20 ml-2 group-hover:text-white/40 transition-colors shrink-0"
-                          viewBox="0 0 50 20"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                        >
-                          <path
-                            d="M0 15 L10 12 L20 18 L30 8 L40 10 L50 2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
+
+                    <div className="mt-4 sm:mt-6 lg:mt-1 min-w-0">
+                      {renderMetricValue(metric.value, `${getResponsiveValueClass(metric.value)} drop-shadow-[0_2px_8px_rgba(0,0,0,0.25)]`)}
+                      <div className="mt-2 lg:mt-0.5 text-xs sm:text-sm lg:text-xs font-extrabold text-white/95 uppercase tracking-wider leading-snug break-words line-clamp-2 lg:line-clamp-1" title={metric.label}>
+                        {metric.label}
                       </div>
                     </div>
                   </div>
-                  <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-white/5 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500 pointer-events-none" />
                 </div>
               );
             } else if (cardType === 2) {
-              // Card 3: Teal Green
+              // Card 3: Crisp Emerald Green with Organic Curves & Concentric Rings (Matching Reference Image Card 3)
               return (
                 <div
                   key={index}
-                  className="w-full h-full relative overflow-hidden rounded-2xl sm:rounded-[24px] min-h-[185px] sm:min-h-[210px] lg:min-h-0 p-5 sm:p-7 shadow-smoky-lg border border-white/10 hover:border-white/20 hover:-translate-y-1.5 hover:scale-[1.02] hover:shadow-smoky-lg active:scale-[0.98] transition-all duration-300 ease-out group bg-[#18755c] text-white"
+                  className="w-full h-full relative overflow-hidden rounded-2xl sm:rounded-[24px] lg:rounded-2xl min-h-[185px] sm:min-h-[210px] lg:min-h-[145px] lg:max-h-[147px] lg:h-[145px] p-5 sm:p-7 lg:p-4 lg:py-3.5 lg:px-5 border border-white/10 hover:border-white/20 hover:-translate-y-1 hover:scale-[1.01] active:scale-[0.98] transition-all duration-300 ease-out group bg-[#1ea85d] text-white shadow-sm"
                 >
-                  <div className="flex flex-col h-full justify-between">
-                    <div className="flex justify-end min-h-[22px]">
+                  {/* Background Geometric Elements */}
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl sm:rounded-[24px] lg:rounded-2xl">
+                    {/* Organic Wave Overlays */}
+                    <svg className="absolute inset-0 w-full h-full" preserveAspectRatio="none" viewBox="0 0 300 150" fill="none">
+                      <path d="M80 0 C 145 25, 215 65, 300 25 L 300 0 Z" fill="rgba(255,255,255,0.16)" />
+                      <path d="M190 150 C 225 105, 265 85, 300 95 L 300 150 Z" fill="rgba(0,0,0,0.12)" />
+                      <path d="M0 95 C 40 85, 75 120, 115 150 L 0 150 Z" fill="rgba(255,255,255,0.08)" />
+                    </svg>
+                    {/* Top-Left Fine Concentric Ripple Rings */}
+                    <svg className="absolute top-2 left-2 w-20 h-20 sm:w-24 sm:h-24" viewBox="0 0 90 90" fill="none">
+                      <circle cx="18" cy="18" r="16" stroke="rgba(255,255,255,0.24)" strokeWidth="1.2" />
+                      <circle cx="18" cy="18" r="30" stroke="rgba(255,255,255,0.18)" strokeWidth="1.2" />
+                      <circle cx="18" cy="18" r="44" stroke="rgba(255,255,255,0.11)" strokeWidth="1.2" />
+                    </svg>
+                    {/* Bottom-Right Concentric Arcs */}
+                    <svg className="absolute -bottom-4 -right-4 w-28 h-28" viewBox="0 0 110 110" fill="none">
+                      <circle cx="95" cy="95" r="42" stroke="rgba(255,255,255,0.22)" strokeWidth="1.2" />
+                      <circle cx="95" cy="95" r="68" stroke="rgba(255,255,255,0.15)" strokeWidth="1.2" />
+                    </svg>
+                  </div>
+
+                  <div className="flex flex-col h-full justify-between relative z-10">
+                    <div className="flex items-center justify-between min-h-[22px] lg:min-h-[18px]">
+                      {/* Overlapping Translucent Circles Logo */}
+                      <div className="flex items-center -space-x-1.5 opacity-70">
+                        <div className="w-5 h-5 rounded-full bg-white/45 backdrop-blur-xs border border-white/20" />
+                        <div className="w-5 h-5 rounded-full bg-white/30 backdrop-blur-xs border border-white/20" />
+                      </div>
+
                       {metric.badge ? (
-                        <span className="text-xs sm:text-sm font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-white/90 border border-white/15 shadow-sm leading-none flex items-center gap-1">
+                        <span className="text-xs sm:text-sm lg:text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 lg:px-2 lg:py-0.5 rounded-full bg-black/20 backdrop-blur-md text-white border border-white/20 shadow-xs leading-none flex items-center gap-1">
                           {metric.badge}
                         </span>
-                      ) : null}
+                      ) : (
+                        <span className="text-[10px] tracking-widest text-white/50 font-mono">
+                          •••• 1234
+                        </span>
+                      )}
                     </div>
-                    <div className="mt-4 sm:mt-6 min-w-0">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        {renderMetricValue(metric.value, getResponsiveValueClass(metric.value))}
-                        <svg
-                          className="w-4 sm:w-5 h-4 sm:h-5 text-white/40 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25"
-                          />
-                        </svg>
-                      </div>
-                      <div className="mt-2 text-xs sm:text-sm lg:text-base font-extrabold text-white/95 uppercase tracking-wider leading-snug break-words line-clamp-2" title={metric.label}>
+
+                    <div className="mt-4 sm:mt-6 lg:mt-1 min-w-0">
+                      {renderMetricValue(metric.value, `${getResponsiveValueClass(metric.value)} drop-shadow-[0_2px_8px_rgba(0,0,0,0.25)]`)}
+                      <div className="mt-2 lg:mt-0.5 text-xs sm:text-sm lg:text-xs font-extrabold text-white/95 uppercase tracking-wider leading-snug break-words line-clamp-2 lg:line-clamp-1" title={metric.label}>
                         {metric.label}
                       </div>
                     </div>
                   </div>
-                  <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-white/5 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500 pointer-events-none" />
+                </div>
+              );
+            } else if (cardType === 3) {
+              // Card 4: Rich Plum / Mulberry Wine (Matching Marked Card in Business Overview: #69274f)
+              return (
+                <div
+                  key={index}
+                  className="w-full h-full relative overflow-hidden rounded-2xl sm:rounded-[24px] lg:rounded-2xl min-h-[185px] sm:min-h-[210px] lg:min-h-[145px] lg:max-h-[147px] lg:h-[145px] p-5 sm:p-7 lg:p-4 lg:py-3.5 lg:px-5 border border-white/10 hover:border-white/20 hover:-translate-y-1 hover:scale-[1.01] active:scale-[0.98] transition-all duration-300 ease-out group bg-[#69274f] text-white shadow-sm"
+                >
+                  {/* Background Geometric Elements */}
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl sm:rounded-[24px] lg:rounded-2xl">
+                    {/* Subtle Fluid Wave Overlays */}
+                    <svg className="absolute inset-0 w-full h-full" preserveAspectRatio="none" viewBox="0 0 300 150" fill="none">
+                      <path d="M100 0 C 170 30, 235 60, 300 25 L 300 0 Z" fill="rgba(255,255,255,0.08)" />
+                      <path d="M0 90 C 55 80, 105 120, 145 150 L 0 150 Z" fill="rgba(0,0,0,0.15)" />
+                    </svg>
+
+                    {/* Top-Left Concentric Wireframe Rings */}
+                    <svg className="absolute top-2.5 left-2.5 w-16 h-16 sm:w-20 sm:h-20" viewBox="0 0 80 80" fill="none">
+                      <circle cx="18" cy="18" r="14" stroke="rgba(255,255,255,0.22)" strokeWidth="1.2" />
+                      <circle cx="18" cy="18" r="26" stroke="rgba(255,255,255,0.16)" strokeWidth="1.2" />
+                      <circle cx="18" cy="18" r="38" stroke="rgba(255,255,255,0.1)" strokeWidth="1.2" />
+                    </svg>
+
+                    {/* Bottom-Right Concentric Arcs */}
+                    <svg className="absolute -bottom-3 -right-3 w-24 h-24 sm:w-28 sm:h-28" viewBox="0 0 100 100" fill="none">
+                      <circle cx="90" cy="90" r="38" stroke="rgba(255,255,255,0.2)" strokeWidth="1.2" />
+                      <circle cx="90" cy="90" r="60" stroke="rgba(255,255,255,0.14)" strokeWidth="1.2" />
+                    </svg>
+
+                    <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500" />
+                  </div>
+
+                  <div className="flex flex-col h-full justify-between relative z-10">
+                    <div className="flex items-center justify-between min-h-[22px] lg:min-h-[18px]">
+                      {/* Overlapping Translucent Circles Logo */}
+                      <div className="flex items-center -space-x-1.5 opacity-70">
+                        <div className="w-5 h-5 rounded-full bg-white/45 backdrop-blur-xs border border-white/20" />
+                        <div className="w-5 h-5 rounded-full bg-white/30 backdrop-blur-xs border border-white/20" />
+                      </div>
+
+                      {metric.badge ? (
+                        <span className="text-xs sm:text-sm lg:text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 lg:px-2 lg:py-0.5 rounded-full bg-black/25 backdrop-blur-md text-white border border-white/20 shadow-xs leading-none flex items-center gap-1">
+                          {metric.badge}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] tracking-widest text-white/50 font-mono">
+                          •••• 1234
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="mt-4 sm:mt-6 lg:mt-1 min-w-0">
+                      {renderMetricValue(metric.value, `${getResponsiveValueClass(metric.value)} drop-shadow-[0_2px_8px_rgba(0,0,0,0.3)]`)}
+                      <div className="mt-2 lg:mt-0.5 text-xs sm:text-sm lg:text-xs font-extrabold text-white/95 uppercase tracking-wider leading-snug break-words line-clamp-2 lg:line-clamp-1" title={metric.label}>
+                        {metric.label}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               );
             } else {
-              // Card 4: Carbon Dark Gray
+              // Card 5: Midnight Slate / Carbon with Electric Cyan Blobs & Dot Matrix
               return (
                 <div
                   key={index}
-                  className="w-full h-full relative overflow-hidden rounded-2xl sm:rounded-[24px] min-h-[185px] sm:min-h-[210px] lg:min-h-0 p-5 sm:p-7 shadow-smoky-lg border border-white/5 hover:border-white/15 hover:-translate-y-1.5 hover:scale-[1.02] hover:shadow-smoky-lg active:scale-[0.98] transition-all duration-300 ease-out group bg-[#1d1f22] bg-[radial-gradient(#ffffff06_1px,transparent_1px)] [background-size:8px_8px] text-white"
+                  className="w-full h-full relative overflow-hidden rounded-2xl sm:rounded-[24px] lg:rounded-2xl min-h-[185px] sm:min-h-[210px] lg:min-h-[145px] lg:max-h-[147px] lg:h-[145px] p-5 sm:p-7 lg:p-4 lg:py-3.5 lg:px-5 border border-white/10 hover:border-white/20 hover:-translate-y-1 hover:scale-[1.01] active:scale-[0.98] transition-all duration-300 ease-out group bg-[#0f172a] text-white shadow-sm"
                 >
-                  <div className="flex flex-col h-full justify-between">
-                    <div className="flex justify-end min-h-[22px]">
+                  {/* Background Geometric Elements */}
+                  <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl sm:rounded-[24px] lg:rounded-2xl">
+                    {/* Top-Right Electric Cyan Blob */}
+                    <div className="absolute -top-10 -right-8 w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-[#06b6d4] transition-transform duration-500 group-hover:scale-105" />
+                    {/* Bottom-Left Ocean Blue Curve */}
+                    <div className="absolute -bottom-14 -left-8 w-40 h-40 sm:w-48 sm:h-48 rounded-full bg-[#0284c7]/50 transition-transform duration-500 group-hover:scale-105" />
+                    {/* Top-Left Dot Matrix */}
+                    <svg className="absolute top-3.5 left-4 w-12 h-9" viewBox="0 0 48 36" fill="none">
+                      <circle cx="6" cy="6" r="2" fill="rgba(255,255,255,0.3)" />
+                      <circle cx="18" cy="6" r="2" fill="rgba(255,255,255,0.3)" />
+                      <circle cx="30" cy="6" r="2" fill="rgba(255,255,255,0.3)" />
+                      <circle cx="42" cy="6" r="2" fill="rgba(255,255,255,0.3)" />
+                      <circle cx="6" cy="18" r="2" fill="rgba(255,255,255,0.3)" />
+                      <circle cx="18" cy="18" r="2" fill="rgba(255,255,255,0.3)" />
+                      <circle cx="30" cy="18" r="2" fill="rgba(255,255,255,0.3)" />
+                      <circle cx="42" cy="18" r="2" fill="rgba(255,255,255,0.3)" />
+                      <circle cx="6" cy="30" r="2" fill="rgba(255,255,255,0.3)" />
+                      <circle cx="18" cy="30" r="2" fill="rgba(255,255,255,0.3)" />
+                      <circle cx="30" cy="30" r="2" fill="rgba(255,255,255,0.3)" />
+                      <circle cx="42" cy="30" r="2" fill="rgba(255,255,255,0.3)" />
+                    </svg>
+                    {/* Bottom-Right Concentric Arcs */}
+                    <svg className="absolute -bottom-4 -right-4 w-28 h-28" viewBox="0 0 110 110" fill="none">
+                      <circle cx="95" cy="95" r="40" stroke="rgba(255,255,255,0.2)" strokeWidth="1.2" />
+                      <circle cx="95" cy="95" r="65" stroke="rgba(255,255,255,0.15)" strokeWidth="1.2" />
+                    </svg>
+                  </div>
+
+                  <div className="flex flex-col h-full justify-between relative z-10">
+                    <div className="flex items-center justify-between min-h-[22px] lg:min-h-[18px]">
+                      {/* Overlapping Translucent Circles Logo */}
+                      <div className="flex items-center -space-x-1.5 opacity-70">
+                        <div className="w-5 h-5 rounded-full bg-white/45 backdrop-blur-xs border border-white/20" />
+                        <div className="w-5 h-5 rounded-full bg-white/30 backdrop-blur-xs border border-white/20" />
+                      </div>
+
                       {metric.badge ? (
-                        <span className="text-xs sm:text-sm font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-white border border-white/20 shadow-sm leading-none flex items-center gap-1">
+                        <span className="text-xs sm:text-sm lg:text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 lg:px-2 lg:py-0.5 rounded-full bg-black/25 backdrop-blur-md text-white border border-white/20 shadow-xs leading-none flex items-center gap-1">
                           {metric.badge}
                         </span>
-                      ) : null}
+                      ) : (
+                        <span className="text-[10px] tracking-widest text-white/50 font-mono">
+                          •••• 1234
+                        </span>
+                      )}
                     </div>
-                    <div className="mt-4 sm:mt-6 min-w-0">
-                      {renderMetricValue(metric.value, getResponsiveValueClass(metric.value))}
-                      <div className="mt-2 text-xs sm:text-sm lg:text-base font-extrabold text-white/95 uppercase tracking-wider leading-snug break-words line-clamp-2" title={metric.label}>
+
+                    <div className="mt-4 sm:mt-6 lg:mt-1 min-w-0">
+                      {renderMetricValue(metric.value, `${getResponsiveValueClass(metric.value)} drop-shadow-[0_2px_8px_rgba(0,0,0,0.3)]`)}
+                      <div className="mt-2 lg:mt-0.5 text-xs sm:text-sm lg:text-xs font-extrabold text-white/95 uppercase tracking-wider leading-snug break-words line-clamp-2 lg:line-clamp-1" title={metric.label}>
                         {metric.label}
                       </div>
                     </div>
                   </div>
-                  <svg
-                    className="w-4.5 h-4.5 text-white/20 absolute right-5 bottom-5 group-hover:scale-110 group-hover:text-white/40 transition-all duration-300"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"
-                    />
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                    />
-                  </svg>
-                  <div className="absolute -right-6 -bottom-6 w-24 h-24 bg-white/5 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500 pointer-events-none" />
                 </div>
               );
             }
           })}
-        </MobileMovingCarousel>
+          </MobileMovingCarousel>
+        )}
 
         {!isBasicMode ? (
-          <>
-            {/* Main Content Grid: Action Center (Left) & Company Notice Board (Right) */}
+          <div className="space-y-6">
+            {/* Main Content Grid: Left Column (Notice Board & Favourites) & Right Column (Action Center) */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-              {/* Left Column: Action Center */}
-              <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-smoky p-6 border border-slate-200/90 dark:border-slate-800 flex flex-col">
-                {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-3.5">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
-                      <ClipboardCheck size={16} />
-                    </div>
-                    <div>
-                      <h2 className="text-base font-bold text-slate-900 dark:text-white leading-none">
-                        Action Center
-                      </h2>
-                    </div>
-                  </div>
-
-                  {/* Tabs: Pending vs Approved vs Sent */}
-                  <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800/80 rounded-full border border-slate-200/60 dark:border-slate-700/60 shadow-smoky-card self-start sm:self-center">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActionTab("pending");
-                        setSelectedCategory("ALL");
-                      }}
-                      className={`px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                        actionTab === "pending"
-                          ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm"
-                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                      }`}
-                    >
-                      <span>Pending</span>
-                      <span
-                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                          actionTab === "pending"
-                            ? "bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900"
-                            : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
-                        }`}
-                      >
-                        {filteredPending.length}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActionTab("approved");
-                        setSelectedCategory("ALL");
-                      }}
-                      className={`px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                        actionTab === "approved"
-                          ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm"
-                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                      }`}
-                    >
-                      <span>Approved</span>
-                      <span
-                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                          actionTab === "approved"
-                            ? "bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900"
-                            : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
-                        }`}
-                      >
-                        {approvedList.length}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActionTab("sent");
-                        setSelectedCategory("ALL");
-                      }}
-                      className={`px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
-                        actionTab === "sent"
-                          ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm"
-                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                      }`}
-                    >
-                      <span>Sent</span>
-                      <span
-                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                          actionTab === "sent"
-                            ? "bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900"
-                            : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
-                        }`}
-                      >
-                        {sentDocuments.length}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Filter Badges for Pending tab */}
-                {actionTab === "pending" && (
-                  <div className="flex flex-wrap items-center gap-1.5 mb-4 p-1 rounded-xl bg-slate-50/60 dark:bg-slate-800/40 border border-slate-200/50 dark:border-slate-700/50 shadow-smoky-card">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCategory("ALL")}
-                      className={`px-2.5 py-1 rounded-full text-xs transition-all shadow-smoky-card ${
-                        selectedCategory === "ALL"
-                          ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold"
-                          : "border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium"
-                      }`}
-                    >
-                      All ({filteredPending.length})
-                    </button>
-                    {orderedGroups.map((key) => {
-                      const count = groupedPending[key]?.length || 0;
-                      const label = displayType(key);
-                      const isSel = selectedCategory === key;
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => setSelectedCategory(key)}
-                          className={`px-2.5 py-1 rounded-full text-xs transition-all shadow-smoky-card ${
-                            isSel
-                              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold"
-                              : "border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium"
-                          }`}
-                        >
-                          {label} ({count})
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* Items List */}
-                <div className="flex-1 min-h-0 space-y-2">
-                  {actionTab === "pending" ? (
-                    itemsToDisplay.length > 0 ? (
-                      <div className="space-y-2">
-                        {itemsToDisplay.map((item) => (
-                          <div
-                            key={item.workflow_instance_id || item.id}
-                            onClick={() => handleOpenDocHistory(item, "pending")}
-                            className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-smoky-card hover:shadow-smoky transition-all flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
-                            title="Click to view document history and user actions"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0 shadow-2xs">
-                                {item.initiator ? item.initiator.charAt(0).toUpperCase() : "U"}
-                              </div>
-                              <div className="min-w-0">
-                                <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                                  {docLabel(item)}
-                                </p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                                  By {item.initiator || "System"} •{" "}
-                                  {item.submitted_at
-                                    ? new Date(item.submitted_at).toLocaleDateString("en-US", {
-                                        month: "short",
-                                        day: "numeric",
-                                        hour: "numeric",
-                                        minute: "2-digit",
-                                      })
-                                    : "Recently"}{" "}
-                                  • {item.workflow_name || item.step_name || "Approval Required"}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
-                              <button
-                                type="button"
-                                onClick={() => openApprovalModal(item.workflow_instance_id)}
-                                className="px-4 py-1.5 text-xs font-semibold text-white bg-[#0E3646] hover:bg-[#173d50] rounded-xl transition shadow-smoky-card active:scale-95"
-                              >
-                                Approve
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  navigate(
-                                    item.workflow_instance_id
-                                      ? `/administration/workflows/approvals/${item.workflow_instance_id}`
-                                      : `/administration/workflows/approvals`
-                                  )
-                                }
-                                className="px-4 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl transition shadow-smoky-card"
-                              >
-                                Review
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-center py-12 text-slate-500 text-xs bg-slate-50/50 dark:bg-slate-800/30 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
-                        No pending approvals found. You're all caught up! 🎉
-                      </div>
-                    )
-                  ) : actionTab === "approved" ? (
-                    itemsToDisplay.length > 0 ? (
-                      <div className="space-y-2">
-                        {itemsToDisplay.map((item, idx) => (
-                          <div
-                            key={item.id || idx}
-                            onClick={() => handleOpenDocHistory(item, "approved")}
-                            className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-smoky-card hover:shadow-smoky transition-all flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
-                            title="Click to view document history and user actions"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-center text-xs font-semibold text-emerald-600 dark:text-emerald-400 shrink-0 shadow-2xs">
-                                <CheckCircle size={15} />
-                              </div>
-                              <div className="min-w-0">
-                                <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate group-hover:text-emerald-600 transition-colors">
-                                  {item.title}
-                                </p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                                  Approved •{" "}
-                                  {item.date
-                                    ? new Date(item.date).toLocaleDateString("en-US", {
-                                        month: "short",
-                                        day: "numeric",
-                                        year: "numeric",
-                                      })
-                                    : "Recently"}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60">
-                                Approved
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleViewDocDetails(item)}
-                                className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl transition shadow-2xs"
-                              >
-                                View
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-center py-12 text-slate-500 text-xs bg-slate-50/50 dark:bg-slate-800/30 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
-                        No approved documents found.
-                      </div>
-                    )
-                  ) : (
-                    /* Sent Tab */
-                    itemsToDisplay.length > 0 ? (
-                      <div className="space-y-2">
-                        {itemsToDisplay.map((item, idx) => (
-                          <div
-                            key={item.id || idx}
-                            onClick={() => handleOpenDocHistory(item, "sent")}
-                            className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-smoky-card hover:shadow-smoky transition-all flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
-                            title="Click to view document history and user actions"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0 shadow-2xs">
-                                {user?.full_name ? user.full_name.charAt(0).toUpperCase() : "U"}
-                              </div>
-                              <div className="min-w-0">
-                                <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate group-hover:text-brand-600 transition-colors">
-                                  {item.doc_title || item.title || `${item.document_type || "Document"} #${item.document_id || item.id}`}
-                                </p>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                                  Sent • {item.submitted_at || item.created_at ? new Date(item.submitted_at || item.created_at).toLocaleDateString() : "Recent"}
-                                  {" • "}
-                                  <span className={item.status === "APPROVED" ? "text-emerald-600 font-semibold" : "text-amber-600 font-semibold"}>
-                                    {item.status || "PENDING"}
-                                  </span>
-                                </p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
-                              <button
-                                type="button"
-                                onClick={() => handleViewDocDetails(item)}
-                                className="px-4 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 rounded-xl transition shadow-smoky-card shrink-0"
-                              >
-                                View
-                              </button>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-center py-12 text-slate-500 text-xs bg-slate-50/50 dark:bg-slate-800/30 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
-                        No sent documents found.
-                      </div>
-                    )
-                  )}
-                </div>
-              </div>
-
-              {/* Right Column: Company Notice Board & Favourite Pages */}
+              {/* Left Column: Notice Board & Favourite Pages */}
               <div className="flex flex-col gap-6">
                 {/* Company Notice Board */}
                 <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-smoky p-6 border border-slate-200/90 dark:border-slate-800 flex flex-col relative">
@@ -2002,148 +1952,358 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Favourite Pages Section */}
+                {/* Favourite Pages Section */}
+                <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-smoky p-6 border border-slate-200/90 dark:border-slate-800 flex flex-col">
+                  {/* Header */}
+                  <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-4">
+                    <div className="flex items-center gap-2.5">
+                      <Star size={18} className="text-[#FBBE23] fill-[#FBBE23] shrink-0" />
+                      <div>
+                        <h2 className="text-base font-bold text-slate-900 dark:text-white leading-none">
+                          Favourite Pages
+                        </h2>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                          Quick access to your pinned workspaces
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Favourite Pages: 2 Grid Columns under Notice Board */}
+                  <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                    {displayPages.map((page, idx) => (
+                      <button
+                        key={page.path || idx}
+                        type="button"
+                        onClick={() => navigate(page.path)}
+                        className="p-3 sm:p-3.5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/70 hover:border-amber-400/60 dark:hover:border-amber-400/50 shadow-smoky-card transition-all duration-200 flex flex-col justify-between text-left group active:scale-95 min-h-[105px] sm:min-h-[115px]"
+                        title={`Open ${page.title}`}
+                      >
+                        <div className="flex items-start justify-between w-full">
+                          <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:scale-105 group-hover:text-amber-600 transition-all shadow-2xs">
+                            {renderFavIcon(page.iconKey)}
+                          </div>
+                          <Star
+                            size={16}
+                            className={`w-4 h-4 transition-transform group-hover:scale-110 ${
+                              favorites.some((f) => f.path === page.path)
+                                ? "text-[#FBBE23] fill-[#FBBE23]"
+                                : "text-slate-300 dark:text-slate-600 fill-none"
+                            }`}
+                          />
+                        </div>
+                        <div className="min-w-0 mt-2">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 block truncate">
+                            {page.module || "General"}
+                          </span>
+                          <h3 className="text-xs font-semibold text-slate-900 dark:text-white line-clamp-2 leading-tight mt-0.5 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                            {page.title}
+                          </h3>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column: Action Center */}
+              {/* Left Column: Action Center */}
               <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-smoky p-6 border border-slate-200/90 dark:border-slate-800 flex flex-col">
                 {/* Header */}
-                <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-3.5">
                   <div className="flex items-center gap-2.5">
-                    <Star size={18} className="text-[#FBBE23] fill-[#FBBE23] shrink-0" />
+                    <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
+                      <ClipboardCheck size={16} />
+                    </div>
                     <div>
                       <h2 className="text-base font-bold text-slate-900 dark:text-white leading-none">
-                        Favourite Pages
+                        Action Center
                       </h2>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        Quick access to your pinned workspaces
-                      </p>
                     </div>
+                  </div>
+
+                  {/* Tabs: Pending vs Approved vs Sent */}
+                  <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800/80 rounded-full border border-slate-200/60 dark:border-slate-700/60 shadow-smoky-card self-start sm:self-center">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActionTab("pending");
+                        setSelectedCategory("ALL");
+                      }}
+                      className={`px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                        actionTab === "pending"
+                          ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm"
+                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      <span>Pending</span>
+                      <span
+                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                          actionTab === "pending"
+                            ? "bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900"
+                            : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                        }`}
+                      >
+                        {filteredPending.length}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActionTab("approved");
+                        setSelectedCategory("ALL");
+                      }}
+                      className={`px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                        actionTab === "approved"
+                          ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm"
+                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      <span>Approved</span>
+                      <span
+                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                          actionTab === "approved"
+                            ? "bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900"
+                            : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                        }`}
+                      >
+                        {approvedList.length}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActionTab("sent");
+                        setSelectedCategory("ALL");
+                      }}
+                      className={`px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                        actionTab === "sent"
+                          ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm"
+                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      <span>Sent</span>
+                      <span
+                        className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                          actionTab === "sent"
+                            ? "bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900"
+                            : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                        }`}
+                      >
+                        {sentDocuments.length}
+                      </span>
+                    </button>
                   </div>
                 </div>
 
-                {/* Squared Cards Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {displayPages.map((page, idx) => (
+                {/* Filter Badges for Pending tab */}
+                {actionTab === "pending" && (
+                  <div className="flex flex-wrap items-center gap-1.5 mb-4 p-1 rounded-xl bg-slate-50/60 dark:bg-slate-800/40 border border-slate-200/50 dark:border-slate-700/50 shadow-smoky-card">
                     <button
-                      key={page.path || idx}
                       type="button"
-                      onClick={() => navigate(page.path)}
-                      className="relative aspect-square p-3.5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/70 hover:border-amber-400/60 dark:hover:border-amber-400/50 shadow-smoky-card transition-all duration-200 flex flex-col justify-between text-left group active:scale-95"
-                      title={`Open ${page.title}`}
+                      onClick={() => setSelectedCategory("ALL")}
+                      className={`px-2.5 py-1 rounded-full text-xs transition-all shadow-smoky-card ${
+                        selectedCategory === "ALL"
+                          ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold"
+                          : "border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium"
+                      }`}
                     >
-                      <div className="flex items-start justify-between w-full">
-                        <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:scale-105 group-hover:text-amber-600 transition-all shadow-2xs">
-                          {renderFavIcon(page.iconKey)}
-                        </div>
-                        <Star
-                          size={16}
-                          className={`w-4 h-4 transition-transform group-hover:scale-110 ${
-                            favorites.some((f) => f.path === page.path)
-                              ? "text-[#FBBE23] fill-[#FBBE23]"
-                              : "text-slate-300 dark:text-slate-600 fill-none"
-                          }`}
-                        />
-                      </div>
-                      <div className="min-w-0 mt-2">
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 block truncate">
-                          {page.module || "General"}
-                        </span>
-                        <h3 className="text-xs font-semibold text-slate-900 dark:text-white line-clamp-2 leading-tight mt-0.5 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                          {page.title}
-                        </h3>
-                      </div>
+                      All ({filteredPending.length})
                     </button>
-                  ))}
+                    {orderedGroups.map((key) => {
+                      const count = groupedPending[key]?.length || 0;
+                      const label = displayType(key);
+                      const isSel = selectedCategory === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => setSelectedCategory(key)}
+                          className={`px-2.5 py-1 rounded-full text-xs transition-all shadow-smoky-card ${
+                            isSel
+                              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold"
+                              : "border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium"
+                          }`}
+                        >
+                          {label} ({count})
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Items List */}
+                <div className="flex-1 min-h-0 space-y-2">
+                  {actionTab === "pending" ? (
+                    itemsToDisplay.length > 0 ? (
+                      <div className="space-y-2">
+                        {itemsToDisplay.map((item) => (
+                          <div
+                            key={item.workflow_instance_id || item.id}
+                            onClick={() => handleOpenDocHistory(item, "pending")}
+                            className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-smoky-card hover:shadow-smoky transition-all flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
+                            title="Click to view document history and user actions"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0 shadow-2xs">
+                                {item.initiator ? item.initiator.charAt(0).toUpperCase() : "U"}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
+                                  {docLabel(item)}
+                                </p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                  By {item.initiator || "System"} •{" "}
+                                  {item.submitted_at
+                                    ? new Date(item.submitted_at).toLocaleDateString("en-US", {
+                                        month: "short",
+                                        day: "numeric",
+                                        hour: "numeric",
+                                        minute: "2-digit",
+                                      })
+                                    : "Recently"}{" "}
+                                  • {item.workflow_name || item.step_name || "Approval Required"}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                              <button
+                                type="button"
+                                onClick={() => openApprovalModal(item.workflow_instance_id)}
+                                className="px-4 py-1.5 text-xs font-semibold text-white bg-[#0E3646] hover:bg-[#173d50] rounded-xl transition shadow-smoky-card active:scale-95 cursor-pointer"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  navigate(
+                                    item.workflow_instance_id
+                                      ? `/administration/workflows/approvals/${item.workflow_instance_id}`
+                                      : `/administration/workflows/approvals`
+                                  )
+                                }
+                                className="px-4 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl transition shadow-smoky-card cursor-pointer"
+                              >
+                                Review
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-12 text-slate-500 text-xs bg-slate-50/50 dark:bg-slate-800/30 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+                        No pending approvals found. You're all caught up! 🎉
+                      </div>
+                    )
+                  ) : actionTab === "approved" ? (
+                    itemsToDisplay.length > 0 ? (
+                      <div className="space-y-2">
+                        {itemsToDisplay.map((item, idx) => (
+                          <div
+                            key={item.id || idx}
+                            onClick={() => handleOpenDocHistory(item, "approved")}
+                            className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-smoky-card hover:shadow-smoky transition-all flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
+                            title="Click to view document history and user actions"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-9 h-9 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-center text-xs font-semibold text-emerald-600 dark:text-emerald-400 shrink-0 shadow-2xs">
+                                <CheckCircle size={15} />
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate group-hover:text-emerald-600 transition-colors">
+                                  {item.title}
+                                </p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                  Approved •{" "}
+                                  {item.date
+                                    ? new Date(item.date).toLocaleDateString("en-US", {
+                                        month: "short",
+                                        day: "numeric",
+                                        year: "numeric",
+                                      })
+                                    : "Recently"}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60">
+                                Approved
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleViewDocDetails(item)}
+                                className="px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl transition shadow-2xs cursor-pointer"
+                              >
+                                View
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-12 text-slate-500 text-xs bg-slate-50/50 dark:bg-slate-800/30 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+                        No approved documents found.
+                      </div>
+                    )
+                  ) : (
+                    /* Sent Tab */
+                    itemsToDisplay.length > 0 ? (
+                      <div className="space-y-2">
+                        {itemsToDisplay.map((item, idx) => (
+                          <div
+                            key={item.id || idx}
+                            onClick={() => handleOpenDocHistory(item, "sent")}
+                            className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-smoky-card hover:shadow-smoky transition-all flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
+                            title="Click to view document history and user actions"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0 shadow-2xs">
+                                {user?.full_name ? user.full_name.charAt(0).toUpperCase() : "U"}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate group-hover:text-brand-600 transition-colors">
+                                  {item.doc_title || item.title || `${item.document_type || "Document"} #${item.document_id || item.id}`}
+                                </p>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                  Sent • {item.submitted_at || item.created_at ? new Date(item.submitted_at || item.created_at).toLocaleDateString() : "Recent"}
+                                  {" • "}
+                                  <span className={item.status === "APPROVED" ? "text-emerald-600 font-semibold" : "text-amber-600 font-semibold"}>
+                                    {item.status || "PENDING"}
+                                  </span>
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0" onClick={(e) => e.stopPropagation()}>
+                              <button
+                                type="button"
+                                onClick={() => handleViewDocDetails(item)}
+                                className="px-4 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 rounded-xl transition shadow-smoky-card shrink-0 cursor-pointer"
+                              >
+                                View
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-12 text-slate-500 text-xs bg-slate-50/50 dark:bg-slate-800/30 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+                        No sent documents found.
+                      </div>
+                    )
+                  )}
                 </div>
               </div>
             </div>
           </div>
-        </>
-      ) : (
-          /* Basic Mode: Assigned Modules & Primary Pages */
-          <div className="space-y-6">
-            {assignedModulesWithPages.length === 0 ? (
-              <div className="text-center py-12 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 p-8">
-                <div className="text-3xl mb-2">📂</div>
-                <h3 className="font-semibold text-slate-800 dark:text-slate-200">No assigned module pages found</h3>
-                <p className="text-xs text-slate-500 mt-1">Please contact your administrator to assign module permissions to your user role.</p>
-              </div>
-            ) : (
-              <MobileMovingCarousel
-                gridColsClass="md:grid-cols-2 xl:grid-cols-3"
-                gapClass="gap-6"
-                autoInterval={4000}
-              >
-                {assignedModulesWithPages.map((mod) => (
-                  <div
-                    key={mod.key}
-                    className="w-full h-full relative rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/90 shadow-smoky hover:shadow-smoky-lg hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden group"
-                  >
-                    {/* Ambient Glow on Hover */}
-                    <div className={`absolute -right-12 -top-12 w-32 h-32 bg-gradient-to-br ${mod.color || "from-brand-500 to-brand-700"} opacity-0 group-hover:opacity-10 dark:group-hover:opacity-20 rounded-full blur-2xl transition-opacity duration-500 pointer-events-none`} />
-
-                    {/* Module Header */}
-                    <div className="p-5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-3 relative z-10">
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${mod.color || "from-brand-600 to-brand-800"} text-white text-2xl flex items-center justify-center shadow-md shadow-brand-900/10 shrink-0 group-hover:scale-105 group-hover:rotate-1 transition-transform`}>
-                          {mod.icon}
-                        </div>
-                        <div className="min-w-0">
-                          <h3 className="font-extrabold text-base text-slate-900 dark:text-white tracking-tight truncate group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                            {mod.label}
-                          </h3>
-                          <div className="flex items-center gap-1.5 mt-1">
-                            {mod.badge && (
-                              <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${mod.lightBg}`}>
-                                {mod.badge}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => navigate(mod.path)}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-brand-600 hover:text-white dark:bg-slate-800 dark:hover:bg-brand-600 text-slate-700 dark:text-slate-200 transition-all flex items-center gap-1.5 shrink-0 shadow-smoky-card"
-                        title={`Open ${mod.label} Module`}
-                      >
-                        <span>Explore</span>
-                        <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
-                      </button>
-                    </div>
-
-                    {/* Assigned Pages List (Up to 3) */}
-                    <div className="p-4 pb-5 space-y-2.5 flex-1 relative z-10">
-                      {mod.pages.map((page, pIdx) => (
-                        <div
-                          key={page.path || pIdx}
-                          onClick={() => navigate(page.path)}
-                          className="p-3 rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/60 dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 hover:border-brand-300 dark:hover:border-brand-500/50 hover:shadow-md transition-all duration-200 cursor-pointer flex items-center justify-between group/page"
-                        >
-                          <div className="flex items-center gap-3 min-w-0 pr-2">
-                            <div className="w-9 h-9 rounded-xl bg-white dark:bg-slate-700/80 border border-slate-200/70 dark:border-slate-600/60 flex items-center justify-center text-lg shadow-2xs shrink-0 group-hover/page:scale-110 group-hover/page:border-brand-400 transition-all">
-                              {page.icon || "📄"}
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate group-hover/page:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
-                                {page.title}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="shrink-0 flex items-center">
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400 group-hover/page:text-brand-600 dark:group-hover:text-brand-300 group-hover/page:bg-brand-50 dark:group-hover:bg-brand-950/60 px-2.5 py-1 rounded-md transition-all">
-                              <span>Open</span>
-                              <ChevronRight size={13} className="transform group-hover/page:translate-x-0.5 transition-transform" />
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </MobileMovingCarousel>
-            )}
-          </div>
+        ) : (
+          /* Basic Mode: Project-Centric Dashboards for Active Working Project */
+          <HomeProjectBasicDashboard
+            user={user}
+            selectedScope={selectedScope}
+            onScopeChange={setSelectedScope}
+            hideScopeSelector={true}
+          />
         )}
       </div>
       {showApprovalModal && (

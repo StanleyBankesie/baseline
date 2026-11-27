@@ -40,14 +40,34 @@ export function evaluateMilestoneStatus(milestone, linkedTasks = []) {
     };
   }
 
-  const todayStr = new Date().toISOString().split("T")[0];
-  const targetDateStr = milestone.target_date || milestone.due_date || null;
+  function toDateStr(val) {
+    if (!val) return null;
+    if (val instanceof Date) return val.toISOString().slice(0, 10);
+    const str = String(val).trim();
+    if (str.length >= 10 && str[4] === '-' && str[7] === '-') return str.slice(0, 10);
+    try {
+      const d = new Date(val);
+      if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+    } catch {}
+    return null;
+  }
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const targetDateStr = toDateStr(milestone.target_date || milestone.due_date);
+  const isPast = Boolean(targetDateStr && targetDateStr < todayStr);
 
   if (!linkedTasks || linkedTasks.length === 0) {
-    const isPast = targetDateStr && targetDateStr < todayStr;
+    let emptyStatus = "PENDING";
+    if (milestone.status === "ACHIEVED" || milestone.status === "COMPLETED") {
+      emptyStatus = "ACHIEVED";
+    } else if (milestone.status === "IN_PROGRESS") {
+      emptyStatus = isPast ? "OVERDUE" : "IN_PROGRESS";
+    } else if (isPast) {
+      emptyStatus = "OVERDUE";
+    }
     return {
-      status: milestone.status === "ACHIEVED" ? "ACHIEVED" : isPast ? "OVERDUE" : "PENDING",
-      progressPercent: milestone.status === "ACHIEVED" ? 100 : 0,
+      status: emptyStatus,
+      progressPercent: emptyStatus === "ACHIEVED" ? 100 : (milestone.status === "IN_PROGRESS" ? 50 : 0),
       totalTasks: 0,
       completedTasks: 0,
       pendingConditions: []
@@ -60,18 +80,19 @@ export function evaluateMilestoneStatus(milestone, linkedTasks = []) {
   let totalPctSum = 0;
 
   linkedTasks.forEach((t) => {
+    const st = String(t.task_status || t.status || "").toUpperCase();
     const pct = Number(t.completion_percent || 0);
     totalPctSum += pct;
-    if (pct === 100 || t.status === "COMPLETED") {
+    if (pct >= 100 || st === "COMPLETED" || st === "ACHIEVED" || st === "DONE") {
       completedCount++;
-    } else if (pct > 0 || t.status === "IN_PROGRESS") {
+    } else if (pct > 0 || st === "IN_PROGRESS" || st === "IN PROGRESS") {
       inProgressCount++;
     }
   });
 
-  const avgProgress = Math.round(totalPctSum / total);
-  const allTasksDone = completedCount === total;
-  const anyStarted = inProgressCount > 0 || completedCount > 0;
+  const avgProgress = total > 0 ? Math.round(totalPctSum / total) : (milestone.status === "ACHIEVED" ? 100 : 0);
+  const allTasksDone = total > 0 && completedCount === total;
+  const anyStarted = inProgressCount > 0 || completedCount > 0 || avgProgress > 0;
 
   const pendingConditions = [];
 
@@ -82,20 +103,22 @@ export function evaluateMilestoneStatus(milestone, linkedTasks = []) {
 
   let finalStatus = "PENDING";
 
-  if (allTasksDone) {
+  if (milestone.status === "ACHIEVED" || milestone.status === "COMPLETED") {
+    finalStatus = "ACHIEVED";
+  } else if (allTasksDone) {
     if (pendingConditions.length > 0) {
       finalStatus = "IN_PROGRESS"; // Tasks complete but verification pending
     } else {
       finalStatus = "ACHIEVED";
     }
-  } else if (anyStarted) {
+  } else if (anyStarted || milestone.status === "IN_PROGRESS") {
     finalStatus = "IN_PROGRESS";
   } else {
-    finalStatus = "PENDING";
+    finalStatus = milestone.status || "PENDING";
   }
 
-  // Check for overdue
-  if (finalStatus !== "ACHIEVED" && targetDateStr && targetDateStr < todayStr) {
+  // Check for overdue (if target date has passed and not achieved)
+  if (finalStatus !== "ACHIEVED" && isPast) {
     finalStatus = "OVERDUE";
   }
 

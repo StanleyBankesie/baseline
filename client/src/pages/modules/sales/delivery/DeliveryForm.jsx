@@ -4,10 +4,11 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../../../../api/client";
 import { useAuth } from "../../../../auth/AuthContext.jsx";
 import { usePermission } from "../../../../auth/PermissionContext.jsx";
+import { useSalesProcessFlow } from "@/hooks/useSalesProcessFlow";
 import { ArrowLeft, Save, Search, Truck, CheckCircle } from "lucide-react";
 
 /**
@@ -18,6 +19,8 @@ import { ArrowLeft, Save, Search, Truck, CheckCircle } from "lucide-react";
 export default function DeliveryForm() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const { salesFlow } = useSalesProcessFlow();
   const isEdit = Boolean(id);
   const { hasExceptional } = usePermission();
   const { scope } = useAuth();
@@ -51,18 +54,24 @@ export default function DeliveryForm() {
   const [customers, setCustomers] = useState([]);
   const [customerSearch, setCustomerSearch] = useState("");
   const [invoices, setInvoices] = useState([]);
+  const [salesOrders, setSalesOrders] = useState([]);
   const [itemsCatalog, setItemsCatalog] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
 
   useEffect(() => {
     loadCustomers();
     loadInvoices();
+    loadSalesOrders();
     loadItems();
     loadWarehouses();
     fetchTaxCodes();
     if (isEdit) {
       loadDelivery(id);
     } else {
+      const soParam = searchParams.get("sales_order_id");
+      if (soParam) {
+        handleSalesOrderSelect(soParam);
+      }
       (async () => {
         try {
           const nextNo = await getNextDeliveryNo();
@@ -120,6 +129,46 @@ export default function DeliveryForm() {
   }
 
   
+  async function loadSalesOrders() {
+    try {
+      const res = await api.get("/sales/orders");
+      const all = Array.isArray(res.data?.items) ? res.data.items : [];
+      setSalesOrders(
+        all.filter((o) => !["CANCELLED", "REJECTED"].includes(String(o.status || "").toUpperCase())),
+      );
+    } catch (err) {
+      console.error("Failed to load sales orders", err);
+    }
+  }
+
+  async function handleSalesOrderSelect(orderId) {
+    if (!orderId) return;
+    try {
+      const res = await api.get(`/sales/orders/${orderId}/reconciliation`);
+      const { order, lines } = res.data || {};
+      if (!order) return;
+      const deliverableLines = (lines || [])
+        .filter((l) => Number(l.outstanding_to_deliver || 0) > 0)
+        .map((l) => ({
+          item_id: l.item_id,
+          item_name: l.item_name,
+          item_code: l.item_code,
+          quantity: Number(l.outstanding_to_deliver),
+          unit_price: Number(l.unit_price || 0),
+          uom: l.uom || "PCS",
+        }));
+      setFormData((prev) => ({
+        ...prev,
+        customer_id: String(order.customer_id || ""),
+        sales_order_id: String(order.id),
+        warehouse_id: order.warehouse_id ? String(order.warehouse_id) : prev.warehouse_id,
+        items: deliverableLines,
+      }));
+    } catch (err) {
+      console.error("Failed to load sales order reconciliation", err);
+    }
+  }
+
   async function loadWarehouses() {
     try {
       const res = await api.get("/inventory/warehouses");
@@ -420,19 +469,6 @@ export default function DeliveryForm() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Delivery No
-                </label>
-                <input
-                  type="text"
-                  value={formData.delivery_no}
-                  onChange={(e) =>
-                    setFormData({ ...formData, delivery_no: e.target.value })
-                  }
-                  className="w-full border rounded p-2"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
                   Date
                 </label>
                 <input
@@ -535,8 +571,29 @@ export default function DeliveryForm() {
           <div className="bg-white p-6 rounded shadow-sm border">
             <h2 className="text-lg font-semibold mb-4">Load Items</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+              {/* Sales Order Selection (Workflow 2: Delivery Before Invoice) */}
+              <div className={`p-4 rounded border ${salesFlow === "DELIVERY_BEFORE_INVOICE" ? "bg-amber-50 border-amber-300" : "bg-gray-50"}`}>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Select Sales Order {salesFlow === "DELIVERY_BEFORE_INVOICE" ? "(Workflow 2 Default)" : "(Optional)"}
+                </label>
+                <select
+                  className="w-full border rounded p-2"
+                  onChange={(e) => handleSalesOrderSelect(e.target.value)}
+                  value={formData.sales_order_id || ""}
+                >
+                  <option value="">Select a Sales Order...</option>
+                  {salesOrders
+                    .filter((so) => !formData.customer_id || String(so.customer_id) === String(formData.customer_id))
+                    .map((so) => (
+                      <option key={so.id} value={so.id}>
+                        {so.order_no} - {so.customer_name} ({so.status})
+                      </option>
+                    ))}
+                </select>
+              </div>
+
               {/* Invoice Selection */}
-              <div className="p-4 bg-gray-50 rounded border col-span-2">
+              <div className="p-4 bg-gray-50 rounded border">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Select Invoice
                 </label>

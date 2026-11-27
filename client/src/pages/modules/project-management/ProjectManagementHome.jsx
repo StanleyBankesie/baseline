@@ -9,67 +9,73 @@ import ModuleDashboard from "../../../components/ModuleDashboard";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 import { api } from "../../../api/client.js";
 
-import ProjectList from "./projects/ProjectList.jsx";
-import ProjectForm from "./projects/ProjectForm.jsx";
+const ProjectList = React.lazy(() => import("./projects/ProjectList.jsx"));
+const ProjectForm = React.lazy(() => import("./projects/ProjectForm.jsx"));
 import ProjectDetailDashboard from "./projects/ProjectDetailDashboard.jsx";
-import ProjectMilestonesTimeline from "./projects/ProjectMilestonesTimeline.jsx";
-import TaskList from "./tasks/TaskList.jsx";
-import TaskAssignmentKanban from "./tasks/TaskAssignmentKanban.jsx";
-import TaskForm from "./tasks/TaskForm.jsx";
-import TaskExecution from "./tasks/TaskExecution.jsx";
-import ProjectReports from "./reports/ProjectReports.jsx";
-import ExpenseList from "./expenses/ExpenseList.jsx";
-import ProjectIncomeList from "./income/ProjectIncomeList.jsx";
-import PMSetup from "./setup/Setup.jsx";
-import PMMaterialRequisitionList from "./material-requisition/MaterialRequisitionList.jsx";
-import PMMaterialRequisitionForm from "./material-requisition/MaterialRequisitionForm.jsx";
-import PMMaterialUtilizationList from "./material-utilization/MaterialUtilizationList.jsx";
-import PMMaterialUtilizationForm from "./material-utilization/MaterialUtilizationForm.jsx";
-import PMMaterialReceiptList from "./material-receipt/MaterialReceiptList.jsx";
-import PMMaterialReceiptForm from "./material-receipt/MaterialReceiptForm.jsx";
-import ProjectOrderList from "./project-orders/ProjectOrderList.jsx";
-import ProjectOrderForm from "./project-orders/ProjectOrderForm.jsx";
-import ProjectStatusReport from "./reports/ProjectStatusReport.jsx";
-import PMPurchaseRequisitionList from "./purchase-requisitions/PMPurchaseRequisitionList.jsx";
-import PMPurchaseRequisitionForm from "./purchase-requisitions/PMPurchaseRequisitionForm.jsx";
-import ProjectIncomeReport from "./reports/ProjectIncomeReport.jsx";
-import ProjectExpenseReport from "./reports/ProjectExpenseReport.jsx";
-import ProjectExpenseIncomeReport from "./reports/ProjectExpenseIncomeReport.jsx";
-import TaskExecutionReportPage from "./reports/TaskExecutionReportPage.jsx";
+const ProjectMilestonesTimeline = React.lazy(() => import("./projects/ProjectMilestonesTimeline.jsx"));
+const TaskList = React.lazy(() => import("./tasks/TaskList.jsx"));
+const TaskAssignmentKanban = React.lazy(() => import("./tasks/TaskAssignmentKanban.jsx"));
+const TaskForm = React.lazy(() => import("./tasks/TaskForm.jsx"));
+const TaskExecution = React.lazy(() => import("./tasks/TaskExecution.jsx"));
+const ProjectReports = React.lazy(() => import("./reports/ProjectReports.jsx"));
+const ExpenseList = React.lazy(() => import("./expenses/ExpenseList.jsx"));
+const ProjectIncomeList = React.lazy(() => import("./income/ProjectIncomeList.jsx"));
+const PMSetup = React.lazy(() => import("./setup/Setup.jsx"));
+const PMMaterialRequisitionList = React.lazy(() => import("./material-requisition/MaterialRequisitionList.jsx"));
+const PMMaterialRequisitionForm = React.lazy(() => import("./material-requisition/MaterialRequisitionForm.jsx"));
+const PMMaterialUtilizationList = React.lazy(() => import("./material-utilization/MaterialUtilizationList.jsx"));
+const PMMaterialUtilizationForm = React.lazy(() => import("./material-utilization/MaterialUtilizationForm.jsx"));
+const PMMaterialReceiptList = React.lazy(() => import("./material-receipt/MaterialReceiptList.jsx"));
+const PMMaterialReceiptForm = React.lazy(() => import("./material-receipt/MaterialReceiptForm.jsx"));
+const ProjectOrderList = React.lazy(() => import("./project-orders/ProjectOrderList.jsx"));
+const ProjectOrderForm = React.lazy(() => import("./project-orders/ProjectOrderForm.jsx"));
+const ProjectStatusReport = React.lazy(() => import("./reports/ProjectStatusReport.jsx"));
+const PMPurchaseRequisitionList = React.lazy(() => import("./purchase-requisitions/PMPurchaseRequisitionList.jsx"));
+const PMPurchaseRequisitionForm = React.lazy(() => import("./purchase-requisitions/PMPurchaseRequisitionForm.jsx"));
+const ProjectIncomeReport = React.lazy(() => import("./reports/ProjectIncomeReport.jsx"));
+const ProjectExpenseReport = React.lazy(() => import("./reports/ProjectExpenseReport.jsx"));
+const ProjectExpenseIncomeReport = React.lazy(() => import("./reports/ProjectExpenseIncomeReport.jsx"));
+const TaskExecutionReportPage = React.lazy(() => import("./reports/TaskExecutionReportPage.jsx"));
 import ProjectManagementDashboardPage from "./ProjectManagementDashboardPage.jsx";
-import ResourceManagement from "./resources/ResourceManagement.jsx";
-import ProjectQuotationList from "./quotations/ProjectQuotationList.jsx";
-import ProjectQuotationForm from "./quotations/ProjectQuotationForm.jsx";
-import ProjectInvoiceList from "./project-invoices/ProjectInvoiceList.jsx";
-import ProjectInvoiceForm from "./project-invoices/ProjectInvoiceForm.jsx";
-import TemporalWarehouseStockReport from "./reports/TemporalWarehouseStockReport.jsx";
-import ProjectCostVarianceReport from "./reports/ProjectCostVarianceReport.jsx";
-import ResourceStatusReport from "./reports/ResourceStatusReport.jsx";
+const ResourceManagement = React.lazy(() => import("./resources/ResourceManagement.jsx"));
+const ProjectQuotationList = React.lazy(() => import("./quotations/ProjectQuotationList.jsx"));
+const ProjectQuotationForm = React.lazy(() => import("./quotations/ProjectQuotationForm.jsx"));
+const ProjectInvoiceList = React.lazy(() => import("./project-invoices/ProjectInvoiceList.jsx"));
+const ProjectInvoiceForm = React.lazy(() => import("./project-invoices/ProjectInvoiceForm.jsx"));
+const TemporalWarehouseStockReport = React.lazy(() => import("./reports/TemporalWarehouseStockReport.jsx"));
+const ProjectCostVarianceReport = React.lazy(() => import("./reports/ProjectCostVarianceReport.jsx"));
+const ResourceStatusReport = React.lazy(() => import("./reports/ResourceStatusReport.jsx"));
+const MilestoneRoadmapReport = React.lazy(() => import("./reports/MilestoneRoadmapReport.jsx"));
+const WorkPlanWbsReport = React.lazy(() => import("./reports/WorkPlanWbsReport.jsx"));
 
-import BOQManager from "./construction/BOQManager.jsx";
-import ProjectCostingEstimationPage from "./costing/ProjectCostingEstimationPage.jsx";
-import CostCategoryPage from "./setup/CostCategoryPage.jsx";
+const BOQManager = React.lazy(() => import("./construction/BOQManager.jsx"));
+const ProjectCostingEstimationPage = React.lazy(() => import("./costing/ProjectCostingEstimationPage.jsx"));
+const CostCategoryPage = React.lazy(() => import("./setup/CostCategoryPage.jsx"));
 import CostControlDashboard from "./construction/CostControlDashboard.jsx";
-import GanttChartView from "./construction/GanttChartView.jsx";
-import TaskCalendarView from "./construction/TaskCalendarView.jsx";
-import ProjectTimelinePage from "./construction/ProjectTimelinePage.jsx";
-import ScheduleMonitoringPage from "./construction/ScheduleMonitoringPage.jsx";
-import CriticalPathPage from "./construction/CriticalPathPage.jsx";
-import ProjectMindmapPage from "./mindmap/ProjectMindmapPage.jsx";
-import DailySiteReportList from "./construction/DailySiteReportList.jsx";
-import DailySiteReportForm from "./construction/DailySiteReportForm.jsx";
-import SubcontractorManager from "./construction/SubcontractorManager.jsx";
-import ClientValuationList from "./construction/ClientValuationList.jsx";
-import PaymentApplicationList from "./construction/PaymentApplicationList.jsx";
-import VariationRegister from "./construction/VariationRegister.jsx";
-import SnagPunchListPage from "./construction/SnagPunchListPage.jsx";
-import QualityControlPage from "./construction/QualityControlPage.jsx";
-import DocumentRegisterPage from "./construction/DocumentRegisterPage.jsx";
-import EquipmentLogsPage from "./construction/EquipmentLogsPage.jsx";
-import ProjectClosurePage from "./closure/ProjectClosurePage.jsx";
-import FinalAccountPage from "./closure/FinalAccountPage.jsx";
-import PaymentClaimsPage from "./claims/PaymentClaimsPage.jsx";
-import RiskManagementPage from "./risk/RiskManagementPage.jsx";
+const GanttChartView = React.lazy(() => import("./construction/GanttChartView.jsx"));
+const TaskCalendarView = React.lazy(() => import("./construction/TaskCalendarView.jsx"));
+const ProjectTimelinePage = React.lazy(() => import("./construction/ProjectTimelinePage.jsx"));
+const ScheduleMonitoringPage = React.lazy(() => import("./construction/ScheduleMonitoringPage.jsx"));
+const CriticalPathPage = React.lazy(() => import("./construction/CriticalPathPage.jsx"));
+const ProjectMindmapPage = React.lazy(() => import("./mindmap/ProjectMindmapPage.jsx"));
+const ProjectNotesPage = React.lazy(() => import("./notes/ProjectNotesPage.jsx"));
+const ProjectPlanPage = React.lazy(() => import("./plan/ProjectPlanPage.jsx"));
+const DailySiteReportList = React.lazy(() => import("./construction/DailySiteReportList.jsx"));
+const DailySiteReportForm = React.lazy(() => import("./construction/DailySiteReportForm.jsx"));
+const SubcontractorManager = React.lazy(() => import("./construction/SubcontractorManager.jsx"));
+const ClientValuationList = React.lazy(() => import("./construction/ClientValuationList.jsx"));
+const PaymentApplicationList = React.lazy(() => import("./construction/PaymentApplicationList.jsx"));
+const VariationRegister = React.lazy(() => import("./construction/VariationRegister.jsx"));
+const SnagPunchListPage = React.lazy(() => import("./construction/SnagPunchListPage.jsx"));
+const QualityControlPage = React.lazy(() => import("./construction/QualityControlPage.jsx"));
+const DocumentRegisterPage = React.lazy(() => import("./construction/DocumentRegisterPage.jsx"));
+const EquipmentLogsPage = React.lazy(() => import("./construction/EquipmentLogsPage.jsx"));
+const ProjectClosurePage = React.lazy(() => import("./closure/ProjectClosurePage.jsx"));
+const FinalAccountPage = React.lazy(() => import("./closure/FinalAccountPage.jsx"));
+const PaymentClaimsPage = React.lazy(() => import("./claims/PaymentClaimsPage.jsx"));
+const RiskManagementPage = React.lazy(() => import("./risk/RiskManagementPage.jsx"));
+const ServiceBillsList = React.lazy(() => import("./service-bills/ServiceBillsList.jsx"));
+const ServiceBillForm = React.lazy(() => import("./service-bills/ServiceBillForm.jsx"));
 
 export const projectManagementSections = [
   {
@@ -77,6 +83,15 @@ export const projectManagementSections = [
     badge: "Initiation",
     description: "Project proposal, objectives, scope and approval.",
     items: [
+      {
+        title: "Executive Project Dashboard",
+        path: "/project-management/dashboard",
+        actions: [
+          { label: "View", path: "/project-management/dashboard", type: "outline" }
+        ],
+        description: "Portfolio performance, KPI metrics, project health index, and real-time delivery velocity",
+        icon: "📊",
+      },
       {
         title: "Projects",
         path: "/project-management/projects",
@@ -86,6 +101,16 @@ export const projectManagementSections = [
         ],
         description: "Manage end-to-end project lifecycles, objectives, and charter",
         icon: "📁",
+      },
+      {
+        title: "Project Milestones & Phase Gates",
+        path: "/project-management/milestones",
+        actions: [
+          { label: "Register", path: "/project-management/milestones", type: "outline" },
+          { label: "Roadmap", path: "/project-management/reports/milestone-roadmap", type: "primary" }
+        ],
+        description: "Interactive milestone register, phase-gate completion verification, stage approvals, and delivery roadmap",
+        icon: "🚩",
       },
       {
         title: "Project Proposals & Quotations",
@@ -124,6 +149,15 @@ export const projectManagementSections = [
     description: "Budget, timelines, Project Scope, Project Work Plan/WBS, resources and task breakdown.",
     items: [
       {
+        title: "Project Notes",
+        path: "/project-management/notes",
+        actions: [
+          { label: "View", path: "/project-management/notes", type: "outline" },
+        ],
+        description: "Private personal notes, blank page writing, and handwriting whiteboard with OCR text conversion",
+        icon: "📝",
+      },
+      {
         title: "Project Mindmap",
         path: "/project-management/mindmap",
         actions: [
@@ -131,6 +165,16 @@ export const projectManagementSections = [
         ],
         description: "Brainstorm, structure scope, and collate thoughts visually before moving into execution",
         icon: "🧠",
+      },
+      {
+        title: "Project Plan",
+        path: "/project-management/plan",
+        actions: [
+          { label: "View", path: "/project-management/plan", type: "outline" },
+          { label: "New Plan", path: "/project-management/plan?mode=new", type: "primary" },
+        ],
+        description: "Master work plan, Work Breakdown Structure (WBS), phased deliverables, milestones and budget schedule",
+        icon: "🗺️",
       },
       {
         title: "Gantt Chart & CPM",
@@ -159,6 +203,16 @@ export const projectManagementSections = [
         ],
         description: "Comprehensive cost estimation, rate analysis, Work Plan/WBS-linked budgeting, and project costing schedules for all project types",
         icon: "💰",
+      },
+      {
+        title: "Bill of Quantities (BOQ)",
+        path: "/project-management/boqs",
+        actions: [
+          { label: "View", path: "/project-management/boqs", type: "outline" },
+          { label: "Cost Sheets", path: "/project-management/costing", type: "primary" }
+        ],
+        description: "Detailed Bill of Quantities items, unit rate measurement, tender bills, and material breakdowns",
+        icon: "📑",
       },
       {
         title: "Resource Management",
@@ -207,7 +261,7 @@ export const projectManagementSections = [
         icon: "📋",
       },
       {
-        title: "Task Execution Dashboard",
+        title: "Task Execution",
         path: "/project-management/tasks/execution",
         actions: [
           { label: "View", path: "/project-management/tasks/execution", type: "outline" },
@@ -215,6 +269,16 @@ export const projectManagementSections = [
         ],
         description: "Work log, progress updates, task timer, and checklists/deliverables",
         icon: "⏱️",
+      },
+      {
+        title: "Work Plan & WBS Execution",
+        path: "/project-management/reports/workplan-wbs",
+        actions: [
+          { label: "WBS Report", path: "/project-management/reports/workplan-wbs", type: "outline" },
+          { label: "Assign Tasks", path: "/project-management/tasks/assignment", type: "primary" }
+        ],
+        description: "Execution status by Work Breakdown Structure, active work packages, and deliverables",
+        icon: "🏗️",
       },
       {
         title: "Material Requisitions",
@@ -247,6 +311,16 @@ export const projectManagementSections = [
         icon: "🔨",
       },
       {
+        title: "Site Storage & Temporal Warehouse",
+        path: "/project-management/reports/temporal-warehouses",
+        actions: [
+          { label: "Stock Levels", path: "/project-management/reports/temporal-warehouses", type: "outline" },
+          { label: "Requisition", path: "/project-management/material-requisitions/new", type: "primary" }
+        ],
+        description: "On-site temporal warehouse stock availability, receipts, issues, and material balance tracking",
+        icon: "🏬",
+      },
+      {
         title: "Daily Project Report",
         path: "/project-management/daily-reports",
         actions: [
@@ -266,13 +340,23 @@ export const projectManagementSections = [
         icon: "🚜",
       },
       {
-        title: "Subcontractors & Trade Works",
+        title: "Subcontractor Agreements & IPCs",
         path: "/project-management/subcontracts",
         actions: [
           { label: "View", path: "/project-management/subcontracts", type: "outline" },
         ],
-        description: "Trade agreements, specialist trade execution, and subcontractor coordination",
+        description: "Subcontract agreements, specialist trade execution, and certified Interim Payment Certificates (IPCs)",
         icon: "🤝",
+      },
+      {
+        title: "Subcontractor Bills & Claims",
+        path: "/project-management/service-bills",
+        actions: [
+          { label: "View", path: "/project-management/service-bills", type: "outline" },
+          { label: "Raise Bill", path: "/project-management/service-bills/new", type: "primary" },
+        ],
+        description: "Subcontractor payment bills, certified IPC settlements, accounts payable tracking, and payment status",
+        icon: "💳",
       },
     ],
   },
@@ -289,6 +373,26 @@ export const projectManagementSections = [
         ],
         description: "Earned Value Management, CPI, SPI, EAC, and cost code tracking",
         icon: "📊",
+      },
+      {
+        title: "Earned Value & Cost Variance",
+        path: "/project-management/reports/cost-variance",
+        actions: [
+          { label: "Variance", path: "/project-management/reports/cost-variance", type: "outline" },
+          { label: "Cost Control", path: "/project-management/cost-control", type: "primary" }
+        ],
+        description: "Approved budget ceilings vs actual direct costs, variance surplus/deficit, and EVM performance",
+        icon: "📉",
+      },
+      {
+        title: "Milestone Delivery & Phase-Gate Health",
+        path: "/project-management/reports/milestone-roadmap",
+        actions: [
+          { label: "Roadmap", path: "/project-management/reports/milestone-roadmap", type: "primary" },
+          { label: "Register", path: "/project-management/milestones", type: "outline" }
+        ],
+        description: "Chronological phase-gate verification, milestone health status, delays, and critical sign-offs",
+        icon: "🎯",
       },
       {
         title: "Project Direct Expenses",
@@ -354,7 +458,7 @@ export const projectManagementSections = [
           { label: "View", path: "/project-management/risk-management", type: "outline" },
         ],
         description: "Project risk identification, 5x5 scoring matrix, inherent vs residual exposure, mitigation and dynamic monitoring",
-        icon: "ShieldAlert",
+        icon: "⚠️",
       },
       {
         title: "Project Status & Progress Report",
@@ -427,6 +531,24 @@ export const projectManagementSections = [
     description: "Operational reports, timesheet analysis, and voucher archives",
     items: [
       {
+        title: "Milestone Roadmap Report",
+        path: "/project-management/reports/milestone-roadmap",
+        actions: [
+          { label: "View", path: "/project-management/reports/milestone-roadmap", type: "outline" }
+        ],
+        description: "Visual chronological project phase gates, key milestones, and completion status",
+        icon: "🚩",
+      },
+      {
+        title: "Work Plan & WBS Report",
+        path: "/project-management/reports/workplan-wbs",
+        actions: [
+          { label: "View", path: "/project-management/reports/workplan-wbs", type: "outline" }
+        ],
+        description: "Hierarchical work breakdown structure, work packages, and execution progress",
+        icon: "📦",
+      },
+      {
         title: "Temporal Warehouse Stock Report",
         path: "/project-management/reports/temporal-warehouses",
         actions: [
@@ -452,6 +574,15 @@ export const projectManagementSections = [
         ],
         description: "Task completion metrics and assignee workloads",
         icon: "📉",
+      },
+      {
+        title: "Task Delay & Bottleneck Analysis",
+        path: "/project-management/reports/task-execution",
+        actions: [
+          { label: "View", path: "/project-management/reports/task-execution", type: "outline" }
+        ],
+        description: "Audit trail of delayed tasks, overdue causes, team workload friction, and resolution tracking",
+        icon: "⏱️",
       },
       {
         title: "Budget & Cost Variance Report",
@@ -488,6 +619,15 @@ export const projectManagementSections = [
         ],
         description: "Payment vouchers linked to projects",
         icon: "💳",
+      },
+      {
+        title: "Project P&L and Margin Report",
+        path: "/project-management/reports/project-expense-income",
+        actions: [
+          { label: "View", path: "/project-management/reports/project-expense-income", type: "outline" }
+        ],
+        description: "Comparative project revenue, invoiced claims, direct costs, and net margin performance",
+        icon: "⚖️",
       },
     ],
   },
@@ -595,16 +735,7 @@ function ProjectManagementLanding() {
       moduleKey="project-management"
       useSectionNavigation={true}
       hideOtherPages={true}
-      headerActions={[
-        {
-          label: "Dashboard",
-          path: "/project-management/dashboard",
-          actions: [
-            { label: "View", path: "/project-management/dashboard", type: "outline" },
-          ],
-          icon: "📊",
-        },
-      ]}
+      headerActions={[]}
       sections={projectManagementSections}
       features={projectManagementFeatures}
     />
@@ -652,6 +783,7 @@ export default function ProjectManagementHome() {
       sections={projectManagementSections}
       moduleKey="project-management"
     >
+      <React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading Project Management...</div>}>
       <Routes>
         <Route path="/" element={<ProjectManagementLanding />} />
         <Route path="dashboard" element={<ProjectManagementDashboardPage />} />
@@ -732,6 +864,26 @@ export default function ProjectManagementHome() {
         <Route
           path="/reports/resources"
           element={<ResourceStatusReport />}
+        />
+        <Route
+          path="/reports/milestone-roadmap"
+          element={<MilestoneRoadmapReport />}
+        />
+        <Route
+          path="/reports/roadmap"
+          element={<MilestoneRoadmapReport />}
+        />
+        <Route
+          path="/reports/workplan-wbs"
+          element={<WorkPlanWbsReport />}
+        />
+        <Route
+          path="/reports/work-plan"
+          element={<WorkPlanWbsReport />}
+        />
+        <Route
+          path="/reports/wbs"
+          element={<WorkPlanWbsReport />}
         />
 
         <Route path="/setup" element={<PMSetup />} />
@@ -826,10 +978,18 @@ export default function ProjectManagementHome() {
         <Route path="/critical-path" element={<Navigate to="/project-management/gantt?showCritical=1" replace />} />
         <Route path="/mindmap" element={<ProjectMindmapPage />} />
         <Route path="/execution-mindmap" element={<ProjectMindmapPage />} />
+        <Route path="/notes" element={<ProjectNotesPage />} />
+        <Route path="/plan" element={<ProjectPlanPage />} />
+        <Route path="/plan/:projectId" element={<ProjectPlanPage />} />
+        <Route path="/project-plan" element={<ProjectPlanPage />} />
         <Route path="/daily-reports" element={<DailySiteReportList />} />
         <Route path="/daily-reports/new" element={<DailySiteReportForm />} />
         <Route path="/daily-reports/:id" element={<DailySiteReportForm />} />
         <Route path="/subcontracts" element={<SubcontractorManager />} />
+        <Route path="/service-bills" element={<ServiceBillsList />} />
+        <Route path="/service-bills/new" element={<ServiceBillForm />} />
+        <Route path="/service-bills/:id" element={<ServiceBillForm />} />
+        <Route path="/service-bills/:id/edit" element={<ServiceBillForm />} />
         <Route path="/client-valuations" element={<PaymentClaimsPage />} />
         <Route path="/client-progress-assessments" element={<PaymentClaimsPage />} />
         <Route path="/payment-claims" element={<PaymentClaimsPage />} />
@@ -856,6 +1016,7 @@ export default function ProjectManagementHome() {
         <Route path="/final-account" element={<FinalAccountPage />} />
         <Route path="/retention-release" element={<FinalAccountPage />} />
       </Routes>
+      </React.Suspense>
     </ModuleLayout>
     </div>
   );
@@ -864,12 +1025,77 @@ export default function ProjectManagementHome() {
 export const projectManagementFeatures = [
   {
     module_key: "project-management",
+    label: "Executive Project Dashboard",
+    path: "/project-management/dashboard",
+    actions: [{ label: "View", path: "/project-management/dashboard", type: "outline" }],
+    type: "dashboard",
+  },
+  {
+    module_key: "project-management",
+    label: "Project Milestones & Phase Gates",
+    path: "/project-management/milestones",
+    actions: [
+      { label: "Register", path: "/project-management/milestones", type: "outline" },
+      { label: "Roadmap", path: "/project-management/reports/milestone-roadmap", type: "primary" }
+    ],
+    type: "feature",
+  },
+  {
+    module_key: "project-management",
+    label: "Milestone Roadmap Report",
+    path: "/project-management/reports/milestone-roadmap",
+    actions: [{ label: "View", path: "/project-management/reports/milestone-roadmap", type: "outline" }],
+    type: "feature",
+  },
+  {
+    module_key: "project-management",
+    label: "Work Plan & WBS Report",
+    path: "/project-management/reports/workplan-wbs",
+    actions: [{ label: "View", path: "/project-management/reports/workplan-wbs", type: "outline" }],
+    type: "feature",
+  },
+  {
+    module_key: "project-management",
+    label: "Bill of Quantities (BOQ)",
+    path: "/project-management/boqs",
+    actions: [
+      { label: "View", path: "/project-management/boqs", type: "outline" },
+      { label: "Cost Sheets", path: "/project-management/costing", type: "primary" }
+    ],
+    type: "feature",
+  },
+  {
+    module_key: "project-management",
+    label: "Temporal Warehouse Stock Report",
+    path: "/project-management/reports/temporal-warehouses",
+    actions: [{ label: "View", path: "/project-management/reports/temporal-warehouses", type: "outline" }],
+    type: "feature",
+  },
+  {
+    module_key: "project-management",
+    label: "Budget & Cost Variance Report",
+    path: "/project-management/reports/cost-variance",
+    actions: [{ label: "View", path: "/project-management/reports/cost-variance", type: "outline" }],
+    type: "feature",
+  },
+  {
+    module_key: "project-management",
     label: "Projects",
     path: "/project-management/projects",
         actions: [
           { label: "View", path: "/project-management/projects", type: "outline" },
           { label: "New", path: "/project-management/projects/new", type: "primary" }
         ],
+    type: "feature",
+  },
+  {
+    module_key: "project-management",
+    label: "Project Plan",
+    path: "/project-management/plan",
+    actions: [
+      { label: "View", path: "/project-management/plan", type: "outline" },
+      { label: "New Plan", path: "/project-management/plan?mode=new", type: "primary" }
+    ],
     type: "feature",
   },
   {
@@ -953,12 +1179,11 @@ export const projectManagementFeatures = [
   },
   {
     module_key: "project-management",
-    label: "Project Scope",
+    label: "Project Milestones",
     path: "/project-management/milestones",
-        actions: [
-          { label: "View", path: "/project-management/milestones", type: "outline" },
-          { label: "New", path: "/project-management/tasks/new", type: "primary" }
-        ],
+    actions: [
+      { label: "View", path: "/project-management/milestones", type: "outline" }
+    ],
     type: "feature",
   },
   {
@@ -1134,9 +1359,19 @@ export const projectManagementFeatures = [
   },
   {
     module_key: "project-management",
-    label: "Subcontractors & IPCs",
+    label: "Subcontractor Agreements & IPCs",
     path: "/project-management/subcontracts",
     actions: [{ label: "View", path: "/project-management/subcontracts", type: "outline" }],
+    type: "feature",
+  },
+  {
+    module_key: "project-management",
+    label: "Subcontractor Bills & Claims",
+    path: "/project-management/service-bills",
+    actions: [
+      { label: "View", path: "/project-management/service-bills", type: "outline" },
+      { label: "Raise Bill", path: "/project-management/service-bills/new", type: "primary" },
+    ],
     type: "feature",
   },
   {

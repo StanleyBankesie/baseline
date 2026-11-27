@@ -54,13 +54,25 @@ import {
 
 } from "lucide-react";
 
-import { Link, useLocation } from "react-router-dom";
-
-
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 export default function ResourceManagement() {
-
+  const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+
+  const handleBack = () => {
+    if (location.state?.from) {
+      navigate(location.state.from);
+    } else if (searchParams.get("from") === "plan") {
+      const pId = searchParams.get("project_id") || searchParams.get("projectId") || selectedProjectId;
+      navigate(pId ? `/project-management/plan?projectId=${pId}` : "/project-management/plan");
+    } else if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/project-management");
+    }
+  };
 
   const [resources, setResources] = useState([]);
 
@@ -82,6 +94,9 @@ export default function ResourceManagement() {
 
 
 
+  const queryParams = new URLSearchParams(location.search);
+  const initialProjectId = queryParams.get("project_id") || queryParams.get("projectId") || "";
+
   // Filter States
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -90,7 +105,7 @@ export default function ResourceManagement() {
 
   const [filterStatus, setFilterStatus] = useState("");
 
-  const [filterProject, setFilterProject] = useState("");
+  const [filterProject, setFilterProject] = useState(initialProjectId);
 
 
 
@@ -1405,21 +1420,14 @@ export default function ResourceManagement() {
       {/* Navigation Breadcrumb */}
 
       <div className="mb-2">
-
-        <Link
-
-          to="/project-management"
-
-          className="btn btn-secondary inline-flex items-center gap-1.5 text-sm"
-
+        <button
+          type="button"
+          onClick={handleBack}
+          className="btn btn-secondary inline-flex items-center gap-1.5 text-sm cursor-pointer"
         >
-
           <ArrowLeft size={16} />
-
           Back
-
-        </Link>
-
+        </button>
       </div>
 
 
@@ -1578,7 +1586,7 @@ export default function ResourceManagement() {
 
               </div>
 
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
 
                 {stat.icon}
 

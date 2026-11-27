@@ -8,7 +8,7 @@ import { api } from "../../../../api/client";
 
 import { usePermission } from "../../../../auth/PermissionContext";
 
-import { Plus, Check, Clock, AlertTriangle, ArrowRight, X, CheckCircle2, ShoppingCart, DollarSign } from "lucide-react";
+import { Plus, Check, Clock, AlertTriangle, ArrowRight, X, CheckCircle2, ShoppingCart, DollarSign , ArrowLeft, ClipboardList } from "lucide-react";
 
 import { filterAndSort } from "../../../../utils/searchUtils.js";
 
@@ -472,36 +472,28 @@ export default function FMPurchaseRequisitionList() {
 
     <div className="space-y-4">
 
-      <div className="card">
-
-        <div className="card-header bg-brand text-white rounded-t-lg">
-
-          <div className="flex justify-between items-center">
-
-            <div>
-
-              <h1 className="text-2xl font-bold">FM Purchase Requisitions</h1>
-
-              <p className="text-sm mt-1">Request materials for facilities procurement</p>
-
-            </div>
-
-            <div className="flex gap-2">
-
-              <button onClick={() => window.history.back()} className="btn btn-secondary">Back</button>
-
-              <Link to="/facilities/purchase-requisitions/new" className="btn-success flex items-center gap-2">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button onClick={() => window.history.back()} className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <ClipboardList size={24} className="text-brand-900 dark:text-brand-400" /> FM Purchase Requisitions
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Request materials for facilities procurement
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/facilities/purchase-requisitions/new" className="btn btn-primary inline-flex items-center gap-2">
 
                 <Plus size={16} /> New Requisition
 
               </Link>
-
-            </div>
-
-          </div>
-
         </div>
-
       </div>
 
 
@@ -604,7 +596,7 @@ export default function FMPurchaseRequisitionList() {
 
               </div>
 
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
 
                 {stat.icon}
 

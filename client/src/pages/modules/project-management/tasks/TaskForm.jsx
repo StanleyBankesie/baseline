@@ -30,6 +30,15 @@ import {
   AlertCircle,
 } from "lucide-react";
 
+// Calculate difference in days between two ISO date strings (YYYY-MM-DD)
+const calculateDaysDifference = (startDateStr, endDateStr) => {
+  if (!startDateStr || !endDateStr) return null;
+  const s = new Date(startDateStr + "T00:00:00");
+  const e = new Date(endDateStr + "T00:00:00");
+  if (isNaN(s.getTime()) || isNaN(e.getTime())) return null;
+  return Math.round((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24));
+};
+
 export default function TaskForm() {
   const { hasExceptional } = usePermission();
   const navigate = useNavigate();
@@ -54,10 +63,13 @@ export default function TaskForm() {
   const [editingTaskId, setEditingTaskId] = useState(null);
 
   // Main form data
+  const queryParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const initialProjectId = location.state?.projectId
+    ? String(location.state.projectId)
+    : queryParams.get("project_id") || queryParams.get("projectId") || "";
+
   const [formData, setFormData] = useState({
-    projectId: location.state?.projectId
-      ? String(location.state.projectId)
-      : "",
+    projectId: initialProjectId,
     projectName: location.state?.projectName || "",
     taskTitle: "",
     description: "",
@@ -82,6 +94,8 @@ export default function TaskForm() {
       taskTitle: "",
       assignedToId: "",
       assignedToName: "",
+      startDate: "",
+      dueDate: "",
       estimatedHours: 1,
       durationUnit: "Days",
       priority: "MEDIUM",
@@ -242,6 +256,7 @@ export default function TaskForm() {
     if (!Array.isArray(projectScopes) || projectScopes.length === 0) return [];
     const list = [];
     const seen = new Set();
+    const norm = (str) => String(str || "").trim().toLowerCase();
 
     projectScopes.forEach((s) => {
       const sName = (s.scope_name || s.name || s.title || "").trim();
@@ -254,16 +269,28 @@ export default function TaskForm() {
           const wVal = (w.wbs || "").trim();
           if (wVal && !seen.has(wVal.toLowerCase())) {
             seen.add(wVal.toLowerCase());
+
+            // Query existing tasks under this WBS to calculate earliest start and latest end dates
+            const normW = norm(wVal);
+            const peerTasks = (existingProjectTasks || []).filter((t) => {
+              const tW = norm(t.wbs_code);
+              return tW && (tW === normW || tW.includes(normW) || normW.includes(tW));
+            });
+
+            const tStarts = peerTasks
+              .map((t) => (t.start_date ? String(t.start_date).split("T")[0] : ""))
+              .filter(Boolean);
+            const tEnds = peerTasks
+              .map((t) => (t.end_date ? String(t.end_date).split("T")[0] : t.due_date ? String(t.due_date).split("T")[0] : ""))
+              .filter(Boolean);
+
+            const earliest = tStarts.length > 0 ? [...tStarts].sort()[0] : (w.start_date ? String(w.start_date).split("T")[0] : "");
+            const latest = tEnds.length > 0 ? [...tEnds].sort().reverse()[0] : (w.end_date ? String(w.end_date).split("T")[0] : w.due_date ? String(w.due_date).split("T")[0] : "");
+
             list.push({
               wbs: wVal,
-              start_date: w.start_date
-                ? String(w.start_date).split("T")[0]
-                : "",
-              end_date: w.end_date
-                ? String(w.end_date).split("T")[0]
-                : w.due_date
-                  ? String(w.due_date).split("T")[0]
-                  : "",
+              start_date: earliest,
+              end_date: latest,
               scopeName: sName,
               matchesScope,
             });
@@ -272,7 +299,7 @@ export default function TaskForm() {
       }
     });
     return list;
-  }, [projectScopes, formData.scopeName]);
+  }, [projectScopes, formData.scopeName, existingProjectTasks]);
 
   // Fetch existing tasks whenever projectId changes to detect tasks under selected work plan/wbs / scope
   useEffect(() => {
@@ -453,15 +480,76 @@ export default function TaskForm() {
     }));
   };
 
-  // Handle selecting a WBS pill with auto-populating dates & scope
+  // Handle changing start or due date on the main form
+  const handleMainDateChange = (field, value) => {
+    const newStart = field === "startDate" ? value : formData.startDate;
+    const newEnd = field === "dueDate" ? value : formData.dueDate;
+    const diffDays = calculateDaysDifference(newStart, newEnd);
+
+    setFormData((prev) => {
+      const next = { ...prev, [field]: value };
+      if (diffDays !== null) {
+        if (diffDays > 1) {
+          next.estimatedHours = diffDays;
+          next.durationUnit = "Days";
+        } else if (diffDays === 1 && Number(next.estimatedHours) > 1) {
+          next.estimatedHours = 1;
+          next.durationUnit = "Days";
+        }
+      }
+      return next;
+    });
+  };
+
+  // Handle selecting a WBS pill with auto-populating dates & scope based on tasks under that WBS
   const handleSelectWbs = (item) => {
     setSelectedExistingTask(null);
     setEditingTaskId(null);
+
+    const norm = (str) => String(str || "").trim().toLowerCase();
+    const targetWbs = norm(item.wbs);
+
+    // Find peer tasks under this WBS in the project to extract earliest start and latest end dates
+    const peerTasks = (existingProjectTasks || []).filter((t) => {
+      const tW = norm(t.wbs_code);
+      return tW && (tW === targetWbs || tW.includes(targetWbs) || targetWbs.includes(tW));
+    });
+
+    const taskStarts = peerTasks
+      .map((t) => (t.start_date ? String(t.start_date).split("T")[0] : ""))
+      .filter(Boolean);
+    const taskEnds = peerTasks
+      .map((t) => (t.end_date ? String(t.end_date).split("T")[0] : t.due_date ? String(t.due_date).split("T")[0] : ""))
+      .filter(Boolean);
+
+    // Also factor in dates already entered in child taskList rows
+    const childStarts = taskList.map((r) => r.startDate).filter(Boolean);
+    const childEnds = taskList.map((r) => r.dueDate).filter(Boolean);
+
+    const allStarts = [...taskStarts, ...childStarts];
+    const allEnds = [...taskEnds, ...childEnds];
+
+    const earliestStart =
+      allStarts.length > 0
+        ? [...allStarts].sort()[0]
+        : item.start_date || formData.startDate;
+
+    const latestEnd =
+      allEnds.length > 0
+        ? [...allEnds].sort().reverse()[0]
+        : item.end_date || formData.dueDate;
+
+    const diffDays = calculateDaysDifference(earliestStart, latestEnd);
+
     setFormData((prev) => ({
       ...prev,
       wbsCode: item.wbs,
-      startDate: item.start_date || prev.startDate,
-      dueDate: item.end_date || prev.dueDate,
+      startDate: earliestStart,
+      dueDate: latestEnd,
+      estimatedHours:
+        diffDays !== null && diffDays > 1 ? diffDays : prev.estimatedHours,
+      durationUnit:
+        diffDays !== null && diffDays > 1 ? "Days" : prev.durationUnit,
       scopeName: prev.scopeName || item.scopeName || "",
     }));
   };
@@ -496,6 +584,8 @@ export default function TaskForm() {
     if (parsedSubtasks.length === 0) parsedSubtasks = [{ text: "", completed: false }];
 
     // Populate taskList row (multi-task mode) with existing task details
+    const taskStart = t.start_date ? String(t.start_date).split("T")[0] : "";
+    const taskEnd = t.end_date ? String(t.end_date).split("T")[0] : "";
     setTaskList([
       {
         id: t.id,
@@ -503,6 +593,8 @@ export default function TaskForm() {
         taskTitle: t.task_title || "",
         assignedToId: t.assigned_to_id ? String(t.assigned_to_id) : "",
         assignedToName: t.assigned_to_name || "",
+        startDate: taskStart,
+        dueDate: taskEnd,
         estimatedHours:
           t.estimated_hours !== undefined && t.estimated_hours !== null
             ? t.estimated_hours
@@ -515,6 +607,24 @@ export default function TaskForm() {
     ]);
 
     // Also update form general fields for scope, dates & wbs
+    const norm = (str) => String(str || "").trim().toLowerCase();
+    const wCode = norm(t.wbs_code);
+    const peerTasks = (existingProjectTasks || []).filter((x) => {
+      const xW = norm(x.wbs_code);
+      return xW && (xW === wCode || xW.includes(wCode) || wCode.includes(xW));
+    });
+    const allStarts = peerTasks
+      .map((x) => (x.start_date ? String(x.start_date).split("T")[0] : ""))
+      .filter(Boolean);
+    const allEnds = peerTasks
+      .map((x) => (x.end_date ? String(x.end_date).split("T")[0] : x.due_date ? String(x.due_date).split("T")[0] : ""))
+      .filter(Boolean);
+    if (taskStart && !allStarts.includes(taskStart)) allStarts.push(taskStart);
+    if (taskEnd && !allEnds.includes(taskEnd)) allEnds.push(taskEnd);
+
+    const earliestWbsStart = allStarts.length > 0 ? [...allStarts].sort()[0] : taskStart;
+    const latestWbsEnd = allEnds.length > 0 ? [...allEnds].sort().reverse()[0] : taskEnd;
+
     setFormData((prev) => ({
       ...prev,
       taskTitle: t.task_title || "",
@@ -522,19 +632,15 @@ export default function TaskForm() {
       assignedToName: t.assigned_to_name || "",
       estimatedHours:
         t.estimated_hours !== undefined && t.estimated_hours !== null
-          ? t.estimated_hours
-          : 1,
+            ? t.estimated_hours
+            : 1,
       durationUnit: t.duration_unit || "Days",
       priority: t.priority || "MEDIUM",
       status: t.status || "PENDING",
       wbsCode: t.wbs_code || prev.wbsCode,
       scopeName: t.scope_name || prev.scopeName,
-      startDate: t.start_date
-        ? String(t.start_date).split("T")[0]
-        : prev.startDate,
-      dueDate: t.end_date
-        ? String(t.end_date).split("T")[0]
-        : prev.dueDate,
+      startDate: earliestWbsStart || prev.startDate,
+      dueDate: latestWbsEnd || prev.dueDate,
     }));
   };
 
@@ -548,6 +654,8 @@ export default function TaskForm() {
         taskTitle: "",
         assignedToId: "",
         assignedToName: "",
+        startDate: "",
+        dueDate: "",
         estimatedHours: 1,
         durationUnit: "Days",
         priority: "MEDIUM",
@@ -566,6 +674,8 @@ export default function TaskForm() {
         taskTitle: "",
         assignedToId: "",
         assignedToName: "",
+        startDate: "",
+        dueDate: "",
         estimatedHours: 1,
         durationUnit: "Days",
         priority: "MEDIUM",
@@ -576,22 +686,48 @@ export default function TaskForm() {
   };
 
   const handleRemoveTaskRow = (index) => {
+    let nextList;
     if (taskList.length <= 1) {
-      setTaskList([
+      nextList = [
         {
           id: Date.now(),
           taskTitle: "",
           assignedToId: "",
           assignedToName: "",
+          startDate: "",
+          dueDate: "",
           estimatedHours: 1,
           durationUnit: "Days",
           priority: "MEDIUM",
           status: "PENDING",
           subtasks: [{ text: "", completed: false }],
         },
-      ]);
+      ];
     } else {
-      setTaskList((prev) => prev.filter((_, i) => i !== index));
+      nextList = taskList.filter((_, i) => i !== index);
+    }
+    setTaskList(nextList);
+
+    // Recalculate WBS start (earliest) and end (latest) dates from child tasks
+    const startDates = nextList.map((r) => r.startDate).filter(Boolean);
+    const endDates = nextList.map((r) => r.dueDate).filter(Boolean);
+    if (startDates.length > 0 || endDates.length > 0) {
+      const earliestStart = startDates.length > 0 ? [...startDates].sort()[0] : "";
+      const latestEnd = endDates.length > 0 ? [...endDates].sort().reverse()[0] : "";
+      setFormData((fPrev) => {
+        const nextStart = earliestStart || fPrev.startDate;
+        const nextEnd = latestEnd || fPrev.dueDate;
+        const diffDays = calculateDaysDifference(nextStart, nextEnd);
+        return {
+          ...fPrev,
+          startDate: nextStart,
+          dueDate: nextEnd,
+          estimatedHours:
+            diffDays !== null && diffDays > 1 ? diffDays : fPrev.estimatedHours,
+          durationUnit:
+            diffDays !== null && diffDays > 1 ? "Days" : fPrev.durationUnit,
+        };
+      });
     }
   };
 
@@ -650,8 +786,8 @@ export default function TaskForm() {
   };
 
   const handleTaskRowChange = (index, field, value) => {
-    setTaskList((prev) =>
-      prev.map((row, i) => {
+    setTaskList((prev) => {
+      const updatedList = prev.map((row, i) => {
         if (i !== index) return row;
         const updated = { ...row, [field]: value };
         if (field === "assignedToId") {
@@ -663,9 +799,51 @@ export default function TaskForm() {
             updated.status = "IN_PROGRESS";
           }
         }
+        if (field === "startDate" || field === "dueDate") {
+          const sDate = field === "startDate" ? value : updated.startDate;
+          const eDate = field === "dueDate" ? value : updated.dueDate;
+          const diffDays = calculateDaysDifference(sDate, eDate);
+          if (diffDays !== null) {
+            if (diffDays > 1) {
+              updated.estimatedHours = diffDays;
+              updated.durationUnit = "Days";
+            } else if (diffDays === 1 && Number(updated.estimatedHours) > 1) {
+              updated.estimatedHours = 1;
+              updated.durationUnit = "Days";
+            }
+          }
+        }
         return updated;
-      }),
-    );
+      });
+
+      // Synchronize WBS start date (earliest) and end date (latest/last) from child task section
+      if (field === "startDate" || field === "dueDate") {
+        const startDates = updatedList.map((r) => r.startDate).filter(Boolean);
+        const endDates = updatedList.map((r) => r.dueDate).filter(Boolean);
+
+        const earliestStart = startDates.length > 0 ? [...startDates].sort()[0] : null;
+        const latestEnd = endDates.length > 0 ? [...endDates].sort().reverse()[0] : null;
+
+        if (earliestStart || latestEnd) {
+          setFormData((fPrev) => {
+            const nextStart = earliestStart || fPrev.startDate;
+            const nextEnd = latestEnd || fPrev.dueDate;
+            const diffDays = calculateDaysDifference(nextStart, nextEnd);
+            return {
+              ...fPrev,
+              startDate: nextStart,
+              dueDate: nextEnd,
+              estimatedHours:
+                diffDays !== null && diffDays > 1 ? diffDays : fPrev.estimatedHours,
+              durationUnit:
+                diffDays !== null && diffDays > 1 ? "Days" : fPrev.durationUnit,
+            };
+          });
+        }
+      }
+
+      return updatedList;
+    });
   };
 
   // Scope sub-items handlers
@@ -738,8 +916,8 @@ export default function TaskForm() {
                   ? Number(t.estimatedHours)
                   : 1,
               duration_unit: t.durationUnit || "Days",
-              start_date: formData.startDate || null,
-              end_date: formData.dueDate || null,
+              start_date: t.startDate || formData.startDate || null,
+              end_date: t.dueDate || formData.dueDate || null,
               wbs_code: formData.wbsCode || null,
               scope_name: formData.scopeName || null,
               task_description:
@@ -801,8 +979,8 @@ export default function TaskForm() {
               ? Number(primaryRow.estimatedHours)
               : 1,
           duration_unit: primaryRow.durationUnit || formData.durationUnit || "Days",
-          start_date: formData.startDate || null,
-          end_date: formData.dueDate || null,
+          start_date: primaryRow.startDate || formData.startDate || null,
+          end_date: primaryRow.dueDate || formData.dueDate || null,
           wbs_code: formData.wbsCode || null,
           scope_name: formData.scopeName || null,
         };
@@ -825,8 +1003,8 @@ export default function TaskForm() {
               estimated_hours:
                 t.estimatedHours !== undefined && t.estimatedHours !== "" ? Number(t.estimatedHours) : 1,
               duration_unit: t.durationUnit || "Days",
-              start_date: formData.startDate || null,
-              end_date: formData.dueDate || null,
+              start_date: t.startDate || formData.startDate || null,
+              end_date: t.dueDate || formData.dueDate || null,
               wbs_code: formData.wbsCode || null,
               scope_name: formData.scopeName || null,
               task_description: extraSubs.length > 0 ? JSON.stringify(extraSubs) : null,
@@ -893,8 +1071,13 @@ export default function TaskForm() {
             : "Task updated successfully",
       );
 
-      // Navigate back to task assignment board or tasks list
-      if (window.history.length > 1) {
+      // Navigate back to project plan, task assignment board, or previous page
+      if (location.state?.from) {
+        navigate(location.state.from);
+      } else if (queryParams.get("from") === "plan") {
+        const pId = queryParams.get("project_id") || queryParams.get("projectId") || formData.projectId;
+        navigate(pId ? `/project-management/plan?projectId=${pId}` : "/project-management/plan");
+      } else if (window.history.length > 1) {
         navigate(-1);
       } else {
         navigate("/project-management/tasks/assignment", {
@@ -908,6 +1091,19 @@ export default function TaskForm() {
     }
   };
 
+  const handleBack = () => {
+    if (location.state?.from) {
+      navigate(location.state.from);
+    } else if (queryParams.get("from") === "plan") {
+      const pId = queryParams.get("project_id") || queryParams.get("projectId") || formData.projectId;
+      navigate(pId ? `/project-management/plan?projectId=${pId}` : "/project-management/plan");
+    } else if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/project-management/tasks/assignment");
+    }
+  };
+
   return (
     <div className="max-w-6xl mx-auto space-y-6 pb-12">
       {/* Canonical Form Header */}
@@ -915,10 +1111,7 @@ export default function TaskForm() {
         <div className="flex items-center gap-4">
           <button
             type="button"
-            onClick={() => {
-              if (window.history.length > 1) navigate(-1);
-              else navigate("/project-management/tasks/assignment");
-            }}
+            onClick={handleBack}
             className="btn btn-secondary inline-flex items-center gap-1.5"
           >
             <ArrowLeft size={16} /> Back
@@ -953,10 +1146,7 @@ export default function TaskForm() {
           )}
           <button
             type="button"
-            onClick={() => {
-              if (window.history.length > 1) navigate(-1);
-              else navigate("/project-management/tasks/assignment");
-            }}
+            onClick={handleBack}
             className="btn btn-secondary text-sm"
           >
             Cancel
@@ -1153,7 +1343,7 @@ export default function TaskForm() {
                       className="input text-sm py-1.5 w-full"
                       value={formData.startDate}
                       onChange={(e) =>
-                        setFormData({ ...formData, startDate: e.target.value })
+                        handleMainDateChange("startDate", e.target.value)
                       }
                     />
                   </div>
@@ -1168,7 +1358,7 @@ export default function TaskForm() {
                       className="input text-sm py-1.5 w-full"
                       value={formData.dueDate}
                       onChange={(e) =>
-                        setFormData({ ...formData, dueDate: e.target.value })
+                        handleMainDateChange("dueDate", e.target.value)
                       }
                     />
                   </div>
@@ -1375,15 +1565,17 @@ export default function TaskForm() {
 
                 <div className="space-y-2">
                   {/* Table Column Headers on Desktop */}
-                  <div className="hidden lg:flex items-center gap-3 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
+                  <div className="hidden xl:flex items-center gap-2.5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800/50 rounded-lg">
                     <span className="w-8 shrink-0 text-center">#</span>
-                    <span className="flex-1 min-w-[200px]">
+                    <span className="flex-1 min-w-[170px]">
                       Task Name <span className="text-red-500">*</span>
                     </span>
-                    <span className="w-48 shrink-0">Assignee</span>
-                    <span className="w-44 shrink-0">Est. Duration & Unit</span>
-                    <span className="w-28 shrink-0">Priority</span>
-                    <span className="w-10 shrink-0 text-center">Action</span>
+                    <span className="w-36 shrink-0">Assignee</span>
+                    <span className="w-32 shrink-0">Start Date</span>
+                    <span className="w-32 shrink-0">End Date</span>
+                    <span className="w-36 shrink-0">Est. Duration & Unit</span>
+                    <span className="w-24 shrink-0">Priority</span>
+                    <span className="w-8 shrink-0 text-center">Action</span>
                   </div>
 
                   {taskList.map((taskRow, idx) => (
@@ -1391,8 +1583,8 @@ export default function TaskForm() {
                       key={taskRow.id || idx}
                       className="p-3 bg-white dark:bg-slate-800/80 rounded-xl border border-slate-200/90 dark:border-slate-700/80 space-y-3 shadow-2xs hover:border-slate-300 dark:hover:border-slate-600 transition-colors"
                     >
-                      <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-                        <div className="flex items-center justify-between lg:justify-center w-full lg:w-8 shrink-0">
+                      <div className="flex flex-col xl:flex-row xl:items-center gap-2.5">
+                        <div className="flex items-center justify-between xl:justify-center w-full xl:w-8 shrink-0">
                           <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                             #{idx + 1}
                           </span>
@@ -1400,7 +1592,7 @@ export default function TaskForm() {
                           <button
                             type="button"
                             onClick={() => handleRemoveTaskRow(idx)}
-                            className="lg:hidden text-rose-500 hover:text-rose-700 p-1"
+                            className="xl:hidden text-rose-500 hover:text-rose-700 p-1"
                             title="Remove Task"
                           >
                             <Trash2 size={15} />
@@ -1408,8 +1600,8 @@ export default function TaskForm() {
                         </div>
 
                         {/* Task Title */}
-                        <div className="flex-1 min-w-[200px]">
-                          <label className="lg:hidden text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
+                        <div className="flex-1 min-w-[170px]">
+                          <label className="xl:hidden text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
                             Task Title *
                           </label>
                           <input
@@ -1429,8 +1621,8 @@ export default function TaskForm() {
                         </div>
 
                         {/* Assignee */}
-                        <div className="w-full lg:w-48 shrink-0">
-                          <label className="lg:hidden text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
+                        <div className="w-full xl:w-36 shrink-0">
+                          <label className="xl:hidden text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
                             Assignee
                           </label>
                           <select
@@ -1456,9 +1648,47 @@ export default function TaskForm() {
                           </select>
                         </div>
 
+                        {/* Start Date */}
+                        <div className="w-full xl:w-32 shrink-0">
+                          <label className="xl:hidden text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
+                            Start Date
+                          </label>
+                          <input
+                            type="date"
+                            className="input w-full text-sm py-1.5"
+                            value={taskRow.startDate || ""}
+                            onChange={(e) =>
+                              handleTaskRowChange(
+                                idx,
+                                "startDate",
+                                e.target.value,
+                              )
+                            }
+                          />
+                        </div>
+
+                        {/* End Date */}
+                        <div className="w-full xl:w-32 shrink-0">
+                          <label className="xl:hidden text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
+                            End Date
+                          </label>
+                          <input
+                            type="date"
+                            className="input w-full text-sm py-1.5"
+                            value={taskRow.dueDate || ""}
+                            onChange={(e) =>
+                              handleTaskRowChange(
+                                idx,
+                                "dueDate",
+                                e.target.value,
+                              )
+                            }
+                          />
+                        </div>
+
                         {/* Est. Duration & Unit Selector */}
-                        <div className="w-full lg:w-44 shrink-0">
-                          <label className="lg:hidden text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
+                        <div className="w-full xl:w-36 shrink-0">
+                          <label className="xl:hidden text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
                             Est. Duration & Unit
                           </label>
                           <div className="flex rounded-lg border border-slate-300 dark:border-slate-600 overflow-hidden bg-white dark:bg-slate-800 focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:border-brand-500 w-full">
@@ -1466,7 +1696,7 @@ export default function TaskForm() {
                               type="number"
                               min="0"
                               step="0.5"
-                              className="w-20 px-2.5 py-1 text-sm text-right font-semibold bg-transparent border-0 outline-none text-slate-800 dark:text-slate-100 flex-1"
+                              className="w-16 px-2 py-1 text-sm text-right font-semibold bg-transparent border-0 outline-none text-slate-800 dark:text-slate-100 flex-1"
                               placeholder="0"
                               title="Estimated Duration Value"
                               value={taskRow.estimatedHours ?? ""}
@@ -1479,7 +1709,7 @@ export default function TaskForm() {
                               }
                             />
                             <select
-                              className="bg-slate-100 dark:bg-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 px-2 py-1 border-l border-slate-300 dark:border-slate-600 outline-none cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-650 transition-colors shrink-0"
+                              className="bg-slate-100 dark:bg-slate-700 text-[10px] font-semibold text-slate-700 dark:text-slate-200 px-1 py-1 border-l border-slate-300 dark:border-slate-600 outline-none cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-650 transition-colors shrink-0"
                               title="Select Duration Unit"
                               value={taskRow.durationUnit || "Days"}
                               onChange={(e) =>
@@ -1499,8 +1729,8 @@ export default function TaskForm() {
                         </div>
 
                         {/* Priority */}
-                        <div className="w-full lg:w-28 shrink-0">
-                          <label className="lg:hidden text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
+                        <div className="w-full xl:w-24 shrink-0">
+                          <label className="xl:hidden text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
                             Priority
                           </label>
                           <select
@@ -1521,7 +1751,7 @@ export default function TaskForm() {
                           </select>
                         </div>
 
-                        <div className="hidden lg:flex w-10 shrink-0 justify-center">
+                        <div className="hidden xl:flex w-8 shrink-0 justify-center">
                           <button
                             type="button"
                             onClick={() => handleRemoveTaskRow(idx)}
@@ -1624,7 +1854,7 @@ export default function TaskForm() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 pt-2">
                   <div>
                     <label className="label font-semibold text-sm text-slate-700 dark:text-slate-300 mb-1.5 block">
                       Assignee
@@ -1662,6 +1892,34 @@ export default function TaskForm() {
 
                   <div>
                     <label className="label font-semibold text-sm text-slate-700 dark:text-slate-300 mb-1.5 block">
+                      Start Date
+                    </label>
+                    <input
+                      type="date"
+                      className="input w-full text-sm"
+                      value={formData.startDate || ""}
+                      onChange={(e) =>
+                        handleMainDateChange("startDate", e.target.value)
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label className="label font-semibold text-sm text-slate-700 dark:text-slate-300 mb-1.5 block">
+                      End Date
+                    </label>
+                    <input
+                      type="date"
+                      className="input w-full text-sm"
+                      value={formData.dueDate || ""}
+                      onChange={(e) =>
+                        handleMainDateChange("dueDate", e.target.value)
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label className="label font-semibold text-sm text-slate-700 dark:text-slate-300 mb-1.5 block">
                       Est. Duration & Unit
                     </label>
                     <div className="flex rounded-lg border border-slate-300 dark:border-slate-600 overflow-hidden bg-white dark:bg-slate-800 focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:border-brand-500">
@@ -1669,7 +1927,7 @@ export default function TaskForm() {
                         type="number"
                         min="0"
                         step="0.5"
-                        className="w-24 px-2.5 py-1.5 text-sm text-right font-semibold bg-transparent border-0 outline-none text-slate-800 dark:text-slate-100 flex-1"
+                        className="w-20 px-2.5 py-1.5 text-sm text-right font-semibold bg-transparent border-0 outline-none text-slate-800 dark:text-slate-100 flex-1"
                         placeholder="0"
                         value={formData.estimatedHours ?? ""}
                         onChange={(e) =>
@@ -1680,7 +1938,7 @@ export default function TaskForm() {
                         }
                       />
                       <select
-                        className="bg-slate-100 dark:bg-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 px-3 py-1.5 border-l border-slate-300 dark:border-slate-600 outline-none cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-650 transition-colors"
+                        className="bg-slate-100 dark:bg-slate-700 text-[11px] font-semibold text-slate-700 dark:text-slate-200 px-2 py-1.5 border-l border-slate-300 dark:border-slate-600 outline-none cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-650 transition-colors shrink-0"
                         value={formData.durationUnit || "Days"}
                         onChange={(e) =>
                           setFormData({

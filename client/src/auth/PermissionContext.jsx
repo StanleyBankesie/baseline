@@ -11,6 +11,68 @@ import { api } from "../api/client.js";
 import { MODULES_REGISTRY } from "../data/modulesRegistry.js";
 import { DASHBOARD_CARDS, getCardModule, getAllCardAliases } from "../data/dashboardCards.js";
 
+const MODULE_CANONICAL_MAP = {
+  projects: "project-management",
+  "project-management": "projects",
+  pm: "project-management",
+  hr: "human-resources",
+  "human-resources": "hr",
+  bi: "business-intelligence",
+  "business-intelligence": "bi",
+  service: "service-management",
+  sm: "service-management",
+  "service-management": "service",
+  admin: "administration",
+  administration: "admin",
+  executive: "executive-overview",
+  exec: "executive-overview",
+  "executive-overview": "executive",
+  system: "system-configuration",
+  sys: "system-configuration",
+  "system-configuration": "system",
+};
+
+const ALL_MODULE_VARIANTS_MAP = {
+  projects: ["projects", "pm", "project-management"],
+  pm: ["projects", "pm", "project-management"],
+  "project-management": ["projects", "pm", "project-management"],
+  hr: ["hr", "human-resources"],
+  "human-resources": ["hr", "human-resources"],
+  bi: ["bi", "business-intelligence"],
+  "business-intelligence": ["bi", "business-intelligence"],
+  service: ["service", "sm", "service-management"],
+  sm: ["service", "sm", "service-management"],
+  "service-management": ["service", "sm", "service-management"],
+  admin: ["admin", "administration"],
+  administration: ["admin", "administration"],
+  executive: ["executive", "exec", "executive-overview"],
+  exec: ["executive", "exec", "executive-overview"],
+  "executive-overview": ["executive", "exec", "executive-overview"],
+  system: ["system", "sys", "system-configuration"],
+  sys: ["system", "sys", "system-configuration"],
+  "system-configuration": ["system", "sys", "system-configuration"],
+  purchase: ["purchase", "procurement"],
+  procurement: ["purchase", "procurement"],
+  trans: ["trans", "transport"],
+  transport: ["trans", "transport"],
+  maint: ["maint", "maintenance"],
+  maintenance: ["maint", "maintenance"],
+  prod: ["prod", "production"],
+  production: ["prod", "production"],
+};
+
+function getModuleKeyVariants(modKey) {
+  const k = String(modKey || "").toLowerCase().trim();
+  const set = new Set([k]);
+  const alias = MODULE_CANONICAL_MAP[k];
+  if (alias) set.add(alias);
+  const variants = ALL_MODULE_VARIANTS_MAP[k];
+  if (Array.isArray(variants)) {
+    variants.forEach((v) => set.add(v));
+  }
+  return Array.from(set);
+}
+
 /**
  * PermissionContext - Centralized permission management
  *
@@ -25,6 +87,8 @@ const defaultFallbackContext = {
   appMode: "STANDARD",
   isBasicMode: false,
   setAppMode: () => {},
+  sidebarDisplayMode: "MODULES",
+  setSidebarDisplayMode: () => {},
   moduleSectionViewEnabled: false,
   setModuleSectionViewEnabled: () => {},
   appBackground: {
@@ -246,6 +310,29 @@ export const PermissionProvider = ({ children }) => {
     return false;
   });
 
+  const [sidebarDisplayMode, setSidebarDisplayMode] = useState(() => {
+    try {
+      if (typeof localStorage !== "undefined") {
+        const cached = localStorage.getItem("omnisuite.sidebar_display_mode");
+        if (cached && ["MODULES", "SECTIONS", "PAGES"].includes(cached.toUpperCase())) {
+          return cached.toUpperCase();
+        }
+      }
+    } catch {}
+    return "MODULES";
+  });
+
+  useEffect(() => {
+    const handleSidebarDisplayModeChange = (e) => {
+      const next = e.detail?.mode;
+      if (next && ["MODULES", "SECTIONS", "PAGES"].includes(String(next).toUpperCase())) {
+        setSidebarDisplayMode(String(next).toUpperCase());
+      }
+    };
+    window.addEventListener("sidebar-display-mode-changed", handleSidebarDisplayModeChange);
+    return () => window.removeEventListener("sidebar-display-mode-changed", handleSidebarDisplayModeChange);
+  }, []);
+
   useEffect(() => {
     const handleAppModeChange = (e) => {
       const nextMode = e.detail?.mode;
@@ -297,13 +384,23 @@ export const PermissionProvider = ({ children }) => {
         return;
       }
 
-      // Background sync application mode & module section view
+      // Background sync application mode & module section view & sidebar display mode
       api.get("/admin/settings/app-mode", BACKGROUND_GET_CONFIG)
         .then((res) => {
           const mode = res.data?.mode || "STANDARD";
           setAppMode(mode);
           const secView = res.data?.module_section_view === true;
           setModuleSectionViewEnabled(secView);
+          const sMode = res.data?.sidebar_display_mode;
+          if (sMode && ["MODULES", "SECTIONS", "PAGES"].includes(String(sMode).toUpperCase())) {
+            const normalized = String(sMode).toUpperCase();
+            setSidebarDisplayMode(normalized);
+            try {
+              if (typeof localStorage !== "undefined") {
+                localStorage.setItem("omnisuite.sidebar_display_mode", normalized);
+              }
+            } catch {}
+          }
           try {
             if (typeof localStorage !== "undefined") {
               localStorage.setItem("omnisuite.app_mode", mode);
@@ -612,29 +709,70 @@ export const PermissionProvider = ({ children }) => {
           .replace(/[^a-z0-9-]/g, "");
         const canView = Number(it.can_view) === 1;
 
-        m.set(`${mk}|${type}|${rawKey}`, canView);
-        m.set(`${mk}|${type}|${normKey}`, canView);
-        if (normKey.startsWith(`${mk}-`)) {
-          m.set(`${mk}|${type}|${normKey.slice(mk.length + 1)}`, canView);
-        } else {
-          m.set(`${mk}|${type}|${mk}-${normKey}`, canView);
-        }
-
-        // Also index known aliases
-        const aliases = getAllCardAliases(rawKey);
-        for (const alias of aliases) {
-          m.set(`${mk}|${type}|${alias}`, canView);
-          if (alias.startsWith(`${mk}-`)) {
-            m.set(`${mk}|${type}|${alias.slice(mk.length + 1)}`, canView);
+        const mkVariants = getModuleKeyVariants(mk);
+        for (const modVar of mkVariants) {
+          m.set(`${modVar}|${type}|${rawKey}`, canView);
+          m.set(`${modVar}|${type}|${normKey}`, canView);
+          if (normKey.startsWith(`${modVar}-`)) {
+            m.set(`${modVar}|${type}|${normKey.slice(modVar.length + 1)}`, canView);
           } else {
-            m.set(`${mk}|${type}|${mk}-${alias}`, canView);
+            m.set(`${modVar}|${type}|${modVar}-${normKey}`, canView);
+          }
+
+          // Also index known aliases
+          const aliases = getAllCardAliases(rawKey);
+          for (const alias of aliases) {
+            m.set(`${modVar}|${type}|${alias}`, canView);
+            if (alias.startsWith(`${modVar}-`)) {
+              m.set(`${modVar}|${type}|${alias.slice(modVar.length + 1)}`, canView);
+            } else {
+              m.set(`${modVar}|${type}|${modVar}-${alias}`, canView);
+            }
+          }
+
+          const set = byModule.get(modVar) || new Set();
+          set.add(type);
+          byModule.set(modVar, set);
+        }
+      }
+
+      // Second pass: link enabled cards across home <-> parent module if not explicitly configured
+      for (const it of items) {
+        if (!it.card_key || Number(it.can_view) !== 1) continue;
+        const mk = String(it.module_key || "");
+        const rawKey = String(it.card_key || "");
+        const normKey = rawKey
+          .toLowerCase()
+          .trim()
+          .replace(/\s+/g, "-")
+          .replace(/[^a-z0-9-]/g, "");
+        const aliases = getAllCardAliases(rawKey);
+
+        if (mk === "home") {
+          const parentMod = getCardModule(normKey);
+          if (parentMod) {
+            const parentVariants = getModuleKeyVariants(parentMod);
+            for (const pMod of parentVariants) {
+              if (!m.has(`${pMod}|card|${normKey}`)) {
+                m.set(`${pMod}|card|${rawKey}`, true);
+                m.set(`${pMod}|card|${normKey}`, true);
+                for (const alias of aliases) {
+                  m.set(`${pMod}|card|${alias}`, true);
+                }
+              }
+            }
+          }
+        } else {
+          if (!m.has(`home|card|${normKey}`)) {
+            m.set(`home|card|${rawKey}`, true);
+            m.set(`home|card|${normKey}`, true);
+            for (const alias of aliases) {
+              m.set(`home|card|${alias}`, true);
+            }
           }
         }
-
-        const set = byModule.get(mk) || new Set();
-        set.add(type);
-        byModule.set(mk, set);
       }
+
       setDashboardViewMap(m);
       setDashboardViewLoaded(true);
       dashboardPermVersionRef.current = extractDashboardPermVersion(items);
@@ -698,6 +836,9 @@ export const PermissionProvider = ({ children }) => {
   };
 
   const ensurePagePerms = async (path) => {
+    if (isSuper) {
+      return { can_view: true, can_create: true, can_edit: true, can_delete: true };
+    }
     const base = basePathFrom(path);
     if (!base) return null;
     if (pagePermsByPath.has(base)) return pagePermsByPath.get(base);
@@ -1030,96 +1171,127 @@ export const PermissionProvider = ({ children }) => {
   };
 
   const canViewDashboardElement = (moduleKey, type, key) => {
-    if (isSuper) return true;
+    const uid = Number(user?.id || user?.sub || 0);
     const mk = String(moduleKey || "");
     const t = String(type || "");
+    // User ID = 1 is the Master Super Admin with unconditional access, EXCEPT for curated cards (Home or module cards)
+    // which must strictly respect the user's specific selection (up to 4 cards)
+    if (uid === 1 && t !== "card") return true;
     const rawKey = String(key || "");
     const normKey = rawKey
       .toLowerCase()
       .trim()
       .replace(/\s+/g, "-")
       .replace(/[^a-z0-9-]/g, "");
-    if (!dashboardViewLoaded) return isSuper;
+    if (!dashboardViewLoaded) return uid === 1 && t !== "card";
+
+    const mkVariants = getModuleKeyVariants(mk);
 
     // Build all candidate variations for lookup
     const candidates = new Set([normKey, rawKey]);
-    if (normKey.startsWith(`${mk}-`)) {
-      candidates.add(normKey.slice(mk.length + 1));
-    } else {
-      candidates.add(`${mk}-${normKey}`);
+    for (const modVar of mkVariants) {
+      if (normKey.startsWith(`${modVar}-`)) {
+        candidates.add(normKey.slice(modVar.length + 1));
+      } else {
+        candidates.add(`${modVar}-${normKey}`);
+      }
     }
     const aliases = getAllCardAliases(rawKey);
     aliases.forEach((a) => {
       candidates.add(a);
-      if (a.startsWith(`${mk}-`)) candidates.add(a.slice(mk.length + 1));
-      else candidates.add(`${mk}-${a}`);
+      for (const modVar of mkVariants) {
+        if (a.startsWith(`${modVar}-`)) candidates.add(a.slice(modVar.length + 1));
+        else candidates.add(`${modVar}-${a}`);
+      }
     });
 
     // Special handling for Home cards
     if (mk === "home" && t === "card") {
-      // 1. If explicitly disabled in Home: strictly false
-      for (const c of candidates) {
-        if (dashboardViewMap.get(`home|card|${c}`) === false) {
-          return false;
-        }
-      }
-
-      // 2. If explicitly disabled in its parent module: strictly false
-      const parentMod = getCardModule(normKey);
-      if (parentMod) {
-        for (const c of candidates) {
-          if (dashboardViewMap.get(`${parentMod}|card|${c}`) === false) {
-            return false;
-          }
-        }
-      }
-
-      // 3. If explicitly enabled in Home: strictly true
+      // 1. If explicitly enabled in Home: strictly true (explicit Home choice wins)
       for (const c of candidates) {
         if (dashboardViewMap.get(`home|card|${c}`) === true) {
           return true;
         }
       }
 
-      // 4. Fallback for unconfigured Home
-      let hasHomeCardConfig = false;
-      for (const [k, v] of dashboardViewMap.entries()) {
-        if (k.startsWith("home|card|") && v === true) {
-          hasHomeCardConfig = true;
-          break;
+      // 2. If explicitly disabled in Home: strictly false
+      for (const c of candidates) {
+        if (dashboardViewMap.get(`home|card|${c}`) === false) {
+          return false;
         }
       }
-      if (hasHomeCardConfig) {
-        return false;
-      } else {
-        const defaultCards = [
-          "sales-total-revenue",
-          "sales-avg-sales-this-month",
-          "sales-pending-orders",
-          "purchase-total-value",
-        ];
-        const isDefault = defaultCards.some((dc) => candidates.has(dc));
-        if (!isDefault) return false;
-        if (parentMod) {
+
+      // 3. Check parent module configuration
+      const parentMod = getCardModule(normKey);
+      if (parentMod) {
+        const parentVariants = getModuleKeyVariants(parentMod);
+        // If explicitly enabled in its parent module: strictly true
+        for (const pMod of parentVariants) {
           for (const c of candidates) {
-            if (dashboardViewMap.get(`${parentMod}|card|${c}`) === false) {
+            if (dashboardViewMap.get(`${pMod}|card|${c}`) === true) {
+              return true;
+            }
+          }
+        }
+        // If explicitly disabled in its parent module: strictly false
+        for (const pMod of parentVariants) {
+          for (const c of candidates) {
+            if (dashboardViewMap.get(`${pMod}|card|${c}`) === false) {
               return false;
             }
           }
         }
-        return true;
       }
+
+      // 4. Fallback for Home: false (no forced default cards)
+      return false;
     }
 
     // For module cards/dashboards (mk !== "home"):
     // 1. If any candidate entry exists in dashboardViewMap: respect it immediately
-    for (const c of candidates) {
-      if (dashboardViewMap.has(`${mk}|${t}|${c}`)) {
-        return dashboardViewMap.get(`${mk}|${t}|${c}`) === true;
+    for (const modVar of mkVariants) {
+      for (const c of candidates) {
+        if (dashboardViewMap.has(`${modVar}|${t}|${c}`)) {
+          return dashboardViewMap.get(`${modVar}|${t}|${c}`) === true;
+        }
       }
     }
 
-    // 2. No explicit config for this element:
+    // 2. If a card was explicitly enabled under Home and not explicitly disabled in this module: allow it!
+    if (t === "card") {
+      for (const c of candidates) {
+        if (dashboardViewMap.get(`home|card|${c}`) === true) {
+          return true;
+        }
+      }
+
+      // Check if user has ANY custom card permission configured for this module
+      let hasCustomModuleCardConfig = false;
+      for (const modVar of mkVariants) {
+        for (const [k] of dashboardViewMap.entries()) {
+          if (k.startsWith(`${modVar}|card|`)) {
+            hasCustomModuleCardConfig = true;
+            break;
+          }
+        }
+        if (hasCustomModuleCardConfig) break;
+      }
+      if (hasCustomModuleCardConfig) {
+        return false;
+      }
+
+      // If no custom card config exists for this module, default to the first 4 cards of the module!
+      const defaultModCards = DASHBOARD_CARDS[mk] || [];
+      const cardIdx = defaultModCards.findIndex((dc) =>
+        candidates.has(dc.key) || (dc.aliases && dc.aliases.some((a) => candidates.has(a)))
+      );
+      if (cardIdx >= 0 && cardIdx < 4) {
+        return true;
+      }
+      return false;
+    }
+
+    // 3. No explicit config for this element:
     // By default, dashboard permissions are disabled/unchecked unless explicitly granted
     if (t === "dashboard") {
       return false;
@@ -1127,25 +1299,29 @@ export const PermissionProvider = ({ children }) => {
 
     // Fall back to module-level RBAC for other elements
     if (mk) {
-      return canAccessPath(`/${mk}`);
+      const canonicalPath = MODULE_CANONICAL_MAP[mk] || mk;
+      return canAccessPath(`/${canonicalPath}`);
     }
-    return isSuper;
+    return uid === 1;
   };
 
   const canAccessPath = (path, action = "view") => {
     const p = String(path || "");
     if (!p) return false;
-    if (isSuper) return true;
-    if (p === "/" || p === "/dashboard") return true;
+    const uid = Number(user?.id || user?.sub || 0);
     const parts = p.split("/").filter(Boolean);
     const mk = String(parts[0] || "");
     const seg = String(parts[1] || "");
 
-    // If accessing a module dashboard route (e.g. /sales/dashboard or /purchase/dashboard)
+    // If accessing a module dashboard route (e.g. /sales/dashboard or /purchase/dashboard or /project-management/dashboard)
     if (mk && (seg === "dashboard" || seg === "dashboards")) {
+      if (uid === 1) return true;
       return canViewDashboardElement(mk, "dashboard", "dashboard") !== false &&
              canViewDashboardElement(mk, "dashboard", "dashboards") !== false;
     }
+
+    if (isSuper) return true;
+    if (p === "/" || p === "/dashboard") return true;
 
     const moduleInfo = MODULES_REGISTRY[mk] || {};
 
@@ -1714,6 +1890,8 @@ export const PermissionProvider = ({ children }) => {
     appMode,
     isBasicMode: appMode === "BASIC",
     setAppMode,
+    sidebarDisplayMode,
+    setSidebarDisplayMode,
     moduleSectionViewEnabled,
     setModuleSectionViewEnabled,
     appBackground,

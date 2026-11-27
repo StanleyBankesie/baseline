@@ -7,7 +7,7 @@ import MobileMovingCarousel from "@/components/MobileMovingCarousel";
  */
 
 import React, { useState, useEffect, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import {
   ShieldCheck,
   Plus,
@@ -37,6 +37,23 @@ import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 
 export default function QualityControlPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+
+  const handleBack = () => {
+    if (location.state?.from) {
+      navigate(location.state.from);
+    } else if (searchParams.get("from") === "plan") {
+      const pId = searchParams.get("project_id") || searchParams.get("projectId") || selectedProjectId;
+      navigate(pId ? `/project-management/plan?projectId=${pId}` : "/project-management/plan");
+    } else if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/project-management");
+    }
+  };
+
   // Navigation tabs: 'overview' | 'plans' | 'inspections' | 'defects' | 'capa'
   const [activeTab, setActiveTab] = useState("overview");
 
@@ -588,9 +605,13 @@ export default function QualityControlPage() {
       {/* 1. Header & Contextual Action Buttons */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Link to="/project-management" className="btn btn-secondary inline-flex items-center gap-1.5 text-sm">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="btn btn-secondary inline-flex items-center gap-1.5 text-sm cursor-pointer"
+          >
             <ArrowLeft size={16} /> Back
-          </Link>
+          </button>
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <ShieldCheck size={24} className="text-teal-600 dark:text-teal-400" /> Quality Assurance & Control (QA/QC)
@@ -729,7 +750,7 @@ export default function QualityControlPage() {
                 {stat.val}
               </p>
             </div>
-            <div className={`p-3 rounded-full ${stat.color} shadow-sm`}>
+            <div className={`p-3 rounded-full text-white ${stat.color} shadow-sm`}>
               {stat.icon}
             </div>
           </div>

@@ -19,7 +19,7 @@ import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
-import { Truck, CheckCircle2, Clock, Users } from "lucide-react";
+import { Truck, CheckCircle2, Clock, Users , ArrowLeft, FileText } from "lucide-react";
 
 function escapeHtml(v) {
   return String(v ?? "")
@@ -591,27 +591,26 @@ export default function DeliveryList() {
 
   return (
     <div className="space-y-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                Delivery Notes
-              </h1>
-              <p className="text-sm mt-1">
-                Track deliveries issued for sales orders
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Link to="/sales?section=Sales%20Transactions" className="btn btn-secondary">
-                Return to Menu
-              </Link>
-              <Link to="/sales/delivery/new" className="btn-success">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/sales?section=Sales%20Transactions" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <FileText size={24} className="text-brand-900 dark:text-brand-400" /> Delivery Notes
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Track deliveries issued for sales orders
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/sales/delivery/new" className="btn btn-primary inline-flex items-center gap-2">
                 + New Delivery
-              </Link>
-            </div>
-          </div>
-        </div>
+              </Link>
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -663,7 +662,7 @@ export default function DeliveryList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>
@@ -738,7 +737,20 @@ export default function DeliveryList() {
                             >
                               View
                             </button>
-                          </div>
+                          </div>
+                          {r.status === "DELIVERED" && !r.invoice_id && (
+                            <button
+                              type="button"
+                              className="btn btn-xs btn-primary text-white whitespace-nowrap h-9 px-3"
+                              onClick={() =>
+                                navigate(
+                                  `/sales/invoices/new?delivery_id=${r.id}${r.sales_order_id ? `&sales_order_id=${r.sales_order_id}` : ""}`,
+                                )
+                              }
+                            >
+                              Create Invoice
+                            </button>
+                          )}
                           <div className="min-w-[80px]">
                             <ListPrintIconButton
                               onClick={() => printDelivery(r.id)}

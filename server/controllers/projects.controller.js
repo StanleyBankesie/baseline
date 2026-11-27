@@ -2,6 +2,8 @@ import { query } from "../db/pool.js";
 import { httpError } from "../utils/httpError.js";
 import { pool } from "../db/pool.js";
 import { recordMovementTx } from "../services/stock.service.js";
+import { syncProjectGroupChat } from "../services/projectChat.service.js";
+import { notifyTaskAssigned } from "../services/notifications/taskNotification.js";
 
 function toNumber(v, fallback = null) {
   const n = Number(v);
@@ -121,6 +123,26 @@ async function ensureProjectTables(companyId, branchId) {
   try {
     await query(
       `ALTER TABLE pm_tasks ADD COLUMN due_status VARCHAR(50) DEFAULT NULL AFTER is_active`,
+    );
+  } catch (e) {}
+  try {
+    await query(
+      `ALTER TABLE pm_tasks ADD COLUMN actual_start_date DATETIME NULL AFTER end_date`,
+    );
+  } catch (e) {}
+  try {
+    await query(
+      `ALTER TABLE pm_tasks ADD COLUMN actual_end_date DATETIME NULL AFTER actual_start_date`,
+    );
+  } catch (e) {}
+  try {
+    await query(
+      `ALTER TABLE pm_milestones ADD COLUMN actual_start_date DATETIME NULL AFTER completion_date`,
+    );
+  } catch (e) {}
+  try {
+    await query(
+      `ALTER TABLE pm_milestones ADD COLUMN actual_end_date DATETIME NULL AFTER actual_start_date`,
     );
   } catch (e) {}
 
@@ -946,6 +968,12 @@ export const createProject = async (req, res, next) => {
       ).catch(() => {});
     }
 
+    try {
+      await syncProjectGroupChat(projectId, { currentUserId: req.user?.sub || req.user?.id });
+    } catch (chatErr) {
+      console.warn("[ProjectsController] Auto group chat sync warning on create:", chatErr.message);
+    }
+
     res.status(201).json({ id: projectId });
   } catch (err) {
     next(err);
@@ -1327,6 +1355,13 @@ export const updateProject = async (req, res, next) => {
           id,
         },
       ).catch(() => {});
+      await syncProjectStatusFromTasks(id);
+    }
+
+    try {
+      await syncProjectGroupChat(id, { currentUserId: req.user?.sub || req.user?.id });
+    } catch (chatErr) {
+      console.warn("[ProjectsController] Auto group chat sync warning on update:", chatErr.message);
     }
 
     res.json({ ok: true });
@@ -1348,7 +1383,8 @@ export const listTasks = async (req, res, next) => {
 
     let sql = `SELECT t.*, 
                       COALESCE(NULLIF(p.project_name, ''), NULLIF(CONCAT('Project #', t.project_id), 'Project #null'), 'General Project') AS project_name, 
-                      p.project_code, 
+                      p.project_code,
+                      p.project_scopes, 
                       COALESCE(NULLIF(t.assigned_to_name, ''), u.username, u.full_name, 'Unassigned') AS assigned_to_name
                FROM pm_tasks t
                LEFT JOIN pm_projects p ON t.project_id = p.id
@@ -1397,6 +1433,30 @@ export const listTasks = async (req, res, next) => {
     });
 
     const normalizedItems = (items || []).map((t) => {
+      // Resolve WBS Name from project_scopes if not present
+      if (!t.wbs_name && t.wbs_code && t.project_scopes) {
+        try {
+          const scopes = typeof t.project_scopes === "string" ? JSON.parse(t.project_scopes) : t.project_scopes;
+          if (Array.isArray(scopes)) {
+            for (const s of scopes) {
+              if (Array.isArray(s.wbs_list)) {
+                const matched = s.wbs_list.find((w) => {
+                  const code = String(w.wbs || w.wbs_code || "").trim();
+                  const targetCode = String(t.wbs_code).trim();
+                  return code === targetCode || code.startsWith(targetCode);
+                });
+                if (matched) {
+                  t.wbs_name = matched.name || matched.title || matched.wbs_name || matched.package_name || "";
+                  if (!t.wbs_name && matched.wbs && String(matched.wbs).trim() !== String(t.wbs_code).trim()) {
+                    t.wbs_name = String(matched.wbs).replace(new RegExp(`^${t.wbs_code}\\s*[-:.]?\\s*`, "i"), "").trim();
+                  }
+                  if (t.wbs_name) break;
+                }
+              }
+            }
+          }
+        } catch {}
+      }
       const pct = Number(t.completion_percent || 0);
       if (pct >= 100) {
         t.status = "COMPLETED";
@@ -1513,12 +1573,150 @@ export const getTaskById = async (req, res, next) => {
       );
     } catch (e) {}
 
-    const item = { ...items[0], predecessors, successors };
+    const targetItem = items[0];
+    if (!targetItem.wbs_name && targetItem.wbs_code && targetItem.project_scopes) {
+      try {
+        const scopes = typeof targetItem.project_scopes === "string" ? JSON.parse(targetItem.project_scopes) : targetItem.project_scopes;
+        if (Array.isArray(scopes)) {
+          for (const s of scopes) {
+            if (Array.isArray(s.wbs_list)) {
+              const matched = s.wbs_list.find((w) => {
+                const code = String(w.wbs || w.wbs_code || "").trim();
+                const targetCode = String(targetItem.wbs_code).trim();
+                return code === targetCode || code.startsWith(targetCode);
+              });
+              if (matched) {
+                targetItem.wbs_name = matched.name || matched.title || matched.wbs_name || matched.package_name || "";
+                if (!targetItem.wbs_name && matched.wbs && String(matched.wbs).trim() !== String(targetItem.wbs_code).trim()) {
+                  targetItem.wbs_name = String(matched.wbs).replace(new RegExp(`^${targetItem.wbs_code}\\s*[-:.]?\\s*`, "i"), "").trim();
+                }
+                if (targetItem.wbs_name) break;
+              }
+            }
+          }
+        }
+      } catch {}
+    }
+
+    const item = { ...targetItem, predecessors, successors };
     res.json({ item });
   } catch (err) {
     next(err);
   }
 };
+
+/**
+ * Automatically synchronizes a project's status in `pm_projects` based on the status of its tasks:
+ * 1. When the first task in a project moves from pending to in-progress (or has progress > 0),
+ *    automatically changes project_status from 'PLANNING' to 'IN_PROGRESS'.
+ * 2. When all tasks under a particular project are all marked complete (status COMPLETED/DONE or 100%),
+ *    automatically changes project_status to 'COMPLETED' and completion_percent to 100%.
+ * 3. Keeps project completion_percent synchronized with the average task completion percentage.
+ *
+ * @param {number|string} projectId - ID of the project in pm_projects
+ */
+export async function syncProjectStatusFromTasks(projectId) {
+  const pId = toNumber(projectId);
+  if (!pId) return;
+
+  try {
+    const projects = await query(
+      `SELECT id, project_status, completion_percent, actual_start_date, actual_end_date 
+       FROM pm_projects 
+       WHERE id = :pId LIMIT 1`,
+      { pId },
+    );
+    if (!projects || !projects.length) return;
+    const project = projects[0];
+
+    const tasks = await query(
+      `SELECT id, status, completion_percent 
+       FROM pm_tasks 
+       WHERE project_id = :pId AND (is_active IS NULL OR is_active = 'Y' OR is_active = '1')`,
+      { pId },
+    );
+
+    if (!tasks || tasks.length === 0) return;
+
+    const currentStatus = String(project.project_status || "").toUpperCase();
+
+    // Check if any task is in progress, done, or has positive progress
+    const hasAnyInProgressOrDone = tasks.some((t) => {
+      const st = String(t.status || "").toUpperCase();
+      const pct = Number(t.completion_percent || 0);
+      return st === "IN_PROGRESS" || st === "IN PROGRESS" || st === "COMPLETED" || st === "DONE" || pct > 0;
+    });
+
+    // Check if ALL tasks under this project are marked complete
+    const allCompleted = tasks.every((t) => {
+      const st = String(t.status || "").toUpperCase();
+      const pct = Number(t.completion_percent || 0);
+      return st === "COMPLETED" || st === "DONE" || pct >= 100;
+    });
+
+    // Average task completion percentage
+    const avgPercent = Math.min(
+      100,
+      Math.max(
+        0,
+        Math.round(
+          tasks.reduce((sum, t) => sum + Number(t.completion_percent || 0), 0) / tasks.length,
+        ),
+      ),
+    );
+
+    // Rule A: All tasks complete -> Project COMPLETED
+    if (allCompleted) {
+      if (currentStatus !== "COMPLETED" || Number(project.completion_percent || 0) < 100) {
+        await query(
+          `UPDATE pm_projects 
+           SET project_status = 'COMPLETED',
+               completion_percent = 100,
+               actual_end_date = COALESCE(actual_end_date, CURRENT_DATE)
+           WHERE id = :pId`,
+          { pId },
+        );
+      }
+    }
+    // Rule B: First task moves to in-progress -> Project moves from PLANNING to IN_PROGRESS
+    else if (hasAnyInProgressOrDone) {
+      if (
+        currentStatus === "PLANNING" ||
+        currentStatus === "NOT_STARTED" ||
+        currentStatus === "PENDING" ||
+        currentStatus === "DRAFT" ||
+        !currentStatus
+      ) {
+        await query(
+          `UPDATE pm_projects 
+           SET project_status = 'IN_PROGRESS',
+               completion_percent = :avgPercent,
+               actual_start_date = COALESCE(actual_start_date, CURRENT_DATE)
+           WHERE id = :pId`,
+          { pId, avgPercent },
+        );
+      } else if (currentStatus === "COMPLETED") {
+        // If a task in a completed project was reopened or is in progress
+        await query(
+          `UPDATE pm_projects 
+           SET project_status = 'IN_PROGRESS',
+               completion_percent = :avgPercent
+           WHERE id = :pId`,
+          { pId, avgPercent },
+        );
+      } else {
+        await query(
+          `UPDATE pm_projects 
+           SET completion_percent = :avgPercent
+           WHERE id = :pId`,
+          { pId, avgPercent },
+        );
+      }
+    }
+  } catch (err) {
+    console.error(`[syncProjectStatusFromTasks] Failed for project ${projectId}:`, err?.message || err);
+  }
+}
 
 export const createOrUpdateTask = async (req, res, next) => {
   try {
@@ -1557,7 +1755,10 @@ export const createOrUpdateTask = async (req, res, next) => {
 
     if (!taskId && Array.isArray(b.tasks) && b.tasks.length > 0) {
       const createdIds = [];
+      const projectIdsToSync = new Set();
+      if (toNumber(b.project_id)) projectIdsToSync.add(toNumber(b.project_id));
       for (const t of b.tasks) {
+        if (toNumber(t.project_id)) projectIdsToSync.add(toNumber(t.project_id));
         if (!t.task_title && !t.title) continue;
         const taskTitle = t.task_title || t.title;
         const estDuration =
@@ -1570,10 +1771,12 @@ export const createOrUpdateTask = async (req, res, next) => {
         const tStatus =
           t.status ||
           (t.assigned_to_id || t.assignedToId ? "IN_PROGRESS" : "PENDING");
+        const tActualStart = t.actual_start_date || (tStatus === "IN_PROGRESS" || tStatus === "COMPLETED" ? new Date() : null);
+        const tActualEnd = t.actual_end_date || (tStatus === "COMPLETED" ? new Date() : null);
         const r = await query(
           `INSERT INTO pm_tasks 
-          (company_id, branch_id, project_id, task_title, task_description, wbs_code, scope_name, scope_id, assigned_to_id, assigned_to_name, priority, status, start_date, end_date, estimated_hours, duration_unit, reason_for_delay, completion_percent)
-          VALUES (:companyId, :branchId, :project_id, :task_title, :task_description, :wbs_code, :scope_name, :scope_id, :assigned_to_id, :assigned_to_name, :priority, :status, :start_date, :end_date, :estimated_hours, :duration_unit, :reason_for_delay, :completion_percent)`,
+          (company_id, branch_id, project_id, task_title, task_description, wbs_code, scope_name, scope_id, assigned_to_id, assigned_to_name, priority, status, start_date, end_date, actual_start_date, actual_end_date, estimated_hours, duration_unit, reason_for_delay, completion_percent)
+          VALUES (:companyId, :branchId, :project_id, :task_title, :task_description, :wbs_code, :scope_name, :scope_id, :assigned_to_id, :assigned_to_name, :priority, :status, :start_date, :end_date, :actual_start_date, :actual_end_date, :estimated_hours, :duration_unit, :reason_for_delay, :completion_percent)`,
           {
             companyId,
             branchId,
@@ -1593,6 +1796,8 @@ export const createOrUpdateTask = async (req, res, next) => {
             status: tStatus,
             start_date: t.start_date || b.start_date || null,
             end_date: t.end_date || b.end_date || null,
+            actual_start_date: tActualStart,
+            actual_end_date: tActualEnd,
             estimated_hours: estDuration,
             duration_unit: durUnit,
             reason_for_delay: t.reason_for_delay || null,
@@ -1600,11 +1805,60 @@ export const createOrUpdateTask = async (req, res, next) => {
           },
         );
         createdIds.push(r.insertId);
+
+        // Dispatch task assignment notification if assigned
+        const bulkAssignedId = toNumber(t.assigned_to_id || t.assignedToId);
+        if (bulkAssignedId) {
+          notifyTaskAssigned({
+            taskId: r.insertId,
+            taskTitle: taskTitle,
+            projectId: b.project_id || t.project_id || null,
+            assignedToId: bulkAssignedId,
+            assignedToName: t.assigned_to_name || t.assignedToName || null,
+            priority: t.priority || b.priority || "NORMAL",
+            startDate: t.start_date || b.start_date || null,
+            dueDate: t.end_date || b.end_date || null,
+            companyId,
+            assignedById: req.user?.sub || req.user?.id || null,
+            req,
+          }).catch((err) => console.warn("[ProjectsController] Bulk task assignment notify error:", err.message));
+        }
+      }
+      for (const pid of projectIdsToSync) {
+        await syncProjectStatusFromTasks(pid);
+        try {
+          await syncProjectGroupChat(pid, { currentUserId: req.user?.sub || req.user?.id });
+        } catch (chatErr) {
+          console.warn("[ProjectsController] Auto group chat sync warning on bulk tasks:", chatErr.message);
+        }
       }
       return res
         .status(201)
         .json({ ok: true, ids: createdIds, count: createdIds.length });
     }
+
+    let targetProjectId = b.project_id ? toNumber(b.project_id) : null;
+    let existingAssigneeId = null;
+    let existingTaskTitle = null;
+    let existingTaskPriority = null;
+    let existingDueDate = null;
+    if (taskId) {
+      try {
+        const rows = await query(`SELECT project_id, assigned_to_id, task_title, priority, end_date FROM pm_tasks WHERE id = :taskId LIMIT 1`, { taskId });
+        if (rows && rows[0]) {
+          if (!targetProjectId) targetProjectId = toNumber(rows[0].project_id);
+          existingAssigneeId = toNumber(rows[0].assigned_to_id);
+          existingTaskTitle = rows[0].task_title;
+          existingTaskPriority = rows[0].priority;
+          existingDueDate = rows[0].end_date;
+        }
+      } catch {}
+    }
+
+    const hasActualStart = b.actual_start_date !== undefined && b.actual_start_date !== null && b.actual_start_date !== "" ? 1 : 0;
+    const hasActualEnd = b.actual_end_date !== undefined && b.actual_end_date !== null && b.actual_end_date !== "" ? 1 : 0;
+    const isNowInProgress = calcStatus === "IN_PROGRESS" || calcStatus === "IN PROGRESS" || (calcPercent !== null && calcPercent > 0 && calcPercent < 100);
+    const isNowCompleted = calcStatus === "COMPLETED" || calcStatus === "DONE" || (calcPercent !== null && calcPercent >= 100);
 
     if (taskId) {
       await query(
@@ -1621,6 +1875,18 @@ export const createOrUpdateTask = async (req, res, next) => {
         status = COALESCE(:status, status),
         start_date = COALESCE(:start_date, start_date),
         end_date = COALESCE(:end_date, end_date),
+        actual_start_date = CASE 
+          WHEN :has_actual_start = 1 THEN :actual_start_date
+          WHEN :is_in_progress = 1 AND (actual_start_date IS NULL OR actual_start_date = '') THEN CURRENT_TIMESTAMP
+          WHEN :is_completed = 1 AND (actual_start_date IS NULL OR actual_start_date = '') THEN COALESCE(start_date, CURRENT_TIMESTAMP)
+          ELSE actual_start_date
+        END,
+        actual_end_date = CASE 
+          WHEN :has_actual_end = 1 THEN :actual_end_date
+          WHEN :is_completed = 1 AND (actual_end_date IS NULL OR actual_end_date = '') THEN CURRENT_TIMESTAMP
+          WHEN :status = 'PENDING' AND :has_actual_end = 0 THEN NULL
+          ELSE actual_end_date
+        END,
         estimated_hours = COALESCE(:estimated_hours, estimated_hours),
         duration_unit = COALESCE(:duration_unit, duration_unit),
         reason_for_delay = CASE WHEN :has_delay = 1 THEN :reason_for_delay ELSE reason_for_delay END,
@@ -1648,6 +1914,12 @@ export const createOrUpdateTask = async (req, res, next) => {
           status: calcStatus,
           start_date: b.start_date || null,
           end_date: b.end_date || null,
+          has_actual_start: hasActualStart,
+          has_actual_end: hasActualEnd,
+          is_in_progress: isNowInProgress ? 1 : 0,
+          is_completed: isNowCompleted ? 1 : 0,
+          actual_start_date: hasActualStart ? b.actual_start_date : null,
+          actual_end_date: hasActualEnd ? b.actual_end_date : null,
           estimated_hours:
             b.estimated_hours !== undefined ? Number(b.estimated_hours) : null,
           duration_unit: b.duration_unit || null,
@@ -1682,12 +1954,38 @@ export const createOrUpdateTask = async (req, res, next) => {
         }
       }
 
+      if (targetProjectId) {
+        await syncProjectStatusFromTasks(targetProjectId);
+        try {
+          await syncProjectGroupChat(targetProjectId, { currentUserId: req.user?.sub || req.user?.id });
+        } catch (chatErr) {
+          console.warn("[ProjectsController] Auto group chat sync warning on task update:", chatErr.message);
+        }
+      }
+
+      const newAssigneeId = toNumber(b.assigned_to_id);
+      if (newAssigneeId && newAssigneeId !== existingAssigneeId) {
+        notifyTaskAssigned({
+          taskId,
+          taskTitle: b.task_title || existingTaskTitle || "Task",
+          projectId: targetProjectId,
+          assignedToId: newAssigneeId,
+          assignedToName: b.assigned_to_name || null,
+          priority: b.priority || existingTaskPriority || "NORMAL",
+          startDate: b.start_date || null,
+          dueDate: b.end_date || existingDueDate || null,
+          companyId,
+          assignedById: req.user?.sub || req.user?.id || null,
+          req,
+        }).catch((err) => console.warn("[ProjectsController] Task update assignment notify error:", err.message));
+      }
+
       res.json({ ok: true });
     } else {
       const r = await query(
         `INSERT INTO pm_tasks 
-        (company_id, branch_id, project_id, task_title, task_description, wbs_code, scope_name, scope_id, assigned_to_id, assigned_to_name, priority, status, start_date, end_date, estimated_hours, duration_unit, reason_for_delay, completion_percent)
-        VALUES (:companyId, :branchId, :project_id, :task_title, :task_description, :wbs_code, :scope_name, :scope_id, :assigned_to_id, :assigned_to_name, :priority, :status, :start_date, :end_date, :estimated_hours, :duration_unit, :reason_for_delay, :completion_percent)`,
+        (company_id, branch_id, project_id, task_title, task_description, wbs_code, scope_name, scope_id, assigned_to_id, assigned_to_name, priority, status, start_date, end_date, actual_start_date, actual_end_date, estimated_hours, duration_unit, reason_for_delay, completion_percent)
+        VALUES (:companyId, :branchId, :project_id, :task_title, :task_description, :wbs_code, :scope_name, :scope_id, :assigned_to_id, :assigned_to_name, :priority, :status, :start_date, :end_date, :actual_start_date, :actual_end_date, :estimated_hours, :duration_unit, :reason_for_delay, :completion_percent)`,
         {
           ...b,
           companyId,
@@ -1698,6 +1996,10 @@ export const createOrUpdateTask = async (req, res, next) => {
           duration_unit: b.duration_unit || "Days",
           status: calcStatus || "PENDING",
           priority: b.priority || "MEDIUM",
+          start_date: b.start_date || null,
+          end_date: b.end_date || null,
+          actual_start_date: b.actual_start_date || (isNowInProgress || isNowCompleted ? new Date() : null),
+          actual_end_date: b.actual_end_date || (isNowCompleted ? new Date() : null),
           completion_percent: calcPercent || 0,
         },
       );
@@ -1724,6 +2026,33 @@ export const createOrUpdateTask = async (req, res, next) => {
         }
       }
 
+      const taskPid = b.project_id ? toNumber(b.project_id) : null;
+      if (taskPid) {
+        await syncProjectStatusFromTasks(taskPid);
+        try {
+          await syncProjectGroupChat(taskPid, { currentUserId: req.user?.sub || req.user?.id });
+        } catch (chatErr) {
+          console.warn("[ProjectsController] Auto group chat sync warning on task create:", chatErr.message);
+        }
+      }
+
+      const assignedId = toNumber(b.assigned_to_id);
+      if (newId && assignedId) {
+        notifyTaskAssigned({
+          taskId: newId,
+          taskTitle: b.task_title || null,
+          projectId: taskPid,
+          assignedToId: assignedId,
+          assignedToName: b.assigned_to_name || null,
+          priority: b.priority || "NORMAL",
+          startDate: b.start_date || null,
+          dueDate: b.end_date || null,
+          companyId,
+          assignedById: req.user?.sub || req.user?.id || null,
+          req,
+        }).catch((err) => console.warn("[ProjectsController] Task create assignment notify error:", err.message));
+      }
+
       res.status(201).json({ id: newId });
     }
   } catch (err) {
@@ -1736,10 +2065,23 @@ export const deleteTask = async (req, res, next) => {
     const { companyId, branchId = null } = req.scope || {};
     const id = toNumber(req.params.id);
     if (!id) throw httpError(400, "VALIDATION_ERROR", "Invalid id");
+    let targetProjectId = null;
+    try {
+      const rows = await query(`SELECT project_id FROM pm_tasks WHERE id = :id LIMIT 1`, { id });
+      if (rows && rows[0]) targetProjectId = toNumber(rows[0].project_id);
+    } catch {}
     await query(
       `DELETE FROM pm_tasks WHERE id = :id AND company_id = :companyId AND branch_id = :branchId`,
       { id, companyId, branchId },
     );
+    if (targetProjectId) {
+      await syncProjectStatusFromTasks(targetProjectId);
+      try {
+        await syncProjectGroupChat(targetProjectId, { currentUserId: req.user?.sub || req.user?.id });
+      } catch (chatErr) {
+        console.warn("[ProjectsController] Auto group chat sync warning on task delete:", chatErr.message);
+      }
+    }
     res.json({ ok: true });
   } catch (err) {
     next(err);
@@ -4135,7 +4477,8 @@ export const getTaskExecutionAnalyticsReport = async (req, res, next) => {
 
     let sql = `SELECT t.*, 
                       COALESCE(NULLIF(p.project_name, ''), NULLIF(CONCAT('Project #', t.project_id), 'Project #null'), 'General Project') AS project_name, 
-                      p.project_code, 
+                      p.project_code,
+                      p.project_scopes, 
                       COALESCE(NULLIF(t.assigned_to_name, ''), u.username, u.full_name, 'Unassigned') AS assigned_to_name
                FROM pm_tasks t
                LEFT JOIN pm_projects p ON t.project_id = p.id
@@ -4179,6 +4522,30 @@ export const getTaskExecutionAnalyticsReport = async (req, res, next) => {
     const projectMap = {};
 
     const normalizedItems = (items || []).map((t) => {
+      // Resolve WBS Name from project_scopes if not present
+      if (!t.wbs_name && t.wbs_code && t.project_scopes) {
+        try {
+          const scopes = typeof t.project_scopes === "string" ? JSON.parse(t.project_scopes) : t.project_scopes;
+          if (Array.isArray(scopes)) {
+            for (const s of scopes) {
+              if (Array.isArray(s.wbs_list)) {
+                const matched = s.wbs_list.find((w) => {
+                  const code = String(w.wbs || w.wbs_code || "").trim();
+                  const targetCode = String(t.wbs_code).trim();
+                  return code === targetCode || code.startsWith(targetCode);
+                });
+                if (matched) {
+                  t.wbs_name = matched.name || matched.title || matched.wbs_name || matched.package_name || "";
+                  if (!t.wbs_name && matched.wbs && String(matched.wbs).trim() !== String(t.wbs_code).trim()) {
+                    t.wbs_name = String(matched.wbs).replace(new RegExp(`^${t.wbs_code}\\s*[-:.]?\\s*`, "i"), "").trim();
+                  }
+                  if (t.wbs_name) break;
+                }
+              }
+            }
+          }
+        } catch {}
+      }
       totalTasks++;
       t.task_title = t.task_title || t.task_name || `Task #${t.id}`;
       t.task_name = t.task_name || t.task_title || `Task #${t.id}`;

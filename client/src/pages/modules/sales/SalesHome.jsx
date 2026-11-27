@@ -10,39 +10,43 @@ import ModuleDashboard from "../../../components/ModuleDashboard";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 import { api } from "../../../api/client.js";
 
-// Import list pages
-import QuotationList from "./quotations/QuotationList.jsx";
-import QuotationForm from "./quotations/QuotationForm.jsx";
-import SalesOrderList from "./sales-orders/SalesOrderList.jsx";
-import SalesOrderForm from "./sales-orders/SalesOrderForm.jsx";
-import InvoiceList from "./invoices/InvoiceList.jsx";
-import InvoiceForm from "./invoices/InvoiceForm.jsx";
-import DeliveryList from "./delivery/DeliveryList.jsx";
-import DeliveryForm from "./delivery/DeliveryForm.jsx";
-import PriceSetup from "./price-setup/PriceSetup.jsx";
-import CampaignHub from "./discount-schemes/CampaignHub.jsx";
-import DiscountSchemeList from "./discount-schemes/DiscountSchemeList.jsx";
-import CampaignForm from "./discount-schemes/CampaignForm.jsx";
-import PurchaseRewardCampaignList from "./discount-schemes/PurchaseRewardCampaignList.jsx";
-import PurchaseRewardCampaignForm from "./discount-schemes/PurchaseRewardCampaignForm.jsx";
-import CustomerCreditList from "./customer-credit/CustomerCreditList.jsx";
-import CustomerCreditForm from "./customer-credit/CustomerCreditForm.jsx";
-import CustomerList from "./customers/CustomerList.jsx";
-import CustomerForm from "./customers/CustomerForm.jsx";
-import PotentialCustomerList from "./potential-customers/PotentialCustomerList.jsx";
-import PotentialCustomerForm from "./potential-customers/PotentialCustomerForm.jsx";
-import ProspectConversion from "./potential-customers/ProspectConversion.jsx";
-import BulkCustomerUpload from "./bulk-upload/BulkCustomerUpload.jsx";
-import SalesReturnList from "./returns/SalesReturnList.jsx";
-import SalesReturnForm from "./returns/SalesReturnForm.jsx";
-import SalesSetupPage from "./setup/SalesSetupPage.jsx";
-import SalesReturnReportPage from "./reports/SalesReturnReportPage.jsx";
-import SalesRegisterReportPage from "./reports/SalesRegisterReportPage.jsx";
-import DeliveryRegisterReportPage from "./reports/DeliveryRegisterReportPage.jsx";
-import DebtorsBalanceReportPage from "./reports/DebtorsBalanceReportPage.jsx";
-import SalesProfitabilityReportPage from "./reports/SalesProfitabilityReportPage.jsx";
-import SalesTrackingReportPage from "./reports/SalesTrackingReportPage.jsx";
-import SalesUploadPage from "./SalesUploadPage.jsx";
+// Lazy load subpages for instant module home and fast page transitions
+const QuotationList = React.lazy(() => import("./quotations/QuotationList.jsx"));
+const QuotationForm = React.lazy(() => import("./quotations/QuotationForm.jsx"));
+const SalesOrderList = React.lazy(() => import("./sales-orders/SalesOrderList.jsx"));
+const SalesOrderForm = React.lazy(() => import("./sales-orders/SalesOrderForm.jsx"));
+const InvoiceList = React.lazy(() => import("./invoices/InvoiceList.jsx"));
+const InvoiceForm = React.lazy(() => import("./invoices/InvoiceForm.jsx"));
+const DeliveryList = React.lazy(() => import("./delivery/DeliveryList.jsx"));
+const DeliveryForm = React.lazy(() => import("./delivery/DeliveryForm.jsx"));
+const SalesIssueNoteList = React.lazy(() => import("./issue-notes/SalesIssueNoteList.jsx"));
+const SalesIssueNoteForm = React.lazy(() => import("./issue-notes/SalesIssueNoteForm.jsx"));
+const PendingSalesDocumentationPage = React.lazy(() => import("./issue-notes/PendingSalesDocumentationPage.jsx"));
+const SalesIssueDashboardPage = React.lazy(() => import("./issue-notes/SalesIssueDashboardPage.jsx"));
+const PriceSetup = React.lazy(() => import("./price-setup/PriceSetup.jsx"));
+const CampaignHub = React.lazy(() => import("./discount-schemes/CampaignHub.jsx"));
+const DiscountSchemeList = React.lazy(() => import("./discount-schemes/DiscountSchemeList.jsx"));
+const CampaignForm = React.lazy(() => import("./discount-schemes/CampaignForm.jsx"));
+const PurchaseRewardCampaignList = React.lazy(() => import("./discount-schemes/PurchaseRewardCampaignList.jsx"));
+const PurchaseRewardCampaignForm = React.lazy(() => import("./discount-schemes/PurchaseRewardCampaignForm.jsx"));
+const CustomerCreditList = React.lazy(() => import("./customer-credit/CustomerCreditList.jsx"));
+const CustomerCreditForm = React.lazy(() => import("./customer-credit/CustomerCreditForm.jsx"));
+const CustomerList = React.lazy(() => import("./customers/CustomerList.jsx"));
+const CustomerForm = React.lazy(() => import("./customers/CustomerForm.jsx"));
+const PotentialCustomerList = React.lazy(() => import("./potential-customers/PotentialCustomerList.jsx"));
+const PotentialCustomerForm = React.lazy(() => import("./potential-customers/PotentialCustomerForm.jsx"));
+const ProspectConversion = React.lazy(() => import("./potential-customers/ProspectConversion.jsx"));
+const BulkCustomerUpload = React.lazy(() => import("./bulk-upload/BulkCustomerUpload.jsx"));
+const SalesReturnList = React.lazy(() => import("./returns/SalesReturnList.jsx"));
+const SalesReturnForm = React.lazy(() => import("./returns/SalesReturnForm.jsx"));
+const SalesSetupPage = React.lazy(() => import("./setup/SalesSetupPage.jsx"));
+const SalesReturnReportPage = React.lazy(() => import("./reports/SalesReturnReportPage.jsx"));
+const SalesRegisterReportPage = React.lazy(() => import("./reports/SalesRegisterReportPage.jsx"));
+const DeliveryRegisterReportPage = React.lazy(() => import("./reports/DeliveryRegisterReportPage.jsx"));
+const DebtorsBalanceReportPage = React.lazy(() => import("./reports/DebtorsBalanceReportPage.jsx"));
+const SalesProfitabilityReportPage = React.lazy(() => import("./reports/SalesProfitabilityReportPage.jsx"));
+const SalesTrackingReportPage = React.lazy(() => import("./reports/SalesTrackingReportPage.jsx"));
+const SalesUploadPage = React.lazy(() => import("./SalesUploadPage.jsx"));
 
 /**
  * ActionButton component
@@ -111,6 +115,25 @@ export const salesFeatures = [
         actions: [
           { label: "View", path: "/sales/delivery", type: "outline" },
           { label: "New", path: "/sales/delivery/new", type: "primary" }
+        ],
+    type: "feature",
+  },
+  {
+    module_key: "sales",
+    label: "Sales Issue Notes (SIN)",
+    path: "/sales/issue-notes",
+        actions: [
+          { label: "View", path: "/sales/issue-notes", type: "outline" },
+          { label: "New", path: "/sales/issue-notes/new", type: "primary" }
+        ],
+    type: "feature",
+  },
+  {
+    module_key: "sales",
+    label: "Pending Sales Documentation",
+    path: "/sales/pending-documentation",
+        actions: [
+          { label: "View", path: "/sales/pending-documentation", type: "outline" }
         ],
     type: "feature",
   },
@@ -529,6 +552,48 @@ export const salesModuleSections = [
             />,
           ],
         },
+        {
+          title: "Sales Issue Notes (SIN)",
+          path: "/sales/issue-notes",
+          feature_key: "sales-issue-notes",
+          description: "Release goods before Sales Order and reconcile to Orders or Invoices",
+          icon: "📦",
+          actions: [
+            <ActionButton
+              key="view"
+              label="View"
+              path="/sales/issue-notes"
+              type="outline"
+              featureKey="sales:sales-orders"
+              action="view"
+            />,
+            <ActionButton
+              key="new"
+              label="New"
+              path="/sales/issue-notes/new"
+              type="primary"
+              featureKey="sales:sales-orders"
+              action="create"
+            />,
+          ],
+        },
+        {
+          title: "Pending Sales Documentation",
+          path: "/sales/pending-documentation",
+          feature_key: "pending-documentation",
+          description: "Monitor posted SINs awaiting formal Sales Orders or Invoices",
+          icon: "⏳",
+          actions: [
+            <ActionButton
+              key="view"
+              label="View"
+              path="/sales/pending-documentation"
+              type="outline"
+              featureKey="sales:sales-orders"
+              action="view"
+            />,
+          ],
+        },
       ],
     },
     {
@@ -644,6 +709,12 @@ export const salesModuleSections = [
     {
       title: "Analytics & Reports",
       items: [
+        {
+          title: "SIN Control Dashboard",
+          path: "/sales/sin-dashboard",
+          description: "Sales Issue Note KPIs, ageing, and reconciliation reports",
+          icon: "📊",
+        },
         {
           title: "Sales Register",
           path: "/sales/reports/sales-register",
@@ -804,7 +875,17 @@ export const salesModuleSections = [
 export default function SalesHome() {
   return (
     <ModuleLayout sections={salesModuleSections} moduleKey="sales">
-      <Routes>
+      <React.Suspense
+        fallback={
+          <div className="flex items-center justify-center min-h-[40vh] p-8">
+            <div className="flex flex-col items-center gap-3">
+              <div className="w-8 h-8 border-2 border-[#0e3646] border-t-transparent rounded-full animate-spin" />
+              <span className="text-xs text-slate-400">Loading page...</span>
+            </div>
+          </div>
+        }
+      >
+        <Routes>
         <Route path="/" element={<SalesModuleHome />} />
         <Route
           path="/dashboard"
@@ -830,6 +911,11 @@ export default function SalesHome() {
         <Route path="/delivery" element={<DeliveryList />} />
         <Route path="/delivery/new" element={<DeliveryForm />} />
         <Route path="/delivery/:id" element={<DeliveryForm />} />
+        <Route path="/issue-notes" element={<SalesIssueNoteList />} />
+        <Route path="/issue-notes/new" element={<SalesIssueNoteForm />} />
+        <Route path="/issue-notes/:id" element={<SalesIssueNoteForm />} />
+        <Route path="/pending-documentation" element={<PendingSalesDocumentationPage />} />
+        <Route path="/sin-dashboard" element={<SalesIssueDashboardPage />} />
         <Route path="/price-setup" element={<PriceSetup />} />
         <Route path="/price-setup/*" element={<PriceSetup />} />
         <Route path="/discount-schemes" element={<CampaignHub />} />
@@ -1050,6 +1136,7 @@ export default function SalesHome() {
         <Route path="/sales-entry" element={<Navigate to="/pos/sales-entry" replace />} />
         <Route path="/sales-entry/*" element={<Navigate to="/pos/sales-entry" replace />} />
       </Routes>
+      </React.Suspense>
     </ModuleLayout>
   );
 }

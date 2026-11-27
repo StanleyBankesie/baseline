@@ -342,6 +342,7 @@ export const MODULE_SECTIONS = {
         { key: "roles", label: "Role Setup", path: "/administration/access/roles" },
         { key: "user-permissions", label: "User Permissions", path: "/administration/access/user-permissions" },
         { key: "user-overrides", label: "Exceptional Permissions", path: "/administration/access/user-overrides" },
+        { key: "dashboard-permissions", label: "Dashboard Permissions", path: "/administration/access/dashboard-permissions" },
       ],
     },
     {
@@ -551,7 +552,9 @@ export const MODULE_SECTIONS = {
       title: "Project Planning",
       icon: "📐",
       features: [
+        { key: "notes", label: "Project Notes", path: "/project-management/notes" },
         { key: "mindmap", label: "Project Mindmap", path: "/project-management/mindmap" },
+        { key: "plan", label: "Project Plan", path: "/project-management/plan" },
         { key: "timeline", label: "Project Timeline", path: "/project-management/timeline" },
         { key: "schedule", label: "Planning & Scheduling", path: "/project-management/schedule" },
         { key: "monitoring", label: "Schedule Monitoring", path: "/project-management/schedule-monitoring" },
@@ -567,13 +570,14 @@ export const MODULE_SECTIONS = {
       icon: "🏗️",
       features: [
         { key: "task-assignment", label: "Task Assignments & Kanban", path: "/project-management/tasks/assignment" },
-        { key: "tasks", label: "Task Execution Dashboard", path: "/project-management/tasks/execution" },
+        { key: "tasks", label: "Task Execution", path: "/project-management/tasks/execution" },
         { key: "material-requisitions", label: "Material Requisitions", path: "/project-management/material-requisitions" },
         { key: "material-receipts", label: "Material Receipts", path: "/project-management/material-receipts" },
         { key: "material-utilizations", label: "Material Utilization", path: "/project-management/material-utilizations" },
         { key: "daily-reports", label: "Daily Project Report", path: "/project-management/daily-reports" },
         { key: "equipment-logs", label: "Plant & Equipment Logs", path: "/project-management/equipment-logs" },
-        { key: "subcontracts", label: "Subcontractors & Trade Works", path: "/project-management/subcontracts" },
+        { key: "subcontracts", label: "Subcontractor Agreements & IPCs", path: "/project-management/subcontracts" },
+        { key: "pm-service-bills", label: "Subcontractor Bills & Claims", path: "/project-management/service-bills" },
       ],
     },
     {

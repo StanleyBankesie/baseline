@@ -1,5 +1,5 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Activity, Clock, CheckCircle2 } from "lucide-react";
+import { Activity, Clock, CheckCircle2 , ArrowLeft, FileText } from "lucide-react";
 /**
  * @fileoverview BankReconciliationList component.
  * Provides functionality for BankReconciliationList.
@@ -177,32 +177,30 @@ export default function BankReconciliationList() {
   return (
     <div className="space-y-4 p-4">
       {/* Header bar */}
-      <div className="flex justify-between items-center bg-brand p-4 text-white rounded-lg shadow-md">
-        <div>
-          <h1 className="text-2xl font-bold">Bank Reconciliation</h1>
-          <p className="text-sm opacity-90">
-            Manage and create bank reconciliations
-          </p>
-        </div>
-
-      
-
-        <div className="grid grid-cols-2 sm:flex gap-2">
-          <Link
-            to="/finance?section=Banking"
-            className="font-sans btn btn-sm btn-outline text-white border-white hover:bg-white/20"
-          >
-            Return to Menu
-          </Link>
-          
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/finance?section=Banking" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <FileText size={24} className="text-brand-900 dark:text-brand-400" /> Bank Reconciliation
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Manage and create bank reconciliations
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
           <button
             id="btn-start-reconciliation"
             onClick={() => setShowModal(true)}
-            className="btn btn-sm btn-success text-white"
+            className="btn btn-primary inline-flex items-center gap-2"
           >
             + Start Reconciliation
-          </button>
-        </div>
+          </button>
+        </div>
       </div>
 
       {/* Existing Reconciliations table */}
@@ -372,7 +370,7 @@ export default function BankReconciliationList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

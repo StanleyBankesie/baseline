@@ -399,9 +399,9 @@ export default function TaskCalendarView() {
       {/* ── 1. Page Header ── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Link to="/project-management" className="btn btn-secondary inline-flex items-center gap-1.5 h-10 px-3 rounded-xl">
+          <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/project-management"))} className="btn btn-secondary inline-flex items-center gap-1.5 h-10 px-3 rounded-xl cursor-pointer">
             <ArrowLeft size={16} /> Back
-          </Link>
+          </button>
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">

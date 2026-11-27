@@ -8,6 +8,18 @@ import { httpError } from "../utils/httpError.js";
 import { toNumber } from "../utils/dbUtils.js";
 import { detectProjectMilestones, evaluateMilestoneStatus } from "../services/milestoneDetectionEngine.js";
 
+function formatDbDateTime(val) {
+  if (!val) return null;
+  const s = String(val).trim().replace("T", " ");
+  return s.length === 16 ? `${s}:00` : s;
+}
+
+function formatDbDate(val) {
+  if (!val) return null;
+  const s = String(val).trim().split("T")[0].split(" ")[0];
+  return s || null;
+}
+
 /**
  * List all milestones for a project with real-time evaluated status and linked tasks.
  */
@@ -37,7 +49,8 @@ export const listProjectMilestones = async (req, res, next) => {
     if (milestoneIds.length > 0) {
       const mtRows = await query(
         `SELECT mt.milestone_id, mt.task_id, mt.is_mandatory, mt.is_inspection_task,
-                t.task_title, t.start_date, t.end_date, t.completion_percent, t.status AS task_status,
+                t.id, t.task_title, t.start_date, t.end_date, t.actual_start_date, t.actual_end_date,
+                t.completion_percent, t.status, t.status AS task_status,
                 t.assigned_to_name, t.scope_name, t.wbs_code
          FROM pm_milestone_tasks mt
          JOIN pm_tasks t ON t.id = mt.task_id
@@ -51,12 +64,60 @@ export const listProjectMilestones = async (req, res, next) => {
       });
     }
 
+    // Also fetch all project tasks to associate any unlinked milestones by work_plan_element or scope
+    let allProjTasks = [];
+    try {
+      allProjTasks = await query(
+        `SELECT t.id, t.id AS task_id, t.task_title, t.start_date, t.end_date,
+                t.actual_start_date, t.actual_end_date, t.completion_percent,
+                t.status, t.status AS task_status, t.assigned_to_name, t.scope_name, t.wbs_code
+         FROM pm_tasks t
+         WHERE t.project_id = :projectId AND (t.company_id = :companyId OR :companyId IS NULL)`,
+        { projectId, companyId: companyId || 1 }
+      );
+    } catch {}
+
     // Evaluate live status for each milestone
     const enriched = milestones.map((m) => {
-      const linked = linkedTaskMap[m.id] || [];
+      let linked = linkedTaskMap[m.id] || [];
+      if (linked.length === 0 && allProjTasks.length > 0) {
+        if (m.work_plan_element) {
+          const wElem = String(m.work_plan_element).toLowerCase().trim();
+          linked = allProjTasks.filter(
+            (t) =>
+              (t.scope_name && String(t.scope_name).toLowerCase().trim() === wElem) ||
+              (t.wbs_code && String(t.wbs_code).toLowerCase().trim() === wElem)
+          );
+        } else if (m.title) {
+          const mTitle = String(m.title).toLowerCase().trim();
+          linked = allProjTasks.filter(
+            (t) =>
+              (t.scope_name && (mTitle.includes(String(t.scope_name).toLowerCase().trim()) || String(t.scope_name).toLowerCase().trim().includes(mTitle))) ||
+              (t.task_title && (mTitle.includes(String(t.task_title).toLowerCase().trim()) || String(t.task_title).toLowerCase().trim().includes(mTitle)))
+          );
+        } else if (m.milestone_type === "LIFECYCLE") {
+          linked = allProjTasks;
+        }
+      }
+
       const evalResult = evaluateMilestoneStatus(m, linked);
+
+      // Derive actual start/end with times based on linked tasks status or planned dates
+      const actualStarts = linked.map((t) => t.actual_start_date).filter(Boolean).sort();
+      const plannedStarts = linked.map((t) => t.start_date).filter(Boolean).sort();
+      const calculatedActualStart = actualStarts[0] || plannedStarts[0] || m.target_date || m.created_at || null;
+
+      const actualEnds = linked.map((t) => t.actual_end_date).filter(Boolean).sort().reverse();
+      const plannedEnds = linked.map((t) => t.end_date).filter(Boolean).sort().reverse();
+      const calculatedActualEnd = actualEnds[0] || plannedEnds[0] || m.target_date || m.due_date || null;
+
+      const effectiveActualStart = m.actual_start_date || calculatedActualStart;
+      const effectiveActualEnd = m.actual_end_date || m.completion_date || calculatedActualEnd;
+
       return {
         ...m,
+        actual_start_date: effectiveActualStart,
+        actual_end_date: effectiveActualEnd,
         is_confirmed: Boolean(m.is_confirmed),
         is_rejected: Boolean(m.is_rejected),
         requires_inspection: Boolean(m.requires_inspection),
@@ -282,19 +343,27 @@ export const createManualMilestone = async (req, res, next) => {
       { action: "CREATED_MANUALLY", by: req.user?.username || "User", at: new Date().toISOString() }
     ];
 
+    const initialStatus = b.status || (b.actual_end_date ? "ACHIEVED" : "PENDING");
+    const completionDate = formatDbDate(b.completion_date || b.actual_end_date || null);
+    const dbActualStart = formatDbDateTime(b.actual_start_date);
+    const dbActualEnd = formatDbDateTime(b.actual_end_date);
+    const dbTargetDate = formatDbDate(b.target_date || b.due_date);
+
     const result = await query(
       `INSERT INTO pm_milestones (
         company_id, branch_id, project_id, title, description, milestone_type,
         detection_source, detection_confidence, is_confirmed, is_rejected,
-        due_date, target_date, completion_conditions, requires_inspection, is_inspection_accepted,
+        due_date, target_date, actual_start_date, actual_end_date, completion_date,
+        completion_conditions, requires_inspection, is_inspection_accepted,
         inspection_notes, responsible_owner_id, responsible_owner_name, work_plan_element,
         status, remarks, audit_trail_json
       ) VALUES (
         :companyId, :branchId, :project_id, :title, :description, :milestone_type,
         'MANUAL', 100.00, 1, 0,
-        :due_date, :target_date, :completion_conditions, :requires_inspection, 0,
+        :due_date, :target_date, :actual_start_date, :actual_end_date, :completion_date,
+        :completion_conditions, :requires_inspection, :is_inspection_accepted,
         :inspection_notes, :responsible_owner_id, :responsible_owner_name, :work_plan_element,
-        'PENDING', :remarks, :auditTrail
+        :status, :remarks, :auditTrail
       )`,
       {
         companyId: companyId || 1,
@@ -303,14 +372,19 @@ export const createManualMilestone = async (req, res, next) => {
         title: b.title,
         description: b.description || "",
         milestone_type: b.milestone_type || "CUSTOM",
-        due_date: b.target_date || b.due_date || null,
-        target_date: b.target_date || b.due_date || null,
+        due_date: dbTargetDate,
+        target_date: dbTargetDate,
+        actual_start_date: dbActualStart,
+        actual_end_date: dbActualEnd,
+        completion_date: completionDate,
         completion_conditions: b.completion_conditions || (b.requires_inspection ? "Inspection Required" : null),
         requires_inspection: b.requires_inspection ? 1 : 0,
+        is_inspection_accepted: b.is_inspection_accepted ? 1 : 0,
         inspection_notes: b.inspection_notes || null,
         responsible_owner_id: b.responsible_owner_id ? toNumber(b.responsible_owner_id) : null,
         responsible_owner_name: b.responsible_owner_name || null,
         work_plan_element: b.work_plan_element || "",
+        status: initialStatus,
         remarks: b.remarks || null,
         auditTrail: JSON.stringify(auditTrail)
       }
@@ -355,6 +429,12 @@ export const updateMilestone = async (req, res, next) => {
       changes: b
     });
 
+    const hasActualStart = b.actual_start_date !== undefined && b.actual_start_date !== "" ? 1 : 0;
+    const hasActualEnd = b.actual_end_date !== undefined && b.actual_end_date !== "" ? 1 : 0;
+    const dbActualStart = hasActualStart ? formatDbDateTime(b.actual_start_date) : null;
+    const dbActualEnd = hasActualEnd ? formatDbDateTime(b.actual_end_date) : null;
+    const dbTargetDate = b.target_date ? formatDbDate(b.target_date) : null;
+
     await query(
       `UPDATE pm_milestones SET
          title = COALESCE(:title, title),
@@ -362,6 +442,9 @@ export const updateMilestone = async (req, res, next) => {
          milestone_type = COALESCE(:milestone_type, milestone_type),
          target_date = COALESCE(:target_date, target_date),
          due_date = COALESCE(:target_date, due_date),
+         actual_start_date = CASE WHEN :has_actual_start = 1 THEN :actual_start_date ELSE actual_start_date END,
+         actual_end_date = CASE WHEN :has_actual_end = 1 THEN :actual_end_date ELSE actual_end_date END,
+         completion_date = CASE WHEN :has_actual_end = 1 THEN :actual_end_date ELSE completion_date END,
          requires_inspection = COALESCE(:requires_inspection, requires_inspection),
          is_inspection_accepted = COALESCE(:is_inspection_accepted, is_inspection_accepted),
          inspection_notes = COALESCE(:inspection_notes, inspection_notes),
@@ -377,7 +460,11 @@ export const updateMilestone = async (req, res, next) => {
         title: b.title || null,
         description: b.description !== undefined ? b.description : null,
         milestone_type: b.milestone_type || null,
-        target_date: b.target_date || null,
+        target_date: dbTargetDate,
+        has_actual_start: hasActualStart,
+        has_actual_end: hasActualEnd,
+        actual_start_date: dbActualStart,
+        actual_end_date: dbActualEnd,
         requires_inspection: b.requires_inspection !== undefined ? (b.requires_inspection ? 1 : 0) : null,
         is_inspection_accepted: b.is_inspection_accepted !== undefined ? (b.is_inspection_accepted ? 1 : 0) : null,
         inspection_notes: b.inspection_notes !== undefined ? b.inspection_notes : null,
@@ -453,6 +540,26 @@ export const deleteMilestone = async (req, res, next) => {
     await query(`DELETE FROM pm_milestone_tasks WHERE milestone_id = :id`, { id });
     await query(`DELETE FROM pm_milestones WHERE id = :id`, { id });
     res.json({ ok: true, message: "Milestone deleted successfully" });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * List all milestones across all projects in company scope.
+ */
+export const listAllMilestones = async (req, res, next) => {
+  try {
+    const { companyId } = req.scope || {};
+    const milestones = await query(
+      `SELECT m.*, p.project_name, p.project_code
+       FROM pm_milestones m
+       LEFT JOIN pm_projects p ON p.id = m.project_id
+       WHERE (m.company_id = :companyId OR :companyId IS NULL)
+       ORDER BY m.id DESC`,
+      { companyId: companyId || 1 }
+    );
+    res.json({ items: Array.isArray(milestones) ? milestones : [] });
   } catch (err) {
     next(err);
   }

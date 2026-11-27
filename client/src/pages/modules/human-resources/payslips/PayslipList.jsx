@@ -11,6 +11,7 @@ import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import { toast } from "react-toastify";
 import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
+import { ClipboardList } from "lucide-react";
 
 /**
  *  component
@@ -332,29 +333,28 @@ export default function PayslipList() {
 
   return (
     <div className="space-y-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                Payslips
-              </h1>
-              <p className="text-sm mt-1">
-                View and manage employee salary slips
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Link to="/human-resources" className="btn btn-secondary">Back to Menu</Link>
-              <button
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <ClipboardList size={24} className="text-brand-900 dark:text-brand-400" /> Payslips
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              View and manage employee salary slips
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/human-resources" className="btn btn-secondary">Back to Menu</Link>
+          <button
                 onClick={sendBulkEmails}
                 disabled={sendingBulk || !items.length || (Boolean(filterPeriod) && !periodApproval.is_approved)}
-                className="btn btn-success disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn btn-primary inline-flex items-center gap-2"
                 title={Boolean(filterPeriod) && !periodApproval.is_approved ? "Payroll must be approved before emailing payslips" : "Send email to all listed employees"}
               >
                 {sendingBulk ? "Sending..." : "📧 Bulk Email"}
               </button>
-            </div>
-          </div>
         </div>
       </div>
 

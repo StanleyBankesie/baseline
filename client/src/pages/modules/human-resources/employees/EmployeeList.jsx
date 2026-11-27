@@ -16,7 +16,7 @@ import ViewToggle from "@/components/ViewToggle";
 import { resolveImageUrl } from "@/utils/imageUrl.js";
 import DocumentAttachmentsModal from "@/components/attachments/DocumentAttachmentsModal.jsx";
 import { ListAttachmentIconButton } from "@/components/list/ListDocActionIconButtons.jsx";
-import { UserCheck, Users, Clock, Building2 } from "lucide-react";
+import { UserCheck, Users, Clock, Building2 , ArrowLeft } from "lucide-react";
 
 function normalizeBool(val) {
   if (!val) return false;
@@ -265,26 +265,30 @@ export default function EmployeeList() {
 
   return (
     <div className="space-y-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                Employee Setup
-              </h1>
-              <p className="text-sm mt-1">
-                Manage employee records and information
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/human-resources?section=Employee%20Management" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Users size={24} className="text-brand-900 dark:text-brand-400" /> Employee Setup
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Manage employee records and information
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
                 type="button"
-                className="px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white rounded-md shadow-sm hover:bg-slate-50 transition-colors"
+                className="px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white rounded-md shadow-sm hover:bg-slate-50 transition-colors border border-slate-200 dark:border-slate-700"
                 onClick={downloadTemplate}
               >
                 Download Template
-              </button>
-              <label className="px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white rounded-md shadow-sm hover:bg-slate-50 transition-colors cursor-pointer inline-flex items-center">
+              </button>
+          <label className="px-3 py-1.5 text-xs font-semibold text-slate-800 bg-white rounded-md shadow-sm hover:bg-slate-50 transition-colors cursor-pointer inline-flex items-center border border-slate-200 dark:border-slate-700">
                 Upload
                 <input
                   type="file"
@@ -292,16 +296,11 @@ export default function EmployeeList() {
                   onChange={handleBulkUpload}
                   className="hidden"
                 />
-              </label>
-              <Link to="/human-resources?section=Employee%20Management" className="btn btn-secondary">
-                Return to Menu
-              </Link>
-              <Link to="/human-resources/employees/new" className="btn-success">
+              </label>
+          <Link to="/human-resources/employees/new" className="btn btn-primary inline-flex items-center gap-2">
                 + New Employee
-              </Link>
-            </div>
-          </div>
-        </div>
+              </Link>
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -353,7 +352,7 @@ export default function EmployeeList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

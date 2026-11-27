@@ -6,7 +6,7 @@ import MobileMovingCarousel from "@/components/MobileMovingCarousel";
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ClipboardCheck, Plus, Search, Filter, Download, Printer, CheckCircle2, AlertTriangle, RefreshCw, Eye, Play, FileSpreadsheet, ArrowRight, TrendingDown, TrendingUp, Activity, Clock } from "lucide-react";
+import { ClipboardCheck, Plus, Search, Filter, Download, Printer, CheckCircle2, AlertTriangle, RefreshCw, Eye, Play, FileSpreadsheet, ArrowRight, TrendingDown, TrendingUp, Activity, Clock , ArrowLeft } from "lucide-react";
 import { api } from "api/client";
 import { toast } from "react-toastify";
 import FloatingCreateButton from "@/components/FloatingCreateButton.jsx";
@@ -253,33 +253,32 @@ export default function StockTakeList() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto p-4 sm:p-6">
       {/* Top Banner Header */}
-      <div className="card shadow-md">
-        <div className="card-header bg-brand text-white rounded-t-lg p-5">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-              <h1 className="text-2xl font-bold flex items-center gap-2">
-                <ClipboardCheck className="w-7 h-7" /> Physical Stock Take Management
-              </h1>
-              <p className="text-sm mt-1 opacity-90">
-                Enterprise inventory verification, discrepancy reconciliation, and controlled adjustment posting
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2 items-center">
-              <Link to="/inventory?section=Stock%20Operations" className="btn btn-secondary text-xs">
-                Return to Menu
-              </Link>
-              <button onClick={exportExcel} disabled={!filtered.length} className="btn btn-outline btn-sm text-white border-white/30 hover:bg-white/10 flex items-center gap-1.5 text-xs">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/inventory?section=Stock%20Operations" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <ClipboardCheck className="w-7 h-7" /> Physical Stock Take Management
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Enterprise inventory verification, discrepancy reconciliation, and controlled adjustment posting
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button onClick={exportExcel} disabled={!filtered.length} className="btn btn-outline btn-sm text-white border-white/30 hover:bg-white/10 flex items-center gap-1.5 text-xs">
                 <Download size={14} /> Excel
-              </button>
-              <button onClick={exportPDF} disabled={!filtered.length} className="btn btn-outline btn-sm text-white border-white/30 hover:bg-white/10 flex items-center gap-1.5 text-xs">
+              </button>
+          <button onClick={exportPDF} disabled={!filtered.length} className="btn btn-outline btn-sm text-white border-white/30 hover:bg-white/10 flex items-center gap-1.5 text-xs">
                 <Download size={14} /> PDF
-              </button>
-              <Link to="/inventory/stock-take/new" className="btn btn-success flex items-center gap-1.5 text-xs font-semibold">
+              </button>
+          <Link to="/inventory/stock-take/new" className="btn btn-primary inline-flex items-center gap-2">
                 <Plus size={15} /> New Stock Take
-              </Link>
-            </div>
-          </div>
-        </div>
+              </Link>
+        </div>
       </div>
 
       {/* Main List Card with Filters & Search */}
@@ -332,7 +331,7 @@ export default function StockTakeList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

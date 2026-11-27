@@ -1,5 +1,5 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Activity, Clock, CheckCircle2, UserCheck } from "lucide-react";
+import { Activity, Clock, CheckCircle2, UserCheck , ArrowLeft, Users } from "lucide-react";
 /**
  * @fileoverview VisitorsLogList component.
  * Provides functionality for VisitorsLogList.
@@ -132,24 +132,27 @@ export default function VisitorsLogList() {
         </div>
       </div>
 
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-xl font-bold">Visitors Log Book</h1>
-              <p className="hidden sm:block text-sm mt-1">Track and manage visitor records</p>
-            </div>
-            <div className="grid grid-cols-2 sm:flex gap-2">
-              <button onClick={() => window.history.back()} className="btn-success text-sm">
-                Back
-              </button>
-              <Link to="new" className="btn-success text-sm">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button onClick={() => window.history.back()} className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Users size={24} className="text-brand-900 dark:text-brand-400" /> Visitors Log Book
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Track and manage visitor records
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="new" className="btn btn-primary inline-flex items-center gap-2">
                 + New Visitor
-              </Link>
-            </div>
-          </div>
-        </div>
-        </div>
+              </Link>
+        </div>
+      </div>
 
       {/* Metric Stats Cards Carousel */}
       {/* Metric Stats Cards */}
@@ -201,7 +204,7 @@ export default function VisitorsLogList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

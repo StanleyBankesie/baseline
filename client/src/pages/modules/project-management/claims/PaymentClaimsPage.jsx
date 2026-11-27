@@ -54,6 +54,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { toast } from "react-toastify";
 import { api } from "../../../../api/client.js";
+import Modal from "@/components/Modal";
 import DocumentAttachmentsModal from "../../../../components/attachments/DocumentAttachmentsModal.jsx";
 import { useUoms } from "@/hooks/useUoms";
 
@@ -1919,23 +1920,16 @@ export default function PaymentClaimsPage() {
       {/* ─────────────────────────────────────────────────────────────────── */}
       {/* MODAL: RECORD CLIENT ASSESSMENT */}
       {/* ─────────────────────────────────────────────────────────────────── */}
-      {assessmentModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="card w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden p-6 space-y-4">
-            <div className="flex items-center justify-between border-b pb-3 dark:border-slate-800">
-              <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Scale size={18} className="text-brand-600" /> Record Client Assessment
-              </h3>
-              <button
-                type="button"
-                onClick={() => setAssessmentModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveAssessment} className="space-y-4 text-xs">
+      <Modal
+        open={assessmentModalOpen}
+        onClose={() => setAssessmentModalOpen(false)}
+        title="Record Client Assessment"
+        subtitle="Record assessment reference, assessed amounts, and client determination"
+        icon={<Scale size={20} />}
+        maxWidth="max-w-xl"
+        showFooter={false}
+      >
+        <form onSubmit={handleSaveAssessment} className="space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -2041,48 +2035,38 @@ export default function PaymentClaimsPage() {
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t dark:border-slate-800">
+              <div className="flex justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setAssessmentModalOpen(false)}
-                  className="btn btn-secondary text-xs"
+                  className="btn btn-secondary px-4 py-2 text-sm font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="btn btn-primary text-sm font-semibold"
+                  className="btn btn-primary px-5 py-2 text-sm font-medium"
                 >
                   {saving ? "Saving..." : "Record Assessment"}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
 
       {/* ─────────────────────────────────────────────────────────────────── */}
       {/* MODAL: GENERATE OR LINK INVOICE */}
       {/* ─────────────────────────────────────────────────────────────────── */}
-      {invoiceModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="card w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden p-6 space-y-4">
-            <div className="flex items-center justify-between border-b pb-3 dark:border-slate-800">
-              <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Receipt size={18} className="text-purple-600" />
-                Sales & Project Invoicing
-              </h3>
-              <button
-                type="button"
-                onClick={() => setInvoiceModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveInvoice} className="space-y-4 text-xs">
+      <Modal
+        open={invoiceModalOpen}
+        onClose={() => setInvoiceModalOpen(false)}
+        title="Sales & Project Invoicing"
+        subtitle="Generate a new project invoice or link to an existing sales invoice"
+        icon={<Receipt size={20} />}
+        maxWidth="max-w-xl"
+        showFooter={false}
+      >
+        <form onSubmit={handleSaveInvoice} className="space-y-4 text-xs">
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Invoicing Mode
@@ -2148,26 +2132,24 @@ export default function PaymentClaimsPage() {
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t dark:border-slate-800">
+              <div className="flex justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setInvoiceModalOpen(false)}
-                  className="btn btn-secondary text-xs"
+                  className="btn btn-secondary px-4 py-2 text-sm font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="btn btn-primary text-sm font-semibold"
+                  className="btn btn-primary px-5 py-2 text-sm font-medium"
                 >
                   {saving ? "Processing..." : invoiceModalForm.mode === "GENERATE" ? "Generate Invoice" : "Link Invoice"}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
 
       {/* ─────────────────────────────────────────────────────────────────── */}
       {/* ATTACHMENTS MODAL */}

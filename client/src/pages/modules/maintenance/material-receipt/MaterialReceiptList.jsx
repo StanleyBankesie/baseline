@@ -6,7 +6,7 @@ import MobileMovingCarousel from "@/components/MobileMovingCarousel";
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Plus, RefreshCw, ArrowLeft, Activity, Clock, CheckCircle2, PackageCheck } from "lucide-react";
+import { Plus, RefreshCw, ArrowLeft, Activity, Clock, CheckCircle2, PackageCheck , Package } from "lucide-react";
 import { api } from "../../../../api/client";
 import { toast } from "react-toastify";
 import { filterAndSort } from "@/utils/searchUtils.js";
@@ -67,20 +67,24 @@ export default function MaterialReceiptList() {
     <div className="space-y-4">
             
 
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-2xl font-bold">Materials Receipt</h1>
-              <p className="hidden sm:block text-sm mt-1">Receive materials issued from Inventory (Project Management department)</p>
-            </div>
-            <div className="grid grid-cols-2 sm:flex gap-2">
-              <Link to="/maintenance?section=Resource Management" className="btn btn-secondary flex items-center gap-1.5"><ArrowLeft size={16} /> Back</Link>
-              
-              <Link to="/maintenance/material-receipts/new" className="btn-success flex items-center gap-2"><Plus size={16} />Receive{pendingIssues > 0 ? ` (${pendingIssues})` : ""}</Link>
-            </div>
-          </div>
-        </div>
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/maintenance?section=Resource Management" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Package size={24} className="text-brand-900 dark:text-brand-400" /> Materials Receipt
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Receive materials issued from Inventory (Project Management department)
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/maintenance/material-receipts/new" className="btn btn-primary inline-flex items-center gap-2"><Plus size={16} />Receive{pendingIssues > 0 ? ` (${pendingIssues})` : ""}</Link>
+        </div>
       </div>
 
       <div className="card">
@@ -136,7 +140,7 @@ export default function MaterialReceiptList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

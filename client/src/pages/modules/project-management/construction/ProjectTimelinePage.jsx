@@ -5,7 +5,7 @@
  */
 
 import React, { useState, useEffect, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Clock,
   ArrowLeft,
@@ -109,8 +109,10 @@ const parseChecklist = (taskDescription) => {
 };
 
 export default function ProjectTimelinePage() {
+  const [searchParams] = useSearchParams();
+  const initialProjectId = searchParams.get("projectId") || searchParams.get("project_id") || "";
   const [projects, setProjects] = useState([]);
-  const [selectedProjectId, setSelectedProjectId] = useState("");
+  const [selectedProjectId, setSelectedProjectId] = useState(initialProjectId);
   const [loading, setLoading] = useState(false);
   const [tasks, setTasks] = useState([]);
   const [users, setUsers] = useState([]);
@@ -522,6 +524,29 @@ export default function ProjectTimelinePage() {
       priority: task.priority || "MEDIUM",
     });
     setTaskModalOpen(true);
+  };
+
+  const handleTimelineDateChange = (field, value) => {
+    const newStart = field === "start_date" ? value : taskForm.start_date;
+    const newEnd = field === "end_date" ? value : taskForm.end_date;
+    let newDuration = taskForm.duration_days;
+    if (newStart && newEnd) {
+      const s = new Date(newStart + "T00:00:00");
+      const e = new Date(newEnd + "T00:00:00");
+      if (!isNaN(s.getTime()) && !isNaN(e.getTime())) {
+        const diffDays = Math.round((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24));
+        if (diffDays > 1) {
+          newDuration = diffDays;
+        } else if (diffDays === 1 && Number(newDuration) > 1) {
+          newDuration = 1;
+        }
+      }
+    }
+    setTaskForm((prev) => ({
+      ...prev,
+      [field]: value,
+      duration_days: newDuration,
+    }));
   };
 
   const handleSaveTask = async (e) => {
@@ -1452,7 +1477,7 @@ export default function ProjectTimelinePage() {
                     type="date"
                     className="input w-full text-sm font-medium"
                     value={taskForm.start_date}
-                    onChange={(e) => setTaskForm({ ...taskForm, start_date: e.target.value })}
+                    onChange={(e) => handleTimelineDateChange("start_date", e.target.value)}
                   />
                 </div>
                 <div>
@@ -1463,7 +1488,7 @@ export default function ProjectTimelinePage() {
                     type="date"
                     className="input w-full text-sm font-medium"
                     value={taskForm.end_date}
-                    onChange={(e) => setTaskForm({ ...taskForm, end_date: e.target.value })}
+                    onChange={(e) => handleTimelineDateChange("end_date", e.target.value)}
                   />
                 </div>
                 <div>

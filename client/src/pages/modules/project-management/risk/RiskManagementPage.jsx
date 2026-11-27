@@ -8,7 +8,7 @@ import MobileMovingCarousel from "@/components/MobileMovingCarousel";
  */
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate, useLocation } from "react-router-dom";
 import {
   ShieldAlert,
   ArrowLeft,
@@ -130,8 +130,23 @@ const STRATEGIES = [
 ];
 
 export default function RiskManagementPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialProjectId = searchParams.get("projectId") || "ALL";
+
+  const handleBack = () => {
+    if (location.state?.from) {
+      navigate(location.state.from);
+    } else if (searchParams.get("from") === "plan") {
+      const pId = searchParams.get("projectId") || searchParams.get("project_id") || (selectedProjectId !== "ALL" ? selectedProjectId : "");
+      navigate(pId ? `/project-management/plan?projectId=${pId}` : "/project-management/plan");
+    } else if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/project-management");
+    }
+  };
+  const initialProjectId = searchParams.get("projectId") || searchParams.get("project_id") || "ALL";
 
   // Data State
   const [loading, setLoading] = useState(false);
@@ -813,9 +828,13 @@ export default function RiskManagementPage() {
       {/* ───────────────────────────────────────────────────────────── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <Link to="/project-management" className="btn btn-secondary inline-flex items-center gap-1.5 shadow-sm">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="btn btn-secondary inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+          >
             <ArrowLeft size={16} /> Back
-          </Link>
+          </button>
           <div>
             <h1 className="text-2xl font-bold font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <ShieldAlert size={24} className="text-rose-600 dark:text-rose-500" /> Risk Management & Assessment
@@ -923,7 +942,7 @@ export default function RiskManagementPage() {
                   {card.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full flex items-center justify-center text-white shadow-sm shrink-0 ${card.badgeColor}`}>
+              <div className={`p-3 rounded-full text-white flex items-center justify-center text-white shadow-sm shrink-0 ${card.badgeColor}`}>
                 <Icon size={20} className="stroke-[2.5]" />
               </div>
             </div>

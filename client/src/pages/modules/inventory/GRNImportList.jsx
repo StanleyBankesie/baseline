@@ -1,5 +1,5 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Send, Eye, X as LucideX, Activity, Clock, CheckCircle2, Globe } from "lucide-react";
+import { Send, Eye, X as LucideX, Activity, Clock, CheckCircle2, Globe , ArrowLeft, Package } from "lucide-react";
 /**
  * @fileoverview GRNImportList component.
  * Provides functionality for GRNImportList.
@@ -493,27 +493,27 @@ export default function GRNImportList() {
     <div className="space-y-6">
             
 
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                Material Receipt (GRN) - Import
-              </h1>
-              <p className="hidden sm:block text-sm mt-1">Receive import purchase deliveries</p>
-            </div>
-            <div className="grid grid-cols-2 sm:flex gap-2">
-              <Link to="/inventory?section=Stock%20Operations" className="btn btn-secondary">
-                Return to Menu
-              </Link>
-              <Link to="/inventory/grn-import/new" className="btn-success">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/inventory?section=Stock%20Operations" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Package size={24} className="text-brand-900 dark:text-brand-400" /> Material Receipt (GRN) - Import
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Receive import purchase deliveries
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/inventory/grn-import/new" className="btn btn-primary inline-flex items-center gap-2">
                 + New GRN
-              </Link>
-            </div>
-          </div>
-        </div>
-
-        </div>
+              </Link>
+        </div>
+      </div>
 
       {/* Metric Stats Cards Carousel */}
       {/* Metric Stats Cards */}
@@ -565,7 +565,7 @@ export default function GRNImportList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

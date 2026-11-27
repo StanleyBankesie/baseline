@@ -34,6 +34,15 @@ import { isMailerConfigured, sendMail } from "../utils/mailer.js";
 import * as XLSX from "xlsx";
 
 import { allocateFromBatchesTx } from "./inventory.routes.js";
+import { createSalesIssueNotesRouter } from "./salesIssueNotes.routes.js";
+import { ensureSalesIssueNoteTables } from "../services/salesIssueNote.service.js";
+import {
+  ensureSalesWorkflowInfrastructure,
+  getCompanySalesProcessFlow,
+  getCompanySinHybridEnabled,
+  getCompanySinConversionTarget,
+  getSalesOrderReconciliation,
+} from "../services/salesWorkflow.service.js";
 
 const router = express.Router();
 
@@ -3097,6 +3106,46 @@ router.post(
             });
           }
         }
+        let skipStockDeduction = Boolean(req.body?.pre_issued_from_sin);
+        let linkedSinId = req.body?.sin_id ? Number(req.body.sin_id) : null;
+        if (!warehouseId && req.body?.warehouse_id) {
+          warehouseId = Number(req.body.warehouse_id) || null;
+        }
+        if (Number.isFinite(soId) && soId > 0) {
+          const [soRows] = await conn.execute(
+            `SELECT sin_id, pre_issued_from_sin, warehouse_id FROM sal_orders WHERE id = :soId LIMIT 1`,
+            { soId },
+          ).catch(() => [[]]);
+          if (soRows?.length) {
+            if (!warehouseId && soRows[0].warehouse_id) {
+              warehouseId = Number(soRows[0].warehouse_id) || null;
+            }
+            if (Number(soRows[0].pre_issued_from_sin) === 1) {
+              skipStockDeduction = true;
+              linkedSinId = soRows[0].sin_id ? Number(soRows[0].sin_id) : linkedSinId;
+            }
+          }
+          if (!skipStockDeduction) {
+            await ensureSalesWorkflowInfrastructure();
+            const recon = await getSalesOrderReconciliation(companyId, soId, conn);
+            if (recon) {
+              const outMap = new Map(recon.lines.map((l) => [Number(l.item_id), Number(l.outstanding_to_deliver)]));
+              for (const it of Array.isArray(items) ? items : []) {
+                const iid = Number(it?.item_id);
+                const q = Number(it?.quantity || 0);
+                if (!Number.isFinite(iid) || q <= 0) continue;
+                const maxOut = outMap.get(iid);
+                if (maxOut !== undefined && q > maxOut + 0.0001) {
+                  throw httpError(
+                    400,
+                    "EXCEEDS_ORDER_QTY",
+                    `Delivery quantity (${q}) exceeds outstanding Sales Order quantity (${maxOut}) for item #${iid}`,
+                  );
+                }
+              }
+            }
+          }
+        }
         const userId = Number(req.user?.sub || req.user?.id);
         const [ins] = await conn.execute(
           `
@@ -3145,18 +3194,20 @@ router.post(
               uom,
             },
           );
-          // Stock deduction is now handled inside allocateFromBatchesTx
-          await allocateFromBatchesTx(conn, {
-            companyId,
-            branchId, branchIdsStr,
-            warehouseId: Number(warehouseId || 0),
-            itemId: item_id,
-            qty: quantity,
-            refType: "DELIVERY",
-            refId: deliveryId,
-            refDate: ddate,
-            preferredBatchId: it?.batch_id || null,
-          });
+          // Stock deduction is handled inside allocateFromBatchesTx unless pre-issued via SIN
+          if (!skipStockDeduction) {
+            await allocateFromBatchesTx(conn, {
+              companyId,
+              branchId, branchIdsStr,
+              warehouseId: Number(warehouseId || 0),
+              itemId: item_id,
+              qty: quantity,
+              refType: "DELIVERY",
+              refId: deliveryId,
+              refDate: ddate,
+              preferredBatchId: it?.batch_id || null,
+            });
+          }
         }
         await conn.commit();
         const [item] = await query(
@@ -6149,8 +6200,96 @@ router.post(
         }
       }
 
+      let isPreIssuedFromSin = Boolean(body.pre_issued_from_sin);
+      let linkedSinId = body.sin_id ? Number(body.sin_id) : null;
+      if (sales_order_id) {
+        const [soSinRows] = await conn.execute(
+          `SELECT sin_id, pre_issued_from_sin FROM sal_orders WHERE id = :soId LIMIT 1`,
+          { soId: Number(sales_order_id) },
+        ).catch(() => [[]]);
+        if (soSinRows?.length && Number(soSinRows[0].pre_issued_from_sin) === 1) {
+          isPreIssuedFromSin = true;
+          linkedSinId = soSinRows[0].sin_id ? Number(soSinRows[0].sin_id) : linkedSinId;
+        }
+      }
+
+      if (isPreIssuedFromSin && linkedSinId) {
+        await ensureSalesIssueNoteTables();
+        await conn.execute(
+          `UPDATE sal_invoices SET sin_id = :sinId, pre_issued_from_sin = 1 WHERE id = :invoiceId`,
+          { sinId: linkedSinId, invoiceId },
+        ).catch(() => {});
+        for (const d of details) {
+          const itemId = Number(d.item_id || d.itemId);
+          const qty = Number(d.qty || d.quantity || 0);
+          if (!Number.isFinite(itemId) || qty <= 0) continue;
+          const [sinLines] = await conn.execute(
+            `SELECT id, qty_issued, qty_invoiced FROM sal_issue_note_lines
+              WHERE sin_id = :sinId AND item_id = :itemId AND qty_issued > qty_invoiced
+              ORDER BY id ASC`,
+            { sinId: linkedSinId, itemId },
+          ).catch(() => [[]]);
+          let rem = qty;
+          for (const sl of sinLines || []) {
+            if (rem <= 0) break;
+            const availToInv = Math.max(0, Number(sl.qty_issued) - Number(sl.qty_invoiced));
+            const take = Math.min(availToInv, rem);
+            if (take <= 0) continue;
+            await conn.execute(
+              `UPDATE sal_issue_note_lines SET qty_invoiced = qty_invoiced + :take WHERE id = :slId`,
+              { take, slId: sl.id },
+            );
+            await conn.execute(
+              `INSERT INTO sal_issue_note_allocations
+                 (company_id, sin_id, sin_line_id, conversion_type, sales_order_id, invoice_id, allocated_qty, created_by)
+               VALUES
+                 (:companyId, :sinId, :slId, 'SO_INVOICE', :soId, :invoiceId, :take, :userId)`,
+              {
+                companyId,
+                sinId: linkedSinId,
+                slId: sl.id,
+                soId: sales_order_id ? Number(sales_order_id) : null,
+                invoiceId,
+                take,
+                userId: req.user?.id || req.user?.sub || null,
+              },
+            );
+            rem -= take;
+          }
+        }
+      }
+
+      const linkedDeliveryIds = [];
+      if (body.delivery_id) linkedDeliveryIds.push(Number(body.delivery_id));
+      if (Array.isArray(body.delivery_ids)) {
+        for (const did of body.delivery_ids) {
+          const n = Number(did);
+          if (Number.isFinite(n) && n > 0 && !linkedDeliveryIds.includes(n)) {
+            linkedDeliveryIds.push(n);
+          }
+        }
+      }
+      const hasLinkedDelivery = linkedDeliveryIds.length > 0;
+      if (hasLinkedDelivery) {
+        await ensureSalesWorkflowInfrastructure();
+        await conn.execute(
+          `UPDATE sal_invoices SET delivery_id = :delId, delivery_ids_json = :delJson WHERE id = :invoiceId`,
+          {
+            delId: linkedDeliveryIds[0],
+            delJson: JSON.stringify(linkedDeliveryIds),
+            invoiceId,
+          },
+        ).catch(() => {});
+        for (const did of linkedDeliveryIds) {
+          await conn.execute(
+            `UPDATE sal_deliveries SET invoice_id = COALESCE(invoice_id, :invoiceId) WHERE id = :did AND company_id = :companyId`,
+            { invoiceId, did, companyId },
+          ).catch(() => {});
+        }
+      }
+
       let createdDeliveryNo = null;
-      if (body.auto_delivery) {
+      if (body.auto_delivery && !isPreIssuedFromSin && !hasLinkedDelivery) {
         try {
           await ensureDeliveryTables();
           const finalDeliveryNo = await nextDeliveryNoTx(conn, {
@@ -11050,6 +11189,58 @@ router.post(
       if (conn) conn.release();
     }
   }
+);
+
+router.get(
+  "/process-flow",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureSalesWorkflowInfrastructure();
+      const { companyId } = req.scope || {};
+      const sales_process_flow = await getCompanySalesProcessFlow(companyId);
+      const enable_sin_hybrid = await getCompanySinHybridEnabled(companyId);
+      const sin_conversion_target = await getCompanySinConversionTarget(companyId);
+      res.json({ sales_process_flow, enable_sin_hybrid, sin_conversion_target });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.get(
+  "/orders/:id/reconciliation",
+  requireAuth,
+  requireCompanyScope,
+  requireAnyPermission(["SAL.ORDER.VIEW", "SAL.INVOICE.VIEW"]),
+  async (req, res, next) => {
+    try {
+      await ensureSalesWorkflowInfrastructure();
+      const { companyId } = req.scope || {};
+      const orderId = Number(req.params.id);
+      if (!Number.isFinite(orderId)) {
+        throw httpError(400, "VALIDATION_ERROR", "Invalid Sales Order id");
+      }
+      const data = await getSalesOrderReconciliation(companyId, orderId);
+      if (!data) throw httpError(404, "NOT_FOUND", "Sales Order not found");
+      res.json(data);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.use(
+  "/issue-notes",
+  createSalesIssueNotesRouter({
+    ensureInvoiceTables,
+    ensureDeliveryTables,
+    nextDeliveryNoTx,
+    nextInvoiceNoTx,
+    nextSequentialNo,
+    createPostedSalesVoucherForInvoiceTx,
+  }),
 );
 
 export default router;

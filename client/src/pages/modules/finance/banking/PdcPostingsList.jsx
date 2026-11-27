@@ -1,5 +1,5 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Activity, Clock, CheckCircle2 } from "lucide-react";
+import { Activity, Clock, CheckCircle2 , ArrowLeft, FileText } from "lucide-react";
 /**
  * @fileoverview PdcPostingsList component.
  * Provides functionality for PdcPostingsList.
@@ -140,30 +140,29 @@ export default function PdcPostingsList() {
 
   return (
     <div className="space-y-6 p-4">
-      <div className="flex justify-between items-center bg-brand p-6 text-white rounded-xl shadow-lg">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">
-            Post-Dated Cheques (PDC)
-          </h1>
-          <p className="text-blue-100 mt-1 font-medium">
-            Register and manage PDC postings across all bank accounts
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <Link
-            to="/finance?section=Banking"
-            className="font-sans btn btn-sm bg-white/20 hover:bg-white/30 border-none text-white backdrop-blur-sm"
-          >
-            Return to Menu
-          </Link>
-          
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/finance?section=Banking" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <FileText size={24} className="text-brand-900 dark:text-brand-400" /> Post-Dated Cheques (PDC)
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Register and manage PDC postings across all bank accounts
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
           <button
-            className="btn btn-sm btn-success text-white border-none shadow-md"
+            className="btn btn-primary inline-flex items-center gap-2"
             onClick={() => setShowModal(true)}
           >
             Add PDC Posting
-          </button>
-        </div>
+          </button>
+        </div>
       </div>
 
       {showModal && (
@@ -412,7 +411,7 @@ export default function PdcPostingsList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

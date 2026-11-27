@@ -9,6 +9,14 @@ import path from "path";
 import fs from "fs";
 import { setRuntimeApiKey } from "../services/ai/banks.service.js";
 import { autoPostMidnightPosSalesToFinance } from "../services/posFinanceAutoPost.service.js";
+import {
+  ensureSalesWorkflowInfrastructure,
+  getCompanySalesProcessFlow,
+  getCompanySinHybridEnabled,
+  getCompanySinConversionTarget,
+  VALID_SIN_CONVERSION_TARGETS,
+  VALID_SALES_PROCESS_FLOWS,
+} from "../services/salesWorkflow.service.js";
 
 // Controller Imports
 import {
@@ -1819,6 +1827,24 @@ router.get("/settings/login-bg-info", async (req, res) => {
 router.get("/settings/login-hero-bg-info", async (req, res) => {
   try {
     await ensureLoginBrandingTable().catch(() => {});
+    const bgDir = path.join(process.cwd(), "uploads", "backgrounds");
+    const candidates = [
+      path.join(bgDir, "login-hero.jpg"),
+      path.join(bgDir, "login-hero.jpeg"),
+      path.join(bgDir, "login-hero.png"),
+      path.join(bgDir, "login-hero.webp"),
+    ];
+    let diskFound = false;
+    let diskMtime = null;
+    for (const f of candidates) {
+      if (fs.existsSync(f)) {
+        diskFound = true;
+        try {
+          diskMtime = fs.statSync(f).mtime.toISOString();
+        } catch {}
+        break;
+      }
+    }
     const rows = await query(
       `SELECT hero_image IS NOT NULL AS has_background, updated_at
          FROM adm_login_branding
@@ -1826,9 +1852,10 @@ router.get("/settings/login-hero-bg-info", async (req, res) => {
         LIMIT 1`,
     ).catch(() => []);
     const row = rows[0] || {};
+    const hasBg = diskFound || Number(row.has_background || 0) === 1;
     res.json({
-      hasBackground: Number(row.has_background || 0) === 1,
-      updatedAt: row.updated_at || null,
+      hasBackground: hasBg,
+      updatedAt: row.updated_at || diskMtime || null,
     });
   } catch (err) {
     res.json({ hasBackground: false, updatedAt: null });
@@ -2775,11 +2802,13 @@ router.get("/user-permissions", requireAuth, async (req, res, next) => {
     await ensureRolePermissionsTable();
     await ensureRoleFeaturesTable();
 
-    const userId = Number(req.user?.sub || req.user?.id);
+    const requesterId = Number(req.user?.sub || req.user?.id);
+    const queryUserId = req.query?.user_id ? Number(req.query.user_id) : null;
+    const userId = queryUserId && Number.isFinite(queryUserId) && queryUserId > 0 ? queryUserId : requesterId;
 
     // Allow invalid user IDs to proceed but return empty permissions
     if (userId === null || userId === undefined || !Number.isFinite(userId)) {
-      return res.json({ modules: [], permissions: [] });
+      return res.json({ modules: [], permissions: [], role_features: [], licensed_modules: [] });
     }
 
     // Get user's role and company
@@ -2833,30 +2862,35 @@ router.get("/user-permissions", requireAuth, async (req, res, next) => {
       ).catch(() => []);
       roleId = Number(mappedRoles?.[0]?.role_id || 0) || 0;
     }
-    if (!roleId) return res.json({ modules: [], permissions: [] });
 
-    // Get user's modules
-    const modules = await query(
-      `SELECT module_key
-         FROM adm_role_modules
-        WHERE role_id = :roleId`,
-      { roleId },
-    );
+    let modules = [];
+    let permissions = [];
+    let roleFeatures = [];
 
-    // Get user's permissions
-    const permissions = await query(
-      `SELECT module_key, feature_key, can_view, can_create, can_edit, can_delete
-         FROM adm_role_permissions
-        WHERE role_id = :roleId`,
-      { roleId },
-    );
+    if (roleId) {
+      // Get user's modules
+      modules = await query(
+        `SELECT module_key
+           FROM adm_role_modules
+          WHERE role_id = :roleId`,
+        { roleId },
+      );
 
-    const roleFeatures = await query(
-      `SELECT feature_key
-         FROM adm_role_features
-        WHERE role_id = :roleId`,
-      { roleId },
-    );
+      // Get user's permissions
+      permissions = await query(
+        `SELECT module_key, feature_key, can_view, can_create, can_edit, can_delete
+           FROM adm_role_permissions
+          WHERE role_id = :roleId`,
+        { roleId },
+      );
+
+      roleFeatures = await query(
+        `SELECT feature_key
+           FROM adm_role_features
+          WHERE role_id = :roleId`,
+        { roleId },
+      );
+    }
 
     const normalizedPermissions = permissions.map((row) => {
       const moduleKey = normalizeModuleKey(row.module_key);
@@ -3206,6 +3240,105 @@ router.post(
 );
 
 router.get(
+  "/settings/sales-process-flow",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureSystemSettingsTable();
+      await ensureSalesWorkflowInfrastructure();
+      const { companyId } = req.scope || {};
+      const flow = await getCompanySalesProcessFlow(companyId);
+      const enableSinHybrid = await getCompanySinHybridEnabled(companyId);
+      const sinConversionTarget = await getCompanySinConversionTarget(companyId);
+      res.json({
+        data: {
+          sales_process_flow: flow,
+          enable_sin_hybrid: enableSinHybrid,
+          sin_conversion_target: sinConversionTarget,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.post(
+  "/settings/sales-process-flow",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureSystemSettingsTable();
+      await ensureSalesWorkflowInfrastructure();
+      const userId = Number(req.user?.id || req.user?.sub || 0);
+      if (userId !== 1 && !req.user?.isSuperAdmin && !req.user?.roles?.includes("ADMIN")) {
+        // Also allow if user has system-settings or admin permission
+        const perms = Array.isArray(req.user?.permissions) ? req.user.permissions : [];
+        if (!perms.includes("SYS.SETTINGS") && !perms.includes("ADMIN.SETTINGS")) {
+          return res.status(403).json({ message: "Unauthorized to change Sales Process Flow configuration" });
+        }
+      }
+
+      const { companyId } = req.scope || {};
+      const nextFlow = String(req.body?.sales_process_flow || "").trim().toUpperCase();
+      if (!VALID_SALES_PROCESS_FLOWS.has(nextFlow)) {
+        return res.status(400).json({ message: "Invalid sales_process_flow value" });
+      }
+
+      const prevFlow = await getCompanySalesProcessFlow(companyId);
+      const enableSinHybrid =
+        req.body?.enable_sin_hybrid === undefined
+          ? true
+          : Boolean(req.body.enable_sin_hybrid);
+      const rawTarget = String(req.body?.sin_conversion_target || "BOTH").trim().toUpperCase();
+      const sinConversionTarget = VALID_SIN_CONVERSION_TARGETS.has(rawTarget) ? rawTarget : "BOTH";
+      await query(
+        `DELETE FROM adm_system_settings WHERE company_id = :companyId AND setting_key IN ('SALES_PROCESS_FLOW', 'SALES_ENABLE_SIN_HYBRID', 'SALES_SIN_CONVERSION_TARGET')`,
+        { companyId: companyId ?? null },
+      );
+      await query(
+        `INSERT INTO adm_system_settings (company_id, branch_id, setting_key, setting_value)
+         VALUES
+           (:companyId, NULL, 'SALES_PROCESS_FLOW', :nextFlow),
+           (:companyId, NULL, 'SALES_ENABLE_SIN_HYBRID', :hybridVal),
+           (:companyId, NULL, 'SALES_SIN_CONVERSION_TARGET', :sinTarget)`,
+        {
+          companyId: companyId ?? null,
+          nextFlow,
+          hybridVal: enableSinHybrid ? "1" : "0",
+          sinTarget: sinConversionTarget,
+        },
+      );
+
+      await query(
+        `INSERT INTO adm_sales_process_audit_logs (company_id, user_id, username, previous_flow, new_flow)
+         VALUES (:companyId, :userId, :username, :prevFlow, :nextFlow)`,
+        {
+          companyId: companyId ?? 1,
+          userId: userId || null,
+          username: req.user?.username || req.user?.name || null,
+          prevFlow,
+          nextFlow,
+        },
+      );
+
+      res.json({
+        success: true,
+        data: {
+          sales_process_flow: nextFlow,
+          enable_sin_hybrid: enableSinHybrid,
+        },
+        message: "Sales Process Flow configuration saved successfully",
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.get(
   "/settings/executive-overview-isolation",
   requireAuth,
   requireCompanyScope,
@@ -3475,21 +3608,26 @@ router.get(
         `SELECT company_id, setting_key, setting_value
          FROM adm_system_settings
          WHERE (company_id = :companyId OR company_id IS NULL)
-           AND setting_key IN ('SYSTEM_APPLICATION_MODE', 'MODULE_HOME_SECTION_VIEW')
+           AND setting_key IN ('SYSTEM_APPLICATION_MODE', 'MODULE_HOME_SECTION_VIEW', 'SIDEBAR_DISPLAY_MODE')
          ORDER BY CASE WHEN company_id IS NOT NULL THEN 0 ELSE 1 END ASC, id DESC`,
         { companyId: companyId ?? null }
       );
       let rawMode = null;
       let sectionView = null;
+      let sidebarDisplayMode = null;
       for (const r of rows) {
         if (r.setting_key === "SYSTEM_APPLICATION_MODE" && rawMode === null) {
           rawMode = r.setting_value ? String(r.setting_value).toUpperCase() : "STANDARD";
         } else if (r.setting_key === "MODULE_HOME_SECTION_VIEW" && sectionView === null) {
           sectionView = r.setting_value === "true" || r.setting_value === "1";
+        } else if (r.setting_key === "SIDEBAR_DISPLAY_MODE" && sidebarDisplayMode === null) {
+          sidebarDisplayMode = r.setting_value ? String(r.setting_value).toUpperCase() : "MODULES";
         }
       }
       const mode = rawMode === "BASIC" ? "BASIC" : "STANDARD";
-      res.json({ success: true, mode, module_section_view: sectionView === true });
+      const validSidebarModes = ["MODULES", "SECTIONS", "PAGES"];
+      const resolvedSidebarMode = validSidebarModes.includes(sidebarDisplayMode) ? sidebarDisplayMode : "MODULES";
+      res.json({ success: true, mode, module_section_view: sectionView === true, sidebar_display_mode: resolvedSidebarMode });
     } catch (err) {
       next(err);
     }
@@ -3545,11 +3683,213 @@ router.post(
         );
       }
 
+      if (req.body?.sidebar_display_mode !== undefined) {
+        const rawSidebarMode = String(req.body.sidebar_display_mode).toUpperCase();
+        const validSidebarModes = ["MODULES", "SECTIONS", "PAGES"];
+        const sidebarMode = validSidebarModes.includes(rawSidebarMode) ? rawSidebarMode : "MODULES";
+
+        await query(
+          `DELETE FROM adm_system_settings 
+           WHERE setting_key = 'SIDEBAR_DISPLAY_MODE' AND (company_id = :companyId OR company_id IS NULL)`,
+          { companyId: companyId ?? null }
+        );
+        if (companyId) {
+          await query(
+            `INSERT INTO adm_system_settings (company_id, branch_id, setting_key, setting_value)
+             VALUES (:companyId, NULL, 'SIDEBAR_DISPLAY_MODE', :sidebarMode)`,
+            { companyId, sidebarMode }
+          );
+        }
+        await query(
+          `INSERT INTO adm_system_settings (company_id, branch_id, setting_key, setting_value)
+           VALUES (NULL, NULL, 'SIDEBAR_DISPLAY_MODE', :sidebarMode)`,
+          { sidebarMode }
+        );
+      }
+
       res.json({
         success: true,
         message: `Application settings updated`,
         mode: requestedMode,
         module_section_view: moduleSectionView,
+        sidebar_display_mode: req.body?.sidebar_display_mode ? String(req.body.sidebar_display_mode).toUpperCase() : undefined,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ===== Sidebar Navigation Display Mode Settings =====
+router.get(
+  "/settings/sidebar-display-mode",
+  async (req, res, next) => {
+    try {
+      await ensureSystemSettingsTable();
+      let companyId = req.scope?.companyId ?? null;
+      if (!companyId) {
+        try {
+          const authHeader = String(req.headers.authorization || "");
+          const customHeader = String(req.headers["x-access-token"] || "");
+          const token = authHeader.startsWith("Bearer ")
+            ? authHeader.slice(7).trim()
+            : customHeader.trim();
+          if (token) {
+            const payload = verifyAccessToken(token);
+            if (payload) {
+              companyId =
+                Number(
+                  req.headers["x-company-id"] ||
+                    payload.companyId ||
+                    payload.company_id ||
+                    payload.companyIds?.[0],
+                ) || null;
+            }
+          }
+        } catch {}
+      }
+      const rows = await query(
+        `SELECT company_id, setting_key, setting_value
+         FROM adm_system_settings
+         WHERE (company_id = :companyId OR company_id IS NULL)
+           AND setting_key = 'SIDEBAR_DISPLAY_MODE'
+         ORDER BY CASE WHEN company_id IS NOT NULL THEN 0 ELSE 1 END ASC, id DESC LIMIT 1`,
+        { companyId: companyId ?? null }
+      );
+      let sidebarDisplayMode = "MODULES";
+      if (rows.length > 0 && rows[0].setting_value) {
+        const val = String(rows[0].setting_value).toUpperCase();
+        if (["MODULES", "SECTIONS", "PAGES"].includes(val)) {
+          sidebarDisplayMode = val;
+        }
+      }
+      res.json({ success: true, sidebar_display_mode: sidebarDisplayMode });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post(
+  "/settings/sidebar-display-mode",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureSystemSettingsTable();
+      const { companyId } = req.scope || {};
+      const rawMode = String(req.body?.sidebar_display_mode || req.body?.mode || "MODULES").toUpperCase();
+      const sidebarMode = ["MODULES", "SECTIONS", "PAGES"].includes(rawMode) ? rawMode : "MODULES";
+
+      await query(
+        `DELETE FROM adm_system_settings 
+         WHERE setting_key = 'SIDEBAR_DISPLAY_MODE' AND (company_id = :companyId OR company_id IS NULL)`,
+        { companyId: companyId ?? null }
+      );
+      if (companyId) {
+        await query(
+          `INSERT INTO adm_system_settings (company_id, branch_id, setting_key, setting_value)
+           VALUES (:companyId, NULL, 'SIDEBAR_DISPLAY_MODE', :sidebarMode)`,
+          { companyId, sidebarMode }
+        );
+      }
+      await query(
+        `INSERT INTO adm_system_settings (company_id, branch_id, setting_key, setting_value)
+         VALUES (NULL, NULL, 'SIDEBAR_DISPLAY_MODE', :sidebarMode)`,
+        { sidebarMode }
+      );
+
+      res.json({
+        success: true,
+        message: "Sidebar display mode updated successfully",
+        sidebar_display_mode: sidebarMode,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// ===== Floating Chat Widget Visibility Settings =====
+router.get(
+  "/settings/floating-chat",
+  async (req, res, next) => {
+    try {
+      await ensureSystemSettingsTable();
+      let companyId = req.scope?.companyId ?? null;
+      if (!companyId) {
+        try {
+          const authHeader = String(req.headers.authorization || "");
+          const customHeader = String(req.headers["x-access-token"] || "");
+          const token = authHeader.startsWith("Bearer ")
+            ? authHeader.slice(7).trim()
+            : customHeader.trim();
+          if (token) {
+            const payload = verifyAccessToken(token);
+            if (payload) {
+              companyId =
+                Number(
+                  req.headers["x-company-id"] ||
+                    payload.companyId ||
+                    payload.company_id ||
+                    payload.companyIds?.[0],
+                ) || null;
+            }
+          }
+        } catch {}
+      }
+      const rows = await query(
+        `SELECT company_id, setting_key, setting_value
+         FROM adm_system_settings
+         WHERE (company_id = :companyId OR company_id IS NULL)
+           AND setting_key = 'FLOATING_CHAT_ENABLED'
+         ORDER BY CASE WHEN company_id IS NOT NULL THEN 0 ELSE 1 END ASC, id DESC LIMIT 1`,
+        { companyId: companyId ?? null }
+      );
+      let enabled = true;
+      if (rows.length > 0 && rows[0].setting_value !== undefined && rows[0].setting_value !== null) {
+        enabled = rows[0].setting_value === "true" || rows[0].setting_value === "1";
+      }
+      res.json({ success: true, enabled });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+router.post(
+  "/settings/floating-chat",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureSystemSettingsTable();
+      const { companyId } = req.scope || {};
+      const enabled = req.body?.enabled === true || req.body?.enabled === "true" || req.body?.enabled === 1 || req.body?.enabled === "1";
+      const settingValue = enabled ? "true" : "false";
+
+      await query(
+        `DELETE FROM adm_system_settings 
+         WHERE setting_key = 'FLOATING_CHAT_ENABLED' AND (company_id = :companyId OR company_id IS NULL)`,
+        { companyId: companyId ?? null }
+      );
+      if (companyId) {
+        await query(
+          `INSERT INTO adm_system_settings (company_id, branch_id, setting_key, setting_value)
+           VALUES (:companyId, NULL, 'FLOATING_CHAT_ENABLED', :settingValue)`,
+          { companyId, settingValue }
+        );
+      }
+      await query(
+        `INSERT INTO adm_system_settings (company_id, branch_id, setting_key, setting_value)
+         VALUES (NULL, NULL, 'FLOATING_CHAT_ENABLED', :settingValue)`,
+        { settingValue }
+      );
+
+      res.json({
+        success: true,
+        message: "Floating chat setting updated successfully",
+        enabled,
       });
     } catch (err) {
       next(err);
@@ -4257,6 +4597,7 @@ router.get("/settings/env", requireAuth, async (req, res, next) => {
       TEMPLATE_SERVICE_ORDER: getVal("TEMPLATE_SERVICE_ORDER") || "Dear {customer_name},\n\nYour Service Order {document_no} for {amount} has been {status}.\n\nThank you!",
       TEMPLATE_MAINTENANCE_JOB: getVal("TEMPLATE_MAINTENANCE_JOB") || "Dear {customer_name},\n\nYour Maintenance Job {document_no} has been {status}.\n\nThank you!",
       TEMPLATE_PAYMENT_VOUCHER: getVal("TEMPLATE_PAYMENT_VOUCHER") || "Dear {customer_name},\n\nYour Payment Voucher {document_no} for {amount} has been {status}.\n\nThank you!",
+      TEMPLATE_TASK_ASSIGNED: getVal("TEMPLATE_TASK_ASSIGNED") || "Hello {assigned_to},\n\nYou have been assigned a new task: \"{task_title}\" on project \"{project_name}\".\nPriority: {priority}\nDue Date: {due_date}\nAssigned by: {assigned_by}\n\nPlease check your workspace to get started.\n\nThank you!",
     });
   } catch (err) {
     next(err);
@@ -4277,7 +4618,7 @@ router.post("/settings/env", requireAuth, async (req, res, next) => {
       "GOOGLE_MAPS_API_KEY", "GROQ_API_KEY", "ARKESEL_API_KEY", "ARKESEL_SENDER_ID", "GREEN_API_ID_INSTANCE", "GREEN_API_TOKEN_INSTANCE",
       "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "SMTP_FROM", "SMTP_SECURE",
       "TEMPLATE_SALES_ORDER", "TEMPLATE_PURCHASE_ORDER", "TEMPLATE_SERVICE_ORDER", 
-      "TEMPLATE_MAINTENANCE_JOB", "TEMPLATE_PAYMENT_VOUCHER"
+      "TEMPLATE_MAINTENANCE_JOB", "TEMPLATE_PAYMENT_VOUCHER", "TEMPLATE_TASK_ASSIGNED"
     ];
 
     for (const key of allowedKeys) {

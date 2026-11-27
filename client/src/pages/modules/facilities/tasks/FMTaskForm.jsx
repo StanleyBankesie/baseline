@@ -217,6 +217,29 @@ export default function FMTaskForm() {
     }
   };
 
+  const handleDateChange = (field, value) => {
+    const newStart = field === "startDate" ? value : formData.startDate;
+    const newEnd = field === "dueDate" ? value : formData.dueDate;
+    let newHours = formData.estimatedHours;
+    if (newStart && newEnd) {
+      const s = new Date(newStart + "T00:00:00");
+      const e = new Date(newEnd + "T00:00:00");
+      if (!isNaN(s.getTime()) && !isNaN(e.getTime())) {
+        const diffDays = Math.round((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24));
+        if (diffDays > 1) {
+          newHours = diffDays;
+        } else if (diffDays === 1 && Number(newHours) > 1) {
+          newHours = 1;
+        }
+      }
+    }
+    setFormData((prev) => ({
+      ...prev,
+      [field]: value,
+      estimatedHours: newHours,
+    }));
+  };
+
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
     setSaving(true);
@@ -448,9 +471,7 @@ export default function FMTaskForm() {
                     type="date"
                     className="input w-full"
                     value={formData.startDate}
-                    onChange={(e) =>
-                      setFormData({ ...formData, startDate: e.target.value })
-                    }
+                    onChange={(e) => handleDateChange("startDate", e.target.value)}
                   />
                 </div>
 
@@ -462,9 +483,7 @@ export default function FMTaskForm() {
                     type="date"
                     className="input w-full"
                     value={formData.dueDate}
-                    onChange={(e) =>
-                      setFormData({ ...formData, dueDate: e.target.value })
-                    }
+                    onChange={(e) => handleDateChange("dueDate", e.target.value)}
                   />
                 </div>
 

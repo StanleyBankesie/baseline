@@ -1,5 +1,5 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Activity, Clock, CheckCircle2, Map } from "lucide-react";
+import { Activity, Clock, CheckCircle2, Map , ArrowLeft, Truck } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PlusOutlined, EditOutlined, DeleteOutlined } from "@ant-design/icons";
@@ -138,28 +138,33 @@ export default function RoutesList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>
           );
         })}</MobileMovingCarousel>
 
-      <div className="card">
-        <div className="flex justify-between items-center bg-brand p-6">
-          <div>
-            <h1 className="text-3xl font-bold text-white mb-2">Transport Routes</h1>
-            <p className="text-brand-100">Manage standard travel routes and distances</p>
-          </div>
-          <div className="flex gap-2">
-            <Link to="/transport" className="btn btn-secondary">
-              Return to Menu
-            </Link>
-            <button className="btn-success" onClick={handleAdd}>
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/transport" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Truck size={24} className="text-brand-900 dark:text-brand-400" /> Transport Routes
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Manage standard travel routes and distances
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="btn btn-primary inline-flex items-center gap-2" onClick={handleAdd}>
               <PlusOutlined /> New Route
-            </button>
-          </div>
-        </div>
+            </button>
+        </div>
       </div>
       <div className="card">
         <div className="card-body p-0">

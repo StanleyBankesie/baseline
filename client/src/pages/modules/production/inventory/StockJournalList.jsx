@@ -113,26 +113,26 @@ export default function ProductionStockJournalList() {
     <div className="space-y-6 max-w-7xl mx-auto p-4 md:p-6 animate-in fade-in duration-300">
       
       {/* Header Banner */}
-      <div className="card">
-        <div className="card-header bg-brand-900 text-white dark:bg-brand-950 rounded-t-lg flex flex-wrap justify-between items-center gap-4">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/production?section=Shop%20Floor%20%26%20Execution" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
           <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300 flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
               <Factory className="h-7 w-7 text-amber-400" />
               Production Stock Journals
             </h1>
-            <p className="text-sm mt-1 text-slate-100">
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
               Manufacturing floor logs for raw material consumption (OUT) and finished goods production output (IN).
             </p>
           </div>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <Link to="/production?section=Shop%20Floor%20%26%20Execution" className="font-sans btn btn-secondary text-sm">
-              Return to Menu
-            </Link>
-            
-            <Link to="/production/inventory/journal/new" className="btn-success flex items-center gap-1.5 text-sm font-bold">
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/production/inventory/journal/new" className="btn btn-primary inline-flex items-center gap-2">
               <Plus size={15} /> Create Production Journal
             </Link>
-          </div>
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Activity, Clock, CheckCircle2, Scale } from "lucide-react";
+import { Activity, Clock, CheckCircle2, Scale , ArrowLeft, Package } from "lucide-react";
 /**
  * @fileoverview UnitConversionsList component.
  * Provides functionality for UnitConversionsList.
@@ -123,30 +123,30 @@ export default function UnitConversionsList() {
     <div className="space-y-6">
             
 
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                Unit Conversion
-              </h1>
-              <p className="hidden sm:block text-sm mt-1">Define unit conversions per item</p>
-            </div>
-            <div className="grid grid-cols-2 sm:flex gap-2">
-              <Link to="/inventory?section=Stock%20Operations" className="btn btn-secondary">
-                Return to Menu
-              </Link>
-              <button
-                className="btn-success"
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/inventory?section=Stock%20Operations" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Package size={24} className="text-brand-900 dark:text-brand-400" /> Unit Conversion
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Define unit conversions per item
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+                className="btn btn-primary inline-flex items-center gap-2"
                 onClick={() => openModal("create")}
               >
                 + New Conversion
-              </button>
-            </div>
-          </div>
-        </div>
-
-        </div>
+              </button>
+        </div>
+      </div>
 
       {/* Metric Stats Cards Carousel */}
       {/* Metric Stats Cards */}
@@ -198,7 +198,7 @@ export default function UnitConversionsList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

@@ -11,6 +11,7 @@
  */
 
 import React, { useState, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import {
   Layers,
   Sparkles,
@@ -49,6 +50,7 @@ export default function BaselineManagerDrawer({
   tasks = [],
   milestones = [],
   onRefresh,
+  isFullscreen = false,
 }) {
   const [activeTab, setActiveTab] = useState("overview"); // "overview" | "edit_proposed" | "variances" | "history"
 
@@ -233,6 +235,16 @@ export default function BaselineManagerDrawer({
     );
   };
 
+  // Escape key close
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const currentBaseline = baselineDetails?.baseline || null;
@@ -240,9 +252,17 @@ export default function BaselineManagerDrawer({
   const isApproved = currentBaseline?.status === "APPROVED";
   const isProposed = currentBaseline?.status === "PROPOSED";
 
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs transition-opacity animate-in fade-in duration-200">
-      <div className="w-full max-w-4xl bg-white dark:bg-slate-900 h-full shadow-2xl flex flex-col border-l border-slate-200 dark:border-slate-800 animate-in slide-in-from-right duration-300">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 md:p-6 overflow-y-auto animate-in fade-in duration-150"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 my-auto"
+        onClick={(e) => e.stopPropagation()}
+      >
         
         {/* ── Top Header ── */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-800/40">
@@ -1051,11 +1071,12 @@ export default function BaselineManagerDrawer({
             onClick={onClose}
             className="btn btn-secondary text-sm h-9 px-4 rounded-xl font-semibold"
           >
-            Close Workspace
+            Close
           </button>
         </div>
 
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

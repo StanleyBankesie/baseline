@@ -359,10 +359,10 @@ function BIHub() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <button
           onClick={() => navigate("/business-intelligence/executive-dashboard")}
-          className="flex items-center gap-3 p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-brand-400 hover:shadow-erp transition-all group text-left"
+          className="flex items-center gap-3 p-4 lg:p-3 lg:py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-brand-400 hover:shadow-erp transition-all group text-left"
         >
-          <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-900/30 flex items-center justify-center text-brand-700 dark:text-brand-300">
-            <LayoutDashboard size={20} />
+          <div className="w-10 h-10 lg:w-8 lg:h-8 rounded-xl bg-brand-50 dark:bg-brand-900/30 flex items-center justify-center text-brand-700 dark:text-brand-300 shrink-0">
+            <LayoutDashboard size={20} className="lg:w-4 lg:h-4" />
           </div>
           <div>
             <div className="text-sm font-bold text-slate-800 dark:text-slate-200">Executive Dashboard</div>
@@ -372,10 +372,10 @@ function BIHub() {
 
         <button
           onClick={() => navigate("/business-intelligence/etl-pipelines")}
-          className="flex items-center gap-3 p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-brand-400 hover:shadow-erp transition-all group text-left"
+          className="flex items-center gap-3 p-4 lg:p-3 lg:py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-brand-400 hover:shadow-erp transition-all group text-left"
         >
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-700 dark:text-emerald-300">
-            <GitPullRequest size={20} />
+          <div className="w-10 h-10 lg:w-8 lg:h-8 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-700 dark:text-emerald-300 shrink-0">
+            <GitPullRequest size={20} className="lg:w-4 lg:h-4" />
           </div>
           <div>
             <div className="text-sm font-bold text-slate-800 dark:text-slate-200">ETL Pipeline Manager</div>
@@ -385,10 +385,10 @@ function BIHub() {
 
         <button
           onClick={() => navigate("/business-intelligence/multidimensional")}
-          className="flex items-center gap-3 p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-brand-400 hover:shadow-erp transition-all group text-left"
+          className="flex items-center gap-3 p-4 lg:p-3 lg:py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-brand-400 hover:shadow-erp transition-all group text-left"
         >
-          <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-900/30 flex items-center justify-center text-purple-700 dark:text-purple-300">
-            <BarChart3 size={20} />
+          <div className="w-10 h-10 lg:w-8 lg:h-8 rounded-xl bg-purple-50 dark:bg-purple-900/30 flex items-center justify-center text-purple-700 dark:text-purple-300 shrink-0">
+            <BarChart3 size={20} className="lg:w-4 lg:h-4" />
           </div>
           <div>
             <div className="text-sm font-bold text-slate-800 dark:text-slate-200">Multidimensional OLAP</div>
@@ -408,10 +408,10 @@ function BIHub() {
                 <button
                   key={item.path}
                   onClick={() => navigate(item.path)}
-                  className="flex flex-col items-start gap-2 p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-brand-400 hover:shadow-erp transition-all text-left group"
+                  className="flex flex-col items-start gap-2 p-4 lg:p-3 lg:py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-brand-400 hover:shadow-erp transition-all text-left group"
                 >
-                  <div className="w-9 h-9 rounded-lg bg-brand-50 dark:bg-brand-900/30 flex items-center justify-center group-hover:bg-brand-100 dark:group-hover:bg-brand-900/60 transition-colors">
-                    <Icon size={18} className="text-brand-600 dark:text-brand-400" />
+                  <div className="w-9 h-9 lg:w-7 lg:h-7 rounded-lg bg-brand-50 dark:bg-brand-900/30 flex items-center justify-center group-hover:bg-brand-100 dark:group-hover:bg-brand-900/60 transition-colors shrink-0">
+                    <Icon size={18} className="text-brand-600 dark:text-brand-400 lg:w-3.5 lg:h-3.5" />
                   </div>
                   <span className="text-sm font-medium text-slate-700 dark:text-slate-200 leading-tight">{item.label}</span>
                 </button>

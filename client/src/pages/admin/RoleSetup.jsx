@@ -600,11 +600,11 @@ export default function RoleSetup() {
 
                 return (
                   <div key={moduleKey} className="border rounded-lg overflow-hidden shadow-sm">
-                    <div className="px-4 py-3 bg-slate-50 border-b flex items-center justify-between gap-4">
+                    <div className="px-4 py-3 bg-brand-900 dark:bg-slate-800 text-white border-b border-brand-950 dark:border-slate-700 flex items-center justify-between gap-4">
                       <label className="flex items-center gap-3 cursor-pointer">
                         <input
                           type="checkbox"
-                          className="checkbox"
+                          className="checkbox accent-[#FBBE23]"
                           checked={isModuleSelected}
                           onChange={(e) =>
                             handleModuleToggle(moduleKey, e.target.checked)
@@ -614,13 +614,13 @@ export default function RoleSetup() {
                           {module.icon} {module.name}
                         </span>
                       </label>
-                      <div className="flex items-center gap-4 text-sm text-slate-600">
+                      <div className="flex items-center gap-4 text-sm text-brand-100 dark:text-slate-300">
                         <span>{allVisibleFeatures.length} licensed pages</span>
                         {isModuleSelected && allVisibleKeys.length > 0 && (
-                          <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                          <label className="flex items-center gap-2 text-sm font-medium cursor-pointer text-white hover:text-brand-200">
                             <input
                               type="checkbox"
-                              className="checkbox checkbox-sm text-blue-600"
+                              className="checkbox checkbox-sm accent-[#FBBE23]"
                               checked={isAllSelected}
                               onChange={(e) =>
                                 handleModuleSelectAll(

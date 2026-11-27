@@ -18,7 +18,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import ReactFlow, {
   MiniMap,
   Controls,
@@ -417,6 +417,7 @@ const getCleanRootTemplate = (title = "") => {
 };
 
 export default function ProjectMindmapPage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const currentUserId = user?.id || user?.sub || user?.username || "default_user";
   const currentUserName = user?.username || user?.full_name || user?.name || "User";
@@ -1345,13 +1346,14 @@ export default function ProjectMindmapPage() {
       {/* 1. Header Card */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
         <div className="flex items-center gap-3.5">
-          <Link
-            to="/project-management"
-            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shadow-sm shrink-0"
-            title="Back to Project Management"
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate("/project-management"))}
+            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shadow-sm shrink-0 cursor-pointer"
+            title="Go back to previous page"
           >
             <ArrowLeft size={18} />
-          </Link>
+          </button>
           <div className="p-2.5 rounded-xl bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-950/40 dark:to-indigo-950/30 text-purple-700 dark:text-purple-300 border border-purple-200/50 dark:border-purple-800/50 shadow-sm shrink-0">
             <Brain size={22} className="stroke-[2.2]" />
           </div>
@@ -1465,9 +1467,9 @@ export default function ProjectMindmapPage() {
             <Link
               to="/project-management/tasks/execution"
               className="btn btn-secondary inline-flex items-center gap-1.5 h-9 text-xs px-3 rounded-xl shadow-sm shrink-0 whitespace-nowrap"
-              title="Go to Task Execution Dashboard"
+              title="Go to Task Execution"
             >
-              <ListTodo size={14} /> Execution Dashboard
+              <ListTodo size={14} /> Task Execution
             </Link>
           </div>
         </div>

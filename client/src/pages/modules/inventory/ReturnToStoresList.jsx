@@ -1,5 +1,5 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Send, X, Activity, Clock, CheckCircle2, RotateCcw } from "lucide-react";
+import { Send, X, Activity, Clock, CheckCircle2, RotateCcw , ArrowLeft, Package } from "lucide-react";
 /**
  * @fileoverview ReturnToStoresList component.
  * Provides functionality for ReturnToStoresList.
@@ -423,35 +423,29 @@ export default function ReturnToStoresList() {
 
   return (
     <div className="space-y-6">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg p-4">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <div>
-              <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <span>↩️</span> Return to Stores
-              </h1>
-              <p className="text-sm text-brand-100 mt-1">
-                Manage material returns and approvals
-              </p>
-            </div>
-            <div className="grid grid-cols-2 sm:flex gap-2">
-              <Link to="/inventory?section=Stock%20Operations" className="btn btn-secondary">
-                Return to Menu
-              </Link>
-              <Link
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/inventory?section=Stock%20Operations" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Package size={24} className="text-brand-900 dark:text-brand-400" /> <span>↩️</span> Return to Stores
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Manage material returns and approvals
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
                 to="/inventory/return-to-stores/new"
                 className="btn btn-primary bg-[#2E7D9F] hover:bg-[#24637e] text-white px-4 py-2 rounded-lg flex items-center gap-2"
               >
                 <span>+</span> New Return
-              </Link>
-            </div>
-          </div>
-
-      
-
-
-        
-        </div>
+              </Link>
+        </div>
       </div>
 
       {/* Metric Stats Cards Carousel */}
@@ -504,7 +498,7 @@ export default function ReturnToStoresList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

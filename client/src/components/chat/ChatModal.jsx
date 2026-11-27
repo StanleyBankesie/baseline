@@ -2,10 +2,11 @@
  * @fileoverview ChatModal component and related sub-components for the chat system.
  */
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { api } from "../../api/client";
 import useSocket from "../../hooks/useSocket";
 import { useAuth } from "../../auth/AuthContext";
+import { toast } from "react-toastify";
 // Default OmniSuite Chat Background Wallpaper
 import defaultChatBg from "../../assets/resources/CHAT_BACKGROUND.png";
 import {
@@ -24,12 +25,52 @@ import {
   ExternalLink,
   ChevronLeft,
   Loader2,
-  Plus,
   RotateCcw,
+  Users,
+  UserPlus,
+  FolderKanban,
+  Info,
+  LogOut,
+  Shield,
+  ShieldCheck,
 } from "lucide-react";
+
+// Self-contained Plus icon component (safe from bundler/HMR import issues)
+const Plus = ({ size = 14, className = "" }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+  >
+    <line x1="12" y1="5" x2="12" y2="19" />
+    <line x1="5" y1="12" x2="19" y2="12" />
+  </svg>
+);
+
+function getSenderColor(id) {
+  const colors = [
+    "text-emerald-600 dark:text-emerald-400",
+    "text-sky-600 dark:text-sky-400",
+    "text-violet-600 dark:text-violet-400",
+    "text-amber-600 dark:text-amber-400",
+    "text-rose-600 dark:text-rose-400",
+    "text-teal-600 dark:text-teal-400",
+    "text-indigo-600 dark:text-indigo-400",
+    "text-pink-600 dark:text-pink-400",
+  ];
+  const num = Number(id) || 0;
+  return colors[num % colors.length];
+}
 
 /**
  * Renders the list of conversations and available users to chat with.
+ * Supports Project Groups and Direct Chats tabs.
  * @param {Object} props
  * @returns {JSX.Element}
  */
@@ -41,8 +82,37 @@ function ConversationList({
   onStart,
   unreadByUser,
   onCloseSidebar,
+  onOpenCreateGroup,
+  activeTab = "direct",
+  setActiveTab,
 }) {
   const [search, setSearch] = useState("");
+
+  const groups = useMemo(() => {
+    const list = (items || []).filter((c) => Boolean(c.is_group));
+    if (!search.trim()) return list;
+    const q = search.toLowerCase();
+    return list.filter(
+      (g) =>
+        g.title?.toLowerCase().includes(q) ||
+        g.project_name?.toLowerCase().includes(q) ||
+        g.project_code?.toLowerCase().includes(q) ||
+        g.description?.toLowerCase().includes(q),
+    );
+  }, [items, search]);
+
+  const totalGroupUnread = useMemo(() => {
+    return (items || [])
+      .filter((c) => Boolean(c.is_group))
+      .reduce((sum, g) => sum + Number(g.unread_count || 0), 0);
+  }, [items]);
+
+  const totalDirectUnread = useMemo(() => {
+    return Object.values(unreadByUser || {}).reduce(
+      (sum, val) => sum + Number(val || 0),
+      0,
+    );
+  }, [unreadByUser]);
 
   const filteredUsers = useMemo(() => {
     if (!search.trim()) return users || [];
@@ -72,13 +142,69 @@ function ConversationList({
         </button>
       </div>
 
-      {/* Search Filter */}
-      <div className="p-2.5 border-b border-slate-200/60 dark:border-slate-800">
+      {/* Tabs: Project Groups vs Direct Chats */}
+      <div className="p-2 border-b border-slate-200/60 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-850">
+        <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-200/70 dark:bg-slate-800 rounded-xl text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("groups");
+              setSearch("");
+            }}
+            className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              activeTab === "groups"
+                ? "bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+            }`}
+          >
+            <FolderKanban size={13} />
+            <span>Groups</span>
+            {totalGroupUnread > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-emerald-500 text-white text-[9px] font-extrabold leading-tight">
+                {totalGroupUnread}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("direct");
+              setSearch("");
+            }}
+            className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              activeTab === "direct"
+                ? "bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-xs"
+                : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+            }`}
+          >
+            <Users size={13} />
+            <span>Direct</span>
+            {totalDirectUnread > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-brand-600 text-white text-[9px] font-extrabold leading-tight">
+                {totalDirectUnread}
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Search Filter & Action Header */}
+      <div className="p-2.5 border-b border-slate-200/60 dark:border-slate-800 space-y-2">
+        {activeTab === "groups" && (
+          <button
+            type="button"
+            onClick={onOpenCreateGroup}
+            className="w-full btn btn-primary py-1.5 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white border-none"
+          >
+            <Plus size={13} />
+            <span>New Project Group</span>
+          </button>
+        )}
         <div className="relative">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Search users..."
+            placeholder={activeTab === "groups" ? "Search project groups..." : "Search users..."}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs outline-none focus:ring-1 focus:ring-brand-500 text-slate-800 dark:text-slate-200 placeholder:text-slate-400"
@@ -86,9 +212,78 @@ function ConversationList({
         </div>
       </div>
 
-      {/* Users List */}
+      {/* List Body */}
       <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/40">
-        {filteredUsers.length === 0 ? (
+        {activeTab === "groups" ? (
+          groups.length === 0 ? (
+            <div className="p-6 text-center text-xs text-slate-400 space-y-2">
+              <FolderKanban size={28} className="mx-auto text-slate-300 dark:text-slate-600" />
+              <p className="font-semibold text-slate-600 dark:text-slate-300">No project groups found</p>
+              <p className="text-[11px] leading-relaxed">
+                Groups are private to their members. Create a project group to collaborate!
+              </p>
+              <button
+                type="button"
+                onClick={onOpenCreateGroup}
+                className="mt-2 text-xs px-3 py-1.5 rounded-xl font-bold inline-flex items-center gap-1 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 cursor-pointer"
+              >
+                <Plus size={12} />
+                <span>Create Group</span>
+              </button>
+            </div>
+          ) : (
+            groups.map((g) => {
+              const isSelected = activeId && Number(activeId) === Number(g.id);
+              const unread = Number(g.unread_count || 0);
+              return (
+                <button
+                  key={g.id}
+                  onClick={() => onOpen(g)}
+                  className={`w-full text-left px-3 py-2.5 flex items-center gap-3 transition-colors cursor-pointer ${
+                    isSelected
+                      ? "bg-emerald-50/90 dark:bg-emerald-950/40 border-l-3 border-emerald-600"
+                      : "hover:bg-slate-100/70 dark:hover:bg-slate-800/60"
+                  }`}
+                >
+                  <div className="relative shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 flex items-center justify-center font-bold text-sm shadow-xs">
+                      <FolderKanban size={18} className="text-emerald-600 dark:text-emerald-400" />
+                    </div>
+                    <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[8px] font-bold ring-2 ring-white dark:ring-slate-900">
+                      G
+                    </span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                        {g.title}
+                      </span>
+                      {unread > 0 && (
+                        <span className="min-w-4 h-4 px-1 rounded-full bg-emerald-500 text-white text-[10px] font-bold flex items-center justify-center shadow-xs shrink-0">
+                          {unread}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      {g.project_code && (
+                        <span className="px-1 py-0.2 rounded text-[9px] font-bold bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 shrink-0">
+                          {g.project_code}
+                        </span>
+                      )}
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
+                        {g.last_message || (g.project_name ? g.project_name : "Team group chat")}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1 mt-0.5">
+                      <Users size={10} />
+                      <span>{g.member_count || 1} participants</span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })
+          )
+        ) : filteredUsers.length === 0 ? (
           <div className="p-4 text-center text-xs text-slate-400 italic">
             No contacts found
           </div>
@@ -211,7 +406,7 @@ function ContactCard({ content }) {
  * @param {Object} props
  * @returns {JSX.Element}
  */
-function MessageList({ items, myId, bgUrl }) {
+function MessageList({ items, myId, bgUrl, isGroup }) {
   const ref = useRef(null);
   useEffect(() => {
     if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
@@ -240,7 +435,7 @@ function MessageList({ items, myId, bgUrl }) {
       ref={ref}
       className="flex-1 overflow-auto p-4 space-y-2 chat-bg"
       style={{
-        backgroundImage: bgUrl ? `url('${bgUrl}')` : "none",
+        backgroundImage: `url('${bgUrl || defaultChatBg}')`,
         backgroundRepeat: "no-repeat",
         backgroundSize: "cover",
         backgroundPosition: "center",
@@ -260,6 +455,25 @@ function MessageList({ items, myId, bgUrl }) {
           currDate.getMonth() !== prevDate.getMonth() ||
           currDate.getDate() !== prevDate.getDate();
 
+        if (type === "system") {
+          return (
+            <React.Fragment key={m.id}>
+              {showSeparator && (
+                <div className="flex justify-center my-3">
+                  <div className="text-[11px] px-3 py-1 rounded-full bg-slate-200/90 dark:bg-slate-700 text-slate-700 dark:text-slate-200 shadow-2xs font-medium">
+                    {dayLabel(currDate)}
+                  </div>
+                </div>
+              )}
+              <div className="flex justify-center my-2">
+                <div className="text-[11px] px-3.5 py-1 rounded-full bg-slate-100/90 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium italic border border-slate-200/60 dark:border-slate-700/60 shadow-2xs text-center max-w-sm">
+                  {m.content}
+                </div>
+              </div>
+            </React.Fragment>
+          );
+        }
+
         return (
           <React.Fragment key={m.id}>
             {showSeparator && (
@@ -270,8 +484,19 @@ function MessageList({ items, myId, bgUrl }) {
               </div>
             )}
             <div
-              className={"flex " + (outgoing ? "justify-end" : "justify-start")}
+              className={
+                "flex gap-1.5 " +
+                (outgoing ? "justify-end" : "justify-start items-end")
+              }
             >
+              {!outgoing && isGroup && (
+                <img
+                  src={m.sender_avatar || "/default-avatar.png"}
+                  alt=""
+                  className="w-6 h-6 rounded-full object-cover shrink-0 mb-1 border border-slate-200 dark:border-slate-700 shadow-2xs"
+                  title={m.sender_name || m.sender_username}
+                />
+              )}
               <div
                 className={
                   "max-w-[78%] px-3.5 py-2.5 rounded-2xl text-sm shadow-xs " +
@@ -280,6 +505,16 @@ function MessageList({ items, myId, bgUrl }) {
                     : "bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 rounded-bl-xs border border-slate-200/80 dark:border-slate-700")
                 }
               >
+                {!outgoing && isGroup && (
+                  <div
+                    className={
+                      "text-[11px] font-extrabold mb-1 truncate " +
+                      getSenderColor(m.sender_id)
+                    }
+                  >
+                    {m.sender_name || m.sender_username || "Colleague"}
+                  </div>
+                )}
                 {type === "text" && (
                   <span className="leading-relaxed whitespace-pre-wrap break-words">
                     {m.content}
@@ -401,6 +636,592 @@ function MessageList({ items, myId, bgUrl }) {
 }
 
 /**
+ * Modal to create a new project group chat with invited members.
+ */
+function CreateGroupModal({
+  open,
+  onClose,
+  projects,
+  users,
+  onCreated,
+}) {
+  const [projectId, setProjectId] = useState("");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [selectedUserIds, setSelectedUserIds] = useState([]);
+  const [userFilter, setUserFilter] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setProjectId("");
+      setTitle("");
+      setDescription("");
+      setSelectedUserIds([]);
+      setUserFilter("");
+    }
+  }, [open]);
+
+  if (!open) return null;
+
+  const handleProjectSelect = (pid) => {
+    setProjectId(pid);
+    if (pid && pid !== "none") {
+      const p = projects.find((x) => String(x.id) === String(pid));
+      if (p && !title) {
+        setTitle(`${p.name} Team`);
+      }
+    }
+  };
+
+  const toggleUser = (uid) => {
+    setSelectedUserIds((prev) =>
+      prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid],
+    );
+  };
+
+  const selectAll = () => {
+    setSelectedUserIds((users || []).map((u) => u.id));
+  };
+
+  const deselectAll = () => {
+    setSelectedUserIds([]);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!title.trim()) {
+      toast.error("Please enter a group name");
+      return;
+    }
+    try {
+      setSubmitting(true);
+      const payload = {
+        title: title.trim(),
+        description: description.trim(),
+        project_id: projectId && projectId !== "none" ? Number(projectId) : null,
+        member_ids: selectedUserIds,
+      };
+      const res = await api.post("/chat/groups", payload);
+      toast.success("Project group created successfully!");
+      if (onCreated) onCreated(res.data?.group);
+      onClose();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to create group");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const filtered = (users || []).filter((u) => {
+    if (!userFilter.trim()) return true;
+    const q = userFilter.toLowerCase();
+    return (
+      u.username?.toLowerCase().includes(q) ||
+      u.full_name?.toLowerCase().includes(q) ||
+      u.email?.toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <div className="fixed inset-0 z-60 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+        {/* Header */}
+        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/40">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+              <FolderKanban size={17} />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                New Project Group Chat
+              </h3>
+              <p className="text-[11px] text-slate-400">
+                WhatsApp-style team chat exclusive to invited members
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Form Body */}
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 space-y-3.5 text-xs">
+          {/* Project Link */}
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              Select Project (Optional)
+            </label>
+            <select
+              value={projectId}
+              onChange={(e) => handleProjectSelect(e.target.value)}
+              className="w-full p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-1 focus:ring-brand-500 text-slate-900 dark:text-slate-100 font-medium"
+            >
+              <option value="">-- Link to a Project --</option>
+              <option value="none">Standalone Group (No Project)</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  [{p.code || "PRJ"}] {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Group Name */}
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              Group Subject / Name *
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. Residential Tower - Execution Team"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-1 focus:ring-brand-500 text-slate-900 dark:text-slate-100 font-semibold"
+            />
+          </div>
+
+          {/* Description */}
+          <div>
+            <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+              Group Description (Optional)
+            </label>
+            <input
+              type="text"
+              placeholder="Provide a topic, guidelines, or notice..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:ring-1 focus:ring-brand-500 text-slate-900 dark:text-slate-100"
+            />
+          </div>
+
+          {/* Member Selection */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="font-bold text-slate-700 dark:text-slate-300">
+                Add Participants ({selectedUserIds.length} selected)
+              </label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={selectAll}
+                  className="text-[11px] text-brand-600 hover:underline font-semibold cursor-pointer"
+                >
+                  Select all
+                </button>
+                <span className="text-slate-300">|</span>
+                <button
+                  type="button"
+                  onClick={deselectAll}
+                  className="text-[11px] text-slate-400 hover:underline cursor-pointer"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            {/* Member Search filter */}
+            <div className="relative mb-2">
+              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search colleagues to add..."
+                value={userFilter}
+                onChange={(e) => setUserFilter(e.target.value)}
+                className="w-full pl-7 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-lg text-xs outline-none focus:ring-1 focus:ring-brand-500"
+              />
+            </div>
+
+            {/* Colleagues checklist */}
+            <div className="border border-slate-200/80 dark:border-slate-700 rounded-xl max-h-48 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900 p-1">
+              {filtered.length === 0 ? (
+                <div className="p-3 text-center text-slate-400 text-xs italic">
+                  No colleagues match search
+                </div>
+              ) : (
+                filtered.map((u) => {
+                  const isChecked = selectedUserIds.includes(u.id);
+                  return (
+                    <label
+                      key={u.id}
+                      className="flex items-center gap-2.5 p-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 rounded-lg cursor-pointer transition-colors"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleUser(u.id)}
+                        className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
+                      />
+                      <img
+                        src={u.profile_picture_url || "/default-avatar.png"}
+                        alt=""
+                        className="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                          {u.full_name || u.username}
+                        </div>
+                        <div className="text-[10px] text-slate-400 truncate">
+                          @{u.username}
+                        </div>
+                      </div>
+                    </label>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn btn-secondary px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn btn-primary px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50 bg-emerald-600 hover:bg-emerald-700 text-white border-none"
+            >
+              {submitting ? <Loader2 size={13} className="animate-spin" /> : <FolderKanban size={13} />}
+              <span>Create Group</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Modal to view group info, member list, and add/remove participants.
+ */
+function GroupInfoModal({
+  open,
+  onClose,
+  group,
+  myId,
+  allUsers,
+  onMembersUpdated,
+  onLeaveGroup,
+}) {
+  const [members, setMembers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [addingUser, setAddingUser] = useState(false);
+  const [selectedNewUsers, setSelectedNewUsers] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const loadMembers = useCallback(async () => {
+    if (!group?.id) return;
+    try {
+      setLoading(true);
+      const res = await api.get(`/chat/groups/${group.id}/members`);
+      setMembers(Array.isArray(res.data?.items) ? res.data.items : []);
+    } catch {
+      setMembers([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [group?.id]);
+
+  useEffect(() => {
+    if (open && group?.id) {
+      loadMembers();
+      setSelectedNewUsers([]);
+      setAddingUser(false);
+    }
+  }, [open, group?.id, loadMembers]);
+
+  if (!open || !group) return null;
+
+  const myMember = members.find((m) => Number(m.id) === Number(myId));
+  const isOwnerOrAdmin = myMember?.role === "owner" || myMember?.role === "admin";
+
+  const nonMembers = (allUsers || []).filter(
+    (u) => !members.some((m) => Number(m.id) === Number(u.id)),
+  );
+
+  const handleAddMembers = async () => {
+    if (selectedNewUsers.length === 0) return;
+    try {
+      await api.post(`/chat/groups/${group.id}/members`, {
+        user_ids: selectedNewUsers,
+      });
+      toast.success("Participants added!");
+      setSelectedNewUsers([]);
+      setAddingUser(false);
+      await loadMembers();
+      if (onMembersUpdated) onMembersUpdated();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to add members");
+    }
+  };
+
+  const handleRemoveMember = async (targetUserId, targetName) => {
+    if (!window.confirm(`Remove ${targetName || "user"} from this group?`)) return;
+    try {
+      await api.delete(`/chat/groups/${group.id}/members/${targetUserId}`);
+      toast.success("Participant removed");
+      await loadMembers();
+      if (onMembersUpdated) onMembersUpdated();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to remove member");
+    }
+  };
+
+  const handleLeave = async () => {
+    if (!window.confirm("Are you sure you want to leave this project group?")) return;
+    try {
+      await api.delete(`/chat/groups/${group.id}/members/${myId}`);
+      toast.info("You left the group");
+      onClose();
+      if (onLeaveGroup) onLeaveGroup();
+    } catch (err) {
+      toast.error(err.response?.data?.message || "Failed to leave group");
+    }
+  };
+
+  const filteredMembers = members.filter((m) => {
+    if (!searchTerm.trim()) return true;
+    const q = searchTerm.toLowerCase();
+    return (
+      m.username?.toLowerCase().includes(q) ||
+      m.full_name?.toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <div className="fixed inset-0 z-60 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
+        {/* Header */}
+        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/40">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+              <FolderKanban size={18} />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                {group.title}
+              </h3>
+              <p className="text-[11px] text-slate-400">
+                {group.project_code ? `Project: ${group.project_code} • ` : ""}
+                {members.length} participants
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+          {/* Description */}
+          {group.description && (
+            <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200/80 dark:border-slate-700/80 text-slate-600 dark:text-slate-300">
+              <span className="font-bold text-[10px] uppercase text-slate-400 block mb-1">
+                Description
+              </span>
+              <p className="leading-relaxed">{group.description}</p>
+            </div>
+          )}
+
+          {/* Project Details if any */}
+          {group.project_name && (
+            <div className="p-2.5 bg-sky-50/80 dark:bg-sky-950/30 rounded-xl border border-sky-200/80 dark:border-sky-800/50 flex items-center justify-between">
+              <div>
+                <span className="text-[10px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wide">
+                  Linked Project
+                </span>
+                <div className="font-semibold text-slate-800 dark:text-slate-200 mt-0.5">
+                  [{group.project_code || "PRJ"}] {group.project_name}
+                </div>
+              </div>
+              <FolderKanban size={18} className="text-sky-500 shrink-0" />
+            </div>
+          )}
+
+          {/* Add Members section */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="font-bold text-slate-700 dark:text-slate-300">
+                Participants ({members.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => setAddingUser((v) => !v)}
+                className="text-[11px] text-emerald-600 hover:text-emerald-700 font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <UserPlus size={12} />
+                <span>{addingUser ? "Cancel" : "Add Participants"}</span>
+              </button>
+            </div>
+
+            {addingUser && (
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700 mb-3 space-y-2">
+                <span className="text-[10px] font-bold uppercase text-slate-500 block">
+                  Select Colleagues to Invite
+                </span>
+                {nonMembers.length === 0 ? (
+                  <div className="text-slate-400 text-center py-2">
+                    All colleagues are already in this group.
+                  </div>
+                ) : (
+                  <div className="max-h-36 overflow-y-auto space-y-1 border border-slate-200 dark:border-slate-700 rounded-lg p-1 bg-white dark:bg-slate-900">
+                    {nonMembers.map((u) => {
+                      const isSel = selectedNewUsers.includes(u.id);
+                      return (
+                        <label
+                          key={u.id}
+                          className="flex items-center gap-2 p-1.5 hover:bg-slate-50 dark:hover:bg-slate-800 rounded cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isSel}
+                            onChange={() =>
+                              setSelectedNewUsers((prev) =>
+                                isSel
+                                  ? prev.filter((id) => id !== u.id)
+                                  : [...prev, u.id],
+                              )
+                            }
+                            className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-3.5 h-3.5 cursor-pointer"
+                          />
+                          <span className="text-xs text-slate-800 dark:text-slate-200 truncate">
+                            {u.full_name || u.username} (@{u.username})
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+                {nonMembers.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleAddMembers}
+                    disabled={selectedNewUsers.length === 0}
+                    className="w-full btn btn-primary py-1.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 bg-emerald-600 hover:bg-emerald-700 text-white border-none"
+                  >
+                    <Plus size={12} />
+                    <span>Add Selected ({selectedNewUsers.length})</span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Search members */}
+            <div className="relative mb-2">
+              <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search participants..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-7 pr-2.5 py-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs outline-none focus:ring-1 focus:ring-brand-500"
+              />
+            </div>
+
+            {/* Members List */}
+            {loading ? (
+              <div className="p-4 text-center text-slate-400">
+                <Loader2 size={16} className="animate-spin mx-auto mb-1" />
+                Loading participants...
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-xl overflow-hidden max-h-56 overflow-y-auto bg-white dark:bg-slate-900">
+                {filteredMembers.map((m) => {
+                  const isMe = Number(m.id) === Number(myId);
+                  return (
+                    <div
+                      key={m.id}
+                      className="p-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="relative shrink-0">
+                          <img
+                            src={m.profile_picture_url || "/default-avatar.png"}
+                            alt=""
+                            className="w-7 h-7 rounded-full object-cover border border-slate-200 dark:border-slate-700"
+                          />
+                          {m.is_online && (
+                            <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-500 ring-1 ring-white dark:ring-slate-900" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900 dark:text-slate-100 truncate flex items-center gap-1.5">
+                            <span>{m.full_name || m.username}</span>
+                            {isMe && (
+                              <span className="text-[10px] text-slate-400 italic">
+                                (You)
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] text-slate-400 truncate">
+                            @{m.username}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span
+                          className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full ${
+                            m.role === "owner"
+                              ? "bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300"
+                              : m.role === "admin"
+                              ? "bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300"
+                              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                          }`}
+                        >
+                          {m.role || "member"}
+                        </span>
+                        {isOwnerOrAdmin && !isMe && m.role !== "owner" && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveMember(m.id, m.full_name || m.username)}
+                            className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer"
+                            title="Remove participant"
+                          >
+                            <X size={13} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Leave Group Action */}
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={handleLeave}
+              className="w-full text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 p-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer border border-rose-200/60 dark:border-rose-900/40"
+            >
+              <LogOut size={13} />
+              <span>Leave Group</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
  * Main ChatModal component containing the chat UI.
  * @param {Object} props
  * @param {Function} props.onClose - Callback to close the modal.
@@ -422,9 +1243,13 @@ export default function ChatModal({ onClose }) {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [allUsers, setAllUsers] = useState([]);
+  const [activeTab, setActiveTab] = useState("direct");
+  const [projects, setProjects] = useState([]);
+  const [createGroupOpen, setCreateGroupOpen] = useState(false);
+  const [groupInfoOpen, setGroupInfoOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
   const [unreadByUser, setUnreadByUser] = useState({});
-  const [chatBg, setChatBg] = useState("");
+  const [chatBg, setChatBg] = useState(defaultChatBg);
   const attachRootRef = useRef(null);
   const fileMediaRef = useRef(null);
   const fileDocRef = useRef(null);
@@ -474,7 +1299,9 @@ export default function ChatModal({ onClose }) {
       }
       const res = await api.get(`/chat/conversations/${c.id}/messages`);
       setMessages(Array.isArray(res.data?.items) ? res.data.items : []);
-      await api.post(`/chat/conversations/${c.id}/read`);
+      try {
+        await api.post(`/chat/conversations/${c.id}/read`);
+      } catch {}
       setConvos((prev) =>
         Array.isArray(prev)
           ? prev.map((x) =>
@@ -518,6 +1345,12 @@ export default function ChatModal({ onClose }) {
         setAllUsers(items);
       } catch {
         setAllUsers([]);
+      }
+      try {
+        const resProj = await api.get("/chat/projects");
+        setProjects(Array.isArray(resProj.data?.items) ? resProj.data.items : []);
+      } catch {
+        setProjects([]);
       }
       try {
         const raw = localStorage.getItem("omni.chat.lastConversationId");
@@ -650,17 +1483,26 @@ export default function ChatModal({ onClose }) {
         return next;
       });
     };
+    const onGroupRefresh = () => {
+      loadConvos();
+    };
     socket.on("receive_message", onRecv);
     socket.on("typing_start", onTypingStart);
     socket.on("message_read", onRead);
     socket.on("message_delivered", onDelivered);
     socket.on("typing_stop", onTypingStop);
+    socket.on("group_created", onGroupRefresh);
+    socket.on("group_members_updated", onGroupRefresh);
+    socket.on("group_left", onGroupRefresh);
     return () => {
       socket.off("receive_message", onRecv);
       socket.off("typing_start", onTypingStart);
       socket.off("message_read", onRead);
       socket.off("message_delivered", onDelivered);
       socket.off("typing_stop", onTypingStop);
+      socket.off("group_created", onGroupRefresh);
+      socket.off("group_members_updated", onGroupRefresh);
+      socket.off("group_left", onGroupRefresh);
     };
   }, [socket, active, myId]);
 
@@ -1015,6 +1857,9 @@ export default function ChatModal({ onClose }) {
             onStart={startDirectChat}
             unreadByUser={unreadByUser}
             onCloseSidebar={() => setSidebarOpen(false)}
+            onOpenCreateGroup={() => setCreateGroupOpen(true)}
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
           />
         </div>
 
@@ -1032,7 +1877,39 @@ export default function ChatModal({ onClose }) {
                   <ChevronLeft size={20} />
                 </button>
               )}
-              {activePartner ? (
+              {active?.is_group ? (
+                <div
+                  className="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer hover:opacity-90 transition-opacity"
+                  onClick={() => setGroupInfoOpen(true)}
+                  title="Click to view Group Info & Members"
+                >
+                  <div className="relative shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 flex items-center justify-center font-bold text-sm shadow-xs">
+                      <FolderKanban size={17} className="text-emerald-600 dark:text-emerald-400" />
+                    </div>
+                    <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[9px] ring-2 ring-white dark:ring-slate-900 font-bold">
+                      G
+                    </span>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-bold text-sm text-slate-900 dark:text-slate-100 leading-tight truncate max-w-[220px]">
+                        {active.title}
+                      </span>
+                      {active.project_code && (
+                        <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 shrink-0">
+                          {active.project_code}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5 truncate">
+                      <span>{active.member_count || 1} participants</span>
+                      <span>•</span>
+                      <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Group Info</span>
+                    </div>
+                  </div>
+                </div>
+              ) : activePartner ? (
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="relative shrink-0">
                     <img
@@ -1071,6 +1948,16 @@ export default function ChatModal({ onClose }) {
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
+              {active?.is_group && (
+                <button
+                  type="button"
+                  className="p-2 text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                  title="Group Info & Participants"
+                  onClick={() => setGroupInfoOpen(true)}
+                >
+                  <Info size={18} />
+                </button>
+              )}
               <button
                 type="button"
                 className="p-2 text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
@@ -1105,7 +1992,7 @@ export default function ChatModal({ onClose }) {
             <div
               className="flex-1 chat-bg flex flex-col items-center justify-center p-6 text-center"
               style={{
-                backgroundImage: chatBg ? `url('${chatBg}')` : undefined,
+                backgroundImage: `url('${chatBg || defaultChatBg}')`,
                 backgroundRepeat: "no-repeat",
                 backgroundSize: "cover",
                 backgroundPosition: "center",
@@ -1129,7 +2016,7 @@ export default function ChatModal({ onClose }) {
               </button>
             </div>
           ) : (
-            <MessageList items={messages} myId={myId} bgUrl={chatBg} />
+            <MessageList items={messages} myId={myId} bgUrl={chatBg || defaultChatBg} isGroup={Boolean(active?.is_group)} />
           )}
 
           {/* Input Bar */}
@@ -1400,6 +2287,34 @@ export default function ChatModal({ onClose }) {
           </div>
         </div>
       )}
+
+      {/* WhatsApp-Style Create Project Group Modal */}
+      <CreateGroupModal
+        open={createGroupOpen}
+        onClose={() => setCreateGroupOpen(false)}
+        projects={projects}
+        users={allUsers.filter((u) => Number(u.id) !== Number(myId))}
+        onCreated={(newGroup) => {
+          loadConvos();
+          if (newGroup) openConversation(newGroup);
+        }}
+      />
+
+      {/* WhatsApp-Style Group Info & Members Drawer/Modal */}
+      <GroupInfoModal
+        open={groupInfoOpen}
+        onClose={() => setGroupInfoOpen(false)}
+        group={active?.is_group ? active : null}
+        myId={myId}
+        allUsers={allUsers.filter((u) => Number(u.id) !== Number(myId))}
+        onMembersUpdated={() => {
+          loadConvos();
+        }}
+        onLeaveGroup={() => {
+          setActive(null);
+          loadConvos();
+        }}
+      />
     </div>
   );
 }

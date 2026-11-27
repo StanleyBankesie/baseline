@@ -1,5 +1,5 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Send, X, Activity, Clock, CheckCircle2, FileText } from "lucide-react";
+import { Send, X, Activity, Clock, CheckCircle2, FileText , ArrowLeft } from "lucide-react";
 /**
  * @fileoverview CreditNoteList component.
  * Provides functionality for CreditNoteList.
@@ -1283,22 +1283,26 @@ export default function CreditNoteList() {
     <div className="space-y-4">
             
 
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300">{title}</h1>
-            <p className="hidden sm:block text-sm mt-1">List, review, and manage vouchers</p>
-          </div>
-          <div className="grid grid-cols-2 sm:flex gap-2">
-            <Link to="/finance?section=Voucher%20Management" className="font-sans btn btn-secondary">
-              Return to Menu
-            </Link>
-            
-            <Link to={`./create`} className="btn-success">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/finance?section=Voucher%20Management" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <FileText size={24} className="text-brand-900 dark:text-brand-400" /> {title}
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              List, review, and manage vouchers
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to={`./create`} className="btn btn-primary inline-flex items-center gap-2">
               Create New
-            </Link>
-          </div>
-        </div>
+            </Link>
+        </div>
       </div>
 
       <div className="card">
@@ -1354,7 +1358,7 @@ export default function CreditNoteList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

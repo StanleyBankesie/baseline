@@ -6,7 +6,8 @@
  */
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { createPortal } from "react-dom";
+import { Link, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import {
   Calendar,
   Plus,
@@ -72,13 +73,180 @@ const CONSTRAINTS = [
 
 const ROW_HEIGHT = 40; // Exact row height in pixels
 
+/**
+ * Returns accurate schedule status metadata for tasks and milestones.
+ * Evaluates completion, blockers, past due dates (overdue), and in-progress/started state.
+ */
+export function getTaskStatusMeta(task) {
+  if (!task) {
+    return {
+      key: "PENDING",
+      label: "Pending",
+      className: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700",
+    };
+  }
+
+  const isCompleted =
+    task.status === "COMPLETED" ||
+    task.status === "DONE" ||
+    task.status === "ACHIEVED" ||
+    task.live_status === "ACHIEVED" ||
+    Number(task.completion_percent || 0) >= 100;
+
+  if (isCompleted) {
+    return {
+      key: "COMPLETED",
+      label: "Done",
+      className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800",
+    };
+  }
+
+  if (task.status === "BLOCKED" || task.status === "ON_HOLD" || task.is_blocked) {
+    return {
+      key: "BLOCKED",
+      label: "Blocked",
+      className: "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200 dark:border-amber-800",
+    };
+  }
+
+  // Today comparison for overdue check
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const targetDateStr = task.end_date || task.target_date || task.due_date;
+  let isOverdue = task.status === "OVERDUE" || task.live_status === "OVERDUE";
+  if (!isOverdue && targetDateStr) {
+    const d = new Date(targetDateStr);
+    d.setHours(0, 0, 0, 0);
+    if (!isNaN(d.getTime()) && d < today) {
+      isOverdue = true;
+    }
+  }
+
+  if (isOverdue) {
+    return {
+      key: "OVERDUE",
+      label: "Overdue",
+      className: "bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-800 font-bold",
+    };
+  }
+
+  const hasStarted =
+    task.status === "IN_PROGRESS" ||
+    task.status === "ACTIVE" ||
+    task.live_status === "IN_PROGRESS" ||
+    Number(task.completion_percent || 0) > 0;
+
+  const startDateStr = task.start_date || task.actual_start_date;
+  let isPastStart = false;
+  if (startDateStr) {
+    const s = new Date(startDateStr);
+    s.setHours(0, 0, 0, 0);
+    if (!isNaN(s.getTime()) && s <= today) {
+      isPastStart = true;
+    }
+  }
+
+  if (hasStarted || isPastStart) {
+    return {
+      key: "IN_PROGRESS",
+      label: "Active",
+      className: "bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200 dark:border-blue-800",
+    };
+  }
+
+  return {
+    key: "PENDING",
+    label: "Pending",
+    className: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700",
+  };
+}
+
 export default function GanttChartView() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  // Remember initial origin so it is never lost by query param mutations
+  const initialFromRef = useRef(
+    location.state?.from || searchParams.get("from") || null
+  );
+
+  const handleBack = () => {
+    // 1. Check origin captured from location state or initial query param
+    const fromDestination =
+      location.state?.from || initialFromRef.current || searchParams.get("from");
+
+    if (fromDestination) {
+      if (typeof fromDestination === "string" && fromDestination.startsWith("/")) {
+        navigate(fromDestination);
+        return;
+      }
+      const pId =
+        searchParams.get("projectId") ||
+        searchParams.get("project_id") ||
+        selectedProjectId;
+
+      if (fromDestination === "plan") {
+        navigate(pId ? `/project-management/plan?projectId=${pId}` : "/project-management/plan");
+        return;
+      }
+      if (fromDestination === "milestones") {
+        navigate(
+          pId
+            ? `/project-management/milestones?project_id=${pId}`
+            : "/project-management/milestones"
+        );
+        return;
+      }
+      if (fromDestination === "tasks") {
+        navigate(
+          pId
+            ? `/project-management/tasks?project_id=${pId}`
+            : "/project-management/tasks"
+        );
+        return;
+      }
+      if (fromDestination === "reports") {
+        navigate("/project-management/reports");
+        return;
+      }
+      if (fromDestination === "subcontracts") {
+        navigate(
+          pId
+            ? `/project-management/subcontracts?projectId=${pId}`
+            : "/project-management/subcontracts"
+        );
+        return;
+      }
+    }
+
+    // 2. Check if browser has valid internal navigation history
+    if (window.history.state && window.history.state.idx > 0) {
+      navigate(-1);
+      return;
+    }
+
+    // 3. Check if referrer is within the same app host
+    if (document.referrer && document.referrer.includes(window.location.host)) {
+      try {
+        const refUrl = new URL(document.referrer);
+        if (refUrl.pathname !== window.location.pathname) {
+          navigate(refUrl.pathname + refUrl.search);
+          return;
+        }
+      } catch {}
+    }
+
+    // 4. Safe fallback to Project Management home
+    navigate("/project-management");
+  };
 
   // ── Project Selection ──
   const [projects, setProjects] = useState([]);
-  const [selectedProjectId, setSelectedProjectId] = useState(searchParams.get("projectId") || "");
+  const [selectedProjectId, setSelectedProjectId] = useState(
+    searchParams.get("projectId") || searchParams.get("project_id") || ""
+  );
 
   // ── Core Schedule Data ──
   const [loading, setLoading] = useState(false);
@@ -300,7 +468,16 @@ export default function GanttChartView() {
 
   useEffect(() => {
     if (selectedProjectId) {
-      setSearchParams({ projectId: selectedProjectId });
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (next.get("projectId") !== selectedProjectId) {
+            next.set("projectId", selectedProjectId);
+          }
+          return next;
+        },
+        { replace: true }
+      );
       loadSchedule();
     } else {
       setScheduleData({ project: null, cpm: null, scopes: [] });
@@ -308,7 +485,14 @@ export default function GanttChartView() {
       setMilestones([]);
       setDependencyItems([]);
       setDependencyCounts({ total: 0, confirmed: 0, suggested: 0, rejected: 0, auto_detected: 0, manual: 0 });
-      setSearchParams({});
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("projectId");
+          return next;
+        },
+        { replace: true }
+      );
     }
   }, [selectedProjectId, loadSchedule]);
 
@@ -321,6 +505,16 @@ export default function GanttChartView() {
       }
     }
   }, [tasks]);
+
+  // Escape key close for Task Details modal
+  useEffect(() => {
+    if (!selectedTaskDetails) return;
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") setSelectedTaskDetails(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedTaskDetails]);
 
   // Project & CPM Info
   const project = scheduleData.project;
@@ -582,21 +776,25 @@ export default function GanttChartView() {
         assignee.toLowerCase().includes(searchTerm.toLowerCase());
 
       const matchScope = scopeFilter === "ALL" || (t.scope_name || "General") === scopeFilter;
-      const matchStatus = statusFilter === "ALL" || t.status === statusFilter;
+      const meta = getTaskStatusMeta(t);
+      const matchStatus =
+        statusFilter === "ALL" ||
+        meta.key === statusFilter ||
+        t.status === statusFilter ||
+        (statusFilter === "PENDING" && meta.key === "PENDING") ||
+        (statusFilter === "IN_PROGRESS" && meta.key === "IN_PROGRESS") ||
+        (statusFilter === "COMPLETED" && meta.key === "COMPLETED") ||
+        (statusFilter === "OVERDUE" && meta.key === "OVERDUE") ||
+        (statusFilter === "BLOCKED" && meta.key === "BLOCKED");
       const matchPriority = priorityFilter === "ALL" || t.priority === priorityFilter;
       const matchCritical = !showCriticalOnly || Boolean(t.is_critical && !isComp);
       const matchCompleted = showCompleted || !isComp;
 
       let matchKpi = true;
       if (activeKpiFilter === "COMPLETED") matchKpi = isComp;
-      else if (activeKpiFilter === "IN_PROGRESS") matchKpi = !isComp && (t.status === "IN_PROGRESS" || Number(t.completion_percent || 0) > 0);
+      else if (activeKpiFilter === "IN_PROGRESS") matchKpi = !isComp && (meta.key === "IN_PROGRESS" || t.status === "IN_PROGRESS" || Number(t.completion_percent || 0) > 0);
       else if (activeKpiFilter === "OVERDUE") {
-        if (isComp || !t.end_date) matchKpi = false;
-        else {
-          const ed = new Date(t.end_date);
-          ed.setHours(0, 0, 0, 0);
-          matchKpi = ed < today;
-        }
+        matchKpi = meta.key === "OVERDUE";
       } else if (activeKpiFilter === "CRITICAL") matchKpi = Boolean(t.is_critical && !isComp);
       else if (activeKpiFilter === "MILESTONES") matchKpi = Boolean(t.milestone_flag);
 
@@ -607,29 +805,59 @@ export default function GanttChartView() {
   // Official confirmed milestones
   const milestoneItems = useMemo(() => {
     if (!showMilestonesInGrid || !milestones.length) return [];
-    return milestones.map((m, idx) => ({
-      id: `milestone-${m.id}`,
-      originalMilestone: m,
-      isOfficialMilestone: true,
-      task_title: m.title,
-      title: m.title,
-      wbs_code: `MS-${idx + 1}`,
-      scope_name: m.work_plan_element || "Project Milestones",
-      assigned_to_name: m.responsible_owner_name || "Project Team",
-      start_date: m.target_date || m.due_date ? String(m.target_date || m.due_date).split("T")[0] : "",
-      end_date: m.target_date || m.due_date ? String(m.target_date || m.due_date).split("T")[0] : "",
-      early_start: m.target_date || m.due_date ? String(m.target_date || m.due_date).split("T")[0] : "",
-      early_finish: m.target_date || m.due_date ? String(m.target_date || m.due_date).split("T")[0] : "",
-      duration_days: 0,
-      completion_percent: m.progress_percent || (m.live_status === "ACHIEVED" ? 100 : 0),
-      status: m.live_status || m.status || "PENDING",
-      is_critical: false,
-      milestone_flag: 1,
-      requires_inspection: m.requires_inspection,
-      is_inspection_accepted: m.is_inspection_accepted,
-      total_tasks: m.total_tasks || 0,
-      completed_tasks: m.completed_tasks || 0,
-    }));
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    return milestones.map((m, idx) => {
+      const targetStr = m.target_date || m.due_date ? String(m.target_date || m.due_date).split("T")[0] : "";
+      const isAchieved =
+        m.live_status === "ACHIEVED" ||
+        m.status === "ACHIEVED" ||
+        m.status === "COMPLETED" ||
+        Number(m.progress_percent || 0) >= 100;
+
+      let isOverdue = m.live_status === "OVERDUE" || m.status === "OVERDUE";
+      if (!isAchieved && !isOverdue && targetStr) {
+        const d = new Date(targetStr);
+        d.setHours(0, 0, 0, 0);
+        if (!isNaN(d.getTime()) && d < today) {
+          isOverdue = true;
+        }
+      }
+
+      const mStatus = isAchieved
+        ? "COMPLETED"
+        : isOverdue
+        ? "OVERDUE"
+        : Number(m.progress_percent || 0) > 0 || m.live_status === "IN_PROGRESS"
+        ? "IN_PROGRESS"
+        : "PENDING";
+
+      return {
+        id: `milestone-${m.id}`,
+        originalMilestone: m,
+        isOfficialMilestone: true,
+        task_title: m.title,
+        title: m.title,
+        wbs_code: `MS-${idx + 1}`,
+        scope_name: m.work_plan_element || "Project Milestones",
+        assigned_to_name: m.responsible_owner_name || "Project Team",
+        start_date: targetStr,
+        end_date: targetStr,
+        early_start: targetStr,
+        early_finish: targetStr,
+        duration_days: 0,
+        completion_percent: isAchieved ? 100 : Number(m.progress_percent || 0),
+        status: mStatus,
+        live_status: mStatus,
+        is_critical: false,
+        milestone_flag: 1,
+        requires_inspection: m.requires_inspection,
+        is_inspection_accepted: m.is_inspection_accepted,
+        total_tasks: m.total_tasks || 0,
+        completed_tasks: m.completed_tasks || 0,
+      };
+    });
   }, [milestones, showMilestonesInGrid]);
 
   // Grouped tasks
@@ -653,7 +881,7 @@ export default function GanttChartView() {
     filteredTasks.forEach((t) => {
       let gKey = "Other";
       if (groupBy === "SCOPE") gKey = t.scope_name || "General Scope";
-      else if (groupBy === "STATUS") gKey = t.status || "PENDING";
+      else if (groupBy === "STATUS") gKey = getTaskStatusMeta(t).label;
       else if (groupBy === "ASSIGNEE") gKey = t.assigned_to_name || "Unassigned";
 
       if (!map.has(gKey)) map.set(gKey, []);
@@ -1143,13 +1371,15 @@ export default function GanttChartView() {
 
           {/* Left: Project Brand, Title & Selector */}
           <div className="flex items-center gap-2.5">
-            <Link
-              to="/project-management"
-              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-              title="Return to Project Management"
+            <button
+              type="button"
+              onClick={handleBack}
+              className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition flex items-center gap-1.5 text-xs font-semibold shadow-2xs cursor-pointer"
+              title="Return to previous page"
             >
-              <ArrowLeft size={15} />
-            </Link>
+              <ArrowLeft size={14} />
+              <span>Back</span>
+            </button>
 
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-lg bg-brand-900 text-white flex items-center justify-center font-bold shadow-xs">
@@ -1242,24 +1472,6 @@ export default function GanttChartView() {
 
           {/* Right: Primary Action Suite */}
           <div className="flex items-center gap-2 ml-auto">
-            {/* Add Task Primary */}
-            <button
-              type="button"
-              onClick={() => handleOpenCreateTask(false)}
-              className="btn btn-primary text-xs h-9 px-3.5 rounded-xl font-bold inline-flex items-center gap-1.5 shadow-2xs"
-            >
-              <Plus size={14} /> Add Task
-            </button>
-
-            {/* Add Milestone */}
-            <button
-              type="button"
-              onClick={() => handleOpenCreateTask(true)}
-              className="btn btn-secondary text-xs h-9 px-3 rounded-xl font-semibold text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800 inline-flex items-center gap-1.5"
-            >
-              <Flag size={13} className="text-amber-500" /> Milestone
-            </button>
-
             {/* Dependency Workspace Drawer */}
             <button
               type="button"
@@ -1324,16 +1536,6 @@ export default function GanttChartView() {
                 </div>
               )}
             </div>
-
-            {/* Fullscreen Toggle */}
-            <button
-              type="button"
-              onClick={() => setIsFullscreen(!isFullscreen)}
-              className="btn btn-secondary text-xs h-9 px-2.5 rounded-xl"
-              title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-            >
-              {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-            </button>
           </div>
 
         </div>
@@ -1382,18 +1584,18 @@ export default function GanttChartView() {
           </div>
 
           {/* Status Dropdown */}
-          <div className="w-36 shrink-0">
+          <div className="w-44 shrink-0">
             <select
               className="w-full h-9 px-3 text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-brand-500 transition-all cursor-pointer"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
               <option value="ALL">All Status</option>
-              <option value="NOT_STARTED">Not Started</option>
-              <option value="IN_PROGRESS">In Progress</option>
-              <option value="COMPLETED">Completed</option>
-              <option value="DELAYED">Delayed</option>
-              <option value="ON_HOLD">On Hold</option>
+              <option value="PENDING">Pending / Upcoming</option>
+              <option value="IN_PROGRESS">Active / In Progress</option>
+              <option value="OVERDUE">Overdue</option>
+              <option value="COMPLETED">Done / Completed</option>
+              <option value="BLOCKED">Blocked / On Hold</option>
             </select>
           </div>
 
@@ -1705,19 +1907,16 @@ export default function GanttChartView() {
                               )}
 
                               {/* Status */}
-                              {visibleColumns.status && (
-                                <div className="w-16 shrink-0 text-center">
-                                  <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
-                                    isCompleted
-                                      ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300"
-                                      : task.status === "IN_PROGRESS"
-                                      ? "bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300"
-                                      : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-                                  }`}>
-                                    {isCompleted ? "Done" : task.status === "IN_PROGRESS" ? "Active" : "Pending"}
-                                  </span>
-                                </div>
-                              )}
+                              {visibleColumns.status && (() => {
+                                const meta = getTaskStatusMeta(task);
+                                return (
+                                  <div className="w-16 shrink-0 text-center">
+                                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${meta.className}`}>
+                                      {meta.label}
+                                    </span>
+                                  </div>
+                                );
+                              })()}
 
                               {/* Variance */}
                               {visibleColumns.variance && (
@@ -2025,10 +2224,18 @@ export default function GanttChartView() {
 
       </div>
 
-      {/* ── 4. Task Details Slide-Over Right Drawer ── */}
-      {selectedTaskDetails && (
-        <div className="fixed inset-0 z-50 overflow-hidden bg-black/40 backdrop-blur-2xs flex justify-end">
-          <div className="w-full max-w-lg bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col h-full animate-in slide-in-from-right duration-200">
+      {/* ── 4. Task Details Modal Page ── */}
+      {selectedTaskDetails && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 md:p-6 overflow-y-auto animate-in fade-in duration-150"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedTaskDetails(null);
+          }}
+        >
+          <div
+            className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-200 my-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
 
             {/* Header */}
             <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
@@ -2560,11 +2767,12 @@ export default function GanttChartView() {
             </div>
 
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ── 5. Modals (Task Create, Baseline, Downstream Cascade) ── */}
-      {taskModalOpen && (
+      {taskModalOpen && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95">
             <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
@@ -2727,11 +2935,12 @@ export default function GanttChartView() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Baseline Save Modal */}
-      {baselineModalOpen && (
+      {baselineModalOpen && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95">
             <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
@@ -2803,11 +3012,12 @@ export default function GanttChartView() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Downstream Cascade Warning Modal */}
-      {impactModalOpen && (
+      {impactModalOpen && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95">
             <div className="p-6 space-y-4">
@@ -2851,7 +3061,8 @@ export default function GanttChartView() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ── 6. Reusable Drawers ── */}
@@ -2866,6 +3077,7 @@ export default function GanttChartView() {
         suggestedMilestones={suggestedMilestones}
         counts={milestoneCounts}
         onRefresh={loadSchedule}
+        isFullscreen={isFullscreen}
       />
 
       <BaselineManagerDrawer
@@ -2876,6 +3088,7 @@ export default function GanttChartView() {
         tasks={tasks}
         milestones={milestones}
         onRefresh={loadSchedule}
+        isFullscreen={isFullscreen}
       />
 
       <DependencyManagerDrawer
@@ -2885,6 +3098,7 @@ export default function GanttChartView() {
         project={project}
         tasks={tasks}
         onRefresh={loadSchedule}
+        isFullscreen={isFullscreen}
       />
 
     </div>

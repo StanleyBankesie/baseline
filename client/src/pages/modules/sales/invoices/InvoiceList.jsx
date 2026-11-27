@@ -1,5 +1,6 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Send, X, CheckCircle2, FileText, Clock, DollarSign } from "lucide-react";
+import { Send, X, CheckCircle2, FileText, Clock, DollarSign, ArrowLeft } from "lucide-react";
+import ConvertSinModal from "../issue-notes/ConvertSinModal.jsx";
 /**
  * @fileoverview InvoiceList component.
  * Provides functionality for InvoiceList.
@@ -16,7 +17,8 @@ import DocumentAttachmentsModal from "@/components/attachments/DocumentAttachmen
 import ReverseApprovalButton from "../../../../components/ReverseApprovalButton.jsx";
 import useSort from "../../../../hooks/useSort.js";
 import SortableHeader from "../../../../components/SortableHeader.jsx";
-import { useViewMode } from "@/hooks/useViewMode";
+import { useViewMode } from "@/hooks/useViewMode";
+import { useSalesProcessFlow } from "@/hooks/useSalesProcessFlow";
 import ViewToggle from "@/components/ViewToggle";
 import {
   ListPrintIconButton,
@@ -30,10 +32,12 @@ import {
  * @returns {JSX.Element} The rendered component
  */
 export default function InvoiceList() {
-  const [viewMode, setViewMode] = useViewMode();
+  const [viewMode, setViewMode] = useViewMode();
+  const { showConvertSinForInvoice } = useSalesProcessFlow();
   const navigate = useNavigate();
   const { canPerformAction, exceptionalPerms, canReverseApproval, hasExceptional } = usePermission();
-  const [showForwardModal, setShowForwardModal] = useState(false);
+  const [showForwardModal, setShowForwardModal] = useState(false);
+  const [showSinModal, setShowSinModal] = useState(false);
   const [selectedDoc, setSelectedDoc] = useState(null);
   const [candidateWorkflow, setCandidateWorkflow] = useState(null);
   const [firstApprover, setFirstApprover] = useState(null);
@@ -290,17 +294,17 @@ export default function InvoiceList() {
               <div>${escapeHtml(company.phone || "")} ${escapeHtml(company.email || "")}</div>
               <div>${escapeHtml(company.website || "")}</div>
               <div>${company.taxId ? `Tax ID: ${escapeHtml(company.taxId)}` : ""}</div>
-              <div>${company.registrationNo ? `Reg No: ${escapeHtml(company.registrationNo)}` : ""}</div>
-            </div>
-          </div>
+              <div>${company.registrationNo ? `Reg No: ${escapeHtml(company.registrationNo)}` : ""}</div>
+    </div>
+    </div>
           <div class="meta">
             <div class="doc-title">Invoice</div>
             <div>Invoice No: ${escapeHtml(inv.invoice_no || "")}</div>
             <div>Invoice Date: ${escapeHtml(inv.invoice_date || "")}</div>
             <div>Due Date: ${escapeHtml(inv.due_date || "")}</div>
-            <div>Status: ${escapeHtml(String(inv.status || ""))}</div>
-          </div>
-        </div>
+            <div>Status: ${escapeHtml(String(inv.status || ""))}</div>
+    </div>
+    </div>
 
         <div class="grid-2" style="margin-top: 6px;">
           <div>
@@ -308,15 +312,15 @@ export default function InvoiceList() {
             <div>${escapeHtml(cust.name || "")}</div>
             <div>${escapeHtml(cust.address || "")}</div>
             <div>${escapeHtml(cust.city || "")}${cust.city ? "," : ""} ${escapeHtml(cust.state || "")} ${escapeHtml(cust.country || "")}</div>
-            <div>${escapeHtml(cust.phone || "")} ${escapeHtml(cust.email || "")}</div>
-          </div>
+            <div>${escapeHtml(cust.phone || "")} ${escapeHtml(cust.email || "")}</div>
+    </div>
           <div>
             <div class="section-title">Payment</div>
             <div>Currency: ${escapeHtml(inv.currency || "")}</div>
             <div>Payment Type: ${escapeHtml(inv.payment_type || "")}</div>
-            <div>Price Type: ${escapeHtml(inv.price_type || "")}</div>
-          </div>
-        </div>
+            <div>Price Type: ${escapeHtml(inv.price_type || "")}</div>
+    </div>
+    </div>
 
         <table style="margin-top: 8px;">
           <thead>
@@ -354,9 +358,9 @@ export default function InvoiceList() {
               <tr><td>Tax</td><td style="text-align:right;">${escapeHtml(totals.tax || "")}</td></tr>
               <tr><td><strong>Total</strong></td><td style="text-align:right;"><strong>${escapeHtml(totals.total || "")}</strong></td></tr>
             </tbody>
-          </table>
-        </div>
-      </div>
+          </table>
+    </div>
+    </div>
     `;
   }
   async function printInvoice(id) {
@@ -553,28 +557,28 @@ export default function InvoiceList() {
 
   return (
     <div className="space-y-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                Sales Invoices
-              </h1>
-              <p className="text-sm mt-1">
-                Generate and manage customer invoices
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Link to="/sales?section=Sales%20Transactions" className="btn btn-secondary">
-                Return to Menu
-              </Link>
-              <Link to="/sales/invoices/new" className="btn-success">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/sales?section=Sales%20Transactions" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <FileText size={24} className="text-brand-900 dark:text-brand-400" /> Sales Invoices
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Generate and manage customer invoices
+            </p>
+    </div>
+    </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {showConvertSinForInvoice && <button type="button" onClick={() => setShowSinModal(true)} className="btn btn-secondary inline-flex items-center gap-2"><FileText size={16} /> Convert Sales Issue</button>}
+          <Link to="/sales/invoices/new" className="btn btn-primary inline-flex items-center gap-2">
                 + New Invoice
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
+              </Link>
+    </div>
+    </div>
 
       {/* Stats Cards */}
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
@@ -623,12 +627,12 @@ export default function InvoiceList() {
                 </p>
                 <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
                   {stat.val}
-                </p>
-              </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
-                {stat.icon}
-              </div>
-            </div>
+                </p>
+    </div>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
+                {stat.icon}
+    </div>
+    </div>
           );
         })}</MobileMovingCarousel>
 
@@ -642,8 +646,8 @@ export default function InvoiceList() {
                 className="input"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
+              />
+    </div>
             <div className="w-full md:w-48">
               <select
                 className="input"
@@ -654,27 +658,27 @@ export default function InvoiceList() {
                 <option value="DRAFT">Draft</option>
                 <option value="POSTED">Posted</option>
                 <option value="CANCELLED">Cancelled</option>
-              </select>
-            </div>
-          </div>
+              </select>
+    </div>
+    </div>
 
           {loading ? (
             <div className="text-center py-12">
               <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-brand"></div>
-              <p className="mt-2">Loading invoices...</p>
-            </div>
+              <p className="mt-2">Loading invoices...</p>
+    </div>
           ) : filteredInvoices.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-slate-600 dark:text-slate-400">
                 No invoices found.
-              </p>
-            </div>
+              </p>
+    </div>
           ) : (
             <>
               
                 <div className="flex justify-end mb-4">
-                  <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
-                </div>
+                  <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
+    </div>
                 <div className="overflow-x-auto">
                 <table className={"table " + (viewMode === 'grid' ? 'table-grid-mode' : '')}>
                 <thead>
@@ -718,8 +722,8 @@ export default function InvoiceList() {
                             onClick={() => navigate(`/sales/invoices/${inv.id}?mode=view`)}
                           >
                             View
-                          </button>
-                        </div>
+                          </button>
+    </div>
 
                         {/* Slot 1.5: Edit */}
                         <div className="min-w-[80px]">
@@ -734,8 +738,8 @@ export default function InvoiceList() {
                             </button>
                           ) : (
                             <div className="w-full h-9" />
-                          )}
-                        </div>
+                          )}
+    </div>
 
                         {/* Slot 2: workflow (forward / approved / reverse) */}
                         <div className="min-w-[160px]">
@@ -758,8 +762,8 @@ export default function InvoiceList() {
                                   >
                                     Reverse Approval
                                   </ReverseApprovalButton>
-                                )}
-                              </div>
+                                )}
+    </div>
                             ) : String(inv.status || "").toUpperCase() === "PENDING_APPROVAL" ? (
                               <span className="list-approval-forwarded-pill">
                                 Forwarded to {inv.forwarded_to_username || "Approver"}
@@ -772,19 +776,19 @@ export default function InvoiceList() {
                               >
                                 Forward for Approval
                               </button>
-                            )}
-                          </div>
-                        </div>
+                            )}
+    </div>
+    </div>
 
                         {/* Slot 3: Print */}
                         <div className="min-w-[80px]">
-                          <ListPrintIconButton onClick={() => printInvoice(inv.id)} />
-                        </div>
+                          <ListPrintIconButton onClick={() => printInvoice(inv.id)} />
+    </div>
 
                         {/* Slot 4: PDF */}
                         <div className="min-w-[80px]">
-                          <ListPdfIconButton onClick={() => downloadInvoicePdf(inv.id)} />
-                        </div>
+                          <ListPdfIconButton onClick={() => downloadInvoicePdf(inv.id)} />
+    </div>
 
                         {/* Slot 5: Attachments */}
                         <div className="w-9">
@@ -793,8 +797,8 @@ export default function InvoiceList() {
                               setActiveDocId(inv.id);
                               setShowAttach(true);
                             }}
-                          />
-                        </div>
+                          />
+    </div>
 
 
 
@@ -819,9 +823,9 @@ export default function InvoiceList() {
                             </button>
                           ) : (
                             <div className="w-full h-9" />
-                          )}
-                        </div>
-                      </div>
+                          )}
+    </div>
+    </div>
                     </td>
                     <td className="grid-created-by-cell">{inv.created_by_name || "-"}</td>
                     <td className="grid-created-date-cell">{inv.created_at ? new Date(inv.created_at).toLocaleDateString() : "-"}</td>
@@ -835,14 +839,14 @@ export default function InvoiceList() {
                     </tr>
                   ))}
                 </tbody>
-                </table>
-              </div>
+                </table>
+    </div>
 
               {/* Pagination Controls */}
               <div className="flex items-center justify-between px-4 py-3 bg-white border-t border-slate-200">
                 <div className="text-sm text-slate-500">
-                  Showing <span className="font-medium">{(pagination.page - 1) * pagination.pageSize + 1}</span> to <span className="font-medium">{Math.min(pagination.page * pagination.pageSize, pagination.total)}</span> of <span className="font-medium">{pagination.total}</span> results
-                </div>
+                  Showing <span className="font-medium">{(pagination.page - 1) * pagination.pageSize + 1}</span> to <span className="font-medium">{Math.min(pagination.page * pagination.pageSize, pagination.total)}</span> of <span className="font-medium">{pagination.total}</span> results
+    </div>
                 <div className="flex space-x-2">
                   <button
                     onClick={() => fetchAll(pagination.page - 1)}
@@ -857,13 +861,13 @@ export default function InvoiceList() {
                     className="px-3 py-1 text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 rounded disabled:opacity-50"
                   >
                     Next
-                  </button>
-                </div>
-              </div>
+                  </button>
+    </div>
+    </div>
             </>
-        )}
-        </div>
-      </div>
+        )}
+    </div>
+    </div>
       <DocumentAttachmentsModal
         open={showAttach}
         onClose={() => {
@@ -879,46 +883,46 @@ export default function InvoiceList() {
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-900 dark:text-brand-400 flex items-center justify-center font-bold flex-shrink-0 border border-brand-200/50 dark:border-brand-800/50">
-                  <Send size={20} />
-                </div>
+                  <Send size={20} />
+    </div>
                 <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">Forward for Approval</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Submit document into the approval workflow</p>
-                </div>
-              </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Submit document into the approval workflow</p>
+    </div>
+    </div>
               <button
                 type="button"
                 
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
                 <X size={18} />
-              </button>
-            </div>
+              </button>
+    </div>
             <div className="p-4 space-y-3">
               <div className="text-sm text-slate-700">
                 Document No:{" "}
                 <span className="font-semibold">
                   {selectedDoc?.invoice_no || `#${selectedDoc?.id}`}
-                </span>
-              </div>
+                </span>
+    </div>
               <div className="text-sm text-slate-700">
                 Workflow:{" "}
                 <span className="font-semibold">
                   {candidateWorkflow
                     ? `${candidateWorkflow.workflow_name || candidateWorkflow.name} (${candidateWorkflow.workflow_code || ""})`
                     : "None (inactive)"}
-                </span>
-              </div>
+                </span>
+    </div>
               <div>
                 {wfLoading ? (
                   <div className="text-sm text-slate-500">Loading workflow...</div>
-                ) : null}
-              </div>
+                ) : null}
+    </div>
               <div>
                 {wfError ? (
                   <div className="text-sm text-red-600">{wfError}</div>
-                ) : null}
-              </div>
+                ) : null}
+    </div>
               <div className="text-sm">
                 <div className="font-medium">Target Approver</div>
                 {(() => {
@@ -953,8 +957,8 @@ export default function InvoiceList() {
                       ))}
                     </select>
                   );
-                })()}
-              </div>
+                })()}
+    </div>
               
                 <div className="mt-4 p-4 border-t border-slate-200">
                   <label className="block text-sm font-medium text-slate-700 mb-1">Comments (Optional)</label>
@@ -964,8 +968,8 @@ export default function InvoiceList() {
                     className="w-full border-slate-300 rounded-md focus:ring-brand focus:border-brand sm:text-sm"
                     rows={3}
                     placeholder="Add any comments for the approver..."
-                  />
-                </div>
+                  />
+    </div>
               <div className="mt-5 flex justify-end gap-2 border-t border-slate-100 pt-4">
                 <button
                   type="button"
@@ -989,12 +993,13 @@ export default function InvoiceList() {
                   disabled={submittingForward || wfLoading}
                 >
                   {submittingForward ? "Submitting..." : "Submit"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+                </button>
+    </div>
+    </div>
+    </div>
     </div>
-  );
-}
+      )}
+      {showSinModal && <ConvertSinModal mode='invoice' onClose={() => setShowSinModal(false)} onConverted={() => fetchInvoices()} />}
+    </div>
+  );
+}

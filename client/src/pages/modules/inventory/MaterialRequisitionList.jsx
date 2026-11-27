@@ -1,4 +1,4 @@
-import { Send, X, Activity, Package, Clock, CheckCircle2 } from "lucide-react";
+import { Send, X, Activity, Package, Clock, CheckCircle2 , ArrowLeft } from "lucide-react";
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
 /**
  * @fileoverview MaterialRequisitionList component.
@@ -451,30 +451,29 @@ export default function MaterialRequisitionList() {
 
   return (
     <div className="space-y-6">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                Material Requisitions
-              </h1>
-              <p className="text-sm mt-1">
-                Request materials from warehouse inventory
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Link to="/inventory?section=Stock%20Operations" className="btn btn-secondary">
-                Return to Menu
-              </Link>
-              <Link
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link to="/inventory?section=Stock%20Operations" className="btn btn-secondary inline-flex items-center gap-1.5">
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Package size={24} className="text-brand-900 dark:text-brand-400" /> Material Requisitions
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
+              Request materials from warehouse inventory
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
                 to="/inventory/material-requisitions/new"
-                className="btn-success"
+                className="btn btn-primary inline-flex items-center gap-2"
               >
                 + New Requisition
-              </Link>
-            </div>
-          </div>
-        </div>
+              </Link>
+        </div>
       </div>
 
       {/* Metric Stats Cards Carousel */}
@@ -526,7 +525,7 @@ export default function MaterialRequisitionList() {
                   {stat.val}
                 </p>
               </div>
-              <div className={`p-3 rounded-full ${colorClass} shadow-sm`}>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
               </div>
             </div>

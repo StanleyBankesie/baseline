@@ -7,7 +7,7 @@
 
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import Swal from "sweetalert2";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useLocation, useSearchParams } from "react-router-dom";
 import {
   Layers,
   ListTodo,
@@ -44,8 +44,23 @@ import CloudinaryDocumentUploader from "../components/CloudinaryDocumentUploader
 export default function ProjectForm() {
   const { hasExceptional } = usePermission();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { id } = useParams();
   const isEdit = Boolean(id);
+
+  const handleBack = () => {
+    if (location.state?.from) {
+      navigate(location.state.from);
+    } else if (searchParams.get("from") === "plan") {
+      const pId = id || searchParams.get("project_id") || searchParams.get("projectId");
+      navigate(pId ? `/project-management/plan?projectId=${pId}` : "/project-management/plan");
+    } else if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/project-management/projects");
+    }
+  };
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -502,13 +517,14 @@ export default function ProjectForm() {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80 dark:border-slate-800">
         <div className="flex items-center gap-4">
-          <Link
-            to="/project-management/projects"
-            className="btn btn-secondary p-2.5 rounded-xl"
-            title="Back to Projects"
+          <button
+            type="button"
+            onClick={handleBack}
+            className="btn btn-secondary p-2.5 rounded-xl cursor-pointer"
+            title="Back"
           >
             <ArrowLeft size={18} />
-          </Link>
+          </button>
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
               {isEdit ? "Edit Project" : "New Project"}

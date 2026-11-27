@@ -23,6 +23,7 @@ import PrintPreviewModal from "../../../../components/PrintPreviewModal.jsx";
 import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import UnitConversionModal from "@/components/UnitConversionModal";
 import { filterByPrefix } from "@/utils/searchUtils.js";
+import SalesOrderRelatedDocs from "../../../../components/SalesOrderRelatedDocs.jsx";
 import {
   Save,
   Trash2,
@@ -2159,7 +2160,7 @@ export default function SalesOrderForm() {
             </fieldset>
 
             {/* Form Actions */}
-            <div className="flex justify-end gap-3 mt-8 pt-6 border-t pb-28 print:hidden">
+            <div className="flex justify-end gap-3 mt-8 pt-6 border-t pb-6 print:hidden">
               <button
                 onClick={() => window.history.back()}
                 className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 font-medium transition-colors"
@@ -2182,6 +2183,7 @@ export default function SalesOrderForm() {
               </button>
             </div>
           </form>
+          {isEditMode && <SalesOrderRelatedDocs orderId={id} />}
         </div>
         <div className="hidden print:block p-8 max-w-[19cm] mx-auto">
           <div className="grid grid-cols-3 gap-4 items-start mb-4">
