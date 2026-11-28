@@ -381,7 +381,7 @@ export async function ensureItemGroupTables() {
       created_by BIGINT UNSIGNED NULL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      UNIQUE KEY uq_group_code (company_id, group_code)
+      UNIQUE KEY uq_group_code (company_id, branch_id, group_code)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
   `).catch(() => {});
   await query(`
@@ -418,6 +418,13 @@ export async function ensureItemGroupTables() {
   }
   if (!(await checkCol("inv_item_categories", "branch_id"))) {
     await query("ALTER TABLE inv_item_categories ADD COLUMN branch_id BIGINT UNSIGNED NOT NULL DEFAULT 1").catch(() => {});
+  }
+  const grpIdxCols = await query(
+    "SELECT COUNT(*) AS c FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'inv_item_groups' AND index_name = 'uq_group_code' AND column_name = 'branch_id'"
+  ).catch(() => []);
+  if (!Number(grpIdxCols?.[0]?.c || 0)) {
+    await query("ALTER TABLE inv_item_groups DROP INDEX uq_group_code").catch(() => {});
+    await query("ALTER TABLE inv_item_groups ADD UNIQUE KEY uq_group_code (company_id, branch_id, group_code)").catch(() => {});
   }
   await query("UPDATE inv_item_categories SET company_id = 1 WHERE company_id IS NULL OR company_id = 0").catch(() => {});
   await query("UPDATE inv_item_groups SET company_id = 1 WHERE company_id IS NULL OR company_id = 0").catch(() => {});
@@ -5791,13 +5798,14 @@ router.get(
   ["/item-groups", "/item-group", "/groups"],
   requireAuth,
   requireCompanyScope,
+  requireBranchScope,
   async (req, res, next) => {
     try {
       await ensureItemGroupTables();
-      const { companyId } = req.scope || {};
+      const { companyId, branchIdsStr = "" } = req.scope || {};
       const rows = await query(
         `
-        SELECT g.id, g.group_code, g.group_name, g.item_type_id, g.parent_group_id,
+        SELECT g.id, g.branch_id, g.group_code, g.group_name, g.item_type_id, g.parent_group_id,
                CASE WHEN g.is_active = 1 THEN 1 ELSE 0 END AS is_active,
                t.type_code AS item_type_code,
                t.type_name AS item_type_name,
@@ -5809,9 +5817,10 @@ router.get(
           LEFT JOIN inv_item_groups p ON p.id = g.parent_group_id
         LEFT JOIN adm_users u ON u.id = g.created_by
          WHERE (g.company_id = :companyId OR g.company_id IS NULL OR g.company_id = 0)
+           AND (:branchIdsStr = '' OR FIND_IN_SET(g.branch_id, :branchIdsStr))
          ORDER BY g.group_name ASC
         `,
-        { companyId },
+        { companyId, branchIdsStr },
       );
       res.json({ items: rows || [] });
     } catch (e) {
@@ -5824,13 +5833,14 @@ router.get(
   ["/categories", "/item-categories", "/item-category"],
   requireAuth,
   requireCompanyScope,
+  requireBranchScope,
   async (req, res, next) => {
     try {
       await ensureItemGroupTables();
-      const { companyId } = req.scope || {};
+      const { companyId, branchIdsStr = "" } = req.scope || {};
       const rows = await query(
         `
-        SELECT c.id, c.category_code, c.category_name, c.item_group_id, c.parent_category_id,
+        SELECT c.id, c.branch_id, c.category_code, c.category_name, c.item_group_id, c.parent_category_id,
                CASE WHEN c.is_active = 1 THEN 1 ELSE 0 END AS is_active,
                g.group_code AS item_group_code,
                g.group_name AS item_group_name,
@@ -5846,9 +5856,10 @@ router.get(
           LEFT JOIN inv_item_categories p ON p.id = c.parent_category_id
         LEFT JOIN adm_users u ON u.id = c.created_by
          WHERE (c.company_id = :companyId OR c.company_id IS NULL OR c.company_id = 0)
+           AND (:branchIdsStr = '' OR FIND_IN_SET(c.branch_id, :branchIdsStr))
          ORDER BY c.category_name ASC
         `,
-        { companyId },
+        { companyId, branchIdsStr },
       );
       res.json({ items: rows || [] });
     } catch (e) {
@@ -5861,11 +5872,15 @@ router.post(
   ["/item-groups", "/item-group", "/groups"],
   requireAuth,
   requireCompanyScope,
+  requireBranchScope,
   async (req, res, next) => {
     try {
       await ensureItemGroupTables();
       const { companyId } = req.scope || {};
-      const branchId = Number(req.scope?.branchId) || 1;
+      const branchId =
+        (req.scope?.branchId && req.scope.branchId !== "all"
+          ? Number(req.scope.branchId)
+          : Number(req.user?.branchId || req.user?.branch_id)) || 1;
       const body = req.body || {};
       const groupCode = String(body.group_code || "").trim();
       const groupName = String(body.group_name || "").trim();
@@ -5917,10 +5932,11 @@ router.put(
   ["/item-groups/:id", "/item-group/:id", "/groups/:id"],
   requireAuth,
   requireCompanyScope,
+  requireBranchScope,
   async (req, res, next) => {
     try {
       await ensureItemGroupTables();
-      const { companyId } = req.scope || {};
+      const { companyId, branchIdsStr = "" } = req.scope || {};
       const id = Number(req.params.id);
       if (!Number.isFinite(id) || id <= 0) {
         throw httpError(400, "VALIDATION_ERROR", "Invalid id");
@@ -5951,8 +5967,8 @@ router.put(
       }
 
       const existing = await query(
-        `SELECT id FROM inv_item_groups WHERE id = :id AND (company_id = :companyId OR company_id IS NULL OR company_id = 0)`,
-        { id, companyId },
+        `SELECT id FROM inv_item_groups WHERE id = :id AND (company_id = :companyId OR company_id IS NULL OR company_id = 0) AND (:branchIdsStr = '' OR FIND_IN_SET(branch_id, :branchIdsStr))`,
+        { id, companyId, branchIdsStr },
       );
       if (!existing || !existing.length) {
         throw httpError(404, "NOT_FOUND", "Item group not found");
@@ -6001,18 +6017,19 @@ router.delete(
   ["/item-groups/:id", "/item-group/:id", "/groups/:id"],
   requireAuth,
   requireCompanyScope,
+  requireBranchScope,
   async (req, res, next) => {
     try {
       await ensureItemGroupTables();
-      const { companyId } = req.scope || {};
+      const { companyId, branchIdsStr = "" } = req.scope || {};
       const id = Number(req.params.id);
       if (!Number.isFinite(id) || id <= 0) {
         throw httpError(400, "VALIDATION_ERROR", "Invalid id");
       }
 
       const existing = await query(
-        `SELECT id FROM inv_item_groups WHERE id = :id AND (company_id = :companyId OR company_id IS NULL OR company_id = 0)`,
-        { id, companyId },
+        `SELECT id FROM inv_item_groups WHERE id = :id AND (company_id = :companyId OR company_id IS NULL OR company_id = 0) AND (:branchIdsStr = '' OR FIND_IN_SET(branch_id, :branchIdsStr))`,
+        { id, companyId, branchIdsStr },
       );
       if (!existing || !existing.length) {
         throw httpError(404, "NOT_FOUND", "Item group not found");
@@ -6125,11 +6142,15 @@ router.post(
   ["/item-categories", "/item-category", "/categories"],
   requireAuth,
   requireCompanyScope,
+  requireBranchScope,
   async (req, res, next) => {
     try {
       await ensureItemGroupTables();
       const { companyId } = req.scope || {};
-      const branchId = Number(req.scope?.branchId) || 1;
+      const branchId =
+        (req.scope?.branchId && req.scope.branchId !== "all"
+          ? Number(req.scope.branchId)
+          : Number(req.user?.branchId || req.user?.branch_id)) || 1;
       const body = req.body || {};
       const categoryCode = String(body.category_code || "").trim();
       const categoryName = String(body.category_name || "").trim();
@@ -6189,10 +6210,11 @@ router.put(
   ["/item-categories/:id", "/item-category/:id", "/categories/:id"],
   requireAuth,
   requireCompanyScope,
+  requireBranchScope,
   async (req, res, next) => {
     try {
       await ensureItemGroupTables();
-      const { companyId } = req.scope || {};
+      const { companyId, branchIdsStr = "" } = req.scope || {};
       const id = Number(req.params.id);
       if (!Number.isFinite(id) || id <= 0) {
         throw httpError(400, "VALIDATION_ERROR", "Invalid id");
@@ -6223,8 +6245,8 @@ router.put(
       }
 
       const existing = await query(
-        `SELECT id FROM inv_item_categories WHERE id = :id AND (company_id = :companyId OR company_id IS NULL OR company_id = 0)`,
-        { id, companyId },
+        `SELECT id FROM inv_item_categories WHERE id = :id AND (company_id = :companyId OR company_id IS NULL OR company_id = 0) AND (:branchIdsStr = '' OR FIND_IN_SET(branch_id, :branchIdsStr))`,
+        { id, companyId, branchIdsStr },
       );
       if (!existing || !existing.length) {
         throw httpError(404, "NOT_FOUND", "Item category not found");
@@ -6273,18 +6295,19 @@ router.delete(
   ["/item-categories/:id", "/item-category/:id", "/categories/:id"],
   requireAuth,
   requireCompanyScope,
+  requireBranchScope,
   async (req, res, next) => {
     try {
       await ensureItemGroupTables();
-      const { companyId } = req.scope || {};
+      const { companyId, branchIdsStr = "" } = req.scope || {};
       const id = Number(req.params.id);
       if (!Number.isFinite(id) || id <= 0) {
         throw httpError(400, "VALIDATION_ERROR", "Invalid id");
       }
 
       const existing = await query(
-        `SELECT id FROM inv_item_categories WHERE id = :id AND (company_id = :companyId OR company_id IS NULL OR company_id = 0)`,
-        { id, companyId },
+        `SELECT id FROM inv_item_categories WHERE id = :id AND (company_id = :companyId OR company_id IS NULL OR company_id = 0) AND (:branchIdsStr = '' OR FIND_IN_SET(branch_id, :branchIdsStr))`,
+        { id, companyId, branchIdsStr },
       );
       if (!existing || !existing.length) {
         throw httpError(404, "NOT_FOUND", "Item category not found");

@@ -419,7 +419,7 @@ const DEFAULT_PRESET_ITEM_TYPES = [
   }, [uoms, searchTerm]);
 
   return (
-    <div className="space-y-6 no-overview" data-no-overview="true">
+    <div className="space-y-6 no-overview item-classification-page" data-no-overview="true">
       {/* Top Banner Card */}
       {/* Canonical List Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
