@@ -33,6 +33,7 @@ import MaintenanceRosterForm from "./rosters/MaintenanceRosterForm.jsx";
 import EquipmentList from "./equipment/EquipmentList.jsx";
 import EquipmentForm from "./equipment/EquipmentForm.jsx";
 import MaintenanceContractList from "./contracts/MaintenanceContractList.jsx";
+import WorkOrderExpensesPage from "./expenses/WorkOrderExpensesPage.jsx";
 import MaintenanceContractForm from "./contracts/MaintenanceContractForm.jsx";
 import MaintenanceSetupPage from "./setup/MaintenanceSetupPage";
 import DowntimeAnalysisReport from "./reports/DowntimeAnalysisReport.jsx";
@@ -253,6 +254,7 @@ export default function MaintenanceHome() {
         <Route path="/reports/downtime" element={<DowntimeAnalysisReport />} />
         <Route path="/reports/sla-compliance" element={<FMSLAComplianceReport />} />
         <Route path="/reports/property-costs" element={<FMPropertyCostReport />} />
+        <Route path="/work-order-expenses" element={<WorkOrderExpensesPage />} />
         <Route path="/reports/contract-profitability" element={<FMContractsReport />} />
         <Route path="/reports/soft-services" element={<FMSoftServicesReport />} />
         <Route path="/reports/checklist-inspections" element={<FMInspectionChecklistReport />} />

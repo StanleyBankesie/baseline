@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Wrench, Plus, Filter, RefreshCw, ArrowLeft, Server, AlertTriangle, CalendarClock, WifiOff, Search, Pencil, Eye, X, History, Activity, Clock, ShieldCheck, CheckCircle2, ChevronRight, Calendar, UserCheck, RotateCcw, Cog } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -147,10 +148,12 @@ export default function HardServicesPage() {
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [viewingSystem, setViewingSystem] = useState(null);
   const [activeSystem, setActiveSystem] = useState(null);
+  const [approvedTickets, setApprovedTickets] = useState([]);
 
   // Forms
   const [updateForm, setUpdateForm] = useState(getInitialUpdateForm());
   const [serviceTaskForm, setServiceTaskForm] = useState({
+    source_ticket_id: "",
     system_id: "",
     equipment_id: "",
     equipment_name: "",
@@ -193,6 +196,13 @@ export default function HardServicesPage() {
     } catch {}
   }, []);
 
+  const fetchApprovedTickets = useCallback(async () => {
+    try {
+      const res = await api.get("/facilities/helpdesk/tickets?status=APPROVED");
+      setApprovedTickets(res.data?.data || []);
+    } catch {}
+  }, []);
+
 
 
   const fetchSystems = useCallback(async () => {
@@ -217,7 +227,8 @@ export default function HardServicesPage() {
     fetchProperties();
     fetchEquipment();
     fetchUsers();
-  }, [fetchProperties, fetchEquipment, fetchUsers]);
+    fetchApprovedTickets();
+  }, [fetchProperties, fetchEquipment, fetchUsers, fetchApprovedTickets]);
 
   useEffect(() => {
     fetchSystems();
@@ -441,7 +452,7 @@ export default function HardServicesPage() {
         .map((s) => ({ text: String(s || "").trim(), item_text: String(s || "").trim(), completed: false, checked: false }))
         .filter((s) => s.text.length > 0);
 
-      await api.post("/facilities/tasks", {
+      const taskRes = await api.post("/facilities/tasks", {
         property_id: serviceTaskForm.property_id || null,
         equipment_id: serviceTaskForm.equipment_id ? Number(serviceTaskForm.equipment_id) : null,
         equipment_name: serviceTaskForm.equipment_name || null,
@@ -457,6 +468,17 @@ export default function HardServicesPage() {
         end_date: serviceTaskForm.end_date || null,
         estimated_hours: serviceTaskForm.estimated_hours || 0,
       });
+
+      if (serviceTaskForm.source_ticket_id) {
+        const createdId = taskRes.data?.data?.id || taskRes.data?.id || null;
+        await api.put(`/facilities/helpdesk/tickets/${serviceTaskForm.source_ticket_id}`, {
+          status: "ASSIGNED",
+          assigned_to_name: serviceTaskForm.assigned_to_name || "",
+          assigned_to_user_id: serviceTaskForm.assigned_to_id ? Number(serviceTaskForm.assigned_to_id) : null,
+          ...(createdId ? { work_order_id: createdId } : {}),
+        }).catch(() => {});
+        fetchApprovedTickets();
+      }
 
       // Synchronize operational_status = "ASSIGNED" on engineering system
       const targetSys = systems.find(
@@ -849,7 +871,7 @@ export default function HardServicesPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">Last Serviced Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={updateForm.last_serviced_date}
                     onChange={(e) => setUpdateForm({ ...updateForm, last_serviced_date: e.target.value })}
@@ -858,7 +880,7 @@ export default function HardServicesPage() {
                 </div>
                 <div>
                   <label className="block font-semibold mb-1">Next Service Due</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={updateForm.next_service_due}
                     onChange={(e) => setUpdateForm({ ...updateForm, next_service_due: e.target.value })}
@@ -928,6 +950,41 @@ export default function HardServicesPage() {
             </div>
 
             <form onSubmit={handleCreateServiceTask} className="p-6 space-y-4 text-xs">
+              {approvedTickets.length > 0 && (
+                <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+                  <label className="block text-emerald-900 dark:text-emerald-200 font-bold mb-1">
+                    Link Approved Helpdesk Ticket (Optional)
+                  </label>
+                  <select
+                    value={serviceTaskForm.source_ticket_id || ""}
+                    onChange={(e) => {
+                      const tId = e.target.value;
+                      const t = approvedTickets.find((x) => String(x.id) === String(tId));
+                      if (!t) {
+                        setServiceTaskForm((prev) => ({ ...prev, source_ticket_id: "" }));
+                        return;
+                      }
+                      setServiceTaskForm((prev) => ({
+                        ...prev,
+                        source_ticket_id: String(t.id),
+                        property_id: t.property_id ? String(t.property_id) : prev.property_id,
+                        priority: t.priority ? String(t.priority).toUpperCase() : prev.priority,
+                        task_title: t.subject || `Service Request #${t.ticket_no}`,
+                        task_description: `[Ticket #${t.ticket_no}] ${t.description || t.subject || ""}`.trim(),
+                      }));
+                    }}
+                    className="w-full bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-700 rounded-xl p-2 text-xs font-medium"
+                  >
+                    <option value="">-- Select Approved Ticket to Auto-Fill &amp; Link --</option>
+                    {approvedTickets.map((t) => (
+                      <option key={t.id} value={String(t.id)}>
+                        #{t.ticket_no} • {t.subject || t.description} {t.property_name ? `(${t.property_name})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {/* Target Property */}
                 <div>
@@ -1063,7 +1120,7 @@ export default function HardServicesPage() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">Start Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={serviceTaskForm.start_date}
                     onChange={(e) => setServiceTaskForm({ ...serviceTaskForm, start_date: e.target.value })}
@@ -1072,7 +1129,7 @@ export default function HardServicesPage() {
                 </div>
                 <div>
                   <label className="block font-semibold mb-1">Due Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={serviceTaskForm.end_date}
                     onChange={(e) => setServiceTaskForm({ ...serviceTaskForm, end_date: e.target.value })}

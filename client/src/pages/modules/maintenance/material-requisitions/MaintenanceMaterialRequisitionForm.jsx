@@ -11,6 +11,7 @@ import { api } from "../../../../api/client";
 import { toast } from "react-toastify";
 import { useAuth } from "../../../../auth/AuthContext.jsx";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -166,7 +167,7 @@ export default function MaintenanceMaterialRequisitionForm() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label className="label">Requisition Date *</label>
-                <input type="date" className="input" value={form.requisition_date}
+                <AntDateTimeInput type="date" className="input" value={form.requisition_date}
                   onChange={e => setForm({...form, requisition_date: e.target.value})} required disabled={readOnly} />
               </div>
               <div>

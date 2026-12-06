@@ -9,6 +9,7 @@ import { Link, useNavigate, useLocation, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function SectionHeader({ number, title }) {
   return (
@@ -815,7 +816,7 @@ requisitionType: "ITEM",
               </div>
               <div>
                 <label className="label">Completion Date</label>
-                <input
+                <AntDateTimeInput
                   className="input w-full"
                   type="date"
                   value={form.preferredDate}
@@ -826,7 +827,7 @@ requisitionType: "ITEM",
               </div>
               <div>
                 <label className="label">Completion Time</label>
-                <input
+                <AntDateTimeInput
                   className="input w-full"
                   type="time"
                   value={form.preferredTime}

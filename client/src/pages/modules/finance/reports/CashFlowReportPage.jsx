@@ -17,6 +17,7 @@ import {
 } from "../../../../utils/pdfUtils.js";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const fmt = (n) =>
   Number(n || 0).toLocaleString(undefined, {
@@ -265,7 +266,7 @@ export default function CashFlowReportPage() {
           </div>
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-slate-600 dark:text-slate-400">From:</span>
-            <input
+            <AntDateTimeInput
               className="input input-bordered input-sm focus:ring-brand focus:border-brand"
               type="date"
               value={from}
@@ -274,7 +275,7 @@ export default function CashFlowReportPage() {
           </div>
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-slate-600 dark:text-slate-400">To:</span>
-            <input
+            <AntDateTimeInput
               className="input input-bordered input-sm focus:ring-brand focus:border-brand"
               type="date"
               value={to}

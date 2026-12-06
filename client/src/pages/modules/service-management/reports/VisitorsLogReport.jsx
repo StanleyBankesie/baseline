@@ -6,6 +6,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../../../api/client.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -205,7 +206,7 @@ export default function VisitorsLogReport() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
             <div className="min-w-0">
               <label className="label text-xs">From Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input input-sm w-full min-w-0"
                 value={filters.from}
@@ -216,7 +217,7 @@ export default function VisitorsLogReport() {
             </div>
             <div className="min-w-0">
               <label className="label text-xs">To Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input input-sm w-full min-w-0"
                 value={filters.to}

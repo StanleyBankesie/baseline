@@ -9,6 +9,7 @@ import { Link } from "react-router-dom";
 import { api } from "api/client";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -104,7 +105,7 @@ export default function RatioAnalysisReportPage() {
         <div className="p-4 border-b border-slate-100 dark:border-slate-700 flex flex-wrap items-center gap-4 bg-slate-50 dark:bg-slate-800/50">
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-slate-600 dark:text-slate-400">Analysis Date:</span>
-            <input
+            <AntDateTimeInput
               className="input input-bordered input-sm focus:ring-brand focus:border-brand"
               type="date"
               value={to}

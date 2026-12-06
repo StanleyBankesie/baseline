@@ -9,6 +9,10 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, Download, RefreshCw, Search, TrendingDown, CreditCard, FolderOpen, Calendar, X } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import * as XLSX from "xlsx";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const statusStyles = {
   DRAFT: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
@@ -124,23 +128,10 @@ export default function ProjectExpenseReport() {
         v.status || "",
       ]);
 
-      if (window.XLSX) {
-        const wb = window.XLSX.utils.book_new();
-        const ws = window.XLSX.utils.aoa_to_sheet([headers, ...rows]);
-        window.XLSX.utils.book_append_sheet(wb, ws, "Project Expenses");
-        window.XLSX.writeFile(wb, `project-expense-${selectedProject?.project_code || "report"}-${new Date().toISOString().split("T")[0]}.xlsx`);
-      } else {
-        const csvContent =
-          "data:text/csv;charset=utf-8," +
-          [headers.join(","), ...rows.map((r) => r.map((c) => `"${c}"`).join(","))].join("\n");
-        const encodedUri = encodeURI(csvContent);
-        const link = document.createElement("a");
-        link.setAttribute("href", encodedUri);
-        link.setAttribute("download", `project-expense-${selectedProject?.project_code || "report"}-${new Date().toISOString().split("T")[0]}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      }
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+      XLSX.utils.book_append_sheet(wb, ws, "Project Expenses");
+      XLSX.writeFile(wb, `project-expense-${selectedProject?.project_code || "report"}-${new Date().toISOString().split("T")[0]}.xlsx`);
       toast.success("Expense report exported");
     } catch {
       toast.error("Failed to export Excel report");
@@ -150,32 +141,28 @@ export default function ProjectExpenseReport() {
   const exportPdf = () => {
     if (!selectedProjectId || filteredItems.length === 0) return;
     try {
-      if (window.jsPDF) {
-        const doc = new window.jsPDF("landscape");
-        const headers = ["Voucher No", "Date", "Project", "Description", "Currency", "Amount (GH₵)", "Status"];
-        const rows = filteredItems.map((v) => [
-          v.voucher_no || "",
-          v.voucher_date ? String(v.voucher_date).split("T")[0] : "",
-          v.project_name || selectedProject?.project_name || "-",
-          v.description || "-",
-          v.currency_code || "GHS",
-          Number(v.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 }),
-          v.status || "",
-        ]);
-        doc.text(`Project Expense Report: ${selectedProject ? selectedProject.project_code + " - " + selectedProject.project_name : ""}`, 14, 15);
-        doc.autoTable({
-          head: [headers],
-          body: rows,
-          startY: 20,
-          theme: "grid",
-          styles: { fontSize: 8 },
-          headStyles: { fillColor: [225, 29, 72] },
-        });
-        doc.save(`project-expense-${selectedProject?.project_code || "report"}-${new Date().toISOString().split("T")[0]}.pdf`);
-        toast.success("PDF exported successfully");
-      } else {
-        window.print();
-      }
+      const doc = new jsPDF("landscape");
+      const headers = ["Voucher No", "Date", "Project", "Description", "Currency", "Amount (GH₵)", "Status"];
+      const rows = filteredItems.map((v) => [
+        v.voucher_no || "",
+        v.voucher_date ? String(v.voucher_date).split("T")[0] : "",
+        v.project_name || selectedProject?.project_name || "-",
+        v.description || "-",
+        v.currency_code || "GHS",
+        Number(v.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 }),
+        v.status || "",
+      ]);
+      doc.text(`Project Expense Report: ${selectedProject ? selectedProject.project_code + " - " + selectedProject.project_name : ""}`, 14, 15);
+      autoTable(doc, {
+        head: [headers],
+        body: rows,
+        startY: 20,
+        theme: "grid",
+        styles: { fontSize: 8 },
+        headStyles: { fillColor: [225, 29, 72] },
+      });
+      doc.save(`project-expense-${selectedProject?.project_code || "report"}-${new Date().toISOString().split("T")[0]}.pdf`);
+      toast.success("PDF exported successfully");
     } catch {
       window.print();
     }
@@ -257,7 +244,7 @@ export default function ProjectExpenseReport() {
               <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
                 Date From
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 disabled={!selectedProjectId}
                 className="input py-1.5 px-2.5 text-sm h-auto font-mono w-36 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -271,7 +258,7 @@ export default function ProjectExpenseReport() {
               <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
                 Date To
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 disabled={!selectedProjectId}
                 className="input py-1.5 px-2.5 text-sm h-auto font-mono w-36 disabled:opacity-50 disabled:cursor-not-allowed"

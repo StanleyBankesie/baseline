@@ -19,6 +19,7 @@ import {
   Printer,
   Upload,
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const CATEGORIES = [
   {
@@ -784,7 +785,7 @@ export default function SalesIssueNoteForm() {
             <label className="text-xs text-gray-600 dark:text-gray-300">
               Transaction Date *
             </label>
-            <input
+            <AntDateTimeInput
               type="date"
               value={form.issue_date}
               disabled={!isEditable}

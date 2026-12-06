@@ -1021,10 +1021,10 @@ export async function generateContractInvoice(req, res, next) {
 
     // Also automatically create that invoice into the Facilities Service Billing page (fm_service_bills)
     const [clients] = await conn.query(
-      "SELECT id, customer_name, name, company FROM sales_customers WHERE id = ?",
+      "SELECT id, customer_name, customer_code FROM sal_customers WHERE id = ?",
       [ctr.client_id]
     );
-    const clientName = clients[0]?.customer_name || clients[0]?.name || clients[0]?.company || `Client #${ctr.client_id}`;
+    const clientName = clients[0]?.customer_name || `Client #${ctr.client_id}`;
 
     // Generate sequential Facilities Service Bill number starting with FINV- (6 digits starting from 1)
     const prefix = "FINV-";
@@ -1706,6 +1706,22 @@ export async function listChecklistTemplates(req, res, next) {
       params
     );
 
+    if (templates.length > 0) {
+      const tplIds = templates.map((t) => t.id);
+      const allItems = await query(
+        `SELECT * FROM fm_checklist_template_items WHERE template_id IN (${tplIds.map(() => "?").join(",")}) ORDER BY item_sequence ASC, id ASC`,
+        tplIds
+      );
+      const itemsByTpl = new Map();
+      for (const item of allItems) {
+        if (!itemsByTpl.has(item.template_id)) itemsByTpl.set(item.template_id, []);
+        itemsByTpl.get(item.template_id).push(item);
+      }
+      for (const tpl of templates) {
+        tpl.items = itemsByTpl.get(tpl.id) || [];
+      }
+    }
+
     res.json({ success: true, data: templates });
   } catch (err) {
     next(err);
@@ -1814,11 +1830,12 @@ export async function updateChecklistTemplate(req, res, next) {
         const item = items[i];
         await conn.query(
           `INSERT INTO fm_checklist_template_items 
-           (template_id, item_seq, item_text, field_type, min_reading, max_reading, unit_of_measure, is_critical, failure_action)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (template_id, item_sequence, section_header, item_text, field_type, min_reading, max_reading, unit_of_measure, is_critical, failure_action)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             id,
-            i + 1,
+            item.item_sequence || i + 1,
+            item.section_header || null,
             item.item_text,
             item.field_type || 'PASS_FAIL',
             toNum(item.min_reading) || null,
@@ -2534,6 +2551,7 @@ export async function getFMSLAComplianceReport(req, res, next) {
  */
 export async function getFMPropertyCostReport(req, res, next) {
   try {
+    await ensureWorkOrderExpensesTable();
     const { companyId } = getScope(req);
     const { startDate, endDate, propertyId, clientId, serviceLine } = req.query;
 
@@ -2563,16 +2581,65 @@ export async function getFMPropertyCostReport(req, res, next) {
 
     const whereClause = conditions.join(" AND ");
 
+    const srSubquery = `
+      SELECT work_order_id,
+             COALESCE(SUM(total_material_cost), 0) AS sr_material_cost,
+             COALESCE(SUM(total_labor_hours), 0) AS sr_labor_hours
+      FROM fm_service_reports
+      GROUP BY work_order_id
+    `;
+    const mreqSubquery = `
+      SELECT COALESCE(j_wo.id, mr.task_id) AS work_order_id,
+             COALESCE(SUM(COALESCE(NULLIF(mi.qty_received, 0), mi.qty_requested, 0) * COALESCE(inv.cost_price, 0)), 0) AS req_material_cost
+      FROM fm_material_requisitions mr
+      JOIN fm_material_requisition_items mi ON mi.requisition_id = mr.id
+      LEFT JOIN inv_items inv ON inv.id = mi.item_id
+      LEFT JOIN fm_tasks ft ON ft.id = mr.task_id
+      LEFT JOIN maint_job_orders j_wo ON j_wo.order_no = ft.work_order_no
+      WHERE mr.task_id IS NOT NULL AND COALESCE(mr.status, '') != 'CANCELLED'
+      GROUP BY COALESCE(j_wo.id, mr.task_id)
+    `;
+    const mutilSubquery = `
+      SELECT COALESCE(j_wo.id, mu.task_id) AS work_order_id,
+             COALESCE(SUM(COALESCE(ui.required_qty, 0) * COALESCE(NULLIF(ui.cost_price, 0), inv.cost_price, 0)), 0) AS util_material_cost
+      FROM fm_material_utilization mu
+      JOIN fm_material_utilization_items ui ON ui.utilization_id = mu.id
+      LEFT JOIN inv_items inv ON inv.id = ui.item_id
+      LEFT JOIN fm_tasks ft ON ft.id = mu.task_id
+      LEFT JOIN maint_job_orders j_wo ON j_wo.order_no = ft.work_order_no
+      WHERE mu.task_id IS NOT NULL AND COALESCE(mu.status, '') != 'CANCELLED'
+      GROUP BY COALESCE(j_wo.id, mu.task_id)
+    `;
+    const woeSubquery = `
+      SELECT work_order_id,
+             COALESCE(SUM(amount), 0) AS direct_expense_cost
+      FROM fm_work_order_expenses
+      WHERE COALESCE(status, '') != 'CANCELLED'
+      GROUP BY work_order_id
+    `;
+
     const [summaryRows] = await pool.query(`
       SELECT 
         COUNT(*) AS total_work_orders,
         SUM(CASE WHEN j.status = 'COMPLETED' THEN 1 ELSE 0 END) AS completed_orders,
-        COALESCE(SUM(j.actual_hours), 0) AS total_labor_hours,
-        COALESCE(SUM(sr.total_material_cost), 0) AS total_material_cost,
-        COALESCE(SUM(sr.total_labor_hours * 25.00), SUM(j.actual_hours * 25.00), 0) AS total_labor_cost,
-        COALESCE(SUM(sr.total_material_cost + (sr.total_labor_hours * 25.00)), SUM(j.actual_hours * 25.00), 0) AS total_cost
+        COALESCE(SUM(COALESCE(sr.sr_labor_hours, j.actual_hours, 0)), 0) AS total_labor_hours,
+        COALESCE(SUM(COALESCE(mreq.req_material_cost, 0)), 0) AS total_material_requested_cost,
+        COALESCE(SUM(COALESCE(mutil.util_material_cost, 0)), 0) AS total_material_used_cost,
+        COALESCE(SUM(COALESCE(sr.sr_material_cost, 0) + COALESCE(mreq.req_material_cost, 0) + COALESCE(mutil.util_material_cost, 0)), 0) AS total_material_cost,
+        COALESCE(SUM(COALESCE(woe.direct_expense_cost, 0)), 0) AS total_direct_expense_cost,
+        COALESCE(SUM(COALESCE(sr.sr_labor_hours, j.actual_hours, 0) * 25.00), 0) AS total_labor_cost,
+        COALESCE(SUM(
+          COALESCE(sr.sr_material_cost, 0) +
+          COALESCE(mreq.req_material_cost, 0) +
+          COALESCE(mutil.util_material_cost, 0) +
+          COALESCE(woe.direct_expense_cost, 0) +
+          (COALESCE(sr.sr_labor_hours, j.actual_hours, 0) * 25.00)
+        ), 0) AS total_cost
       FROM maint_job_orders j
-      LEFT JOIN fm_service_reports sr ON sr.work_order_id = j.id
+      LEFT JOIN (${srSubquery}) sr ON sr.work_order_id = j.id
+      LEFT JOIN (${mreqSubquery}) mreq ON mreq.work_order_id = j.id
+      LEFT JOIN (${mutilSubquery}) mutil ON mutil.work_order_id = j.id
+      LEFT JOIN (${woeSubquery}) woe ON woe.work_order_id = j.id
       WHERE ${whereClause}
     `, params);
 
@@ -2590,11 +2657,21 @@ export async function getFMPropertyCostReport(req, res, next) {
       SELECT 
         COALESCE(j.service_line, 'GENERAL_MAINTENANCE') AS service_line,
         COUNT(j.id) AS job_count,
-        COALESCE(SUM(j.actual_hours), 0) AS labor_hours,
-        COALESCE(SUM(sr.total_material_cost), 0) AS material_cost,
-        COALESCE(SUM(sr.total_material_cost + (COALESCE(j.actual_hours, 1) * 25.00)), SUM(COALESCE(j.actual_hours, 1) * 25.00), 0) AS line_total_cost
+        COALESCE(SUM(COALESCE(sr.sr_labor_hours, j.actual_hours, 0)), 0) AS labor_hours,
+        COALESCE(SUM(COALESCE(sr.sr_material_cost, 0) + COALESCE(mreq.req_material_cost, 0) + COALESCE(mutil.util_material_cost, 0)), 0) AS material_cost,
+        COALESCE(SUM(COALESCE(woe.direct_expense_cost, 0)), 0) AS direct_expense_cost,
+        COALESCE(SUM(
+          COALESCE(sr.sr_material_cost, 0) +
+          COALESCE(mreq.req_material_cost, 0) +
+          COALESCE(mutil.util_material_cost, 0) +
+          COALESCE(woe.direct_expense_cost, 0) +
+          (COALESCE(sr.sr_labor_hours, j.actual_hours, 0) * 25.00)
+        ), 0) AS line_total_cost
       FROM maint_job_orders j
-      LEFT JOIN fm_service_reports sr ON sr.work_order_id = j.id
+      LEFT JOIN (${srSubquery}) sr ON sr.work_order_id = j.id
+      LEFT JOIN (${mreqSubquery}) mreq ON mreq.work_order_id = j.id
+      LEFT JOIN (${mutilSubquery}) mutil ON mutil.work_order_id = j.id
+      LEFT JOIN (${woeSubquery}) woe ON woe.work_order_id = j.id
       WHERE ${whereClause}
       GROUP BY service_line
       ORDER BY line_total_cost DESC
@@ -2608,12 +2685,22 @@ export async function getFMPropertyCostReport(req, res, next) {
         p.city,
         p.total_area_sqm,
         COUNT(j.id) AS job_count,
-        COALESCE(SUM(j.actual_hours), 0) AS labor_hours,
-        COALESCE(SUM(sr.total_material_cost), 0) AS material_cost,
-        COALESCE(SUM(sr.total_material_cost + (COALESCE(j.actual_hours, 1) * 25.00)), SUM(COALESCE(j.actual_hours, 1) * 25.00), 0) AS property_total_cost
+        COALESCE(SUM(COALESCE(sr.sr_labor_hours, j.actual_hours, 0)), 0) AS labor_hours,
+        COALESCE(SUM(COALESCE(sr.sr_material_cost, 0) + COALESCE(mreq.req_material_cost, 0) + COALESCE(mutil.util_material_cost, 0)), 0) AS material_cost,
+        COALESCE(SUM(COALESCE(woe.direct_expense_cost, 0)), 0) AS direct_expense_cost,
+        COALESCE(SUM(
+          COALESCE(sr.sr_material_cost, 0) +
+          COALESCE(mreq.req_material_cost, 0) +
+          COALESCE(mutil.util_material_cost, 0) +
+          COALESCE(woe.direct_expense_cost, 0) +
+          (COALESCE(sr.sr_labor_hours, j.actual_hours, 0) * 25.00)
+        ), 0) AS property_total_cost
       FROM maint_job_orders j
       LEFT JOIN fm_properties p ON p.id = j.property_id
-      LEFT JOIN fm_service_reports sr ON sr.work_order_id = j.id
+      LEFT JOIN (${srSubquery}) sr ON sr.work_order_id = j.id
+      LEFT JOIN (${mreqSubquery}) mreq ON mreq.work_order_id = j.id
+      LEFT JOIN (${mutilSubquery}) mutil ON mutil.work_order_id = j.id
+      LEFT JOIN (${woeSubquery}) woe ON woe.work_order_id = j.id
       WHERE ${whereClause}
       GROUP BY p.id, p.property_name, p.property_type, p.city, p.total_area_sqm
       ORDER BY property_total_cost DESC
@@ -2626,16 +2713,22 @@ export async function getFMPropertyCostReport(req, res, next) {
         COALESCE(j.instructions, 'Maintenance Job') AS subject,
         j.service_line,
         j.status,
-        j.actual_hours,
-        COALESCE(sr.total_material_cost, 0) AS material_cost,
-        COALESCE(sr.total_material_cost + (COALESCE(j.actual_hours, 1) * 25.00), COALESCE(j.actual_hours, 1) * 25.00) AS total_cost,
+        COALESCE(sr.sr_labor_hours, j.actual_hours, 0) AS actual_hours,
+        COALESCE(mreq.req_material_cost, 0) AS material_requested_cost,
+        COALESCE(mutil.util_material_cost, 0) AS material_used_cost,
+        COALESCE(sr.sr_material_cost, 0) + COALESCE(mreq.req_material_cost, 0) + COALESCE(mutil.util_material_cost, 0) AS material_cost,
+        COALESCE(woe.direct_expense_cost, 0) AS direct_expense_cost,
+        COALESCE(sr.sr_material_cost, 0) + COALESCE(mreq.req_material_cost, 0) + COALESCE(mutil.util_material_cost, 0) + COALESCE(woe.direct_expense_cost, 0) + (COALESCE(sr.sr_labor_hours, j.actual_hours, 0) * 25.00) AS total_cost,
         p.property_name,
         c.customer_name AS client_name,
         j.created_at
       FROM maint_job_orders j
       LEFT JOIN fm_properties p ON p.id = j.property_id
       LEFT JOIN sal_customers c ON c.id = j.client_id
-      LEFT JOIN fm_service_reports sr ON sr.work_order_id = j.id
+      LEFT JOIN (${srSubquery}) sr ON sr.work_order_id = j.id
+      LEFT JOIN (${mreqSubquery}) mreq ON mreq.work_order_id = j.id
+      LEFT JOIN (${mutilSubquery}) mutil ON mutil.work_order_id = j.id
+      LEFT JOIN (${woeSubquery}) woe ON woe.work_order_id = j.id
       WHERE ${whereClause}
       ORDER BY j.created_at DESC
       LIMIT 100
@@ -2649,7 +2742,10 @@ export async function getFMPropertyCostReport(req, res, next) {
           completed_orders: Number(summary.completed_orders || 0),
           total_labor_hours: Math.round(Number(summary.total_labor_hours || 0) * 10) / 10,
           total_labor_cost: Math.round(Number(summary.total_labor_cost || 0) * 100) / 100,
+          total_material_requested_cost: Math.round(Number(summary.total_material_requested_cost || 0) * 100) / 100,
+          total_material_used_cost: Math.round(Number(summary.total_material_used_cost || 0) * 100) / 100,
           total_material_cost: Math.round(Number(summary.total_material_cost || 0) * 100) / 100,
+          total_direct_expense_cost: Math.round(Number(summary.total_direct_expense_cost || 0) * 100) / 100,
           total_cost: Math.round(totalCost * 100) / 100,
           total_managed_sqm: totalArea,
           cost_per_sqm: costPerSqm
@@ -3027,6 +3123,296 @@ export async function getFMChecklistInspectionsReport(req, res, next) {
         execution_logs: executionLogs
       }
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+let workOrderExpensesTableReady = false;
+async function ensureWorkOrderExpensesTable() {
+  if (workOrderExpensesTableReady) return;
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS fm_work_order_expenses (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL,
+      work_order_id INT NOT NULL,
+      property_id INT NULL,
+      expense_no VARCHAR(50) NULL,
+      expense_date DATE NOT NULL,
+      category VARCHAR(100) NOT NULL DEFAULT 'GENERAL',
+      description VARCHAR(255) NOT NULL,
+      amount DECIMAL(14, 2) NOT NULL DEFAULT 0.00,
+      currency VARCHAR(10) DEFAULT 'GHS',
+      supplier_id INT NULL,
+      supplier_name VARCHAR(150) NULL,
+      payment_method VARCHAR(50) DEFAULT 'Cash',
+      payment_account_id INT NULL,
+      cost_center_id INT NULL,
+      reference_no VARCHAR(100) NULL,
+      status ENUM('PENDING', 'APPROVED', 'POSTED', 'CANCELLED') DEFAULT 'PENDING',
+      created_by INT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_fm_woe_comp (company_id),
+      INDEX idx_fm_woe_wo (work_order_id),
+      INDEX idx_fm_woe_prop (property_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  `);
+  workOrderExpensesTableReady = true;
+}
+
+export async function listWorkOrderExpenses(req, res, next) {
+  try {
+    await ensureWorkOrderExpensesTable();
+    const { companyId } = getScope(req);
+    const { work_order_id, property_id, status, search } = req.query;
+
+    const conditions = ["e.company_id = ?"];
+    const params = [companyId || 1];
+
+    if (work_order_id) {
+      conditions.push("e.work_order_id = ?");
+      params.push(work_order_id);
+    }
+    if (property_id) {
+      conditions.push("COALESCE(e.property_id, j.property_id) = ?");
+      params.push(property_id);
+    }
+    if (status) {
+      conditions.push("e.status = ?");
+      params.push(status);
+    }
+    if (search && search.trim()) {
+      conditions.push("(e.expense_no LIKE ? OR e.description LIKE ? OR e.supplier_name LIKE ? OR j.order_no LIKE ?)");
+      const q = `%${search.trim()}%`;
+      params.push(q, q, q, q);
+    }
+
+    const rows = await query(
+      `SELECT e.*,
+              j.order_no AS work_order_no,
+              j.instructions AS work_order_title,
+              j.service_line,
+              p.property_name
+       FROM fm_work_order_expenses e
+       LEFT JOIN maint_job_orders j ON j.id = e.work_order_id
+       LEFT JOIN fm_properties p ON p.id = COALESCE(e.property_id, j.property_id)
+       WHERE ${conditions.join(" AND ")}
+       ORDER BY e.expense_date DESC, e.id DESC`,
+      params
+    );
+
+    res.json({ success: true, items: rows, data: rows });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createWorkOrderExpense(req, res, next) {
+  try {
+    await ensureWorkOrderExpensesTable();
+    const { companyId, userId } = getScope(req);
+    const {
+      work_order_id,
+      property_id,
+      expense_date,
+      category,
+      description,
+      amount,
+      currency,
+      supplier_id,
+      supplier_name,
+      payment_method,
+      payment_account_id,
+      cost_center_id,
+      reference_no,
+      status,
+    } = req.body;
+
+    if (!work_order_id || !description || !amount) {
+      return res.status(400).json({ success: false, message: "work_order_id, description, and amount are required" });
+    }
+
+    let resolvedPropertyId = property_id || null;
+    if (!resolvedPropertyId) {
+      const [woRows] = await pool.query("SELECT property_id FROM maint_job_orders WHERE id = ?", [work_order_id]);
+      resolvedPropertyId = woRows[0]?.property_id || null;
+    }
+
+    const [cntRows] = await pool.query(
+      "SELECT COALESCE(MAX(id), 0) + 1 AS next_id FROM fm_work_order_expenses"
+    );
+    const expenseNo = `WOE-${String(cntRows[0]?.next_id || 1).padStart(6, "0")}`;
+
+    const [result] = await pool.query(
+      `INSERT INTO fm_work_order_expenses
+       (company_id, work_order_id, property_id, expense_no, expense_date, category, description, amount, currency,
+        supplier_id, supplier_name, payment_method, payment_account_id, cost_center_id, reference_no, status, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        companyId || 1,
+        work_order_id,
+        resolvedPropertyId,
+        expenseNo,
+        expense_date || new Date().toISOString().slice(0, 10),
+        category || "GENERAL",
+        description,
+        toNum(amount, 0),
+        currency || "GHS",
+        supplier_id || null,
+        supplier_name || null,
+        payment_method || "Cash",
+        payment_account_id || null,
+        cost_center_id || null,
+        reference_no || null,
+        status || "PENDING",
+        userId || null,
+      ]
+    );
+
+    res.status(201).json({ success: true, id: result.insertId, expense_no: expenseNo, message: "Work order expense recorded" });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateWorkOrderExpense(req, res, next) {
+  try {
+    await ensureWorkOrderExpensesTable();
+    const { id } = req.params;
+    const { companyId } = getScope(req);
+    const [existing] = await pool.query(
+      `SELECT status FROM fm_work_order_expenses WHERE id = ? AND company_id = ?`,
+      [id, companyId || 1]
+    );
+    if (!existing.length) {
+      return res.status(404).json({ success: false, message: "Work order expense not found" });
+    }
+    if (["APPROVED", "POSTED", "CANCELLED"].includes(existing[0].status)) {
+      return res.status(400).json({ success: false, message: "Approved, posted, or cancelled expenses cannot be edited" });
+    }
+    const {
+      work_order_id,
+      property_id,
+      expense_date,
+      category,
+      description,
+      amount,
+      currency,
+      supplier_id,
+      supplier_name,
+      payment_method,
+      payment_account_id,
+      cost_center_id,
+      reference_no,
+      status,
+    } = req.body;
+
+    await pool.query(
+      `UPDATE fm_work_order_expenses
+       SET work_order_id = ?, property_id = ?, expense_date = ?, category = ?, description = ?,
+           amount = ?, currency = ?, supplier_id = ?, supplier_name = ?, payment_method = ?,
+           payment_account_id = ?, cost_center_id = ?, reference_no = ?, status = ?
+       WHERE id = ? AND company_id = ?`,
+      [
+        work_order_id,
+        property_id || null,
+        expense_date || new Date().toISOString().slice(0, 10),
+        category || "GENERAL",
+        description,
+        toNum(amount, 0),
+        currency || "GHS",
+        supplier_id || null,
+        supplier_name || null,
+        payment_method || "Cash",
+        payment_account_id || null,
+        cost_center_id || null,
+        reference_no || null,
+        status || "PENDING",
+        id,
+        companyId || 1,
+      ]
+    );
+
+    res.json({ success: true, message: "Work order expense updated" });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function approveWorkOrderExpense(req, res, next) {
+  try {
+    await ensureWorkOrderExpensesTable();
+    const { id } = req.params;
+    const { companyId } = getScope(req);
+    await pool.query(
+      `UPDATE fm_work_order_expenses SET status = 'APPROVED' WHERE id = ? AND company_id = ?`,
+      [id, companyId || 1]
+    );
+    res.json({ success: true, message: "Work order expense approved" });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function cancelWorkOrderExpense(req, res, next) {
+  try {
+    await ensureWorkOrderExpensesTable();
+    const { id } = req.params;
+    const { companyId, userId } = getScope(req);
+
+    // Enforce exceptional permission MAINTENANCE.WORK_ORDER_EXPENSE.CANCEL
+    let allowed = false;
+    try {
+      const [rows] = await pool.query(
+        `SELECT effect FROM adm_exceptional_permissions
+         WHERE user_id = ? AND permission_code = 'MAINTENANCE.WORK_ORDER_EXPENSE.CANCEL'
+           AND is_active = 1
+           AND (effective_from IS NULL OR effective_from <= CURDATE())
+           AND (effective_to IS NULL OR effective_to >= CURDATE())`,
+        [userId]
+      );
+      const hasDeny = rows.some((r) => String(r.effect || "").toUpperCase() === "DENY");
+      const hasAllow = rows.some((r) => String(r.effect || "").toUpperCase() === "ALLOW");
+      allowed = !hasDeny && hasAllow;
+    } catch {
+      allowed = false;
+    }
+
+    if (!allowed) {
+      return res.status(403).json({
+        success: false,
+        message: "Exceptional permission MAINTENANCE.WORK_ORDER_EXPENSE.CANCEL is required to cancel approved or posted vouchers",
+      });
+    }
+
+    await pool.query(
+      `UPDATE fm_work_order_expenses SET status = 'CANCELLED' WHERE id = ? AND company_id = ?`,
+      [id, companyId || 1]
+    );
+    res.json({ success: true, message: "Work order expense cancelled" });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteWorkOrderExpense(req, res, next) {
+  try {
+    await ensureWorkOrderExpensesTable();
+    const { id } = req.params;
+    const { companyId } = getScope(req);
+    const [existing] = await pool.query(
+      `SELECT status FROM fm_work_order_expenses WHERE id = ? AND company_id = ?`,
+      [id, companyId || 1]
+    );
+    if (!existing.length) {
+      return res.status(404).json({ success: false, message: "Work order expense not found" });
+    }
+    if (["APPROVED", "POSTED", "CANCELLED"].includes(existing[0].status)) {
+      return res.status(400).json({ success: false, message: "Approved, posted, or cancelled expenses cannot be deleted" });
+    }
+    await pool.query(`DELETE FROM fm_work_order_expenses WHERE id = ? AND company_id = ?`, [id, companyId || 1]);
+    res.json({ success: true, message: "Work order expense deleted" });
   } catch (err) {
     next(err);
   }

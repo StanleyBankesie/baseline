@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { api } from "../../../api/client.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function Card({ title, value }) {
   return (
@@ -158,8 +159,8 @@ export default function PurchaseDashboardPage() {
         </div>
         <div className="card-body">
           <div className="flex flex-col md:flex-row gap-3 mb-4">
-            <input type="date" className="input w-full md:w-48" value={from} onChange={(e) => setFrom(e.target.value)} title="From date" />
-            <input type="date" className="input w-full md:w-48" value={to} onChange={(e) => setTo(e.target.value)} title="To date" />
+            <AntDateTimeInput type="date" className="input w-full md:w-48" value={from} onChange={(e) => setFrom(e.target.value)} title="From date" />
+            <AntDateTimeInput type="date" className="input w-full md:w-48" value={to} onChange={(e) => setTo(e.target.value)} title="To date" />
             <div className="flex items-center gap-2">
               <label className="text-sm text-slate-600">Top Suppliers</label>
               <select className="input w-28" value={topN} onChange={(e) => setTopN(Number(e.target.value))}>

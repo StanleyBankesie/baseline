@@ -5905,6 +5905,21 @@ router.post(
         );
       }
 
+      const dupGroup = await query(
+        `SELECT id, group_code, group_name FROM inv_item_groups
+         WHERE (company_id = :companyId OR company_id IS NULL OR company_id = 0)
+           AND (LOWER(TRIM(group_code)) = LOWER(:groupCode) OR LOWER(TRIM(group_name)) = LOWER(:groupName))
+         LIMIT 1`,
+        { companyId, groupCode, groupName },
+      );
+      if (dupGroup && dupGroup.length > 0) {
+        const hit = dupGroup[0];
+        if (String(hit.group_code || "").trim().toLowerCase() === groupCode.toLowerCase()) {
+          return next(httpError(409, "DUPLICATE_CODE", `An item group with code "${groupCode}" already exists`));
+        }
+        return next(httpError(409, "DUPLICATE_NAME", `An item group with name "${groupName}" already exists`));
+      }
+
       const ins = await query(
         `INSERT INTO inv_item_groups (company_id, branch_id, group_code, group_name, item_type_id, parent_group_id, is_active) VALUES (:companyId, :branchId, :groupCode, :groupName, :itemTypeId, :parentGroupId, :isActive)`,
         { companyId, branchId, groupCode, groupName, itemTypeId, parentGroupId, isActive },
@@ -5972,6 +5987,22 @@ router.put(
       );
       if (!existing || !existing.length) {
         throw httpError(404, "NOT_FOUND", "Item group not found");
+      }
+
+      const dupGroup = await query(
+        `SELECT id, group_code, group_name FROM inv_item_groups
+         WHERE id <> :id
+           AND (company_id = :companyId OR company_id IS NULL OR company_id = 0)
+           AND (LOWER(TRIM(group_code)) = LOWER(:groupCode) OR LOWER(TRIM(group_name)) = LOWER(:groupName))
+         LIMIT 1`,
+        { id, companyId, groupCode, groupName },
+      );
+      if (dupGroup && dupGroup.length > 0) {
+        const hit = dupGroup[0];
+        if (String(hit.group_code || "").trim().toLowerCase() === groupCode.toLowerCase()) {
+          return next(httpError(409, "DUPLICATE_CODE", `An item group with code "${groupCode}" already exists`));
+        }
+        return next(httpError(409, "DUPLICATE_NAME", `An item group with name "${groupName}" already exists`));
       }
 
       await query(
@@ -6175,6 +6206,21 @@ router.post(
         );
       }
 
+      const dupCat = await query(
+        `SELECT id, category_code, category_name FROM inv_item_categories
+         WHERE (company_id = :companyId OR company_id IS NULL OR company_id = 0)
+           AND (LOWER(TRIM(category_code)) = LOWER(:categoryCode) OR LOWER(TRIM(category_name)) = LOWER(:categoryName))
+         LIMIT 1`,
+        { companyId, categoryCode, categoryName },
+      );
+      if (dupCat && dupCat.length > 0) {
+        const hit = dupCat[0];
+        if (String(hit.category_code || "").trim().toLowerCase() === categoryCode.toLowerCase()) {
+          return next(httpError(409, "DUPLICATE_CODE", `An item category with code "${categoryCode}" already exists`));
+        }
+        return next(httpError(409, "DUPLICATE_NAME", `An item category with name "${categoryName}" already exists`));
+      }
+
       const ins = await query(
         `INSERT INTO inv_item_categories (company_id, branch_id, category_code, category_name, item_group_id, parent_category_id, is_active) VALUES (:companyId, :branchId, :categoryCode, :categoryName, :itemGroupId, :parentCategoryId, :isActive)`,
         {
@@ -6250,6 +6296,22 @@ router.put(
       );
       if (!existing || !existing.length) {
         throw httpError(404, "NOT_FOUND", "Item category not found");
+      }
+
+      const dupCat = await query(
+        `SELECT id, category_code, category_name FROM inv_item_categories
+         WHERE id <> :id
+           AND (company_id = :companyId OR company_id IS NULL OR company_id = 0)
+           AND (LOWER(TRIM(category_code)) = LOWER(:categoryCode) OR LOWER(TRIM(category_name)) = LOWER(:categoryName))
+         LIMIT 1`,
+        { id, companyId, categoryCode, categoryName },
+      );
+      if (dupCat && dupCat.length > 0) {
+        const hit = dupCat[0];
+        if (String(hit.category_code || "").trim().toLowerCase() === categoryCode.toLowerCase()) {
+          return next(httpError(409, "DUPLICATE_CODE", `An item category with code "${categoryCode}" already exists`));
+        }
+        return next(httpError(409, "DUPLICATE_NAME", `An item category with name "${categoryName}" already exists`));
       }
 
       await query(
@@ -10972,6 +11034,35 @@ router.post(
         );
       }
 
+      const dupItem = await query(
+        `SELECT id, item_code, item_name, barcode FROM inv_items
+         WHERE (company_id = :companyId OR company_id IS NULL OR company_id = 0)
+           AND (
+             LOWER(TRIM(item_code)) = LOWER(:itemCode)
+             OR LOWER(TRIM(item_name)) = LOWER(:itemName)
+             OR (:barcode <> '' AND LOWER(TRIM(barcode)) = LOWER(:barcode))
+           )
+         LIMIT 1`,
+        {
+          companyId: companyId || 0,
+          itemCode: String(itemCode).trim(),
+          itemName: String(itemName).trim(),
+          barcode: barcode ? String(barcode).trim() : "",
+        },
+      );
+      if (dupItem && dupItem.length > 0) {
+        const hit = dupItem[0];
+        if (String(hit.item_code || "").trim().toLowerCase() === String(itemCode).trim().toLowerCase()) {
+          return next(httpError(409, "DUPLICATE_ITEM_CODE", `An item with code "${itemCode}" already exists`));
+        }
+        if (String(hit.item_name || "").trim().toLowerCase() === String(itemName).trim().toLowerCase()) {
+          return next(httpError(409, "DUPLICATE_ITEM_NAME", `An item with name "${itemName}" already exists`));
+        }
+        if (barcode && String(hit.barcode || "").trim().toLowerCase() === String(barcode).trim().toLowerCase()) {
+          return next(httpError(409, "DUPLICATE_ITEM_BARCODE", `An item with barcode "${barcode}" already exists`));
+        }
+      }
+
       const resultRaw = await query(
         `
         INSERT INTO inv_items
@@ -11245,6 +11336,37 @@ router.put(
           "VALIDATION_ERROR",
           "item_code and item_name are required",
         );
+      }
+
+      const dupItem = await query(
+        `SELECT id, item_code, item_name, barcode FROM inv_items
+         WHERE id <> :id
+           AND (company_id = :companyId OR company_id IS NULL OR company_id = 0)
+           AND (
+             LOWER(TRIM(item_code)) = LOWER(:itemCode)
+             OR LOWER(TRIM(item_name)) = LOWER(:itemName)
+             OR (:barcode <> '' AND LOWER(TRIM(barcode)) = LOWER(:barcode))
+           )
+         LIMIT 1`,
+        {
+          id,
+          companyId: companyId || 0,
+          itemCode: String(itemCode).trim(),
+          itemName: String(itemName).trim(),
+          barcode: barcode ? String(barcode).trim() : "",
+        },
+      );
+      if (dupItem && dupItem.length > 0) {
+        const hit = dupItem[0];
+        if (String(hit.item_code || "").trim().toLowerCase() === String(itemCode).trim().toLowerCase()) {
+          return next(httpError(409, "DUPLICATE_ITEM_CODE", `An item with code "${itemCode}" already exists`));
+        }
+        if (String(hit.item_name || "").trim().toLowerCase() === String(itemName).trim().toLowerCase()) {
+          return next(httpError(409, "DUPLICATE_ITEM_NAME", `An item with name "${itemName}" already exists`));
+        }
+        if (barcode && String(hit.barcode || "").trim().toLowerCase() === String(barcode).trim().toLowerCase()) {
+          return next(httpError(409, "DUPLICATE_ITEM_BARCODE", `An item with barcode "${barcode}" already exists`));
+        }
       }
 
       const updRaw = await query(

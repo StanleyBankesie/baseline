@@ -169,6 +169,8 @@ export default function HomePage() {
   const [pendingItems, setPendingItems] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [sentDocuments, setSentDocuments] = useState([]);
+  const [myFmTasks, setMyFmTasks] = useState([]);
+  const [myFmTasksLoading, setMyFmTasksLoading] = useState(false);
   const [actionTab, setActionTab] = useState("pending");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [showPostAlerts, setShowPostAlerts] = useState(false);
@@ -177,7 +179,14 @@ export default function HomePage() {
   const [unreadChatCount, setUnreadChatCount] = useState(0);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [historyModalFocusId, setHistoryModalFocusId] = useState(null);
-  const [overview, setOverview] = useState(null);
+  const [overview, setOverview] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem("omnisuite.home_overview_cache");
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
   const [selectedScope, setSelectedScope] = useState("ALL");
   const [scopeProjects, setScopeProjects] = useState([]);
   const [scopeTasks, setScopeTasks] = useState([]);
@@ -470,11 +479,50 @@ export default function HomePage() {
       .get("/bi/home-overview")
       .then((res) => {
         if (cancelled) return;
-        setOverview(res.data || null);
+        const data = res.data || null;
+        setOverview(data);
+        try {
+          if (data) sessionStorage.setItem("omnisuite.home_overview_cache", JSON.stringify(data));
+        } catch {}
       })
       .catch(() => {
         if (cancelled) return;
-        setOverview(null);
+      });
+
+    setMyFmTasksLoading(true);
+    client
+      .get("/facilities/tasks")
+      .then((res) => {
+        if (cancelled) return;
+        const items = res.data?.items || res.data?.data || [];
+        const currentUserId = user?.id || user?.sub;
+        const currentUsername = String(user?.username || "").toLowerCase().trim();
+        const currentFullName = String(user?.full_name || user?.name || "").toLowerCase().trim();
+        const currentEmail = String(user?.email || "").toLowerCase().trim();
+        const currentEmpId = user?.employee_id || user?.employeeId;
+
+        const assigned = (Array.isArray(items) ? items : []).filter((t) => {
+          const st = String(t.status || "").toUpperCase();
+          if (st === "COMPLETED" || st === "CANCELLED" || t.is_active === "N") return false;
+          const taskAssignedId = t.assigned_to_id != null ? String(t.assigned_to_id).trim() : "";
+          const taskAssignedName = String(t.assigned_to_name || "").toLowerCase().trim();
+          const idTokens = taskAssignedId ? taskAssignedId.split(",").map((s) => s.trim()) : [];
+
+          if (currentUserId && (taskAssignedId === String(currentUserId) || idTokens.includes(String(currentUserId)))) return true;
+          if (currentEmpId && (taskAssignedId === String(currentEmpId) || idTokens.includes(String(currentEmpId)))) return true;
+          if (currentUsername && (taskAssignedName === currentUsername || taskAssignedName.includes(currentUsername))) return true;
+          if (currentFullName && (taskAssignedName === currentFullName || taskAssignedName.includes(currentFullName) || currentFullName.includes(taskAssignedName))) return true;
+          if (currentEmail && taskAssignedName.includes(currentEmail.split("@")[0])) return true;
+          return false;
+        });
+        setMyFmTasks(assigned);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setMyFmTasks([]);
+      })
+      .finally(() => {
+        if (!cancelled) setMyFmTasksLoading(false);
       });
 
     return () => {
@@ -2006,8 +2054,8 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* Right Column: Action Center */}
-              {/* Left Column: Action Center */}
+              {/* Right Column: Action Center & My Assigned Tasks */}
+              <div className="flex flex-col gap-6">
               <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-smoky p-6 border border-slate-200/90 dark:border-slate-800 flex flex-col">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-3.5">
@@ -2293,6 +2341,110 @@ export default function HomePage() {
                     )
                   )}
                 </div>
+              </div>
+
+              {/* My Assigned Tasks */}
+              <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-smoky p-6 border border-slate-200/90 dark:border-slate-800 flex flex-col">
+                <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-3.5">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-100 dark:border-emerald-800/50 shadow-2xs">
+                      <ListTodo size={16} />
+                    </div>
+                    <div>
+                      <h2 className="text-base font-bold text-slate-900 dark:text-white leading-none">
+                        My Assigned Tasks
+                      </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        Tasks &amp; checklists dispatched to you
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+                      {myFmTasks.length}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => navigate("/facilities/tasks/execution")}
+                      className="px-3 py-1.5 rounded-full text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition shadow-smoky-card cursor-pointer"
+                    >
+                      Open All
+                    </button>
+                  </div>
+                </div>
+
+                {myFmTasksLoading ? (
+                  <div className="text-center py-8 text-slate-500 text-xs">Loading your assigned tasks…</div>
+                ) : myFmTasks.length === 0 ? (
+                  <div className="text-center py-8 text-slate-500 text-xs bg-slate-50/50 dark:bg-slate-800/30 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+                    No active tasks assigned to you right now.
+                  </div>
+                ) : (
+                  <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                    {myFmTasks.map((task) => {
+                      let checks = [];
+                      try {
+                        checks = typeof task.checklist_data === "string"
+                          ? JSON.parse(task.checklist_data)
+                          : Array.isArray(task.checklist_data)
+                          ? task.checklist_data
+                          : [];
+                      } catch {
+                        checks = [];
+                      }
+                      const doneChecks = checks.filter((c) => Boolean(c?.completed || c?.checked)).length;
+                      const dueDate = task.end_date || task.start_date;
+                      return (
+                        <div
+                          key={task.id}
+                          onClick={() => navigate("/facilities/tasks/execution")}
+                          className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-smoky-card hover:shadow-smoky transition-all flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              {task.task_no && (
+                                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 shrink-0">
+                                  {task.task_no}
+                                </span>
+                              )}
+                              <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                                {task.task_title || "Assigned Task"}
+                              </p>
+                            </div>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-1">
+                              {task.property_name || "General Facility"}
+                              {task.service_category ? ` • ${String(task.service_category).replace(/_/g, " ")}` : ""}
+                              {checks.length > 0 ? ` • ${doneChecks}/${checks.length} checklist items` : ""}
+                              {dueDate ? ` • Due ${String(dueDate).slice(0, 10)}` : ""}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                String(task.priority || "").toUpperCase() === "CRITICAL" || String(task.priority || "").toUpperCase() === "HIGH"
+                                  ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                                  : "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300"
+                              }`}
+                            >
+                              {task.priority || "MEDIUM"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                navigate("/facilities/tasks/execution");
+                              }}
+                              className="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition shadow-smoky-card cursor-pointer"
+                            >
+                              Execute
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
               </div>
             </div>
           </div>

@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import api from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function FilterableSelect({
   value,
@@ -731,7 +732,7 @@ export default function PosReturnForm() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label className="label">Sale Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input"
                     value={searchDate}

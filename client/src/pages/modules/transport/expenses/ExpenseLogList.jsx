@@ -7,7 +7,9 @@ import { toast } from "react-toastify";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { useViewMode } from "@/hooks/useViewMode";
-import ViewToggle from "@/components/ViewToggle";
+import ViewToggle from "@/components/ViewToggle";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+
 
 function filterByPrefix(items, { query, searchFields }) {
   if (!query) return items;
@@ -472,7 +474,7 @@ export default function ExpenseLogList() {
                 </div>
                 <div className="form-control">
                   <label className="label"><span className="label-text">Date <span className="text-error">*</span></span></label>
-                  <input type="date" required className="input input-bordered w-full" value={form.expense_date} onChange={e => setForm({...form, expense_date: e.target.value})} />
+                  <AntDateTimeInput type="date" required className="input input-bordered w-full" value={form.expense_date} onChange={e => setForm({...form, expense_date: e.target.value})} />
                 </div>
               </div>
 

@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import MobileMovingCarousel from "@/components/MobileMovingCarousel";
 import { 
-  ArrowLeft, Download, RefreshCw, ClipboardList, CheckSquare, 
-  AlertTriangle, CheckCircle2, XCircle, Building2, User, Layers
+  ArrowLeft, FileSpreadsheet, FileText, ClipboardList, CheckSquare, 
+  AlertTriangle, CheckCircle2, Layers
 } from "lucide-react";
+import * as XLSX from "xlsx";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 
@@ -12,14 +16,18 @@ export default function FMInspectionChecklistReport() {
   const [loading, setLoading] = useState(true);
   const [reportData, setReportData] = useState(null);
   const [templates, setTemplates] = useState([]);
+  const [activeTab, setActiveTab] = useState("templates");
   const [filters, setFilters] = useState({
     templateId: ""
   });
 
   useEffect(() => {
     fetchTemplates();
-    fetchReport();
   }, []);
+
+  useEffect(() => {
+    fetchReport();
+  }, [filters]);
 
   const fetchTemplates = async () => {
     try {
@@ -44,32 +52,61 @@ export default function FMInspectionChecklistReport() {
     }
   };
 
-  const handleExportCSV = () => {
+  const handleExportExcel = () => {
     if (!reportData?.execution_logs?.length) {
       toast.warn("No checklist logs to export");
       return;
     }
-    const headers = ["Execution ID", "Work Order #", "Property", "Template Name", "Overall Result", "Completed By", "Completed Date", "Notes"];
-    const rows = reportData.execution_logs.map(log => [
+    const rows = reportData.execution_logs.map((log) => ({
+      "Execution ID": log.id,
+      "Work Order #": log.job_order_no || `WO-${log.work_order_id}`,
+      Property: log.property_name || "",
+      "Template Name": log.template_name || "",
+      "Overall Result": log.overall_result || "",
+      "Completed By": log.completed_by_name || "",
+      "Completed Date": log.completed_at || "",
+      Notes: log.overall_notes || "",
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "ChecklistInspections");
+    XLSX.writeFile(wb, `Checklist_Inspections_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    toast.success("Excel report exported successfully");
+  };
+
+  const handleExportPDF = () => {
+    if (!reportData?.execution_logs?.length) {
+      toast.warn("No checklist logs to export");
+      return;
+    }
+    const doc = new jsPDF("l", "mm", "a4");
+    doc.setFontSize(14);
+    doc.text("Equipment PPM & Inspection Checklists Compliance Report", 14, 16);
+    doc.setFontSize(9);
+    doc.setTextColor(100);
+    doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 22);
+
+    const head = [["Execution ID", "Work Order #", "Property", "Template Name", "Overall Result", "Completed By", "Completed Date", "Notes"]];
+    const body = reportData.execution_logs.map((log) => [
       log.id,
       log.job_order_no || `WO-${log.work_order_id}`,
-      `"${(log.property_name || "").replace(/"/g, '""')}"`,
-      `"${(log.template_name || "").replace(/"/g, '""')}"`,
+      log.property_name || "",
+      log.template_name || "",
       log.overall_result || "",
-      `"${(log.completed_by_name || "").replace(/"/g, '""')}"`,
-      log.completed_at || "",
-      `"${(log.overall_notes || "").replace(/"/g, '""')}"`
+      log.completed_by_name || "",
+      log.completed_at ? new Date(log.completed_at).toLocaleDateString() : "",
+      log.overall_notes || "",
     ]);
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Checklist_Inspections_Report_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success("Inspection Report exported successfully");
+    autoTable(doc, {
+      head,
+      body,
+      startY: 28,
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [14, 54, 70] },
+    });
+    doc.save(`Checklist_Inspections_Report_${new Date().toISOString().slice(0, 10)}.pdf`);
+    toast.success("PDF report exported successfully");
   };
 
   const summary = reportData?.summary || {};
@@ -101,18 +138,104 @@ export default function FMInspectionChecklistReport() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          
           <button
-            onClick={handleExportCSV}
+            type="button"
+            onClick={handleExportPDF}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-500 text-white shadow-xs transition"
+          >
+            <FileText size={14} />
+            Export PDF
+          </button>
+          <button
+            type="button"
+            onClick={handleExportExcel}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition"
           >
-            <Download size={14} />
-            Export CSV
+            <FileSpreadsheet size={14} />
+            Export Excel
           </button>
         </div>
       </div>
 
-      {/* Filter Toolbar */}
+      {/* Default Page Card Design */}
+      <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
+        {[
+          {
+            label: "Total Checklists Executed",
+            val: (
+              <span className="inline-flex items-baseline gap-1.5">
+                <span>{summary.total_executions || 0}</span>
+                <span className="text-xs font-normal text-slate-400">audits</span>
+              </span>
+            ),
+            sub: "Completed by on-site field technicians",
+            icon: <ClipboardList size={20} className="stroke-[2.5]" />,
+            color: "bg-brand-900 dark:bg-brand-700 text-white",
+          },
+          {
+            label: "Inspection Pass Rate",
+            val: (
+              <span className="inline-flex items-baseline gap-1.5">
+                <span className={summary.pass_rate_pct >= 90 ? "text-emerald-600 dark:text-emerald-400" : summary.pass_rate_pct >= 75 ? "text-amber-500" : "text-rose-600"}>
+                  {summary.pass_rate_pct ?? 100}%
+                </span>
+                <span className="text-xs font-normal text-slate-400">passed</span>
+              </span>
+            ),
+            sub: `${summary.passed_count || 0} passed • ${summary.failed_count || 0} failed`,
+            icon: <CheckCircle2 size={20} className="stroke-[2.5]" />,
+            color: "bg-emerald-600 text-white",
+          },
+          {
+            label: "Critical Out-of-Range Flags",
+            val: (
+              <span className="inline-flex items-baseline gap-1.5">
+                <span className={summary.out_of_range_items > 0 ? "text-rose-600" : "text-emerald-600 dark:text-emerald-400"}>
+                  {summary.out_of_range_items || 0}
+                </span>
+                <span className="text-xs font-medium text-rose-500">Readings</span>
+              </span>
+            ),
+            sub: "Voltages, pressures, temperatures beyond thresholds",
+            icon: <AlertTriangle size={20} className="stroke-[2.5]" />,
+            color: "bg-amber-500 text-white",
+          },
+          {
+            label: "Active Standard Templates",
+            val: (
+              <span className="inline-flex items-baseline gap-1.5">
+                <span className="text-emerald-600 dark:text-emerald-400">{reportData?.templates?.length || 0}</span>
+                <span className="text-xs font-normal text-slate-400">SOP forms</span>
+              </span>
+            ),
+            sub: "Across electrical, HVAC, plumbing, safety lines",
+            icon: <Layers size={20} className="stroke-[2.5]" />,
+            color: "bg-sky-600 dark:bg-sky-500 text-white",
+          },
+        ].map((stat, i) => (
+          <div
+            key={i}
+            className="card p-6 min-h-[160px] flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm"
+          >
+            <div>
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                {stat.label}
+              </p>
+              <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
+                {stat.val}
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
+                {stat.sub}
+              </p>
+            </div>
+            <div className={`p-3 rounded-full text-white ${stat.color} shadow-sm shrink-0`}>
+              {stat.icon}
+            </div>
+          </div>
+        ))}
+      </MobileMovingCarousel>
+
+      {/* Filter Toolbar (Auto-applies on change) */}
       <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap gap-4 items-center">
         <div className="flex items-center gap-2">
           <CheckSquare size={15} className="text-slate-400" />
@@ -127,13 +250,6 @@ export default function FMInspectionChecklistReport() {
             ))}
           </select>
         </div>
-
-        <button
-          onClick={fetchReport}
-          className="ml-auto inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition"
-        >
-          Apply Filters
-        </button>
       </div>
 
       {loading ? (
@@ -142,62 +258,32 @@ export default function FMInspectionChecklistReport() {
         </div>
       ) : (
         <>
-          {/* Executive KPI Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-1">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Checklists Executed</span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                  {summary.total_executions || 0}
-                </span>
-                <span className="text-xs text-slate-400">audits</span>
-              </div>
-              <p className="text-xs text-slate-500 pt-1">
-                Completed by on-site field technicians
-              </p>
-            </div>
-
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-1">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Inspection Pass Rate</span>
-              <div className="flex items-baseline gap-2">
-                <span className={`text-3xl font-extrabold ${summary.pass_rate_pct >= 90 ? "text-emerald-600 dark:text-emerald-400" : summary.pass_rate_pct >= 75 ? "text-amber-500" : "text-rose-600"}`}>
-                  {summary.pass_rate_pct ?? 100}%
-                </span>
-                <span className="text-xs text-slate-400">passed</span>
-              </div>
-              <p className="text-xs text-slate-500 pt-1">
-                {summary.passed_count || 0} passed • {summary.failed_count || 0} failed
-              </p>
-            </div>
-
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-1">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Critical Out-of-Range Flags</span>
-              <div className="flex items-baseline gap-2">
-                <span className={`text-3xl font-extrabold ${summary.out_of_range_items > 0 ? "text-rose-600" : "text-emerald-600 dark:text-emerald-400"}`}>
-                  {summary.out_of_range_items || 0}
-                </span>
-                <span className="text-xs text-rose-500 font-medium">Readings</span>
-              </div>
-              <p className="text-xs text-slate-500 pt-1">
-                Voltages, pressures, temperatures beyond thresholds
-              </p>
-            </div>
-
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-1">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Active Standard Templates</span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                  {reportData?.templates?.length || 0}
-                </span>
-                <span className="text-xs text-slate-400">SOP forms</span>
-              </div>
-              <p className="text-xs text-slate-500 pt-1">
-                Across electrical, HVAC, plumbing, safety lines
-              </p>
+          {/* Section Switcher (matches Properties, Estates & Onboarding) */}
+          <div className="flex items-center justify-start overflow-x-auto">
+            <div className="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">
+              {[
+                { key: "templates", label: `Performance by Checklist SOP Template (${reportData?.templates?.length || 0})`, icon: <CheckSquare size={14} /> },
+                { key: "logs", label: `Recent On-Site Inspection Execution Logs (${reportData?.execution_logs?.length || 0})`, icon: <ClipboardList size={14} /> },
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
+                    activeTab === tab.key
+                      ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                  }`}
+                >
+                  {tab.icon}
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Breakdown by Checklist Template */}
+          {/* SECTION 1: Breakdown by Checklist Template */}
+          {activeTab === "templates" && (
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800">
               <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
@@ -252,8 +338,10 @@ export default function FMInspectionChecklistReport() {
               </table>
             </div>
           </div>
+          )}
 
-          {/* Detailed Execution Logs */}
+          {/* SECTION 2: Detailed Execution Logs */}
+          {activeTab === "logs" && (
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800">
               <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider">
@@ -307,6 +395,7 @@ export default function FMInspectionChecklistReport() {
               </table>
             </div>
           </div>
+          )}
         </>
       )}
     </div>

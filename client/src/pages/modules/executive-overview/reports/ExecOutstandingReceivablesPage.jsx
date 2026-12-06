@@ -16,6 +16,7 @@ import {
   applyPdfFooter,
   buildExcelHeaderRows,
 } from "../../../../utils/pdfUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -215,11 +216,11 @@ export default function ExecOutstandingReceivablesPage() {
           </div>
           <div>
             <label className="label font-semibold text-xs text-slate-700 dark:text-slate-300 mb-1 block">From Date</label>
-            <input className="input w-full text-xs" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <AntDateTimeInput className="input w-full text-xs" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           </div>
           <div>
             <label className="label font-semibold text-xs text-slate-700 dark:text-slate-300 mb-1 block">To Date</label>
-            <input className="input w-full text-xs" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            <AntDateTimeInput className="input w-full text-xs" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
           <button
             type="button"

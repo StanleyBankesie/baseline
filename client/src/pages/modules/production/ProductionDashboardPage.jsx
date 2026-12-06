@@ -38,6 +38,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function fmtShort(n) {
   const v = Number(n || 0);
@@ -374,14 +375,14 @@ export default function ProductionDashboardPage() {
           {/* Custom Date Inputs */}
           {timeRange === "CUSTOM" && (
             <div className="flex items-center gap-1.5">
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={customFrom}
                 onChange={(e) => setCustomFrom(e.target.value)}
                 className="input input-sm text-xs rounded-lg py-1 px-2 border-slate-300"
               />
               <span className="text-slate-400 text-xs">to</span>
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={customTo}
                 onChange={(e) => setCustomTo(e.target.value)}

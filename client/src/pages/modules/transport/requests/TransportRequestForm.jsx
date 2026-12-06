@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../../../../api/client.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function TransportRequestForm() {
   const { id } = useParams();
@@ -154,7 +155,7 @@ export default function TransportRequestForm() {
               <label className="label">
                 <span className="label-text">Request Date *</span>
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 name="request_date"
                 className="input input-bordered w-full"
@@ -171,7 +172,7 @@ export default function TransportRequestForm() {
                 <span className="label-text">Required By Date</span>
               </label>
               <div className="flex gap-2">
-                <input
+                <AntDateTimeInput
                   type="date"
                   name="required_date"
                   className="input input-bordered w-2/3"
@@ -180,7 +181,7 @@ export default function TransportRequestForm() {
                 
                   disabled={!!id && !hasExceptional("DOCUMENT.EDIT_DATE")}
                 />
-                <input
+                <AntDateTimeInput
                   type="time"
                   name="required_time"
                   className="input input-bordered w-1/3"
@@ -195,7 +196,7 @@ export default function TransportRequestForm() {
                 <span className="label-text">Return Date</span>
               </label>
               <div className="flex gap-2">
-                <input
+                <AntDateTimeInput
                   type="date"
                   name="return_date"
                   className="input input-bordered w-2/3"
@@ -204,7 +205,7 @@ export default function TransportRequestForm() {
                 
                   disabled={!!id && !hasExceptional("DOCUMENT.EDIT_DATE")}
                 />
-                <input
+                <AntDateTimeInput
                   type="time"
                   name="return_time"
                   className="input input-bordered w-1/3"

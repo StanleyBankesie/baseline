@@ -10,6 +10,7 @@ import { useAuth } from "../../../../auth/AuthContext.jsx";
 import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import { filterAndSort } from "@/utils/searchUtils.js";
 import { getAllLocalSales } from "../../../../offline/posStore.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function FilterableSelect({
   value,
@@ -531,7 +532,7 @@ export default function PosRegister() {
             </div>
             <div className="min-w-0">
               <label className="label">From</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input w-full"
                 value={dateFrom}
@@ -540,7 +541,7 @@ export default function PosRegister() {
             </div>
             <div className="min-w-0">
               <label className="label">To</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input w-full"
                 value={dateTo}

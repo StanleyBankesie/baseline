@@ -11,6 +11,7 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "react-toastify";
 import { api } from "../../../../api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const COMPLETION = ["IN_PROGRESS", "COMPLETED", "ON_HOLD", "CANCELLED"];
 const UNITS = ["pcs", "set", "box", "ltr", "kg", "m", "roll", "unit"];
@@ -384,7 +385,7 @@ export default function JobExecutionForm() {
                       <label className="label">
                         Start Date <span className="text-red-600">*</span>
                       </label>
-                      <input
+                      <AntDateTimeInput
                         className={`input ${errors.start_date ? "border-red-500" : ""}`}
                         type="date"
                         value={form.start_date}
@@ -400,7 +401,7 @@ export default function JobExecutionForm() {
                     </div>
                     <div>
                       <label className="label">Start Time</label>
-                      <input
+                      <AntDateTimeInput
                         className="input"
                         type="time"
                         value={form.start_time}
@@ -827,7 +828,7 @@ export default function JobExecutionForm() {
                     </div>
                     <div>
                       <label className="label">End Date</label>
-                      <input
+                      <AntDateTimeInput
                         className={`input ${errors.end_date ? "border-red-500" : ""}`}
                         type="date"
                         value={form.end_date}
@@ -841,7 +842,7 @@ export default function JobExecutionForm() {
                     </div>
                     <div>
                       <label className="label">End Time</label>
-                      <input
+                      <AntDateTimeInput
                         className="input"
                         type="time"
                         value={form.end_time}
@@ -922,7 +923,7 @@ export default function JobExecutionForm() {
                       </div>
                       <div>
                         <label className="label">Sign-off Date</label>
-                        <input
+                        <AntDateTimeInput
                           className="input"
                           type="date"
                           value={form.sign_off_date}
@@ -954,7 +955,7 @@ export default function JobExecutionForm() {
                       </div>
                       <div>
                         <label className="label">Approval Date</label>
-                        <input
+                        <AntDateTimeInput
                           className="input"
                           type="date"
                           value={form.approval_date}

@@ -12,6 +12,7 @@ import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import { toast } from "react-toastify";
 import { ArrowLeft, Save, Plus, Trash2, Search, FileText, CheckCircle, AlertCircle, Clock } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function StatusBadge({ status }) {
   const s = String(status || "").toLowerCase();
@@ -660,7 +661,7 @@ export default function TransportationBillForm() {
         <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <div className="form-group">
             <label className="label required">Bill Date</label>
-            <input type="date" className={`input ${disabledClass}`} value={bill.bill_date} onChange={(e) => update("bill_date", e.target.value)} readOnly={readOnly} 
+            <AntDateTimeInput type="date" className={`input ${disabledClass}`} value={bill.bill_date} onChange={(e) => update("bill_date", e.target.value)} readOnly={readOnly} 
               disabled={readOnly || (isEdit && !hasExceptional("DOCUMENT.EDIT_DATE"))}
             />
           </div>
@@ -795,13 +796,13 @@ export default function TransportationBillForm() {
           </div>
           <div className="form-group">
             <label className="label">Due Date</label>
-            <input type="date" className={`input ${disabledClass}`} value={bill.due_date} onChange={(e) => update("due_date", e.target.value)} readOnly={readOnly} 
+            <AntDateTimeInput type="date" className={`input ${disabledClass}`} value={bill.due_date} onChange={(e) => update("due_date", e.target.value)} readOnly={readOnly} 
               disabled={readOnly || (isEdit && !hasExceptional("DOCUMENT.EDIT_DATE"))}
             />
           </div>
           <div className="form-group">
             <label className="label">Service Date</label>
-            <input type="date" className={`input ${disabledClass}`} value={bill.service_date} onChange={(e) => update("service_date", e.target.value)} readOnly={readOnly} 
+            <AntDateTimeInput type="date" className={`input ${disabledClass}`} value={bill.service_date} onChange={(e) => update("service_date", e.target.value)} readOnly={readOnly} 
               disabled={readOnly || (isEdit && !hasExceptional("DOCUMENT.EDIT_DATE"))}
             />
           </div>

@@ -7,7 +7,9 @@ import { MODULES_REGISTRY } from "../data/modulesRegistry.js";
 // ─── Module Top Navigation Dropdown Component ───────────────────
 export function ModuleNavDropdown({ section, location, navigate, moduleKey }) {
   const [open, setOpen] = React.useState(false);
+  const [menuPos, setMenuPos] = React.useState({ top: 0, left: 0 });
   const ref = React.useRef(null);
+  const btnRef = React.useRef(null);
   const { canPerformAction, canViewDashboardElement, canAccessPath } = usePermission();
 
   const visibleItems = React.useMemo(() => {
@@ -100,22 +102,33 @@ export function ModuleNavDropdown({ section, location, navigate, moduleKey }) {
   return (
     <div ref={ref} className="relative flex-shrink-0">
       <button
+        ref={btnRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
-        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+        onClick={() => {
+          if (!open && btnRef.current) {
+            const rect = btnRef.current.getBoundingClientRect();
+            const maxLeft = typeof window !== "undefined" ? Math.max(8, window.innerWidth - 280) : rect.left;
+            setMenuPos({
+              top: rect.bottom + 8,
+              left: Math.min(rect.left, maxLeft),
+            });
+          }
+          setOpen((v) => !v);
+        }}
+        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
           isSectionActive
-            ? "bg-brand-900 text-white"
-            : "text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-300"
+            ? "bg-brand-900 text-white shadow-sm"
+            : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-800 dark:hover:text-brand-300"
         }`}
       >
         <span>{sectionTitle}</span>
-        <ChevronDown size={14} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+        <ChevronDown size={13} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
         <div
-          className="absolute left-0 top-full mt-1.5 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-erp-lg overflow-hidden"
-          style={{ minWidth: 240, maxWidth: 360 }}
+          className="fixed z-[60] bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden animate-fadeIn"
+          style={{ top: menuPos.top, left: menuPos.left, minWidth: 240, maxWidth: 340 }}
         >
           <div className="p-1.5 grid grid-cols-1 gap-1 max-h-80 overflow-y-auto">
             {visibleItems.map((item, idx) => {
@@ -193,46 +206,48 @@ export function ModuleTopNavBar({ sections = [], headerActions = [], moduleKey }
   if (!sections.length && !resolvedHeaderActions.length) return null;
 
   return (
-    <div className="hidden md:block bg-transparent border-b border-slate-200/60 dark:border-slate-800/60 px-4 py-2 transition-colors">
-      <div className="flex items-center gap-1.5 flex-wrap">
-        {/* Back to Modules */}
-        <NavLink
-          to="/"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors flex-shrink-0"
-        >
-          <ArrowLeft size={14} />
-          Home
-        </NavLink>
-
-        <div className="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-1.5 flex-shrink-0" />
-
-        {/* Header Actions (e.g. Dashboard) */}
-        {resolvedHeaderActions.map((a, i) => (
-          <button
-            key={i}
-            type="button"
-            onClick={() => navigate(a.path)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex-shrink-0 ${
-              location.pathname === a.path
-                ? "bg-brand-900 text-white"
-                : "text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-300"
-            }`}
+    <div className="hidden md:block sticky top-0 z-30 mx-3 sm:mx-5 -mt-2 lg:-mt-3 mb-1">
+      <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-700/70 rounded-2xl shadow-md shadow-slate-900/5 dark:shadow-black/25 px-3 py-1.5 transition-all">
+        <div className="flex items-center gap-1 flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* Back to Modules */}
+          <NavLink
+            to="/"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/80 hover:text-brand-800 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/30 transition-colors flex-shrink-0 whitespace-nowrap"
           >
-            {a.icon && <span className="text-sm">{typeof a.icon === "string" ? a.icon : React.createElement(a.icon, { className: "w-4 h-4 inline" })}</span>}
-            <span>{a.label || a.title || "Dashboard"}</span>
-          </button>
-        ))}
+            <ArrowLeft size={13} />
+            Home
+          </NavLink>
 
-        {/* Section Dropdowns */}
-        {sections.map((section, idx) => (
-          <ModuleNavDropdown
-            key={section.title || section.name || idx}
-            section={section}
-            location={location}
-            navigate={navigate}
-            moduleKey={mk}
-          />
-        ))}
+          <div className="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-1 flex-shrink-0" />
+
+          {/* Header Actions (e.g. Helpdesk) */}
+          {resolvedHeaderActions.map((a, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => navigate(a.path)}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all flex-shrink-0 ${
+                location.pathname === a.path
+                  ? "bg-brand-900 text-white shadow-sm"
+                  : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-800 dark:hover:text-brand-300"
+              }`}
+            >
+              {a.icon && <span className="text-xs">{typeof a.icon === "string" ? a.icon : React.createElement(a.icon, { className: "w-3.5 h-3.5 inline" })}</span>}
+              <span>{a.label || a.title || "Dashboard"}</span>
+            </button>
+          ))}
+
+          {/* Section Dropdowns */}
+          {sections.map((section, idx) => (
+            <ModuleNavDropdown
+              key={section.title || section.name || idx}
+              section={section}
+              location={location}
+              navigate={navigate}
+              moduleKey={mk}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

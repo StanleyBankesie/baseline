@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -182,7 +183,7 @@ export default function OfferForm() {
             </div>
             <div>
               <label className="label font-semibold">Offer Date *</label>
-              <input type="date" className="input" value={form.offer_date} onChange={e => setForm({...form, offer_date: e.target.value})} required 
+              <AntDateTimeInput type="date" className="input" value={form.offer_date} onChange={e => setForm({...form, offer_date: e.target.value})} required 
                 disabled={isEdit && !hasExceptional("DOCUMENT.EDIT_DATE")}
               />
             </div>

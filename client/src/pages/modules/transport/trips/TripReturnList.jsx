@@ -6,7 +6,9 @@ import { CheckCircleOutlined, CloseOutlined } from "@ant-design/icons";
 import api from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { useViewMode } from "@/hooks/useViewMode";
-import ViewToggle from "@/components/ViewToggle";
+import ViewToggle from "@/components/ViewToggle";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+
 
 export default function TripReturnList() {
   const [viewMode, setViewMode] = useViewMode();
@@ -210,7 +212,7 @@ export default function TripReturnList() {
               <form id="returnForm" onSubmit={handleSubmit} className="space-y-4">
                 <div className="form-control">
                   <label className="label font-medium"><span className="label-text">Return Time *</span></label>
-                  <input type="datetime-local" name="end_time" className="input input-bordered w-full rounded-md" value={form.end_time} onChange={handleFormChange} required />
+                  <AntDateTimeInput type="datetime-local" name="end_time" className="input input-bordered w-full rounded-md" value={form.end_time} onChange={handleFormChange} required />
                 </div>
                 
                 <div className="form-control">

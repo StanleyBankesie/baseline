@@ -9,6 +9,7 @@ import { api } from "api/client";
 import { useAuth } from "../../../../auth/AuthContext.jsx";
 import defaultLogo from "../../../../assets/resources/OMNISUITE_LOGO_FILL.png";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -441,7 +442,7 @@ export default function ShippingAdviceForm() {
               </div>
               <div>
                 <label className="label">Advice Date *</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   name="advice_date"
@@ -582,7 +583,7 @@ export default function ShippingAdviceForm() {
               </div>
               <div>
                 <label className="label">ETD (Estimated Departure)</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   name="etd"
@@ -594,7 +595,7 @@ export default function ShippingAdviceForm() {
               </div>
               <div>
                 <label className="label">ETA (Estimated Arrival)</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   name="eta"

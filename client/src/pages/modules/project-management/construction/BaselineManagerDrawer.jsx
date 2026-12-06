@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function BaselineManagerDrawer({
   open,
@@ -688,7 +689,7 @@ export default function BaselineManagerDrawer({
                             {isApproved ? (
                               <span className="font-mono text-slate-700 dark:text-slate-300">{t.start_date}</span>
                             ) : (
-                              <input
+                              <AntDateTimeInput
                                 type="date"
                                 className="input text-sm h-8 px-2 w-full rounded-lg font-mono"
                                 value={t.start_date || ""}
@@ -700,7 +701,7 @@ export default function BaselineManagerDrawer({
                             {isApproved ? (
                               <span className="font-mono text-slate-700 dark:text-slate-300">{t.end_date}</span>
                             ) : (
-                              <input
+                              <AntDateTimeInput
                                 type="date"
                                 className="input text-sm h-8 px-2 w-full rounded-lg font-mono"
                                 value={t.end_date || ""}

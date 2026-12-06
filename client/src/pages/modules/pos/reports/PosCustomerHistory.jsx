@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../../../../api/client.js";
 import { renderHtmlToPdf } from "../../../../utils/pdfUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
 function invoiceTotal(it) {
@@ -413,7 +414,7 @@ ${bodyHtml}
               </div>
               <div>
                 <label className="label">From Date</label>
-                <input
+                <AntDateTimeInput
                   id="customer-history-from"
                   type="date"
                   className="input"
@@ -423,7 +424,7 @@ ${bodyHtml}
               </div>
               <div>
                 <label className="label">To Date</label>
-                <input
+                <AntDateTimeInput
                   id="customer-history-to"
                   type="date"
                   className="input"

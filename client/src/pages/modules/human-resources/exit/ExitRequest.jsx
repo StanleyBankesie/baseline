@@ -7,6 +7,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -116,7 +117,7 @@ export default function ExitRequest() {
           </div>
           <div>
             <label className="block text-sm mb-1">Resignation Date</label>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input"
               value={form.resignation_date}
@@ -127,7 +128,7 @@ export default function ExitRequest() {
           </div>
           <div>
             <label className="block text-sm mb-1">Last Working Day</label>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input"
               value={form.last_working_day}

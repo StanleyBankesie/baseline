@@ -12,6 +12,7 @@ import { renderHtmlToPdf } from "@/utils/pdfUtils.js";
 import { filterAndSort } from "@/utils/searchUtils.js";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function emptyLine() {
   return {
@@ -3058,7 +3059,7 @@ export default function ContraVoucherForm() {
                 )}
                 <div>
                   <label className="label">Voucher Date *</label>
-                  <input
+                  <AntDateTimeInput
                     className={`input w-56  ${disabledClass}`}
                     type="date"
                     value={voucherDate}
@@ -3621,7 +3622,7 @@ export default function ContraVoucherForm() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="label">Voucher Date *</label>
-                  <input
+                  <AntDateTimeInput
                     className="input w-60"
                     type="date"
                     value={voucherDate}
@@ -3651,7 +3652,7 @@ export default function ContraVoucherForm() {
                   <>
                     <div>
                       <label className="label">Cheque Date *</label>
-                      <input
+                      <AntDateTimeInput
                         className="input"
                         type="date"
                         value={cvForm.chequeDate || ""}

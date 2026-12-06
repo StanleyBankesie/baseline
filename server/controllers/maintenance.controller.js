@@ -298,7 +298,7 @@ function ensureTables(companyId, branchId) {
   await query(`CREATE TABLE IF NOT EXISTS maint_contracts (
     id INT AUTO_INCREMENT PRIMARY KEY,
     company_id INT NOT NULL, branch_id INT NOT NULL,
-    contract_no VARCHAR(100), supplier_id INT, supplier_name VARCHAR(200),
+    contract_no VARCHAR(100), contract_title VARCHAR(255) NULL, supplier_id INT, supplier_name VARCHAR(200),
     start_date DATE, end_date DATE, contract_value DECIMAL(18,4) DEFAULT 0,
     scope TEXT, payment_terms VARCHAR(200),
     renewal_alert_days INT DEFAULT 30,
@@ -306,10 +306,18 @@ function ensureTables(companyId, branchId) {
     notes TEXT, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
   try {
+    const hasTitle = await hasColumn("maint_contracts", "contract_title");
+    if (!hasTitle) {
+      await query("ALTER TABLE maint_contracts ADD COLUMN contract_title VARCHAR(255) NULL AFTER contract_no");
+    }
     const hasFileUrl = await hasColumn("maint_contracts", "contract_file_url");
     if (!hasFileUrl) {
       await query("ALTER TABLE maint_contracts ADD COLUMN contract_file_url VARCHAR(500) NULL AFTER notes");
       await query("ALTER TABLE maint_contracts ADD COLUMN contract_file_name VARCHAR(200) NULL AFTER contract_file_url");
+    }
+    const hasLastNotified = await hasColumn("maint_contracts", "last_notified");
+    if (!hasLastNotified) {
+      await query("ALTER TABLE maint_contracts ADD COLUMN last_notified DATETIME NULL AFTER contract_file_name");
     }
   } catch {}
 
@@ -2996,11 +3004,12 @@ export const createContract = async (req, res, next) => {
       { companyId, branchId, branchIdsStr },
     );
     const contract_no = b.contract_no || nextNo("MCT", existing);
-    const r = await query(`INSERT INTO maint_contracts (company_id,branch_id,contract_no,supplier_id,supplier_name,start_date,end_date,contract_value,scope,payment_terms,renewal_alert_days,status,notes,contract_file_url,contract_file_name) VALUES (:companyId,:branchId,:contract_no,:supplier_id,:supplier_name,:start_date,:end_date,:contract_value,:scope,:payment_terms,:renewal_alert_days,:status,:notes,:contract_file_url,:contract_file_name)`,
+    const r = await query(`INSERT INTO maint_contracts (company_id,branch_id,contract_no,contract_title,supplier_id,supplier_name,start_date,end_date,contract_value,scope,payment_terms,renewal_alert_days,status,notes,contract_file_url,contract_file_name) VALUES (:companyId,:branchId,:contract_no,:contract_title,:supplier_id,:supplier_name,:start_date,:end_date,:contract_value,:scope,:payment_terms,:renewal_alert_days,:status,:notes,:contract_file_url,:contract_file_name)`,
       {
         companyId,
         branchId, branchIdsStr,
         contract_no,
+        contract_title: b.contract_title || null,
         supplier_id: toNumber(b.supplier_id),
         supplier_name: b.supplier_name || null,
         start_date: b.start_date || null,
@@ -3028,6 +3037,9 @@ export const createContract = async (req, res, next) => {
       }
     }
     res.status(201).json({ id: cId, contract_no });
+    import("../scripts/contractExpiryNotification.js")
+      .then(({ notifyContractExpiryIfNeeded }) => notifyContractExpiryIfNeeded(cId))
+      .catch(() => {});
   } catch (err) {
     next(err);
   }
@@ -3039,11 +3051,12 @@ export const updateContract = async (req, res, next) => {
     const { companyId, branchId = null, branchIdsStr = '' } = req.scope || {};
     const id = toNumber(req.params.id);
     const b = req.body || {};
-    await query(`UPDATE maint_contracts SET supplier_id=:supplier_id,supplier_name=:supplier_name,start_date=:start_date,end_date=:end_date,contract_value=:contract_value,scope=:scope,payment_terms=:payment_terms,renewal_alert_days=:renewal_alert_days,status=:status,notes=:notes,contract_file_url=:contract_file_url,contract_file_name=:contract_file_name WHERE id=:id AND company_id=:companyId AND (:branchIdsStr = '' OR FIND_IN_SET(branch_id, :branchIdsStr))`,
+    await query(`UPDATE maint_contracts SET contract_title=:contract_title,supplier_id=:supplier_id,supplier_name=:supplier_name,start_date=:start_date,end_date=:end_date,contract_value=:contract_value,scope=:scope,payment_terms=:payment_terms,renewal_alert_days=:renewal_alert_days,status=:status,notes=:notes,contract_file_url=:contract_file_url,contract_file_name=:contract_file_name WHERE id=:id AND company_id=:companyId AND (:branchIdsStr = '' OR FIND_IN_SET(branch_id, :branchIdsStr))`,
       {
         id,
         companyId,
         branchId, branchIdsStr,
+        contract_title: b.contract_title || null,
         supplier_id: toNumber(b.supplier_id),
         supplier_name: b.supplier_name || null,
         start_date: b.start_date || null,
@@ -3073,6 +3086,9 @@ export const updateContract = async (req, res, next) => {
       }
     }
     res.json({ ok: true });
+    import("../scripts/contractExpiryNotification.js")
+      .then(({ notifyContractExpiryIfNeeded }) => notifyContractExpiryIfNeeded(id))
+      .catch(() => {});
   } catch (err) {
     next(err);
   }

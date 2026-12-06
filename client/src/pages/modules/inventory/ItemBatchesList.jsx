@@ -9,7 +9,9 @@ import React, { useEffect, useMemo, useState } from "react";
 import { api } from "api/client";
 import { Link } from "react-router-dom";
 import { useViewMode } from "@/hooks/useViewMode";
-import ViewToggle from "@/components/ViewToggle";
+import ViewToggle from "@/components/ViewToggle";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+
 
 /**
  *  component
@@ -199,7 +201,7 @@ export default function ItemBatchesList() {
           </div>
           <div>
             <label className="text-[10px] font-semibold uppercase text-slate-400 block mb-1">Expiry From</label>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input h-9 text-sm w-full"
               value={filters.expiry_from}
@@ -208,7 +210,7 @@ export default function ItemBatchesList() {
           </div>
           <div>
             <label className="text-[10px] font-semibold uppercase text-slate-400 block mb-1">Expiry To</label>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input h-9 text-sm w-full"
               value={filters.expiry_to}
@@ -328,7 +330,7 @@ export default function ItemBatchesList() {
 
               <div>
                 <label className="block text-xs font-semibold uppercase text-slate-500 mb-1">Expiry Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   value={editingBatch.expiry_date}
                   onChange={(e) => setEditingBatch({ ...editingBatch, expiry_date: e.target.value })}

@@ -52,6 +52,7 @@ import {
 } from "lucide-react";
 import ProjectModal from "../components/ProjectModal.jsx";
 import CarOdometerGauge from "@/components/CarOdometerGauge.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Milestone Constants & Date Helpers
@@ -2121,7 +2122,7 @@ export default function TaskExecution() {
               <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                 Target Start Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={datesForm.start_date}
                 onChange={(e) => setDatesForm((prev) => ({ ...prev, start_date: e.target.value }))}
@@ -2133,7 +2134,7 @@ export default function TaskExecution() {
               <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                 Target Due Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={datesForm.end_date}
                 onChange={(e) => setDatesForm((prev) => ({ ...prev, end_date: e.target.value }))}
@@ -2147,7 +2148,7 @@ export default function TaskExecution() {
               <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                 Actual Start Date &amp; Time
               </label>
-              <input
+              <AntDateTimeInput
                 type="datetime-local"
                 value={datesForm.actual_start_date}
                 onChange={(e) => setDatesForm((prev) => ({ ...prev, actual_start_date: e.target.value }))}
@@ -2159,7 +2160,7 @@ export default function TaskExecution() {
               <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">
                 Actual End Date &amp; Time
               </label>
-              <input
+              <AntDateTimeInput
                 type="datetime-local"
                 value={datesForm.actual_end_date}
                 onChange={(e) => setDatesForm((prev) => ({ ...prev, actual_end_date: e.target.value }))}
@@ -2269,7 +2270,7 @@ export default function TaskExecution() {
               <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
                 Target Completion Date <span className="text-red-500">*</span>
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 required
                 value={milestoneForm.target_date}
@@ -2294,7 +2295,7 @@ export default function TaskExecution() {
                 <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
                   Actual Start Date &amp; Time
                 </label>
-                <input
+                <AntDateTimeInput
                   type="datetime-local"
                   value={milestoneForm.actual_start_date || ""}
                   onChange={(e) => setMilestoneForm((prev) => ({ ...prev, actual_start_date: e.target.value }))}
@@ -2305,7 +2306,7 @@ export default function TaskExecution() {
                 <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
                   Actual End Date &amp; Time
                 </label>
-                <input
+                <AntDateTimeInput
                   type="datetime-local"
                   value={milestoneForm.actual_end_date || ""}
                   onChange={(e) => setMilestoneForm((prev) => ({ ...prev, actual_end_date: e.target.value }))}

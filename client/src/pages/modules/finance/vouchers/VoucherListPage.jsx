@@ -15,7 +15,9 @@ import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import ReverseApprovalButton from "../../../../components/ReverseApprovalButton.jsx";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
-import { filterAndSort } from "@/utils/searchUtils.js";
+import { filterAndSort } from "@/utils/searchUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+
 
 function StatusBadge({ status }) {
   const cls =
@@ -1347,7 +1349,7 @@ export default function VoucherListPage({ voucherTypeCode, title }) {
           <div className="grid grid-cols-1 md:grid-cols-6 gap-4 mb-6">
             <div>
               <label className="label">From</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={from}
@@ -1356,7 +1358,7 @@ export default function VoucherListPage({ voucherTypeCode, title }) {
             </div>
             <div>
               <label className="label">To</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={to}

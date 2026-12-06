@@ -18,6 +18,7 @@ import {
   Clock,
   Printer
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function ServiceRequestForm() {
   const { id } = useParams();
@@ -576,7 +577,7 @@ export default function ServiceRequestForm() {
 
               <div>
                 <label className="label text-xs">Request Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   value={formData.request_date}
                   onChange={(e) => setFormData({ ...formData, request_date: e.target.value })}
@@ -586,7 +587,7 @@ export default function ServiceRequestForm() {
 
               <div>
                 <label className="label text-xs">Execution Start Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   value={formData.start_date}
                   onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
@@ -596,7 +597,7 @@ export default function ServiceRequestForm() {
 
               <div>
                 <label className="label text-xs">Target Completion Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   value={formData.end_date}
                   onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}

@@ -9,6 +9,7 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "react-toastify";
 import { api } from "../../../../api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const DEFAULT_MAINT_TYPES = [
   "Corrective",
@@ -358,7 +359,7 @@ export default function MaintenanceRequestForm() {
             </div>
             <div>
               <label className="label">Request Date *</label>
-              <input
+              <AntDateTimeInput
                 className="input w-56"
                 type="date"
                 value={form.request_date}
@@ -370,7 +371,7 @@ export default function MaintenanceRequestForm() {
             </div>
             <div>
               <label className="label">Breakdown Date</label>
-              <input
+              <AntDateTimeInput
                 className="input w-56"
                 type="date"
                 value={form.breakdown_date || ""}

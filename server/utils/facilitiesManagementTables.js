@@ -420,6 +420,34 @@ export async function ensureFacilitiesManagementTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
 
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS fm_work_order_expenses (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        company_id INT NOT NULL,
+        work_order_id INT NOT NULL,
+        property_id INT NULL,
+        expense_no VARCHAR(50) NULL,
+        expense_date DATE NOT NULL,
+        category VARCHAR(100) NOT NULL DEFAULT 'GENERAL',
+        description VARCHAR(255) NOT NULL,
+        amount DECIMAL(14, 2) NOT NULL DEFAULT 0.00,
+        currency VARCHAR(10) DEFAULT 'GHS',
+        supplier_id INT NULL,
+        supplier_name VARCHAR(150) NULL,
+        payment_method VARCHAR(50) DEFAULT 'Cash',
+        payment_account_id INT NULL,
+        cost_center_id INT NULL,
+        reference_no VARCHAR(100) NULL,
+        status ENUM('PENDING', 'APPROVED', 'POSTED', 'CANCELLED') DEFAULT 'PENDING',
+        created_by INT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_fm_woe_comp (company_id),
+        INDEX idx_fm_woe_wo (work_order_id),
+        INDEX idx_fm_woe_prop (property_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+
     // Enhance srv_service_invoice_details to allow service contract fee lines without physical stock item
     try {
       await pool.query("ALTER TABLE srv_service_invoice_details MODIFY COLUMN item_id BIGINT UNSIGNED NULL DEFAULT 0");

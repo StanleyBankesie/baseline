@@ -6,12 +6,13 @@
 import React, { useEffect, useState } from "react";
 import { Download, Printer } from "lucide-react";
 import jsPDF from "jspdf";
-import "jspdf-autotable";
+import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { Link } from "react-router-dom";
 import { api } from "api/client";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -103,7 +104,7 @@ export default function MaterialReturnReportPage() {
     const data = rows.map(r => headers.map(h => String(r[h] || "")));
     
     try {
-      doc.autoTable({
+      autoTable(doc, {
         startY: 30,
         head: [headers],
         body: data,
@@ -148,7 +149,7 @@ export default function MaterialReturnReportPage() {
           <div className="grid grid-cols-1 md:grid-cols-6 gap-4 mb-6">
             <div>
               <label className="label">From</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input"
                 value={from}
@@ -157,7 +158,7 @@ export default function MaterialReturnReportPage() {
             </div>
             <div>
               <label className="label">To</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input"
                 value={to}

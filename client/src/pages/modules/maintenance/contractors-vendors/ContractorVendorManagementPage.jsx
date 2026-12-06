@@ -7,13 +7,15 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import MobileMovingCarousel from "@/components/MobileMovingCarousel";
 import {
   Handshake, Plus, ArrowLeft, Building2, Phone, Mail, Award, Clock,
-  ShieldCheck, DollarSign, Eye, FileText, Edit, Trash2, Search, Filter,
+  ShieldCheck, Wallet, Eye, FileText, Edit, Trash2, Search, Filter,
   RefreshCw, Upload, X, AlertTriangle, CheckCircle2, Wrench, Layers
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const statusColors = {
   ACTIVE:    "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
@@ -26,6 +28,7 @@ const STATUSES = ["ACTIVE", "PENDING", "EXPIRED", "CANCELLED"];
 
 const getInitialContractForm = () => ({
   contract_no: "",
+  contract_title: "",
   supplier_id: "",
   supplier_name: "",
   start_date: "",
@@ -290,6 +293,7 @@ export default function ContractorVendorManagementPage() {
         const q = search.toLowerCase();
         const match =
           String(c.contract_no || "").toLowerCase().includes(q) ||
+          String(c.contract_title || "").toLowerCase().includes(q) ||
           String(c.supplier_name || "").toLowerCase().includes(q) ||
           String(c.scope || "").toLowerCase().includes(q) ||
           String(c.asset_names || "").toLowerCase().includes(q);
@@ -339,26 +343,51 @@ export default function ContractorVendorManagementPage() {
       </div>
 
       {/* ── KPI Stats ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Total Contracts</p>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{totalContracts}</p>
-        </div>
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Active SLAs</p>
-          <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{activeContracts}</p>
-        </div>
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Expiring in 30 Days</p>
-          <p className="text-2xl font-bold text-amber-500 mt-1">{expiringSoon}</p>
-        </div>
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Total Contract Value</p>
-          <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
-            ${totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </p>
-        </div>
-      </div>
+      <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
+        {[
+          {
+            label: "Total Contracts",
+            val: totalContracts,
+            icon: <FileText size={20} className="stroke-[2.5]" />,
+            color: "bg-brand-900 dark:bg-brand-700 text-white",
+          },
+          {
+            label: "Active SLAs",
+            val: activeContracts,
+            icon: <ShieldCheck size={20} className="stroke-[2.5]" />,
+            color: "bg-emerald-600 text-white",
+          },
+          {
+            label: "Expiring in 30 Days",
+            val: expiringSoon,
+            icon: <AlertTriangle size={20} className="stroke-[2.5]" />,
+            color: "bg-amber-500 text-white",
+          },
+          {
+            label: "Total Contract Value",
+            val: totalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+            icon: <Wallet size={20} className="stroke-[2.5]" />,
+            color: "bg-sky-600 dark:bg-sky-500 text-white",
+          },
+        ].map((stat, i) => (
+          <div
+            key={i}
+            className="card p-6 min-h-[160px] flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm"
+          >
+            <div>
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                {stat.label}
+              </p>
+              <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
+                {stat.val}
+              </p>
+            </div>
+            <div className={`p-3 rounded-full text-white ${stat.color} shadow-sm`}>
+              {stat.icon}
+            </div>
+          </div>
+        ))}
+      </MobileMovingCarousel>
 
       {/* ── Filters Bar ── */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
@@ -398,6 +427,7 @@ export default function ContractorVendorManagementPage() {
             <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 font-semibold text-slate-600 dark:text-slate-300">
               <tr>
                 <th className="px-4 py-3">Contract Ref</th>
+                <th className="px-3 py-3">Contract Title</th>
                 <th className="px-3 py-3">Contractor / Supplier</th>
                 <th className="px-3 py-3">Property / Assets / Equipment Covered</th>
                 <th className="px-3 py-3">Start Date</th>
@@ -411,11 +441,11 @@ export default function ContractorVendorManagementPage() {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {loading ? (
                 <tr>
-                  <td colSpan="9" className="text-center py-10 text-slate-400">Loading supplier contracts…</td>
+                  <td colSpan="10" className="text-center py-10 text-slate-400">Loading supplier contracts…</td>
                 </tr>
               ) : filteredContracts.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="text-center py-10 text-slate-400 italic">
+                  <td colSpan="10" className="text-center py-10 text-slate-400 italic">
                     No supplier contracts found. Click &quot;New Supplier Contract&quot; above to register an agreement.
                   </td>
                 </tr>
@@ -431,6 +461,9 @@ export default function ContractorVendorManagementPage() {
                     >
                       <td className="px-4 py-3 font-mono font-bold text-slate-900 dark:text-white">
                         {c.contract_no}
+                      </td>
+                      <td className="px-3 py-3 font-medium text-slate-800 dark:text-slate-200 max-w-[200px] truncate">
+                        {c.contract_title || <span className="text-slate-400 italic">—</span>}
                       </td>
                       <td className="px-3 py-3 font-semibold text-emerald-600 dark:text-emerald-400">
                         {c.supplier_name}
@@ -459,7 +492,7 @@ export default function ContractorVendorManagementPage() {
                         )}
                       </td>
                       <td className="px-3 py-3 font-mono text-right font-bold text-slate-900 dark:text-white">
-                        ${parseFloat(c.contract_value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {parseFloat(c.contract_value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </td>
                       <td className="px-3 py-3 text-slate-500 dark:text-slate-400">{c.payment_terms || "30 days"}</td>
                       <td className="px-3 py-3">
@@ -525,7 +558,7 @@ export default function ContractorVendorManagementPage() {
             </div>
 
             <form onSubmit={handleSaveContract} className="p-6 space-y-4 text-xs">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
                     Contract Number / Ref *
@@ -541,8 +574,29 @@ export default function ContractorVendorManagementPage() {
 
                 <div>
                   <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
-                    Service Contractor / Supplier *
+                    Contract Title
                   </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. HVAC Annual Maintenance SLA"
+                    value={contractForm.contract_title}
+                    onChange={(e) => updateForm("contract_title", e.target.value)}
+                    className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-emerald-500"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300">
+                      Service Contractor / Supplier *
+                    </label>
+                    <Link
+                      to="/facilities/setup?tab=contractors&create=1"
+                      className="text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                    >
+                      Create Service Contractor
+                    </Link>
+                  </div>
                   <select
                     value={contractForm.supplier_id}
                     onChange={(e) => handleSupplierSelect(e.target.value)}
@@ -560,7 +614,7 @@ export default function ContractorVendorManagementPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Start Date *</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={contractForm.start_date}
                     onChange={(e) => updateForm("start_date", e.target.value)}
@@ -570,7 +624,7 @@ export default function ContractorVendorManagementPage() {
                 </div>
                 <div>
                   <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">End Date *</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={contractForm.end_date}
                     onChange={(e) => updateForm("end_date", e.target.value)}
@@ -579,7 +633,7 @@ export default function ContractorVendorManagementPage() {
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Contract Value ($)</label>
+                  <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Contract Value</label>
                   <input
                     type="number"
                     min="0"
@@ -790,6 +844,9 @@ export default function ContractorVendorManagementPage() {
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-850/95 backdrop-blur-md">
               <div>
                 <span className="font-mono text-[10px] text-slate-400 block">{viewingContract.contract_no}</span>
+                {viewingContract.contract_title && (
+                  <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 mt-0.5">{viewingContract.contract_title}</p>
+                )}
                 <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Handshake size={18} className="text-emerald-600" />
                   {viewingContract.supplier_name}
@@ -826,7 +883,7 @@ export default function ContractorVendorManagementPage() {
                 <div>
                   <span className="text-slate-400 block text-[11px]">Contract Value</span>
                   <span className="font-mono font-bold text-slate-900 dark:text-white">
-                    ${parseFloat(viewingContract.contract_value || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    {parseFloat(viewingContract.contract_value || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </span>
                 </div>
                 <div>

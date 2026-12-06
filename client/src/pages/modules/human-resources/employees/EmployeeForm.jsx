@@ -14,6 +14,7 @@ import { resolveImageUrl } from "@/utils/imageUrl";
 import FaceCaptureModal from "@/components/common/FaceCaptureModal";
 import FingerprintCaptureModal from "@/components/common/FingerprintCaptureModal";
 import { Camera, ShieldCheck, CheckCircle2, UserCheck, Trash2, RefreshCw, Fingerprint } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const GHANA_REGIONS = [
   "Ahafo",
@@ -805,7 +806,7 @@ export default function EmployeeForm() {
                     </div>
                     <div>
                       <label className="label">Date of Birth</label>
-                      <input
+                      <AntDateTimeInput
                         className="input"
                         type="date"
                         value={form.dob ? form.dob.slice(0, 10) : ""}
@@ -1053,7 +1054,7 @@ export default function EmployeeForm() {
               </div>
               <div>
                 <label className="label">Joining Date *</label>
-                <input
+                <AntDateTimeInput
                   className="input"
                   type="date"
                   value={

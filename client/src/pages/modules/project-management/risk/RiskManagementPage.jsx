@@ -52,6 +52,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { toast } from "react-toastify";
 import { api } from "../../../../api/client.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 // Risk Classification helper
 const getClassificationConfig = (score) => {
@@ -2176,7 +2177,7 @@ export default function RiskManagementPage() {
                   <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Target Mitigation Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={riskForm.target_mitigation_date}
                     onChange={(e) => setRiskForm({ ...riskForm, target_mitigation_date: e.target.value })}
@@ -2410,7 +2411,7 @@ export default function RiskManagementPage() {
                   <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Due Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={actionForm.due_date}
                     onChange={(e) => setActionForm({ ...actionForm, due_date: e.target.value })}
@@ -2498,7 +2499,7 @@ export default function RiskManagementPage() {
                 <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
                   Materialisation Date
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   value={materialiseForm.materialisation_date}
                   onChange={(e) => setMaterialiseForm({ ...materialiseForm, materialisation_date: e.target.value })}

@@ -55,6 +55,7 @@ import {
 } from "lucide-react";
 
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function ResourceManagement() {
   const navigate = useNavigate();
@@ -3714,7 +3715,7 @@ export default function ResourceManagement() {
 
                   </label>
 
-                  <input
+                  <AntDateTimeInput
 
                     type="date"
 
@@ -3742,7 +3743,7 @@ export default function ResourceManagement() {
 
                   </label>
 
-                  <input
+                  <AntDateTimeInput
 
                     type="date"
 

@@ -21,6 +21,7 @@ import {
 import { Link } from "react-router-dom";
 import { api } from "../../../../api/client";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -83,14 +84,14 @@ export default function DowntimeAnalysisReport() {
         <div className="flex items-center gap-3 bg-white dark:bg-slate-800 p-2 rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-700">
           <div className="flex items-center gap-2 px-4 py-2 border-r border-slate-100 dark:border-slate-700">
             <Calendar size={16} className="text-indigo-500" />
-            <input 
+            <AntDateTimeInput 
               type="date" 
               className="bg-transparent border-none outline-none text-xs font-semibold text-slate-600 dark:text-slate-300"
               value={filters.start_date}
               onChange={e => setFilters({...filters, start_date: e.target.value})}
             />
             <span className="text-slate-300 font-bold">to</span>
-            <input 
+            <AntDateTimeInput 
               type="date" 
               className="bg-transparent border-none outline-none text-xs font-semibold text-slate-600 dark:text-slate-300"
               value={filters.end_date}

@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function SpaceOccupancyPage() {
   const navigate = useNavigate();
@@ -285,43 +286,29 @@ export default function SpaceOccupancyPage() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800 space-x-2">
-        <button
-          onClick={() => setActiveTab("bookings")}
-          className={`flex items-center gap-2 pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
-            activeTab === "bookings"
-              ? "border-purple-500 text-purple-600 dark:text-purple-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <Calendar size={14} />
-          Meeting Room & Facility Bookings ({bookings.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab("tenants")}
-          className={`flex items-center gap-2 pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
-            activeTab === "tenants"
-              ? "border-purple-500 text-purple-600 dark:text-purple-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <Users size={14} />
-          Tenants, Occupants & Space Allocation ({tenants.length})
-        </button>
-
-        <button
-          onClick={() => setActiveTab("spaces")}
-          className={`flex items-center gap-2 pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
-            activeTab === "spaces"
-              ? "border-purple-500 text-purple-600 dark:text-purple-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <DoorOpen size={14} />
-          Configured Rooms & Spaces ({spaces.length})
-        </button>
+      {/* Section Switcher */}
+      <div className="flex items-center justify-start overflow-x-auto">
+        <div className="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">
+          {[
+            { key: "bookings", label: `Meeting Room & Facility Bookings (${bookings.length})`, icon: <Calendar size={14} /> },
+            { key: "tenants", label: `Tenants, Occupants & Space Allocation (${tenants.length})`, icon: <Users size={14} /> },
+            { key: "spaces", label: `Configured Rooms & Spaces (${spaces.length})`, icon: <DoorOpen size={14} /> },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
+                activeTab === tab.key
+                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* TAB 1: ROOM BOOKINGS */}
@@ -605,7 +592,7 @@ export default function SpaceOccupancyPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="block font-semibold mb-1">Booking Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={bookingForm.booking_date}
                     onChange={(e) => setBookingForm({ ...bookingForm, booking_date: e.target.value })}
@@ -614,7 +601,7 @@ export default function SpaceOccupancyPage() {
                 </div>
                 <div>
                   <label className="block font-semibold mb-1">Start Time</label>
-                  <input
+                  <AntDateTimeInput
                     type="time"
                     value={bookingForm.start_time}
                     onChange={(e) => setBookingForm({ ...bookingForm, start_time: e.target.value })}
@@ -623,7 +610,7 @@ export default function SpaceOccupancyPage() {
                 </div>
                 <div>
                   <label className="block font-semibold mb-1">End Time</label>
-                  <input
+                  <AntDateTimeInput
                     type="time"
                     value={bookingForm.end_time}
                     onChange={(e) => setBookingForm({ ...bookingForm, end_time: e.target.value })}
@@ -755,7 +742,7 @@ export default function SpaceOccupancyPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block font-semibold mb-1">Lease Start Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={tenantForm.lease_start_date}
                     onChange={(e) => setTenantForm({ ...tenantForm, lease_start_date: e.target.value })}

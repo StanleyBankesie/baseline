@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
 /**
@@ -122,7 +123,7 @@ export default function ShiftForm() {
           </div>
           <div>
             <label className="label font-semibold">Start Time *</label>
-            <input
+            <AntDateTimeInput
               className="input"
               type="time"
               value={form.start_time}
@@ -132,7 +133,7 @@ export default function ShiftForm() {
           </div>
           <div>
             <label className="label font-semibold">End Time *</label>
-            <input
+            <AntDateTimeInput
               className="input"
               type="time"
               value={form.end_time}

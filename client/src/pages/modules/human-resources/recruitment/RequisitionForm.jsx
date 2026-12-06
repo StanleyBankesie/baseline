@@ -8,6 +8,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -233,7 +234,7 @@ export default function RequisitionForm() {
             <>
               <div>
                 <label className="block text-sm font-medium mb-1">From Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   value={form.from_date}
@@ -247,7 +248,7 @@ export default function RequisitionForm() {
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">To Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   value={form.to_date}

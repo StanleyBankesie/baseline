@@ -11,6 +11,7 @@ import api from "../../../../api/client.js";
 import defaultLogo from "../../../../assets/resources/OMNISUITE_LOGO_FILL.png";
 import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import { filterAndSort } from "@/utils/searchUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function FilterableSelect({
   value,
@@ -730,7 +731,7 @@ export default function CashCollectionDetails() {
             <div className="grid grid-cols-1 md:grid-cols-5 gap-2">
               <div className="md:col-span-2">
                 <label className="label">From Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input w-full"
                   value={fromDate}
@@ -739,7 +740,7 @@ export default function CashCollectionDetails() {
               </div>
               <div className="md:col-span-2">
                 <label className="label">To Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input w-full"
                   value={toDate}

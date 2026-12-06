@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function formatCurrency(val) {
   const n = Number(val);
@@ -339,7 +340,7 @@ export default function AssetDisposalsPage() {
                   <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Disposal Date *
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     required
                     value={form.disposal_date}

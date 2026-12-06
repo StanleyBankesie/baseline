@@ -10,6 +10,7 @@ import {
   applyPdfFooter,
   buildExcelHeaderRows,
 } from "../../../../utils/pdfUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString() : "—";
@@ -238,7 +239,7 @@ export default function SupplierOutstandingReportPage({ backPath = "/finance", b
         <div className="p-4 border-b border-slate-100 dark:border-slate-700 flex flex-wrap items-center gap-4 bg-slate-50 dark:bg-slate-800/50">
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-slate-600 dark:text-slate-400">As of Date:</span>
-            <input className="input input-bordered input-sm" type="date" value={asOf}
+            <AntDateTimeInput className="input input-bordered input-sm" type="date" value={asOf}
               onChange={(e) => setAsOf(e.target.value)} />
           </div>
           <input className="input input-bordered input-sm w-52" placeholder="🔍 Search supplier..."

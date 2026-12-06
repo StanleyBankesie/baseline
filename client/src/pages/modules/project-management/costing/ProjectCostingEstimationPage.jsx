@@ -155,6 +155,7 @@ import * as XLSX from "xlsx";
 import { autosizeWorksheetColumns } from "../../../../utils/xlsxUtils.js";
 
 import { fetchReportHeader } from "../../../../utils/pdfUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
 
@@ -3156,7 +3157,7 @@ export default function ProjectCostingEstimationPage() {
 
                   <label className="block text-slate-500 font-medium mb-1">Validity Date</label>
 
-                  <input
+                  <AntDateTimeInput
 
                     type="date"
 

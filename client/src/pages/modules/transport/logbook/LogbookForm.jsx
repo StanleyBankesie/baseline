@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import api from "../../../../api/client.js";
 import { SaveOutlined, ArrowLeftOutlined, CheckCircleOutlined } from "@ant-design/icons";
 import AddressMapPicker from "../../../../components/common/AddressMapPicker.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function LogbookForm() {
   const navigate = useNavigate();
@@ -236,7 +237,7 @@ export default function LogbookForm() {
             
             <div className="form-group">
               <label className="form-label">Trip Date</label>
-              <input type="date" name="trip_date" value={formData.trip_date} onChange={handleChange} className="input" />
+              <AntDateTimeInput type="date" name="trip_date" value={formData.trip_date} onChange={handleChange} className="input" />
             </div>
             
             <div className="form-group">
@@ -304,17 +305,17 @@ export default function LogbookForm() {
 
             <div className="form-group">
               <label className="form-label">Departure Date & Time</label>
-              <input type="datetime-local" name="departure_time" value={formData.departure_time} onChange={handleChange} className="input" />
+              <AntDateTimeInput type="datetime-local" name="departure_time" value={formData.departure_time} onChange={handleChange} className="input" />
             </div>
 
             <div className="form-group hidden">
               <label className="form-label">Expected Return Date & Time</label>
-              <input type="datetime-local" name="expected_return_time" value={formData.expected_return_time} onChange={handleChange} className="input" />
+              <AntDateTimeInput type="datetime-local" name="expected_return_time" value={formData.expected_return_time} onChange={handleChange} className="input" />
             </div>
 
             <div className="form-group">
               <label className="form-label text-brand-700 font-semibold">Actual Return Date & Time</label>
-              <input type="datetime-local" name="actual_return_time" value={formData.actual_return_time} onChange={handleChange} className="input border-brand-500 focus:ring-brand-500" />
+              <AntDateTimeInput type="datetime-local" name="actual_return_time" value={formData.actual_return_time} onChange={handleChange} className="input border-brand-500 focus:ring-brand-500" />
             </div>
 
             <div className="form-group hidden">

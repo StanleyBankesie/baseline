@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function LeaveApplication({ isEmbedded }) {
   const [employees, setEmployees] = useState([]);
@@ -181,7 +182,7 @@ export default function LeaveApplication({ isEmbedded }) {
                         <label className="label">
                           Start Date <span className="text-red-500">*</span>
                         </label>
-                        <input
+                        <AntDateTimeInput
                           className="input"
                           type="date"
                           value={form.start_date}
@@ -195,7 +196,7 @@ export default function LeaveApplication({ isEmbedded }) {
                         <label className="label">
                           End Date <span className="text-red-500">*</span>
                         </label>
-                        <input
+                        <AntDateTimeInput
                           className="input"
                           type="date"
                           value={form.end_date}

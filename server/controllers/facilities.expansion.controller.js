@@ -302,7 +302,19 @@ export async function listHelpdeskTickets(req, res, next) {
     let where = "t.company_id = ?";
     const params = [companyId];
 
-    if (status && status !== "ALL") { where += " AND t.status = ?"; params.push(status); }
+    if (status && status !== "ALL") {
+      const statuses = String(status)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (statuses.length === 1) {
+        where += " AND t.status = ?";
+        params.push(statuses[0]);
+      } else if (statuses.length > 1) {
+        where += ` AND t.status IN (${statuses.map(() => "?").join(",")})`;
+        params.push(...statuses);
+      }
+    }
     if (priority) { where += " AND t.priority = ?"; params.push(priority); }
     if (propertyId) { where += " AND t.property_id = ?"; params.push(propertyId); }
     if (search) {

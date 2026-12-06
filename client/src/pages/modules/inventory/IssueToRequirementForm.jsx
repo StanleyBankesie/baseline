@@ -11,6 +11,7 @@ import { filterByPrefix } from "@/utils/searchUtils.js";
 import { toast } from "react-toastify";
 import { api } from "api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -506,7 +507,7 @@ export default function IssueToRequirementForm() {
               )}
               <div>
                 <label className="label">Issue Date *</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   value={formData.issueDate}

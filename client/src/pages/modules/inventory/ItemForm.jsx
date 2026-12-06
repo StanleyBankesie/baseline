@@ -172,7 +172,7 @@ function SectionCard({ icon: Icon, title, description, children, badge }) {
 /**
  * Accessible FormField wrapper ensuring $\ge 4.5:1$ contrast on all labels & hints
  */
-function FormField({ label, required, children, helper, hint }) {
+function FormField({ label, required, children, helper, hint, error }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
@@ -186,6 +186,11 @@ function FormField({ label, required, children, helper, hint }) {
         )}
       </div>
       {children}
+      {error && (
+        <p className="text-xs font-medium text-rose-600 dark:text-rose-400 mt-1" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -229,6 +234,8 @@ export default function ItemForm({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [existingItems, setExistingItems] = useState([]);
   const [branches, setBranches] = useState([]);
   const [itemGroups, setItemGroups] = useState([]);
   const [accounts, setAccounts] = useState([]);
@@ -592,6 +599,15 @@ export default function ItemForm({
 
     loadLookups();
 
+    api
+      .get("/inventory/items?all=1")
+      .then((res) => {
+        if (!cancelled && Array.isArray(res.data?.items)) {
+          setExistingItems(res.data.items);
+        }
+      })
+      .catch(() => {});
+
     if (isNew) {
       setFormData((prev) => ({
         ...prev,
@@ -938,6 +954,42 @@ export default function ItemForm({
     if (isViewMode) return;
     setSaving(true);
     setError("");
+    setFieldErrors({});
+
+    const normCode = String(formData.item_code || "").trim().toLowerCase();
+    const normName = String(formData.item_name || "").trim().toLowerCase();
+    const normBarcode = String(formData.barcode || "").trim().toLowerCase();
+
+    const nextFieldErrors = {};
+    const conflictMessages = [];
+
+    for (const item of existingItems) {
+      if (!isNew && String(item.id) === String(id)) continue;
+      if (normCode && String(item.item_code || "").trim().toLowerCase() === normCode) {
+        const msg = `An item with code "${String(formData.item_code).trim()}" already exists.`;
+        nextFieldErrors.item_code = msg;
+        conflictMessages.push(msg);
+      }
+      if (normName && String(item.item_name || "").trim().toLowerCase() === normName) {
+        const msg = `An item with name "${String(formData.item_name).trim()}" already exists.`;
+        nextFieldErrors.item_name = msg;
+        conflictMessages.push(msg);
+      }
+      if (normBarcode && String(item.barcode || "").trim().toLowerCase() === normBarcode) {
+        const msg = `An item with barcode "${String(formData.barcode).trim()}" already exists.`;
+        nextFieldErrors.barcode = msg;
+        conflictMessages.push(msg);
+      }
+    }
+
+    if (conflictMessages.length > 0) {
+      const combined = conflictMessages.join(" ");
+      setFieldErrors(nextFieldErrors);
+      setError(combined);
+      toast.error(combined);
+      setSaving(false);
+      return;
+    }
 
     try {
       const payload = {
@@ -1011,7 +1063,17 @@ export default function ItemForm({
         navigate(returnTo);
       }
     } catch (e2) {
-      setError(e2?.response?.data?.message || "Failed to save item");
+      const errCode = e2?.response?.data?.code || "";
+      const errMsg = e2?.response?.data?.message || "Failed to save item";
+      if (errCode === "DUPLICATE_ITEM_CODE") {
+        setFieldErrors({ item_code: errMsg });
+      } else if (errCode === "DUPLICATE_ITEM_NAME") {
+        setFieldErrors({ item_name: errMsg });
+      } else if (errCode === "DUPLICATE_ITEM_BARCODE") {
+        setFieldErrors({ barcode: errMsg });
+      }
+      setError(errMsg);
+      toast.error(errMsg);
     } finally {
       setSaving(false);
     }
@@ -1163,11 +1225,12 @@ export default function ItemForm({
                     <FormField
                       label="Item Code"
                       hint="Auto-generated"
+                      error={fieldErrors.item_code}
                     >
                       <div className="relative">
                         <input
                           type="text"
-                          className="input w-full bg-white dark:bg-slate-900 font-mono text-slate-700 dark:text-slate-300 border-dashed cursor-not-allowed"
+                          className={`input w-full bg-white dark:bg-slate-900 font-mono text-slate-700 dark:text-slate-300 border-dashed cursor-not-allowed ${fieldErrors.item_code ? "border-rose-500 ring-1 ring-rose-500" : ""}`}
                           value={formData.item_code || "AUTO-GENERATED"}
                           readOnly
                           aria-readonly="true"
@@ -1179,15 +1242,17 @@ export default function ItemForm({
                     <FormField
                       label="Item Name"
                       required
+                      error={fieldErrors.item_name}
                     >
                       <input
                         type="text"
-                        className="input w-full"
+                        className={`input w-full ${fieldErrors.item_name ? "border-rose-500 ring-1 ring-rose-500" : ""}`}
                         placeholder="e.g. Organic Rolled Oats 500g"
                         value={formData.item_name}
-                        onChange={(e) =>
-                          setFormData({ ...formData, item_name: e.target.value })
-                        }
+                        onChange={(e) => {
+                          setFormData({ ...formData, item_name: e.target.value });
+                          if (fieldErrors.item_name) setFieldErrors((prev) => ({ ...prev, item_name: "" }));
+                        }}
                         required
                         aria-required="true"
                       />
@@ -1196,17 +1261,19 @@ export default function ItemForm({
 
                   <FormField
                     label="Barcode (EAN / UPC / Code128)"
+                    error={fieldErrors.barcode}
                   >
                     <div className="relative">
                       <Barcode className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         type="text"
-                        className="input w-full pl-9 font-mono"
+                        className={`input w-full pl-9 font-mono ${fieldErrors.barcode ? "border-rose-500 ring-1 ring-rose-500" : ""}`}
                         placeholder="Scan or enter barcode number"
                         value={formData.barcode}
-                        onChange={(e) =>
-                          setFormData({ ...formData, barcode: e.target.value })
-                        }
+                        onChange={(e) => {
+                          setFormData({ ...formData, barcode: e.target.value });
+                          if (fieldErrors.barcode) setFieldErrors((prev) => ({ ...prev, barcode: "" }));
+                        }}
                       />
                     </div>
                   </FormField>

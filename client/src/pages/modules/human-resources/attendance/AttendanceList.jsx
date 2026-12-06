@@ -18,7 +18,9 @@ import { filterAndSort } from "@/utils/searchUtils.js";
  * 
  * @returns {JSX.Element} The rendered component
  */
-import AttendanceForm from "./AttendanceForm.jsx";
+import AttendanceForm from "./AttendanceForm.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+
 
 export default function AttendanceList() {
   const [viewMode, setViewMode] = useViewMode();
@@ -209,7 +211,7 @@ export default function AttendanceList() {
             </div>
             <div>
               <label className="text-xs font-medium text-slate-500 uppercase block mb-1">From Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input bg-white dark:bg-slate-800"
                 value={filters.from_date}
@@ -218,7 +220,7 @@ export default function AttendanceList() {
             </div>
             <div>
               <label className="text-xs font-medium text-slate-500 uppercase block mb-1">To Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input bg-white dark:bg-slate-800"
                 value={filters.to_date}

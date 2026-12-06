@@ -42,6 +42,7 @@ import { toast } from "react-toastify";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import CloudinaryDocumentUploader from "../components/CloudinaryDocumentUploader.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const CLOSEOUT_STATUS_BADGES = {
   DRAFT: "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800",
@@ -748,7 +749,7 @@ export default function ProjectClosurePage() {
                         <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
                           Handover Date
                         </label>
-                        <input
+                        <AntDateTimeInput
                           type="date"
                           value={closeoutForm.handover_date || ""}
                           onChange={(e) =>
@@ -1075,7 +1076,7 @@ export default function ProjectClosurePage() {
                                   </select>
                                 </td>
                                 <td className="p-2">
-                                  <input
+                                  <AntDateTimeInput
                                     type="date"
                                     value={item.target_resolution_date || ""}
                                     onChange={(e) =>

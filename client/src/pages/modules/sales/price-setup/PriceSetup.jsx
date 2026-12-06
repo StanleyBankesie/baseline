@@ -10,6 +10,7 @@ import * as XLSX from "xlsx";
 import { api } from "../../../../api/client";
 import { toast } from "react-toastify";
 import { filterByPrefix } from "@/utils/searchUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 import "./PriceSetup.css";
 
 /**
@@ -1227,7 +1228,7 @@ export default function PriceSetup() {
           </div>
           <div className="form-group">
             <label className="required">Effective Date</label>
-            <input
+            <AntDateTimeInput
               type="date"
               value={
                 formData.effective_date
@@ -1401,7 +1402,7 @@ export default function PriceSetup() {
           </div>
           <div className="form-group">
             <label>Effective To</label>
-            <input
+            <AntDateTimeInput
               type="date"
               value={
                 formData.effective_to ? formData.effective_to.split("T")[0] : ""

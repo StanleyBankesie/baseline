@@ -26,6 +26,7 @@ import defaultLogo from "../../../../assets/resources/OMNISUITE_LOGO_FILL.png";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
 import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import { renderHtmlToPdf } from "@/utils/pdfUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 // Ghana Regions and Countries data
 const GHANA_REGIONS = [
@@ -1136,7 +1137,7 @@ export default function ProjectQuotationForm() {
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Date *
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 name="quotation_date"
                 value={formData.quotation_date}
@@ -1262,7 +1263,7 @@ export default function ProjectQuotationForm() {
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Project Start Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 name="start_date"
                 value={formData.start_date}
@@ -1274,7 +1275,7 @@ export default function ProjectQuotationForm() {
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Project End Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 name="end_date"
                 value={formData.end_date}
@@ -1286,7 +1287,7 @@ export default function ProjectQuotationForm() {
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Expiry Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={formData.valid_until}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white dark:bg-slate-900"

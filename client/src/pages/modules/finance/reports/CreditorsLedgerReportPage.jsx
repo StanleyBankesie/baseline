@@ -32,6 +32,7 @@ import {
   RefreshCw,
   Hash
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function CreditorsLedgerReportPage() {
   const [pollingCounter, setPollingCounter] = React.useState(0);
@@ -434,7 +435,7 @@ export default function CreditorsLedgerReportPage() {
               From Date
             </label>
             <div className="relative">
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input w-full text-sm"
                 value={from}
@@ -449,7 +450,7 @@ export default function CreditorsLedgerReportPage() {
               To Date
             </label>
             <div className="relative">
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input w-full text-sm"
                 value={to}

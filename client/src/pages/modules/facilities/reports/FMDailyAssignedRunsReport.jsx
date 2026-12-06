@@ -16,8 +16,9 @@ import {
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import MobileMovingCarousel from "@/components/MobileMovingCarousel";
 
-export default function FMDailyAssignedRunsReport() {
+export default function FMDailyAssignedRunsReport({ embedded = false }) {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [softTasks, setSoftTasks] = useState([]);
@@ -219,103 +220,130 @@ export default function FMDailyAssignedRunsReport() {
   };
 
   return (
-    <div className="p-3 sm:p-5 max-w-7xl mx-auto space-y-3.5">
+    <div className={embedded ? "space-y-3.5" : "p-3 sm:p-5 max-w-7xl mx-auto space-y-3.5"}>
       {/* Concise Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-1 border-b border-slate-200 dark:border-slate-800">
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition shadow-sm"
-          >
-            <ArrowLeft size={13} /> Back
-          </button>
-          <div>
-            <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-              <Calendar size={18} className="text-emerald-600 dark:text-emerald-400" />
-              Daily Assigned Runs & Field Inspections
-            </h1>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Operational audit for daily inspection runs, shift execution, and supervisor sign-offs.
-            </p>
+      {!embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-1 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition shadow-sm"
+            >
+              <ArrowLeft size={13} /> Back
+            </button>
+            <div>
+              <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <Calendar size={18} className="text-emerald-600 dark:text-emerald-400" />
+                Daily Assigned Runs & Field Inspections
+              </h1>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Operational audit for daily inspection runs, shift execution, and supervisor sign-offs.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-sm font-medium flex items-center gap-1.5 shadow-sm transition"
+            >
+              <Download size={13} /> Export CSV
+            </button>
+            <Link
+              to="/facilities/inspections"
+              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition whitespace-nowrap"
+            >
+              <CheckSquare size={13} /> Schedule Run
+            </Link>
           </div>
         </div>
-
-        <div className="flex items-center gap-2">
-          
+      ) : (
+        <div className="flex items-center justify-end">
           <button
             type="button"
             onClick={handleExportCSV}
-            className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-sm font-medium flex items-center gap-1.5 shadow-sm transition"
+            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition"
           >
             <Download size={13} /> Export CSV
           </button>
-          <Link
-            to="/facilities/inspections"
-            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 shadow-sm transition whitespace-nowrap"
-          >
-            <CheckSquare size={13} /> Schedule Run
-          </Link>
         </div>
-      </div>
+      )}
 
-      {/* Concise KPI Stat Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Total Runs</span>
-            <span className="text-lg font-bold text-slate-900 dark:text-white leading-tight">{metrics.total}</span>
-          </div>
-          <Calendar size={18} className="text-blue-500/80 shrink-0" />
-        </div>
+      {/* Metric Stats Cards */}
+      <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
+        {[
+          {
+            label: "Total Runs",
+            val: metrics.total,
+            icon: <Calendar size={20} className="stroke-[2.5]" />,
+            color: "bg-sky-600 dark:bg-sky-500 text-white",
+          },
+          {
+            label: "Completed",
+            val: `${metrics.completed} (${metrics.completionRate}%)`,
+            icon: <CheckCircle2 size={20} className="stroke-[2.5]" />,
+            color: "bg-emerald-600 text-white",
+          },
+          {
+            label: "In-Progress",
+            val: metrics.inProgress,
+            icon: <Clock size={20} className="stroke-[2.5]" />,
+            color: "bg-amber-500 text-white",
+          },
+          {
+            label: "Supervisor Sign-Off",
+            val: `${metrics.signoffRate}% (${metrics.signedOff}/${metrics.total})`,
+            icon: <ShieldCheck size={20} className="stroke-[2.5]" />,
+            color: "bg-brand-900 dark:bg-brand-700 text-white",
+          },
+        ].map((stat, i) => {
+          const colors = [
+            "bg-sky-600 dark:bg-sky-500 text-white",
+            "bg-brand-900 dark:bg-brand-700 text-white",
+            "bg-amber-500 text-white",
+            "bg-emerald-600 text-white",
+          ];
+          const colorClass = stat.color || colors[i % 4];
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Completed</span>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400 leading-tight">{metrics.completed}</span>
-              <span className="text-[10px] font-medium text-emerald-600/80">({metrics.completionRate}%)</span>
+          return (
+            <div
+              key={i}
+              className="card p-6 min-h-[160px] flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm"
+            >
+              <div>
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  {stat.label}
+                </p>
+                <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
+                  {stat.val}
+                </p>
+              </div>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
+                {stat.icon}
+              </div>
             </div>
-          </div>
-          <CheckCircle2 size={18} className="text-emerald-500/80 shrink-0" />
-        </div>
+          );
+        })}
+      </MobileMovingCarousel>
 
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">In-Progress</span>
-            <span className="text-lg font-bold text-amber-600 dark:text-amber-400 leading-tight">{metrics.inProgress}</span>
-          </div>
-          <Clock size={18} className="text-amber-500/80 shrink-0" />
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2.5 shadow-sm flex items-center justify-between">
-          <div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Supervisor Sign-Off</span>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-lg font-bold text-purple-600 dark:text-purple-400 leading-tight">{metrics.signoffRate}%</span>
-              <span className="text-[10px] text-slate-400">({metrics.signedOff}/{metrics.total})</span>
-            </div>
-          </div>
-          <ShieldCheck size={18} className="text-purple-500/80 shrink-0" />
-        </div>
-      </div>
-
-      {/* Unified Compact Filters Toolbar */}
-      <div className="bg-white dark:bg-slate-900 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center gap-2 text-xs">
+      {/* Unified Concise Filters Toolbar */}
+      <div className="bg-white dark:bg-slate-900 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center gap-1.5 text-xs">
         {/* Search */}
-        <div className="relative flex-1 min-w-[200px]">
-          <Search size={13} className="absolute left-2.5 top-2.5 text-slate-400" />
+        <div className="relative w-full sm:w-56">
+          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Search run #, title, property, inspector..."
+            placeholder="Search run #, title, staff..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+            className="w-full h-8 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg pl-8 pr-2.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
           />
         </div>
 
         {/* Date Filter Chips */}
-        <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200/80 dark:border-slate-700">
+        <div className="inline-flex h-8 items-center rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200/80 dark:border-slate-700">
           {[
             { id: "ALL", label: "All" },
             { id: "TODAY", label: "Today" },
@@ -326,7 +354,7 @@ export default function FMDailyAssignedRunsReport() {
               key={d.id}
               type="button"
               onClick={() => setDateFilter(d.id)}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
+              className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${
                 dateFilter === d.id
                   ? "bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-sm"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
@@ -337,16 +365,16 @@ export default function FMDailyAssignedRunsReport() {
           ))}
         </div>
 
-        {/* Dropdown Filters */}
+        {/* Concise Dropdown Filters */}
         <select
           value={propertyFilter}
           onChange={(e) => setPropertyFilter(e.target.value)}
-          className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:ring-1 focus:ring-emerald-500"
+          className="w-auto max-w-[145px] h-8 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-2 text-xs text-slate-700 dark:text-slate-300 focus:ring-1 focus:ring-emerald-500"
         >
           <option value="ALL">All Properties</option>
           {properties.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.property_name} {p.property_code ? `(${p.property_code})` : ""}
+              {p.property_name}
             </option>
           ))}
         </select>
@@ -354,30 +382,30 @@ export default function FMDailyAssignedRunsReport() {
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:ring-1 focus:ring-emerald-500"
+          className="w-auto max-w-[130px] h-8 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-2 text-xs text-slate-700 dark:text-slate-300 focus:ring-1 focus:ring-emerald-500"
         >
           <option value="ALL">All Statuses</option>
-          <option value="PENDING">Pending / Scheduled</option>
+          <option value="PENDING">Pending</option>
           <option value="IN_PROGRESS">In Progress</option>
-          <option value="COMPLETED">Completed / Verified</option>
+          <option value="COMPLETED">Completed</option>
         </select>
 
         <select
           value={shiftFilter}
           onChange={(e) => setShiftFilter(e.target.value)}
-          className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:ring-1 focus:ring-emerald-500"
+          className="w-auto max-w-[115px] h-8 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-2 text-xs text-slate-700 dark:text-slate-300 focus:ring-1 focus:ring-emerald-500"
         >
           <option value="ALL">All Shifts</option>
           <option value="MORNING">Morning</option>
           <option value="AFTERNOON">Afternoon</option>
           <option value="NIGHT">Night</option>
-          <option value="DAY">Standard Day</option>
+          <option value="DAY">Day</option>
         </select>
 
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-700 dark:text-slate-300 focus:ring-1 focus:ring-emerald-500"
+          className="w-auto max-w-[115px] h-8 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-lg px-2 text-xs text-slate-700 dark:text-slate-300 focus:ring-1 focus:ring-emerald-500"
         >
           <option value="ALL">All Types</option>
           <option value="INSPECTION">Inspections</option>
@@ -388,7 +416,7 @@ export default function FMDailyAssignedRunsReport() {
           <button
             type="button"
             onClick={clearFilters}
-            className="text-[11px] text-slate-500 hover:text-rose-600 flex items-center gap-1 px-1.5 py-1"
+            className="h-8 text-[11px] text-slate-500 hover:text-rose-600 flex items-center gap-1 px-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
             title="Reset Filters"
           >
             <RotateCcw size={11} /> Reset

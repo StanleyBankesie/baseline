@@ -36,6 +36,7 @@ import {
   User,
   FileText,
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 // Removed old template-string and external HTML rendering in favor of CSS-based on-page layout
 
@@ -1420,7 +1421,7 @@ export default function SalesOrderForm() {
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Date *
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       name="order_date"
                       value={formData.order_date}
@@ -1666,7 +1667,7 @@ export default function SalesOrderForm() {
                       <label className="block text-sm font-medium text-gray-700 mb-1">
                         Payment Date *
                       </label>
-                      <input
+                      <AntDateTimeInput
                         type="date"
                         name="payment_date"
                         value={formData.payment_date || ""}

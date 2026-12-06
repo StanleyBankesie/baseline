@@ -11,6 +11,7 @@ import { Link } from "react-router-dom";
 import { api } from "api/client";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -170,7 +171,7 @@ export default function DeliveryRegisterReportPage() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <div>
               <label className="label">From</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={from}
@@ -179,7 +180,7 @@ export default function DeliveryRegisterReportPage() {
             </div>
             <div>
               <label className="label">To</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={to}

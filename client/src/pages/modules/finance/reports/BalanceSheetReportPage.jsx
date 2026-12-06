@@ -10,6 +10,7 @@ import { Link } from "react-router-dom";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import stannessLogo from "../../../../assets/logo_stanness.png";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const fmt = (n) =>
   Number(n || 0).toLocaleString(undefined, {
@@ -895,7 +896,7 @@ export default function BalanceSheetReportPage() {
             <span className="text-sm font-semibold text-slate-600 dark:text-slate-400">
               As of Date:
             </span>
-            <input
+            <AntDateTimeInput
               className="input input-bordered input-sm"
               type="date"
               value={to}

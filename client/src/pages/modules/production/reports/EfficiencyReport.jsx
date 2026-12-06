@@ -11,6 +11,7 @@ import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function EfficiencyReport() {
   const navigate = useNavigate();
@@ -96,7 +97,7 @@ export default function EfficiencyReport() {
           <div className="flex flex-wrap items-end gap-6 mb-6">
             <div className="w-48">
               <label className="label">From Date</label>
-              <input 
+              <AntDateTimeInput 
                 type="date" 
                 className="input w-full"
                 value={from}
@@ -105,7 +106,7 @@ export default function EfficiencyReport() {
             </div>
             <div className="w-48">
               <label className="label">To Date</label>
-              <input 
+              <AntDateTimeInput 
                 type="date" 
                 className="input w-full"
                 value={to}

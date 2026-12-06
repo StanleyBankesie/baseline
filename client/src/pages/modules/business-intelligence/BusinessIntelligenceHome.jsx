@@ -187,16 +187,16 @@ function NavDropdown({ group, location, navigate }) {
       <button
         ref={buttonRef}
         onClick={handleToggle}
-        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap shadow-sm ${
+        className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
           isGroupActive
-            ? "bg-brand-900 text-white shadow-erp"
+            ? "bg-brand-900 text-white shadow-sm"
             : open
-            ? "bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 ring-2 ring-brand-500/20"
-            : "bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-brand-300"
+            ? "bg-slate-100 dark:bg-slate-800 text-brand-800 dark:text-brand-300"
+            : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-800 dark:hover:text-brand-300"
         }`}
       >
         <span>{group.label}</span>
-        <ChevronDown size={14} className={`transition-transform duration-200 text-slate-400 group-hover:text-slate-600 ${open ? "rotate-180 text-brand-600" : ""}`} />
+        <ChevronDown size={13} className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && typeof document !== "undefined" && createPortal(
@@ -281,50 +281,52 @@ function BINavBar() {
   const filteredGroups = useFilteredNavGroups();
 
   return (
-    <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40">
-      <div className="flex items-center gap-1 px-4 py-2 overflow-x-auto">
-        {/* Back to Modules */}
-        <NavLink
-          to="/"
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors flex-shrink-0"
-        >
-          <ArrowLeft size={14} />
-          Modules
-        </NavLink>
+    <div className="hidden md:block sticky top-0 z-30 mx-3 sm:mx-5 -mt-2 lg:-mt-3 mb-1">
+      <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-700/70 rounded-2xl shadow-md shadow-slate-900/5 dark:shadow-black/25 px-3 py-1.5 transition-all">
+        <div className="flex items-center gap-1 flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {/* Back to Home */}
+          <NavLink
+            to="/"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/80 hover:text-brand-800 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/30 transition-colors flex-shrink-0 whitespace-nowrap"
+          >
+            <ArrowLeft size={13} />
+            Home
+          </NavLink>
 
-        <div className="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-1.5 flex-shrink-0" />
+          <div className="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-1 flex-shrink-0" />
 
-        {/* 7 Pillars Navigation */}
-        {filteredGroups.map(group => {
-          if (group.single) {
-            const Icon = group.icon;
+          {/* 7 Pillars Navigation */}
+          {filteredGroups.map(group => {
+            if (group.single) {
+              const Icon = group.icon;
+              return (
+                <NavLink
+                  key={group.path}
+                  to={group.path}
+                  className={({ isActive }) =>
+                    `flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all flex-shrink-0 ${
+                      isActive
+                        ? "bg-brand-900 text-white shadow-sm"
+                        : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand-800 dark:hover:text-brand-300"
+                    }`
+                  }
+                >
+                  {Icon && <Icon size={13} />}
+                  {group.label}
+                </NavLink>
+              );
+            }
+
             return (
-              <NavLink
-                key={group.path}
-                to={group.path}
-                className={({ isActive }) =>
-                  `flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors flex-shrink-0 ${
-                    isActive
-                      ? "bg-brand-900 text-white"
-                      : "text-slate-600 dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-brand-900/20 hover:text-brand-700 dark:hover:text-brand-300"
-                  }`
-                }
-              >
-                {Icon && <Icon size={14} />}
-                {group.label}
-              </NavLink>
+              <NavDropdown
+                key={group.label}
+                group={group}
+                location={location}
+                navigate={navigate}
+              />
             );
-          }
-
-          return (
-            <NavDropdown
-              key={group.label}
-              group={group}
-              location={location}
-              navigate={navigate}
-            />
-          );
-        })}
+          })}
+        </div>
       </div>
     </div>
   );

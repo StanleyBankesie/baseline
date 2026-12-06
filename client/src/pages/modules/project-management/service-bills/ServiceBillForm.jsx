@@ -16,6 +16,7 @@ import { Printer, Download, Plus, Trash2, ArrowLeft, CheckCircle2, Briefcase } f
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import defaultLogo from "../../../../assets/resources/OMNISUITE_LOGO_FILL.png";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function StatusBadge({ status }) {
   const s = String(status || "").toLowerCase();
@@ -742,7 +743,7 @@ export default function ServiceBillForm() {
 
               <div>
                 <label className="label">Bill Date *</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className={`input ${disabledClass}`}
                   value={bill.bill_date}
@@ -844,7 +845,7 @@ export default function ServiceBillForm() {
 
               <div>
                 <label className="label">Service / Due Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className={`input ${disabledClass}`}
                   value={bill.due_date || bill.service_date || ""}

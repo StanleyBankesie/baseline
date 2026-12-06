@@ -7,6 +7,13 @@ import { Link } from "react-router-dom";
 import { api } from "api/client";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
+import {
+  fetchReportHeader,
+  applyPdfHeader,
+  applyPdfFooter,
+  buildExcelHeaderRows,
+} from "../../../../utils/pdfUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function PeriodicalStockStatementPage() {
   const [pollingCounter, setPollingCounter] = React.useState(0);
@@ -243,7 +250,7 @@ export default function PeriodicalStockStatementPage() {
           <div className="flex flex-wrap gap-4 items-end mb-6">
             <div>
               <label className="label">From</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={from}
@@ -252,7 +259,7 @@ export default function PeriodicalStockStatementPage() {
             </div>
             <div>
               <label className="label">To</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={to}

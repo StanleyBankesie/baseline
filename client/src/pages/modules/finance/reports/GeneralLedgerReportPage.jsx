@@ -18,6 +18,7 @@ import {
 } from "../../../../utils/pdfUtils.js";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -411,7 +412,7 @@ export default function GeneralLedgerReportPage() {
             </div>
             <div className="w-44 min-w-[140px]">
               <label className="label">From</label>
-              <input
+              <AntDateTimeInput
                 className="input w-full"
                 type="date"
                 value={from}
@@ -420,7 +421,7 @@ export default function GeneralLedgerReportPage() {
             </div>
             <div className="w-44 min-w-[140px]">
               <label className="label">To</label>
-              <input
+              <AntDateTimeInput
                 className="input w-full"
                 type="date"
                 value={to}

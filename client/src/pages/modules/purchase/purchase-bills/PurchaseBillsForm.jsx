@@ -13,6 +13,7 @@ import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import TaxPricingModal, {
   TaxModeRadioSelector,
 } from "@/components/common/TaxPricingModal.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const CURRENCIES = [
   { id: 4, code: "GHS", name: "Ghanaian Cedi" },
@@ -1292,7 +1293,7 @@ export default function PurchaseBillsForm() {
         <div className="card-body p-4 grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
           <div className="form-group">
             <label className="label required">Bill Date</label>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input"
               name="bill_date"
@@ -1372,7 +1373,7 @@ export default function PurchaseBillsForm() {
 
           <div className="form-group">
             <label className="label">Due Date</label>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input"
               name="due_date"

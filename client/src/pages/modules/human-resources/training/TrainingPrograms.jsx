@@ -13,6 +13,7 @@ import {
   ChevronDown, MoreVertical, BarChart3, Target, GraduationCap,
   Video, Monitor, Building2, UserCheck, FileText, AlertCircle, Save
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const TRAINING_TYPES = ["INTERNAL", "EXTERNAL", "ONLINE", "CERTIFICATION", "WORKSHOP", "SEMINAR"];
 
@@ -659,7 +660,7 @@ export default function TrainingPrograms() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="label">Start Date</label>
-                        <input
+                        <AntDateTimeInput
                           type="date"
                           className="input"
                           value={formData.start_date}
@@ -668,7 +669,7 @@ export default function TrainingPrograms() {
                       </div>
                       <div>
                         <label className="label">End Date</label>
-                        <input
+                        <AntDateTimeInput
                           type="date"
                           className="input"
                           value={formData.end_date}

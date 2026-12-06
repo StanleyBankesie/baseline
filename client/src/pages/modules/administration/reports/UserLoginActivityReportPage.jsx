@@ -16,6 +16,7 @@ import {
   applyPdfFooter,
   buildExcelHeaderRows,
 } from "../../../../utils/pdfUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function UserLoginActivityReportPage() {
   const [pollingCounter, setPollingCounter] = React.useState(0);
@@ -212,11 +213,11 @@ export default function UserLoginActivityReportPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 items-end">
           <div>
             <label className="label font-semibold text-xs text-slate-700 dark:text-slate-300 mb-1 block">From Date</label>
-            <input className="input w-full text-xs" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <AntDateTimeInput className="input w-full text-xs" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           </div>
           <div>
             <label className="label font-semibold text-xs text-slate-700 dark:text-slate-300 mb-1 block">To Date</label>
-            <input className="input w-full text-xs" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            <AntDateTimeInput className="input w-full text-xs" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
           <div>
             <label className="label font-semibold text-xs text-slate-700 dark:text-slate-300 mb-1 block">User</label>

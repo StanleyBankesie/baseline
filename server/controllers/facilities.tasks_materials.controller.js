@@ -243,6 +243,37 @@ export async function createFMTask(req, res, next) {
       ).catch(() => {});
     }
 
+    // Notify assigned user
+    if (assigned_to_id) {
+      try {
+        const assigneeIds = String(assigned_to_id)
+          .split(",")
+          .map((s) => Number(s.trim()))
+          .filter((n) => Number.isFinite(n) && n > 0);
+        for (const targetUid of assigneeIds) {
+          await query(
+            `INSERT INTO adm_notifications (company_id, user_id, title, message, link, is_read)
+             VALUES (:companyId, :userId, :title, :message, :link, 0)`,
+            {
+              companyId,
+              userId: targetUid,
+              title: "New Task Assigned",
+              message: `You have been assigned task ${task_no}: ${task_title.trim()}`,
+              link: "/facilities/tasks/execution",
+            }
+          ).catch(() => {});
+          const io = req.app?.get("io");
+          if (io) {
+            io.to(`user_${targetUid}`).emit("notifications:new", {
+              title: "New Task Assigned",
+              message: `You have been assigned task ${task_no}: ${task_title.trim()}`,
+              link: "/facilities/tasks/execution",
+            });
+          }
+        }
+      } catch {}
+    }
+
     res.status(201).json({
       success: true,
       message: "Task created successfully",

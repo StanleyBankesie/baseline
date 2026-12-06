@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function FMSLAComplianceReport() {
   const navigate = useNavigate();
@@ -129,14 +130,14 @@ export default function FMSLAComplianceReport() {
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
             <Calendar size={14} className="text-emerald-600 dark:text-emerald-400" />
             <span>From</span>
-            <input
+            <AntDateTimeInput
               type="date"
               value={filters.startDate}
               onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
               className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
             />
             <span>To</span>
-            <input
+            <AntDateTimeInput
               type="date"
               value={filters.endDate}
               onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}

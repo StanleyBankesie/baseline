@@ -9,6 +9,7 @@ import { api } from "../../../../api/client.js";
 import MaterialRequisitionForm from "../../inventory/MaterialRequisitionForm.jsx";
 import { filterAndSort } from "@/utils/searchUtils.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function toYmd(date) {
   const d = date instanceof Date ? date : new Date(date);
@@ -512,7 +513,7 @@ export default function ServiceExecutionForm() {
                           Execution Start Date{" "}
                           <span className="text-red-600">*</span>
                         </label>
-                        <input
+                        <AntDateTimeInput
                           className="input"
                           type="date"
                           value={executionDate}
@@ -526,7 +527,7 @@ export default function ServiceExecutionForm() {
                           Execution Start Time{" "}
                           <span className="text-red-600">*</span>
                         </label>
-                        <input
+                        <AntDateTimeInput
                           className="input"
                           type="time"
                           value={scheduledTime}
@@ -758,7 +759,7 @@ export default function ServiceExecutionForm() {
                       </div>
                       <div>
                         <label className="label">Execution End Date</label>
-                        <input
+                        <AntDateTimeInput
                           type="date"
                           className="input"
                           value={actualEndDate}
@@ -769,7 +770,7 @@ export default function ServiceExecutionForm() {
                       </div>
                       <div>
                         <label className="label">Actual End Time</label>
-                        <input
+                        <AntDateTimeInput
                           className="input"
                           type="time"
                           value={actualEndTime}

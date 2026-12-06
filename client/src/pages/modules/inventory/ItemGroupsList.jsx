@@ -51,7 +51,8 @@ export default function ItemGroupsList() {
   const [modalType, setModalType] = useState("group"); // "type" | "group" | "category" | "uom"
   const [modalMode, setModalMode] = useState("create"); // "create" | "edit" | "view"
   const [selectedItem, setSelectedItem] = useState(null);
-  const [savingModal, setSavingModal] = useState(false);
+  const [savingModal, setSavingModal] = useState(false);
+  const [modalError, setModalError] = useState("");
 
   const [formData, setFormData] = useState({
     code: "",
@@ -191,7 +192,8 @@ const DEFAULT_PRESET_ITEM_TYPES = [
   };
 
   // Open Modal Handler
-  const handleOpenModal = (type, mode = "create", item = null) => {
+  const handleOpenModal = (type, mode = "create", item = null) => {
+    setModalError("");
     setModalType(type);
     setModalMode(mode);
     setSelectedItem(item);
@@ -259,9 +261,92 @@ const DEFAULT_PRESET_ITEM_TYPES = [
       return;
     }
 
-    if (!formData.name?.trim() || !formData.code?.trim()) {
-      toast.error("Please fill in Code and Name.");
-      return;
+    setModalError("");
+    const codeVal = String(formData.code || "").trim();
+    const nameVal = String(formData.name || "").trim();
+
+    if (!nameVal || !codeVal) {
+      const msg = "Please fill in Code and Name.";
+      setModalError(msg);
+      toast.error(msg);
+      return;
+    }
+
+    const normCode = codeVal.toLowerCase();
+    const normName = nameVal.toLowerCase();
+
+    if (modalType === "group") {
+      const selectedId = selectedItem?.group_id || selectedItem?.id;
+      const dupCode = itemGroups.some((g) => {
+        if (modalMode === "edit" && String(g.group_id || g.id) === String(selectedId)) return false;
+        return String(g.group_code || "").trim().toLowerCase() === normCode;
+      });
+      const dupName = itemGroups.some((g) => {
+        if (modalMode === "edit" && String(g.group_id || g.id) === String(selectedId)) return false;
+        return String(g.group_name || "").trim().toLowerCase() === normName;
+      });
+      if (dupCode || dupName) {
+        const msg = dupCode
+          ? `An item group with code "${codeVal}" already exists.`
+          : `An item group with name "${nameVal}" already exists.`;
+        setModalError(msg);
+        toast.error(msg);
+        return;
+      }
+    } else if (modalType === "category") {
+      const selectedId = selectedItem?.category_id || selectedItem?.id;
+      const dupCode = categories.some((c) => {
+        if (modalMode === "edit" && String(c.category_id || c.id) === String(selectedId)) return false;
+        return String(c.category_code || "").trim().toLowerCase() === normCode;
+      });
+      const dupName = categories.some((c) => {
+        if (modalMode === "edit" && String(c.category_id || c.id) === String(selectedId)) return false;
+        return String(c.category_name || "").trim().toLowerCase() === normName;
+      });
+      if (dupCode || dupName) {
+        const msg = dupCode
+          ? `An item category with code "${codeVal}" already exists.`
+          : `An item category with name "${nameVal}" already exists.`;
+        setModalError(msg);
+        toast.error(msg);
+        return;
+      }
+    } else if (modalType === "type") {
+      const selectedId = selectedItem?.type_id || selectedItem?.id;
+      const dupCode = itemTypes.some((t) => {
+        if (modalMode === "edit" && String(t.type_id || t.id) === String(selectedId)) return false;
+        return String(t.type_code || t.code || "").trim().toLowerCase() === normCode;
+      });
+      const dupName = itemTypes.some((t) => {
+        if (modalMode === "edit" && String(t.type_id || t.id) === String(selectedId)) return false;
+        return String(t.type_name || t.name || "").trim().toLowerCase() === normName;
+      });
+      if (dupCode || dupName) {
+        const msg = dupCode
+          ? `An item type with code "${codeVal}" already exists.`
+          : `An item type with name "${nameVal}" already exists.`;
+        setModalError(msg);
+        toast.error(msg);
+        return;
+      }
+    } else if (modalType === "uom") {
+      const selectedId = selectedItem?.id;
+      const dupCode = uoms.some((u) => {
+        if (modalMode === "edit" && String(u.id) === String(selectedId)) return false;
+        return String(u.uom_code || u.code || "").trim().toLowerCase() === normCode;
+      });
+      const dupName = uoms.some((u) => {
+        if (modalMode === "edit" && String(u.id) === String(selectedId)) return false;
+        return String(u.uom_name || u.name || "").trim().toLowerCase() === normName;
+      });
+      if (dupCode || dupName) {
+        const msg = dupCode
+          ? `A unit of measure with code "${codeVal}" already exists.`
+          : `A unit of measure with name "${nameVal}" already exists.`;
+        setModalError(msg);
+        toast.error(msg);
+        return;
+      }
     }
 
     setSavingModal(true);
@@ -366,7 +451,9 @@ const DEFAULT_PRESET_ITEM_TYPES = [
 
       setShowModal(false);
     } catch (err) {
-      toast.error(err?.response?.data?.message || err?.message || "Failed to save item classification");
+      const msg = err?.response?.data?.message || err?.message || "Failed to save item classification";
+      setModalError(msg);
+      toast.error(msg);
     } finally {
       setSavingModal(false);
     }
@@ -1002,7 +1089,12 @@ const DEFAULT_PRESET_ITEM_TYPES = [
           </div>
         }
       >
-        <fieldset disabled={modalMode === "view"} className="space-y-4 border-0 m-0 p-0">
+        <fieldset disabled={modalMode === "view"} className="space-y-4 border-0 m-0 p-0">
+          {modalError && (
+            <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm font-medium" role="alert">
+              {modalError}
+            </div>
+          )}
           <div>
             <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Code *

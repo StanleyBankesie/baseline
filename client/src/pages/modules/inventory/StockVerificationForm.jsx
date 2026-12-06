@@ -5,6 +5,7 @@ import { api } from "api/client";
 import { Save, Plus, Trash2, ArrowLeft, Check } from "lucide-react";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function StockVerificationForm({
   isModal = false,
@@ -470,7 +471,7 @@ export default function StockVerificationForm({
                 <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
                   Verification Date *
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   name="verification_date"
                   value={formData.verification_date}

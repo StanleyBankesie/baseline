@@ -20,6 +20,7 @@ import {
   XCircle,
   HelpCircle,
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function CurrenciesPage() {
   const [items, setItems] = useState([]);
@@ -510,7 +511,7 @@ function RatesSection({ items }) {
         </div>
         <div>
           <label className="label text-xs font-semibold">From Date</label>
-          <input
+          <AntDateTimeInput
             className="input w-full text-xs"
             type="date"
             value={fltFromDate}
@@ -519,7 +520,7 @@ function RatesSection({ items }) {
         </div>
         <div>
           <label className="label text-xs font-semibold">To Date</label>
-          <input
+          <AntDateTimeInput
             className="input w-full text-xs"
             type="date"
             value={fltToDate}
@@ -596,7 +597,7 @@ function RatesSection({ items }) {
         </div>
         <div>
           <label className="label text-xs font-semibold">Rate Date</label>
-          <input
+          <AntDateTimeInput
             className="input w-full text-xs"
             type="date"
             value={newDate}

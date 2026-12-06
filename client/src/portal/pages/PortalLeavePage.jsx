@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import portalApi from "../api/portalClient.js";
 import { Calendar, Plus, X, AlertCircle, CheckCircle2, Clock, Trash2 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function PortalLeavePage() {
   const [balances, setBalances] = useState([]);
@@ -226,7 +227,7 @@ export default function PortalLeavePage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">Start Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
@@ -236,7 +237,7 @@ export default function PortalLeavePage() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">End Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}

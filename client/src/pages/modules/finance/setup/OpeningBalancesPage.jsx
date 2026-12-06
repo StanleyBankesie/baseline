@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function OpeningBalancesPage() {
   const { scope, user } = useAuth();
@@ -590,7 +591,7 @@ export default function OpeningBalancesPage() {
               <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
                 Opening Date:
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input text-sm font-semibold"
                 value={openingDate}

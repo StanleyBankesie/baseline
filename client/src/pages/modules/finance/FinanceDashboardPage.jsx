@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { api } from "../../../api/client.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function AreaLineChart({ title, data, colorArea, colorLine }) {
   const { points, areaPath, maxY, labels } = useMemo(() => {
@@ -587,14 +588,14 @@ export default function FinanceDashboardPage() {
         <div className="card-header bg-brand text-white rounded-t-lg flex items-center justify-between">
           <div className="font-bold text-lg">Finance Dashboard</div>
           <div className="flex gap-2 items-center">
-            <input
+            <AntDateTimeInput
               type="date"
               className="input input-sm w-36"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
               title="From"
             />
-            <input
+            <AntDateTimeInput
               type="date"
               className="input input-sm w-36"
               value={to}

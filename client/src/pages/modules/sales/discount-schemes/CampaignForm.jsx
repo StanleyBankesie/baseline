@@ -9,6 +9,7 @@ import { api } from "../../../../api/client";
 import { toast } from "react-toastify";
 import "./DiscountSchemeList.css";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const initialFormState = {
   scheme_code: "",
@@ -224,7 +225,7 @@ export default function CampaignForm() {
           <div className="ds-form-row">
             <div className="ds-form-group">
               <label>Valid From *</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 name="effective_from"
                 value={formData.effective_from}
@@ -236,7 +237,7 @@ export default function CampaignForm() {
             </div>
             <div className="ds-form-group">
               <label>Valid To</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 name="effective_to"
                 value={formData.effective_to}

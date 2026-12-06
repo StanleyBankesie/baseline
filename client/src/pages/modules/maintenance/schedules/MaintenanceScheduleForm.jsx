@@ -9,6 +9,7 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "react-toastify";
 import { api } from "../../../../api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const FREQUENCIES = [
   "Daily",
@@ -394,7 +395,7 @@ export default function MaintenanceScheduleForm() {
             </div>
             <div>
               <label className="label">Start Date</label>
-              <input
+              <AntDateTimeInput
                 className="input w-56"
                 type="date"
                 value={form.start_date}
@@ -405,7 +406,7 @@ export default function MaintenanceScheduleForm() {
             </div>
             <div>
               <label className="label">End Date</label>
-              <input
+              <AntDateTimeInput
                 className="input w-56"
                 type="date"
                 value={form.end_date}

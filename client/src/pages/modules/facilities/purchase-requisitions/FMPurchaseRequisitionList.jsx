@@ -8,7 +8,7 @@ import { api } from "../../../../api/client";
 
 import { usePermission } from "../../../../auth/PermissionContext";
 
-import { Plus, Check, Clock, AlertTriangle, ArrowRight, X, CheckCircle2, ShoppingCart, DollarSign , ArrowLeft, ClipboardList } from "lucide-react";
+import { Plus, Check, Clock, AlertTriangle, ArrowRight, X, CheckCircle2, ShoppingCart, ArrowLeft, ClipboardList } from "lucide-react";
 
 import { filterAndSort } from "../../../../utils/searchUtils.js";
 
@@ -19,6 +19,8 @@ import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
 
 import ReverseApprovalButton from "../../../../components/ReverseApprovalButton.jsx";
+
+import ForwardForApprovalModal from "@/components/common/ForwardForApprovalModal.jsx";
 
 
 
@@ -808,290 +810,45 @@ export default function FMPurchaseRequisitionList() {
 
 
 
-      {/* Forward for Approval Modal (Payment Voucher Workflow Style) */}
-
-      {showForwardModal && selectedRequisition && (
-
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-
-          <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl max-w-lg w-full overflow-hidden border border-slate-200 dark:border-slate-800">
-
-            <div className="px-6 py-4 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
-
-              <div>
-
-                <h3 className="font-semibold text-slate-800 dark:text-slate-100">Forward for Approval</h3>
-
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-
-                  FM Purchase Requisition: <span className="font-bold text-brand-600">{selectedRequisition.requisition_no}</span>
-
-                </p>
-
-              </div>
-
-              <button
-
-                type="button"
-
-                onClick={() => {
-
-                  setShowForwardModal(false);
-
-                  setSelectedRequisition(null);
-
-                }}
-
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg"
-
-              >
-
-                <X size={18} />
-
-              </button>
-
-            </div>
-
-
-
-            <div className="p-6 space-y-4">
-
-              {wfError && (
-
-                <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-lg flex items-center gap-2">
-
-                  <AlertTriangle size={14} className="shrink-0" />
-
-                  <span>{wfError}</span>
-
-                </div>
-
-              )}
-
-
-
-              {/* Requisition Summary */}
-
-              <div className="bg-slate-50 dark:bg-slate-800/40 p-3 rounded-lg border border-slate-200 dark:border-slate-700/60 text-xs space-y-1">
-
-                <div className="flex justify-between">
-
-                  <span className="text-slate-500">Property:</span>
-
-                  <span className="font-medium text-slate-800 dark:text-slate-200">{selectedRequisition.property_name || "-"}</span>
-
-                </div>
-
-                {selectedRequisition.equipment_name && (
-
-                  <div className="flex justify-between">
-
-                    <span className="text-slate-500">Equipment / Asset:</span>
-
-                    <span className="font-medium text-slate-800 dark:text-slate-200">{selectedRequisition.equipment_name}</span>
-
-                  </div>
-
-                )}
-
-                <div className="flex justify-between">
-
-                  <span className="text-slate-500">Estimated Total Cost:</span>
-
-                  <span className="font-bold text-slate-900 dark:text-white">
-
-                    {Number(selectedRequisition.total_estimated_cost || 0).toFixed(2)}
-
-                  </span>
-
-                </div>
-
-              </div>
-
-
-
-              {/* Workflow Details */}
-
-              <div>
-
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
-
-                  Workflow Route
-
-                </label>
-
-                {wfLoading ? (
-
-                  <div className="text-xs text-slate-500 flex items-center gap-1.5 py-1">
-
-                    <Clock size={12} className="animate-spin" /> Checking workflow route...
-
-                  </div>
-
-                ) : candidateWorkflow ? (
-
-                  <div className="p-2.5 bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/40 rounded-lg text-xs">
-
-                    <div className="font-medium text-blue-900 dark:text-blue-300">
-
-                      {candidateWorkflow.workflow_name}
-
-                    </div>
-
-                    {firstApprover && (
-
-                      <div className="text-slate-600 dark:text-slate-400 mt-1">
-
-                        Step {firstApprover.stepOrder}: {firstApprover.stepName}
-
-                        {firstApprover.approvalLimit != null && (
-
-                          <span className="ml-1 text-[11px] text-slate-500">
-
-                            (Limit: {Number(firstApprover.approvalLimit).toLocaleString()})
-
-                          </span>
-
-                        )}
-
-                      </div>
-
-                    )}
-
-                  </div>
-
-                ) : (
-
-                  <div className="p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-600 dark:text-slate-400">
-
-                    No multi-tier workflow configured; standard supervisor approval rules will apply.
-
-                  </div>
-
-                )}
-
-              </div>
-
-
-
-              {/* Target Approver (if multiple step approvers configured) */}
-
-              {workflowSteps.length > 0 && candidateWorkflow && workflowSteps[0]?.approvers?.length > 1 && (
-
-                <div>
-
-                  <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
-
-                    Select Approver <span className="text-rose-500">*</span>
-
-                  </label>
-
-                  <select
-
-                    className="input w-full text-sm"
-
-                    value={targetApproverId || ""}
-
-                    onChange={(e) => setTargetApproverId(Number(e.target.value) || null)}
-
-                  >
-
-                    <option value="">Select target approver</option>
-
-                    {workflowSteps[0].approvers.map((u) => (
-
-                      <option key={u.id} value={u.id}>
-
-                        {u.username} {u.full_name ? `(${u.full_name})` : ""}
-
-                      </option>
-
-                    ))}
-
-                  </select>
-
-                </div>
-
-              )}
-
-
-
-              {/* Comments */}
-
-              <div>
-
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
-
-                  Submission Comments (Optional)
-
-                </label>
-
-                <textarea
-
-                  className="input w-full text-sm"
-
-                  rows={2}
-
-                  value={forwardComments}
-
-                  onChange={(e) => setForwardComments(e.target.value)}
-
-                  placeholder="Add any remarks or justification for the approver..."
-
-                />
-
-              </div>
-
-            </div>
-
-
-
-            <div className="px-6 py-3 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
-
-              <button
-
-                type="button"
-
-                className="btn btn-secondary text-sm"
-
-                onClick={() => {
-
-                  setShowForwardModal(false);
-
-                  setSelectedRequisition(null);
-
-                }}
-
-              >
-
-                Cancel
-
-              </button>
-
-              <button
-
-                type="button"
-
-                className="btn-success text-sm flex items-center gap-1.5"
-
-                disabled={submittingForward || wfLoading}
-
-                onClick={forwardRequisition}
-
-              >
-
-                {submittingForward ? "Forwarding..." : "Forward Requisition"}
-
-              </button>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      )}
-
+      {/* Forward for Approval Modal */}
+      <ForwardForApprovalModal
+        open={showForwardModal && Boolean(selectedRequisition)}
+        onClose={() => {
+          setShowForwardModal(false);
+          setSelectedRequisition(null);
+        }}
+        onSubmit={forwardRequisition}
+        title="Forward for Approval"
+        subtitle="Submit FM Purchase Requisition into the approval workflow"
+        documentLabel="Requisition"
+        documentNo={selectedRequisition?.requisition_no || ""}
+        summaryItems={[
+          selectedRequisition?.property_name ? { label: "Property", value: selectedRequisition.property_name } : null,
+          selectedRequisition?.equipment_name ? { label: "Equipment", value: selectedRequisition.equipment_name } : null,
+          selectedRequisition ? { label: "Est. Total", value: Number(selectedRequisition.total_estimated_cost || 0).toFixed(2) } : null,
+        ].filter(Boolean)}
+        candidateWorkflow={candidateWorkflow}
+        workflowSteps={workflowSteps}
+        firstApprover={firstApprover}
+        approverOptions={
+          workflowSteps[0]?.approvers?.length
+            ? workflowSteps[0].approvers.map((u) => ({
+                id: u.id,
+                name: u.username,
+                fullName: u.full_name || "",
+                email: u.email || "",
+              }))
+            : []
+        }
+        targetApproverId={targetApproverId}
+        onChangeTargetApprover={setTargetApproverId}
+        comments={forwardComments}
+        onChangeComments={setForwardComments}
+        wfLoading={wfLoading}
+        wfError={wfError}
+        submitting={submittingForward}
+        fallbackMessage="No multi-tier workflow configured; standard supervisor approval rules will apply."
+      />
     </div>
 
   );

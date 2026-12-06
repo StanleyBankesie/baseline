@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -451,7 +452,7 @@ export default function ReturnToStoresForm() {
                 </div>
                 <div>
                   <label className="label">Return Date *</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input"
                     value={formData.rtsDate}

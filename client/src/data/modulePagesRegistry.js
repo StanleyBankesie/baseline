@@ -1053,6 +1053,13 @@ export const MODULE_PRIMARY_PAGES = {
       description: "Maintenance budgets, variance analysis and cost per m²",
     },
     {
+      title: "Work Order Expenses",
+      path: "/facilities/work-order-expenses",
+      feature_key: "work-order-expenses",
+      icon: "🧾",
+      description: "Link expenses and direct costs to maintenance work orders",
+    },
+    {
       title: "Operations Setup",
       path: "/facilities/setup",
       feature_key: "setup",

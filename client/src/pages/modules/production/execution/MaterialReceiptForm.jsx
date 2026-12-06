@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { api } from "api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function normalizeDate(v) {
   if (!v) return new Date().toISOString().split("T")[0];
@@ -318,7 +319,7 @@ export default function MaterialReceiptForm() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
                 <label className="label">Receipt Date *</label>
-                <input type="date" className="input" value={formData.receiptDate}
+                <AntDateTimeInput type="date" className="input" value={formData.receiptDate}
                   onChange={e => setFormData({ ...formData, receiptDate: e.target.value })} required 
                   disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
                 />
@@ -416,13 +417,13 @@ export default function MaterialReceiptForm() {
                             onChange={e => updateLine(idx, "batchNo", e.target.value)} />
                         </td>
                         <td>
-                          <input type="date" className="input w-full" value={item.expiryDate}
+                          <AntDateTimeInput type="date" className="input w-full" value={item.expiryDate}
                             onChange={e => updateLine(idx, "expiryDate", e.target.value)} 
                             disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
                           />
                         </td>
                         <td>
-                          <input type="date" className="input w-full" value={item.mfgDate}
+                          <AntDateTimeInput type="date" className="input w-full" value={item.mfgDate}
                             onChange={e => updateLine(idx, "mfgDate", e.target.value)} 
                             disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
                           />

@@ -9,6 +9,7 @@ import { toast } from "react-toastify";
 import { ArrowLeft, Save, PackageCheck, Plus, Trash2 } from "lucide-react";
 import { api } from "api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function normalizeDate(v) {
   if (!v) return new Date().toISOString().split("T")[0];
@@ -362,7 +363,7 @@ export default function MaterialReceiptForm() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label className="label">Receipt Date *</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input w-full text-sm"
                 value={formData.receiptDate}
@@ -546,7 +547,7 @@ export default function MaterialReceiptForm() {
                         />
                       </td>
                       <td>
-                        <input
+                        <AntDateTimeInput
                           type="date"
                           className="input w-full text-sm"
                           value={item.expiryDate}
@@ -559,7 +560,7 @@ export default function MaterialReceiptForm() {
                         />
                       </td>
                       <td>
-                        <input
+                        <AntDateTimeInput
                           type="date"
                           className="input w-full text-sm"
                           value={item.mfgDate}

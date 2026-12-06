@@ -8,6 +8,7 @@ import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { Link } from "react-router-dom";
 import { api } from "api/client";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -106,7 +107,7 @@ export default function CustomerOrderHistoryReportPage() {
             </div>
             <div>
               <label className="label">From Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input"
                 value={fromDate}
@@ -115,7 +116,7 @@ export default function CustomerOrderHistoryReportPage() {
             </div>
             <div>
               <label className="label">To Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input"
                 value={toDate}

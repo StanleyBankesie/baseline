@@ -45,6 +45,7 @@ import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import ProjectModal from "../components/ProjectModal.jsx";
 import DocumentAttachmentsModal from "../../../../components/attachments/DocumentAttachmentsModal.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function PaymentApplicationList() {
   const [projects, setProjects] = useState([]);
@@ -1070,7 +1071,7 @@ export default function PaymentApplicationList() {
             {/* Date From & To */}
             <div className="flex items-center gap-1.5 text-xs text-slate-500">
               <span>Date:</span>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input py-1 px-2 text-sm h-auto w-32 font-mono"
                 value={dateFromFilter}
@@ -1078,7 +1079,7 @@ export default function PaymentApplicationList() {
                 title="Date From"
               />
               <span>to</span>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input py-1 px-2 text-sm h-auto w-32 font-mono"
                 value={dateToFilter}
@@ -1435,7 +1436,7 @@ export default function PaymentApplicationList() {
                   <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                     Application Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     readOnly={modalMode === "VIEW"}
                     className="input text-sm font-mono w-full"
@@ -1448,7 +1449,7 @@ export default function PaymentApplicationList() {
                   <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                     Valuation Period From
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     readOnly={modalMode === "VIEW"}
                     className="input text-sm font-mono w-full"
@@ -1461,7 +1462,7 @@ export default function PaymentApplicationList() {
                   <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                     Valuation Period To
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     readOnly={modalMode === "VIEW"}
                     className="input text-sm font-mono w-full"
@@ -1474,7 +1475,7 @@ export default function PaymentApplicationList() {
                   <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                     Payment Due Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     readOnly={modalMode === "VIEW"}
                     className="input text-sm font-mono w-full"
@@ -1756,7 +1757,7 @@ export default function PaymentApplicationList() {
                             />
                           </td>
                           <td className="py-2 px-2">
-                            <input
+                            <AntDateTimeInput
                               type="date"
                               readOnly={modalMode === "VIEW"}
                               className="input py-1 px-2 text-sm w-full font-mono"
@@ -2467,7 +2468,7 @@ export default function PaymentApplicationList() {
             </div>
             <div>
               <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-1">Payment Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 required
                 className="input text-sm font-mono w-full"

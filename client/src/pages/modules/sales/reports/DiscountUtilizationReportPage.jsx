@@ -10,6 +10,7 @@ import { Link } from "react-router-dom";
 import { api } from "api/client";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -138,11 +139,11 @@ export default function DiscountUtilizationReportPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             <div>
               <label className="label">From</label>
-              <input className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+              <AntDateTimeInput className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
             </div>
             <div>
               <label className="label">To</label>
-              <input className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+              <AntDateTimeInput className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
             </div>
             <div>
               <label className="label">Customer</label>

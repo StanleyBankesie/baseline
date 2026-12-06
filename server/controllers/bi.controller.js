@@ -768,7 +768,8 @@ export const exportCustomBiDataset = async (req, res, next) => {
 
 // In-memory cache for home overview dashboard metrics (60-second TTL)
 const homeOverviewCache = new Map();
-const HOME_OVERVIEW_TTL_MS = 60 * 1000;
+const homeOverviewInFlight = new Map();
+const HOME_OVERVIEW_TTL_MS = 5 * 60 * 1000;
 
 export const getHomeOverview = async (req, res, next) => {
   try {
@@ -779,84 +780,60 @@ export const getHomeOverview = async (req, res, next) => {
       return res.json(cached.data);
     }
 
+    if (homeOverviewInFlight.has(cacheKey)) {
+      const payload = await homeOverviewInFlight.get(cacheKey);
+      return res.json(payload);
+    }
+
     const p = { companyId, branchId, branchIdsStr: String(branchIdsStr || '') };
     const whereBranch = (branchId !== null && branchId !== undefined && String(branchId).trim() !== '')
       ? "branch_id = :branchId"
       : (branchIdsStr && String(branchIdsStr).trim() !== '')
       ? "FIND_IN_SET(branch_id, :branchIdsStr)"
       : "1=1";
-    
-    const [
-      [todaySalesData],
-      [thisMonthData],
-      [lastMonthData],
-      [customersData],
-      [allTimeSalesData],
-      [inventoryData],
-      [purchaseData],
-      [hrData],
-      [adminData],
-      [maintData],
-      [prodData],
-      [projData],
-      [transData],
-      [finData]
-    ] = await Promise.all([
-      safeQuery(`SELECT 
-          (
-            (SELECT COALESCE(SUM(COALESCE(gross_amount,0) + COALESCE(tax_amount,0) - COALESCE(discount_amount,0)), 0) 
-             FROM pos_sales WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND DATE(sale_datetime) = CURDATE() AND status = 'COMPLETED')
-            -
-            (SELECT COALESCE(SUM(total_refund), 0) 
-             FROM pos_returns WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND DATE(return_datetime) = CURDATE())
-            +
-            (SELECT COALESCE(SUM(total_amount), 0) 
-             FROM sal_invoices WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND DATE(invoice_date) = CURDATE() AND status NOT IN ('CANCELLED','DRAFT'))
-          ) as total,
-          (
-            (SELECT COUNT(*) FROM pos_sales WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND DATE(sale_datetime) = CURDATE() AND status = 'COMPLETED')
-            +
-            (SELECT COUNT(*) FROM sal_invoices WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND DATE(invoice_date) = CURDATE() AND status NOT IN ('CANCELLED','DRAFT'))
-          ) as count`, p, [{ total: 0, count: 0 }]),
-      safeQuery(`SELECT 
-          (
-            (SELECT COALESCE(SUM(COALESCE(gross_amount,0) + COALESCE(tax_amount,0) - COALESCE(discount_amount,0)), 0) 
-             FROM pos_sales WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND MONTH(sale_datetime) = MONTH(CURDATE()) AND YEAR(sale_datetime) = YEAR(CURDATE()) AND status = 'COMPLETED')
-            -
-            (SELECT COALESCE(SUM(total_refund), 0) 
-             FROM pos_returns WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND MONTH(return_datetime) = MONTH(CURDATE()) AND YEAR(return_datetime) = YEAR(CURDATE()))
-            +
-            (SELECT COALESCE(SUM(total_amount), 0) 
-             FROM sal_invoices WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND MONTH(invoice_date) = MONTH(CURDATE()) AND YEAR(invoice_date) = YEAR(CURDATE()) AND status NOT IN ('CANCELLED','DRAFT'))
-          ) as total`, p, [{ total: 0 }]),
-      safeQuery(`SELECT 
-          (
-            (SELECT COALESCE(SUM(COALESCE(gross_amount,0) + COALESCE(tax_amount,0) - COALESCE(discount_amount,0)), 0) 
-             FROM pos_sales WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND MONTH(sale_datetime) = MONTH(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) AND YEAR(sale_datetime) = YEAR(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) AND status = 'COMPLETED')
-            -
-            (SELECT COALESCE(SUM(total_refund), 0) 
-             FROM pos_returns WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND MONTH(return_datetime) = MONTH(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) AND YEAR(return_datetime) = YEAR(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)))
-            +
-            (SELECT COALESCE(SUM(total_amount), 0) 
-             FROM sal_invoices WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND MONTH(invoice_date) = MONTH(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) AND YEAR(invoice_date) = YEAR(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) AND status NOT IN ('CANCELLED','DRAFT'))
-          ) as total`, p, [{ total: 0 }]),
-      safeQuery(`SELECT COUNT(*) as count FROM sal_customers WHERE (company_id = :companyId OR company_id IS NULL) AND is_active = 1`, p, [{ count: 0 }]),
-      safeQuery(`SELECT 
-          (
-            (SELECT COALESCE(SUM(COALESCE(gross_amount,0) + COALESCE(tax_amount,0) - COALESCE(discount_amount,0)), 0) 
-             FROM pos_sales WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND status = 'COMPLETED')
-            -
-            (SELECT COALESCE(SUM(total_refund), 0) 
-             FROM pos_returns WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch})
-            +
-            (SELECT COALESCE(SUM(total_amount), 0) 
-             FROM sal_invoices WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND status NOT IN ('CANCELLED','DRAFT'))
-          ) as total,
-          (
-            (SELECT COUNT(*) FROM pos_sales WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND status = 'COMPLETED')
-            +
-            (SELECT COUNT(*) FROM sal_invoices WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND status NOT IN ('CANCELLED','DRAFT'))
-          ) as count`, p, [{ total: 0, count: 0 }]),
+
+    const computePromise = (async () => {
+      const [
+        [posAgg],
+        [retAgg],
+        [invAgg],
+        [customersData],
+        [inventoryData],
+        [purchaseData],
+        [hrData],
+        [adminData],
+        [maintData],
+        [prodData],
+        [projData],
+        [transData],
+        [finData]
+      ] = await Promise.all([
+        safeQuery(`SELECT
+            COALESCE(SUM(CASE WHEN DATE(sale_datetime) = CURDATE() THEN COALESCE(gross_amount,0) + COALESCE(tax_amount,0) - COALESCE(discount_amount,0) ELSE 0 END), 0) AS today_total,
+            SUM(CASE WHEN DATE(sale_datetime) = CURDATE() THEN 1 ELSE 0 END) AS today_count,
+            COALESCE(SUM(CASE WHEN MONTH(sale_datetime) = MONTH(CURDATE()) AND YEAR(sale_datetime) = YEAR(CURDATE()) THEN COALESCE(gross_amount,0) + COALESCE(tax_amount,0) - COALESCE(discount_amount,0) ELSE 0 END), 0) AS month_total,
+            COALESCE(SUM(CASE WHEN MONTH(sale_datetime) = MONTH(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) AND YEAR(sale_datetime) = YEAR(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) THEN COALESCE(gross_amount,0) + COALESCE(tax_amount,0) - COALESCE(discount_amount,0) ELSE 0 END), 0) AS last_month_total,
+            COALESCE(SUM(COALESCE(gross_amount,0) + COALESCE(tax_amount,0) - COALESCE(discount_amount,0)), 0) AS all_total,
+            COUNT(*) AS all_count
+          FROM pos_sales
+          WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND status = 'COMPLETED'`, p, [{ today_total: 0, today_count: 0, month_total: 0, last_month_total: 0, all_total: 0, all_count: 0 }]),
+        safeQuery(`SELECT
+            COALESCE(SUM(CASE WHEN DATE(return_datetime) = CURDATE() THEN total_refund ELSE 0 END), 0) AS today_refund,
+            COALESCE(SUM(CASE WHEN MONTH(return_datetime) = MONTH(CURDATE()) AND YEAR(return_datetime) = YEAR(CURDATE()) THEN total_refund ELSE 0 END), 0) AS month_refund,
+            COALESCE(SUM(CASE WHEN MONTH(return_datetime) = MONTH(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) AND YEAR(return_datetime) = YEAR(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) THEN total_refund ELSE 0 END), 0) AS last_month_refund,
+            COALESCE(SUM(total_refund), 0) AS all_refund
+          FROM pos_returns
+          WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch}`, p, [{ today_refund: 0, month_refund: 0, last_month_refund: 0, all_refund: 0 }]),
+        safeQuery(`SELECT
+            COALESCE(SUM(CASE WHEN DATE(invoice_date) = CURDATE() THEN total_amount ELSE 0 END), 0) AS today_total,
+            SUM(CASE WHEN DATE(invoice_date) = CURDATE() THEN 1 ELSE 0 END) AS today_count,
+            COALESCE(SUM(CASE WHEN MONTH(invoice_date) = MONTH(CURDATE()) AND YEAR(invoice_date) = YEAR(CURDATE()) THEN total_amount ELSE 0 END), 0) AS month_total,
+            COALESCE(SUM(CASE WHEN MONTH(invoice_date) = MONTH(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) AND YEAR(invoice_date) = YEAR(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) THEN total_amount ELSE 0 END), 0) AS last_month_total,
+            COALESCE(SUM(total_amount), 0) AS all_total,
+            COUNT(*) AS all_count
+          FROM sal_invoices
+          WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND status NOT IN ('CANCELLED','DRAFT')`, p, [{ today_total: 0, today_count: 0, month_total: 0, last_month_total: 0, all_total: 0, all_count: 0 }]),
+        safeQuery(`SELECT COUNT(*) as count FROM sal_customers WHERE (company_id = :companyId OR company_id IS NULL) AND is_active = 1`, p, [{ count: 0 }]),
       safeQuery(`SELECT 
           (SELECT COUNT(*) FROM inv_items WHERE (company_id = :companyId OR company_id IS NULL) AND is_active = 1) as totalItems,
           (SELECT COUNT(*) FROM inv_items WHERE (company_id = :companyId OR company_id IS NULL) AND is_active = 1 AND reorder_level > 0) as lowStockItems,
@@ -911,13 +888,13 @@ export const getHomeOverview = async (req, res, next) => {
           (SELECT COALESCE(SUM(total_amount), 0) FROM pur_purchase_orders WHERE (company_id = :companyId OR company_id IS NULL) AND status = 'APPROVED') as apOutstanding`, p, [{ arOutstanding: 0, apOutstanding: 0 }]),
     ]);
 
-    const todaySales = Number(todaySalesData?.total || 0);
-    const todayTransactions = Number(todaySalesData?.count || 0);
-    const monthlyRevenue = Number(thisMonthData?.total || 0);
-    const lastMonthSales = Number(lastMonthData?.total || 0);
+    const todaySales = Number(posAgg?.today_total || 0) - Number(retAgg?.today_refund || 0) + Number(invAgg?.today_total || 0);
+    const todayTransactions = Number(posAgg?.today_count || 0) + Number(invAgg?.today_count || 0);
+    const monthlyRevenue = Number(posAgg?.month_total || 0) - Number(retAgg?.month_refund || 0) + Number(invAgg?.month_total || 0);
+    const lastMonthSales = Number(posAgg?.last_month_total || 0) - Number(retAgg?.last_month_refund || 0) + Number(invAgg?.last_month_total || 0);
     const totalCustomers = Number(customersData?.count || 0);
-    const allTimeRevenue = Number(allTimeSalesData?.total || 0);
-    const allTimeCount = Number(allTimeSalesData?.count || 0);
+    const allTimeRevenue = Number(posAgg?.all_total || 0) - Number(retAgg?.all_refund || 0) + Number(invAgg?.all_total || 0);
+    const allTimeCount = Number(posAgg?.all_count || 0) + Number(invAgg?.all_count || 0);
     const averageOrder = allTimeCount > 0 ? (allTimeRevenue / allTimeCount) : 0;
 
     const itemsTracked = Number(inventoryData?.totalItems || 0);
@@ -1030,8 +1007,17 @@ export const getHomeOverview = async (req, res, next) => {
       badges
     };
 
-    homeOverviewCache.set(cacheKey, { timestamp: Date.now(), data: responseData });
-    res.json(responseData);
+      homeOverviewCache.set(cacheKey, { timestamp: Date.now(), data: responseData });
+      return responseData;
+    })();
+
+    homeOverviewInFlight.set(cacheKey, computePromise);
+    try {
+      const responseData = await computePromise;
+      res.json(responseData);
+    } finally {
+      homeOverviewInFlight.delete(cacheKey);
+    }
   } catch (err) { next(err); }
 };
 

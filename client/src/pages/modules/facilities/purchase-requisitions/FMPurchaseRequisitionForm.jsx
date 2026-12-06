@@ -14,6 +14,7 @@ import { api } from "../../../../api/client";
 import { usePermission } from "../../../../auth/PermissionContext";
 import { useUoms } from "@/hooks/useUoms";
 import { filterByPrefix } from "@/utils/searchUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const priorities = [
   { value: "LOW", label: "Low" },
@@ -426,7 +427,7 @@ export default function FMPurchaseRequisitionForm() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
                 <label className="label">Requisition Date *</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   value={formData.requisitionDate}
@@ -555,7 +556,7 @@ export default function FMPurchaseRequisitionForm() {
               </div>
               <div>
                 <label className="label">Required Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   value={formData.requiredDate}

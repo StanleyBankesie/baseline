@@ -487,26 +487,28 @@ export default function ExecutiveOverviewHome() {
 
   return (
     <div className="space-y-6">
-      {/* Upper Top Sticky Navigation Bar (Identical layout to BI Module) */}
-      <div className="hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 shadow-sm px-4 py-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto">
-          <NavLink
-            to="/"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/20 transition-colors flex-shrink-0"
-          >
-            <ArrowLeft size={14} />
-            Modules
-          </NavLink>
-          <div className="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-1.5 flex-shrink-0" />
-          <NavLink
-            to="/executive-overview"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-brand-900 text-white whitespace-nowrap flex-shrink-0"
-          >
-            <BarChart3 size={14} />
-            Executive Overview
-          </NavLink>
-          <ExecNavDropdown label="Key Performance Indicators" items={KPI_CARDS} navigate={navigate} />
-          <ExecNavDropdown label="Enterprise Modules" items={enabledModules} navigate={navigate} />
+      {/* Upper Top Sticky Navigation Bar */}
+      <div className="hidden md:block sticky top-0 z-30 mx-3 sm:mx-5 -mt-2 lg:-mt-3 mb-1">
+        <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-700/70 rounded-2xl shadow-md shadow-slate-900/5 dark:shadow-black/25 px-3 py-1.5 transition-all">
+          <div className="flex items-center gap-1 flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <NavLink
+              to="/"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-800/80 hover:text-brand-800 dark:hover:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-900/30 transition-colors flex-shrink-0 whitespace-nowrap"
+            >
+              <ArrowLeft size={13} />
+              Home
+            </NavLink>
+            <div className="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-1 flex-shrink-0" />
+            <NavLink
+              to="/executive-overview"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium bg-brand-900 text-white shadow-sm whitespace-nowrap flex-shrink-0"
+            >
+              <BarChart3 size={13} />
+              Executive Overview
+            </NavLink>
+            <ExecNavDropdown label="Key Performance Indicators" items={KPI_CARDS} navigate={navigate} />
+            <ExecNavDropdown label="Enterprise Modules" items={enabledModules} navigate={navigate} />
+          </div>
         </div>
       </div>
 

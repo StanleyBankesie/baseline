@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../../../../api/client.js";
 import AddressMapPicker from "../../../../components/common/AddressMapPicker";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function TripForm() {
   const navigate = useNavigate();
@@ -287,7 +288,7 @@ export default function TripForm() {
               <label className="label">
                 <span className="label-text">Start Time</span>
               </label>
-              <input
+              <AntDateTimeInput
                 type="datetime-local"
                 name="start_time"
                 className="input input-bordered w-full"

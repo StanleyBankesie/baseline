@@ -17,6 +17,7 @@ import { useUoms } from "@/hooks/useUoms";
 import UnitConversionModal from "@/components/UnitConversionModal";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -498,7 +499,7 @@ export default function StockAdjustmentForm() {
                     <label className="label">
                       Adjustment Date <span className="text-red-500">*</span>
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       className="input"
                       value={formData.adjustmentDate}

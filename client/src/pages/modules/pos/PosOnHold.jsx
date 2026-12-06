@@ -6,6 +6,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../../../api/client.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function fmt(n) {
   return `GH₵ ${Number(n || 0).toLocaleString(undefined, {
@@ -125,7 +126,7 @@ export default function PosOnHold() {
         </div>
         <div className="w-40">
           <label className="label text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">From Date</label>
-          <input
+          <AntDateTimeInput
             type="date"
             className="input py-1.5 text-sm"
             value={fromDate}
@@ -134,7 +135,7 @@ export default function PosOnHold() {
         </div>
         <div className="w-40">
           <label className="label text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">To Date</label>
-          <input
+          <AntDateTimeInput
             type="date"
             className="input py-1.5 text-sm"
             value={toDate}

@@ -15,6 +15,7 @@ import {
 import { toast } from "react-toastify";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function PMPurchaseRequisitionForm() {
   const { hasExceptional = () => false } = usePermission();
@@ -438,7 +439,7 @@ export default function PMPurchaseRequisitionForm() {
               <label className="label">
                 Requisition Date <span className="text-red-500">*</span>
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input"
                 value={form.requisition_date}
@@ -450,7 +451,7 @@ export default function PMPurchaseRequisitionForm() {
 
             <div className="flex flex-col gap-1">
               <label className="label">Required By Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input"
                 value={form.required_date}

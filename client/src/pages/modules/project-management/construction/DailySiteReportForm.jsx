@@ -26,6 +26,7 @@ import {
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { useUoms } from "../../../../hooks/useUoms.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function DailySiteReportForm() {
   const navigate = useNavigate();
@@ -438,7 +439,7 @@ export default function DailySiteReportForm() {
                 <label className="label text-xs uppercase font-semibold text-slate-500 dark:text-slate-400">
                   Report Date
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   required
                   className="input w-full font-mono"

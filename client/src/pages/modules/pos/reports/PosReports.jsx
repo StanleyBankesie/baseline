@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../../../api/client.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -136,13 +137,13 @@ export default function PosReports() {
         <div className="card-body">
           <div className="flex items-center gap-3">
             <div className="text-sm">Start</div>
-            <input
+            <AntDateTimeInput
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
             />
             <div className="text-sm">End</div>
-            <input
+            <AntDateTimeInput
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}

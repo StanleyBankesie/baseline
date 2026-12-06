@@ -130,6 +130,12 @@ router.post("/vendors/rate", ...auth, adv.rateVendor);
 // ===== 8. BUDGETING AND FINANCIAL MANAGEMENT =====
 router.get("/budgets", ...auth, adv.listBudgets);
 router.post("/budgets", ...auth, adv.createBudget);
+router.get("/work-order-expenses", ...auth, fc.listWorkOrderExpenses);
+router.post("/work-order-expenses", ...auth, fc.createWorkOrderExpense);
+router.put("/work-order-expenses/:id", ...auth, fc.updateWorkOrderExpense);
+router.post("/work-order-expenses/:id/approve", ...auth, fc.approveWorkOrderExpense);
+router.post("/work-order-expenses/:id/cancel", ...auth, fc.cancelWorkOrderExpense);
+router.delete("/work-order-expenses/:id", ...auth, fc.deleteWorkOrderExpense);
 
 // ===== 9. SPACE AND OCCUPANCY MANAGEMENT =====
 router.get("/space/room-bookings", ...auth, adv.listRoomBookings);

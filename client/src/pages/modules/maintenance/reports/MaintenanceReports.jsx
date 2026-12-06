@@ -17,7 +17,7 @@ import {
   ChevronRight, 
   ShieldCheck, 
   Clock,
-  DollarSign,
+  Wallet,
   Building2,
   ClipboardList,
   Sparkles
@@ -54,7 +54,7 @@ export default function MaintenanceReports() {
     {
       title: "Property Maintenance Cost & Allocation",
       description: "Financial tracking of labor vs materials, cost per square meter, and service line expenses.",
-      icon: <DollarSign className="text-blue-600" />,
+      icon: <Wallet className="text-blue-600" />,
       path: "/maintenance/reports/property-costs",
       color: "bg-blue-50 dark:bg-blue-900/30"
     },

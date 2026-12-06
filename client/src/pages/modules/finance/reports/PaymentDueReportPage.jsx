@@ -11,6 +11,7 @@ import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -81,7 +82,7 @@ export default function PaymentDueReportPage() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <div>
               <label className="label">From Due Date</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={from}
@@ -90,7 +91,7 @@ export default function PaymentDueReportPage() {
             </div>
             <div>
               <label className="label">To Due Date</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={to}

@@ -8,6 +8,7 @@ import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import { api } from "../../../../api/client.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -236,7 +237,7 @@ export default function VisitorLogForm() {
               <label className="label">
                 Visit Date <span className="text-red-500">*</span>
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input"
                 value={form.visitDate}
@@ -252,7 +253,7 @@ export default function VisitorLogForm() {
             <div>
               <label className="label">Time In</label>
               <div className="flex gap-2">
-                <input
+                <AntDateTimeInput
                   type="time"
                   className="input flex-1 min-w-44"
                   value={form.timeIn}
@@ -270,7 +271,7 @@ export default function VisitorLogForm() {
             <div>
               <label className="label">Time Out</label>
               <div className="flex gap-2">
-                <input
+                <AntDateTimeInput
                   type="time"
                   className="input flex-1"
                   value={form.timeOut}

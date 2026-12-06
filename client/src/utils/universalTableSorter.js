@@ -13,6 +13,14 @@ const SKIP_COLUMN_PATTERNS = /^(actions?|options?|select|#|sr\.?\s*no\.?|icon|ch
  */
 function shouldSkipTh(th) {
   if (!th) return true;
+  if (
+    th.closest(".ant-picker-dropdown") ||
+    th.closest(".ant-picker-panel-container") ||
+    th.closest(".ant-picker-panel") ||
+    th.closest("table.ant-picker-content")
+  ) {
+    return true;
+  }
   if (th.getAttribute("data-sortable-react") === "true") return true;
   if (th.classList.contains("no-sort")) return true;
   if (th.querySelector("button") || th.querySelector("input")) return true;
@@ -60,6 +68,14 @@ export function scanAndEnhanceTables(root = document) {
   try {
     const tables = root.querySelectorAll("table");
     tables.forEach((table) => {
+      if (
+        table.classList.contains("ant-picker-content") ||
+        table.closest(".ant-picker-dropdown") ||
+        table.closest(".ant-picker-panel-container") ||
+        table.closest(".ant-picker-panel")
+      ) {
+        return;
+      }
       // Find the primary thead or the first row containing th
       const thList = table.querySelectorAll("thead th, tr:first-child th");
       thList.forEach((th) => {
@@ -157,6 +173,11 @@ function handleUniversalSort(th) {
 
   // Re-append sorted rows to tbody
   rows.forEach((row) => tbody.appendChild(row));
+
+  // Notify universalTableFreeze to recalculate frozen row offsets
+  document.dispatchEvent(
+    new CustomEvent("omnisuite:table-sorted", { detail: { table } })
+  );
 }
 
 /**

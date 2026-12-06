@@ -27,6 +27,7 @@ import {
 import { api } from "api/client";
 import { toast } from "react-toastify";
 import { filterByPrefix } from "@/utils/searchUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function MaterialUtilizationForm() {
   const { id } = useParams();
@@ -411,7 +412,7 @@ export default function MaterialUtilizationForm() {
               <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                 <Calendar size={15} className="text-brand-600" /> Utilization Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 required
                 disabled={isViewMode}

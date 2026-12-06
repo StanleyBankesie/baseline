@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../../../../api/client.js";
 import { filterAndSort } from "@/utils/searchUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const DENOMINATIONS = [200, 100, 50, 20, 10, 5, 2, 1];
 
@@ -766,7 +767,7 @@ export default function PosPostToFinance() {
             </div>
             <div>
               <label className="label">Voucher Date</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={voucherDate}

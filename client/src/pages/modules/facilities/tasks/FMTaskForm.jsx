@@ -9,6 +9,7 @@ import { api } from "../../../../api/client.js";
 import DocumentAttachmentsModal from "@/components/attachments/DocumentAttachmentsModal.jsx";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import { Plus, Trash2, Info } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function FMTaskForm() {
   const { hasExceptional } = usePermission();
@@ -467,7 +468,7 @@ export default function FMTaskForm() {
                   <label className="label font-semibold text-sm text-slate-700 dark:text-slate-300 mb-1.5 block">
                     Start Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input w-full"
                     value={formData.startDate}
@@ -479,7 +480,7 @@ export default function FMTaskForm() {
                   <label className="label font-semibold text-sm text-slate-700 dark:text-slate-300 mb-1.5 block">
                     Due Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input w-full"
                     value={formData.dueDate}

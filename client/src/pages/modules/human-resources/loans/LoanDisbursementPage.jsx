@@ -20,6 +20,7 @@ import {
   Loader2,
   DollarSign,
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function LoanDisbursementPage() {
   const navigate = useNavigate();
@@ -532,7 +533,7 @@ export default function LoanDisbursementPage() {
                   <label className="label">
                     Disbursement / Start Repayment Date <span className="text-red-500">*</span>
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     required
                     className="input w-full"
@@ -545,7 +546,7 @@ export default function LoanDisbursementPage() {
 
                 <div>
                   <label className="label">Projected End Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     readOnly
                     className="input w-full bg-slate-100 dark:bg-slate-900/60 font-mono text-slate-600 dark:text-slate-400 cursor-not-allowed"
@@ -658,7 +659,7 @@ export default function LoanDisbursementPage() {
 
                 <div>
                   <label className="label">Cheque Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input w-full"
                     value={voucherData.cheque_date}

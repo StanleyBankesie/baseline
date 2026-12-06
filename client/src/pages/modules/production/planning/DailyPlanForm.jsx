@@ -20,6 +20,7 @@ import {
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { api } from "api/client";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function DailyPlanForm() {
   const { id } = useParams();
@@ -645,7 +646,7 @@ export default function DailyPlanForm() {
                   </span>
                 </button>
               ) : (
-                <input
+                <AntDateTimeInput
                   type="date"
                   required
                   value={formData.plan_period === "DAILY" ? formData.plan_date : formData.start_date}
@@ -670,7 +671,7 @@ export default function DailyPlanForm() {
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                   End Date *
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   required
                   value={formData.end_date}
@@ -780,7 +781,7 @@ export default function DailyPlanForm() {
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                 Manufacture Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={formData.manufacture_date}
                 onChange={(e) => setFormData({ ...formData, manufacture_date: e.target.value })}
@@ -793,7 +794,7 @@ export default function DailyPlanForm() {
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
                 Expiry Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={formData.expiry_date}
                 onChange={(e) => setFormData({ ...formData, expiry_date: e.target.value })}
@@ -1108,7 +1109,7 @@ export default function DailyPlanForm() {
                         {/* Job Date */}
                         <td className="p-3 text-slate-700 dark:text-slate-300 whitespace-nowrap">
                           {isEditing ? (
-                            <input
+                            <AntDateTimeInput
                               type="date"
                               value={proc.job_date}
                               onChange={(e) => updateProcessRow(idx, "job_date", e.target.value)}

@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../../../api/client.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -82,7 +83,7 @@ export default function ServiceExecutionPerformanceReport() {
             </div>
             <div>
               <label className="label">From</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={from}
@@ -91,7 +92,7 @@ export default function ServiceExecutionPerformanceReport() {
             </div>
             <div>
               <label className="label">To</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={to}

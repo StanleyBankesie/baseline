@@ -11,6 +11,7 @@ import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
 import { Download, Printer } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -657,7 +658,7 @@ export default function LeaveRoster() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <input
+                      <AntDateTimeInput
                         type="date"
                         className="input bg-white dark:bg-slate-800 px-2 py-1 h-8 w-32 text-xs"
                         value={d.start_date}
@@ -668,7 +669,7 @@ export default function LeaveRoster() {
                         }}
                       />
                       <span className="text-slate-400">to</span>
-                      <input
+                      <AntDateTimeInput
                         type="date"
                         className="input bg-white dark:bg-slate-800 px-2 py-1 h-8 w-32 text-xs"
                         value={d.end_date}

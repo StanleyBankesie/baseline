@@ -7,6 +7,7 @@ import React, { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const SOURCE_COLORS = {
   APPLICATION: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400",
@@ -197,11 +198,11 @@ export default function LeaveRecords() {
           </div>
           <div>
             <label className="label text-xs">Date From</label>
-            <input type="date" className="input text-sm" value={filters.start_date} onChange={(e) => setFilter("start_date", e.target.value)} />
+            <AntDateTimeInput type="date" className="input text-sm" value={filters.start_date} onChange={(e) => setFilter("start_date", e.target.value)} />
           </div>
           <div>
             <label className="label text-xs">Date To</label>
-            <input type="date" className="input text-sm" value={filters.end_date} onChange={(e) => setFilter("end_date", e.target.value)} />
+            <AntDateTimeInput type="date" className="input text-sm" value={filters.end_date} onChange={(e) => setFilter("end_date", e.target.value)} />
           </div>
           <div className="flex items-end">
             <button

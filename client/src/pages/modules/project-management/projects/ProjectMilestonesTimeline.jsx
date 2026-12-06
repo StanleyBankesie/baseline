@@ -50,6 +50,7 @@ import { format, differenceInDays, isPast } from "date-fns";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import ProjectModal from "../components/ProjectModal.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const parseTaskChecklist = (task) => {
   if (!task) return [];
@@ -1319,7 +1320,7 @@ export default function ProjectMilestonesTimeline() {
               <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
                 Target Completion Date <span className="text-red-500">*</span>
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 required
                 value={milestoneForm.target_date}
@@ -1344,7 +1345,7 @@ export default function ProjectMilestonesTimeline() {
                 <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
                   Actual Start Date &amp; Time
                 </label>
-                <input
+                <AntDateTimeInput
                   type="datetime-local"
                   value={milestoneForm.actual_start_date || ""}
                   onChange={(e) => setMilestoneForm((prev) => ({ ...prev, actual_start_date: e.target.value }))}
@@ -1355,7 +1356,7 @@ export default function ProjectMilestonesTimeline() {
                 <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
                   Actual End Date &amp; Time
                 </label>
-                <input
+                <AntDateTimeInput
                   type="datetime-local"
                   value={milestoneForm.actual_end_date || ""}
                   onChange={(e) => setMilestoneForm((prev) => ({ ...prev, actual_end_date: e.target.value }))}
@@ -1617,7 +1618,7 @@ export default function ProjectMilestonesTimeline() {
                     <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
                       Target Start Date
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       value={taskForm.start_date || ""}
                       onChange={(e) => setTaskForm((prev) => ({ ...prev, start_date: e.target.value }))}
@@ -1628,7 +1629,7 @@ export default function ProjectMilestonesTimeline() {
                     <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
                       Target Due Date
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       value={taskForm.end_date || ""}
                       onChange={(e) => setTaskForm((prev) => ({ ...prev, end_date: e.target.value }))}
@@ -1648,7 +1649,7 @@ export default function ProjectMilestonesTimeline() {
                     <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
                       Actual Start Date &amp; Time
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="datetime-local"
                       value={taskForm.actual_start_date || ""}
                       onChange={(e) => setTaskForm((prev) => ({ ...prev, actual_start_date: e.target.value }))}
@@ -1659,7 +1660,7 @@ export default function ProjectMilestonesTimeline() {
                     <label className="text-[11px] font-medium text-slate-600 dark:text-slate-300 block mb-1">
                       Actual End Date &amp; Time
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="datetime-local"
                       value={taskForm.actual_end_date || ""}
                       onChange={(e) => setTaskForm((prev) => ({ ...prev, actual_end_date: e.target.value }))}

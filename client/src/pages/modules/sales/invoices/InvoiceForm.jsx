@@ -21,6 +21,7 @@ import Swal from "sweetalert2";
 import TaxPricingModal, {
   TaxModeRadioSelector,
 } from "@/components/common/TaxPricingModal.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -1971,7 +1972,7 @@ export default function InvoiceForm() {
               </div>
               <div>
                 <label className="label">Invoice Date *</label>
-                <input
+                <AntDateTimeInput
                   className="input w-56"
                   type="date"
                   value={form.invoice_date}
@@ -3072,7 +3073,7 @@ export default function InvoiceForm() {
                     {isChequeLike && (
                       <div>
                         <label className="label">Cheque Date</label>
-                        <input
+                        <AntDateTimeInput
                           type="date"
                           className="input"
                           value={form.cheque_date}

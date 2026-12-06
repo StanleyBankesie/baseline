@@ -29,6 +29,10 @@ import {
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import * as XLSX from "xlsx";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const statusStyles = {
   DRAFT: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
@@ -259,29 +263,13 @@ export default function ProjectExpenseIncomeReport() {
         `${Number(p.margin_percent || 0).toFixed(1)}%`,
       ]);
 
-      if (window.XLSX) {
-        const wb = window.XLSX.utils.book_new();
-        const ws = window.XLSX.utils.aoa_to_sheet([pnlHeaders, ...pnlRows]);
-        window.XLSX.utils.book_append_sheet(wb, ws, "Project P&L Statement");
-        window.XLSX.writeFile(
-          wb,
-          `project-expense-and-income-${selectedProject?.project_code || "report"}-${new Date().toISOString().split("T")[0]}.xlsx`
-        );
-      } else {
-        const csvContent =
-          "data:text/csv;charset=utf-8," +
-          [pnlHeaders.join(","), ...pnlRows.map((r) => r.map((c) => `"${c}"`).join(","))].join("\n");
-        const encodedUri = encodeURI(csvContent);
-        const link = document.createElement("a");
-        link.setAttribute("href", encodedUri);
-        link.setAttribute(
-          "download",
-          `project-expense-and-income-${selectedProject?.project_code || "report"}-${new Date().toISOString().split("T")[0]}.csv`
-        );
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      }
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet([pnlHeaders, ...pnlRows]);
+      XLSX.utils.book_append_sheet(wb, ws, "Project P&L Statement");
+      XLSX.writeFile(
+        wb,
+        `project-expense-and-income-${selectedProject?.project_code || "report"}-${new Date().toISOString().split("T")[0]}.xlsx`
+      );
       toast.success("Report exported successfully");
     } catch {
       toast.error("Failed to export Excel report");
@@ -292,42 +280,38 @@ export default function ProjectExpenseIncomeReport() {
   const exportPdf = () => {
     if (!selectedProjectId || filteredProjectSummary.length === 0) return;
     try {
-      if (window.jsPDF) {
-        const doc = new window.jsPDF("landscape");
-        const headers = [
-          "Project Code",
-          "Project Name",
-          "Client",
-          "Income (GH₵)",
-          "Expense (GH₵)",
-          "Net Balance (GH₵)",
-          "Position",
-          "Margin %",
-        ];
-        const rows = filteredProjectSummary.map((p) => [
-          p.project_code,
-          p.project_name,
-          p.client_name || "-",
-          Number(p.total_income || 0).toLocaleString(undefined, { minimumFractionDigits: 2 }),
-          Number(p.total_expense || 0).toLocaleString(undefined, { minimumFractionDigits: 2 }),
-          Number(p.net_balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 }),
-          p.status,
-          `${Number(p.margin_percent || 0).toFixed(1)}%`,
-        ]);
-        doc.text(`Project P&L Statement: ${selectedProject ? selectedProject.project_code + " - " + selectedProject.project_name : ""}`, 14, 15);
-        doc.autoTable({
-          head: [headers],
-          body: rows,
-          startY: 20,
-          theme: "grid",
-          styles: { fontSize: 8 },
-          headStyles: { fillColor: [15, 76, 129] },
-        });
-        doc.save(`project-expense-income-${selectedProject?.project_code || "report"}-${new Date().toISOString().split("T")[0]}.pdf`);
-        toast.success("PDF exported successfully");
-      } else {
-        window.print();
-      }
+      const doc = new jsPDF("landscape");
+      const headers = [
+        "Project Code",
+        "Project Name",
+        "Client",
+        "Income (GH₵)",
+        "Expense (GH₵)",
+        "Net Balance (GH₵)",
+        "Position",
+        "Margin %",
+      ];
+      const rows = filteredProjectSummary.map((p) => [
+        p.project_code,
+        p.project_name,
+        p.client_name || "-",
+        Number(p.total_income || 0).toLocaleString(undefined, { minimumFractionDigits: 2 }),
+        Number(p.total_expense || 0).toLocaleString(undefined, { minimumFractionDigits: 2 }),
+        Number(p.net_balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 }),
+        p.status,
+        `${Number(p.margin_percent || 0).toFixed(1)}%`,
+      ]);
+      doc.text(`Project P&L Statement: ${selectedProject ? selectedProject.project_code + " - " + selectedProject.project_name : ""}`, 14, 15);
+      autoTable(doc, {
+        head: [headers],
+        body: rows,
+        startY: 20,
+        theme: "grid",
+        styles: { fontSize: 8 },
+        headStyles: { fillColor: [15, 76, 129] },
+      });
+      doc.save(`project-expense-income-${selectedProject?.project_code || "report"}-${new Date().toISOString().split("T")[0]}.pdf`);
+      toast.success("PDF exported successfully");
     } catch {
       window.print();
     }
@@ -412,7 +396,7 @@ export default function ProjectExpenseIncomeReport() {
               <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
                 Date From
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 disabled={!selectedProjectId}
                 className="input py-1.5 px-2.5 text-sm h-auto font-mono w-36 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -426,7 +410,7 @@ export default function ProjectExpenseIncomeReport() {
               <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
                 Date To
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 disabled={!selectedProjectId}
                 className="input py-1.5 px-2.5 text-sm h-auto font-mono w-36 disabled:opacity-50 disabled:cursor-not-allowed"

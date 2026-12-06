@@ -31,6 +31,7 @@ import FMDailyAssignedRunsReport from "./reports/FMDailyAssignedRunsReport.jsx";
 import UtilitiesEnergyPage from "../maintenance/utilities-energy/UtilitiesEnergyPage.jsx";
 import ContractorVendorManagementPage from "../maintenance/contractors-vendors/ContractorVendorManagementPage.jsx";
 import FacilitiesBudgetingFinancePage from "../maintenance/budgeting-finance/FacilitiesBudgetingFinancePage.jsx";
+import WorkOrderExpensesPage from "../maintenance/expenses/WorkOrderExpensesPage.jsx";
 import SpaceOccupancyPage from "../maintenance/space-occupancy/SpaceOccupancyPage.jsx";
 import RoomBookingsPage from "./space-occupancy/RoomBookingsPage.jsx";
 import TenantOccupancyPage from "./space-occupancy/TenantOccupancyPage.jsx";
@@ -45,6 +46,7 @@ import ServiceBillingForm from "./servicebilling/ServiceBillingForm.jsx";
 
 // ─────── NEW EXPANSION PAGES ───────
 import FMHelpdeskPage from "./helpdesk/FMHelpdeskPage.jsx";
+import FMServiceDispatchKanbanPage from "./dispatch/FMServiceDispatchKanbanPage.jsx";
 import HardServicesPage from "./hard-services/HardServicesPage.jsx";
 import SecurityAccessPage from "./security/SecurityAccessPage.jsx";
 import FMInspectionsPage from "./inspections/FMInspectionsPage.jsx";
@@ -112,6 +114,7 @@ export const facilitiesSections = [
     icon: "🎧",
     items: [
       buildFeature("Helpdesk & Service Requests", "/facilities/helpdesk", "Central ticketing, SLA enforcement, requester management", "🎧"),
+      buildFeature("Service Dispatch and Assignment", "/facilities/service-dispatch", "Drag and assign approved helpdesk tickets to individuals as Soft or Hard Service tasks", "🗂️"),
       buildFeature("Soft Services & Site Ops", "/facilities/soft-services", "Daily supervisor tasks, janitorial, security, pest control", "🧹"),
       buildFeature("Hard Services & Technical", "/facilities/hard-services", "HVAC, Generators, Elevators, Fire Systems, Building Engineering", "⚙️"),
     ],
@@ -121,7 +124,7 @@ export const facilitiesSections = [
     icon: "📋",
     items: [
       buildFeature("FM Task Assignment", "/facilities/tasks", "FM task allocation, work order scope & assignee management", "📝"),
-      buildFeature("FM Task Execution", "/facilities/tasks/execution", "Interactive FM task checklists, progress odometer & delay logs", "⚡"),
+      buildFeature("Assigned Task Progress", "/facilities/tasks/execution", "Update progress, checklist milestones, actual hours, and completion status for assigned tasks", "⚡"),
       buildFeature("FM Purchase Requisitions", "/facilities/purchase-requisitions", "Requisition materials for facilities maintenance & procurement", "🛒"),
       buildFeature("FM Material Requisitions", "/facilities/material-requisitions", "Store material requests for facility sites with approval", "📦"),
       buildFeature("FM Materials Receipt", "/facilities/material-receipts", "Receive materials issued from inventory stores for facilities", "📥"),
@@ -132,8 +135,7 @@ export const facilitiesSections = [
     title: "Inspections & Checklists",
     icon: "📋",
     items: [
-      buildFeature("Inspection Runs", "/facilities/inspections", "Schedule site inspections, record findings, and audit compliance", "📋"),
-      buildFeature("Daily Assigned Runs & Field Inspections", "/facilities/reports/daily-assigned-runs", "Operational audit of scheduled daily inspection runs, field execution, and supervisor sign-offs", "📊"),
+      buildFeature("Inspection Runs & Daily Audit", "/facilities/inspections", "Schedule site inspections, audit daily assigned runs, and track compliance", "📋"),
     ],
   },
   {
@@ -158,6 +160,7 @@ export const facilitiesSections = [
     items: [
       buildFeature("Contractors & Supplier Contracts", "/facilities/contractors-vendors", "Supplier service agreements, SLA targets, covered properties & assets", "🤝"),
       buildFeature("Budgeting & Financial Management", "/facilities/budgeting-finance", "Maintenance budgets, variance analysis, cost per m²", "💰"),
+      buildFeature("Work Order Expenses", "/facilities/work-order-expenses", "Link expenses, contractor charges, and direct costs to work orders", "🧾"),
       buildFeature("FM SLA Compliance Report", "/facilities/reports/sla-compliance", "Response & resolution SLA benchmarks", "🛡️"),
       buildFeature("Property Maintenance Costs", "/facilities/reports/property-costs", "Portfolio maintenance cost and expense allocation", "💵"),
       buildFeature("Contract Margin Report", "/facilities/reports/contract-profitability", "FM contract profitability & renewals", "📜"),
@@ -238,8 +241,8 @@ function FacilitiesLanding() {
   return (
     <ModuleDashboard
       moduleKey="facilities"
-      moduleTitle="Facilities Management"
-      moduleDescription="End-to-end facilities management: properties, contracts, helpdesk, soft/hard services, inspections, utilities, security, workforce, compliance, billing, and reporting."
+      title="Facilities Management"
+      description="End-to-end facilities management: properties, contracts, helpdesk, soft/hard services, inspections, utilities, security, workforce, compliance, billing, and reporting."
       stats={stats}
       headerActions={[
         {
@@ -299,6 +302,8 @@ export default function FacilitiesHome() {
 
         {/* ─── Helpdesk & Operations ─── */}
         <Route path="/helpdesk" element={<FMHelpdeskPage />} />
+        <Route path="/service-dispatch" element={<FMServiceDispatchKanbanPage />} />
+        <Route path="/kanban" element={<FMServiceDispatchKanbanPage />} />
         <Route path="/soft-services" element={<SoftServicesPage />} />
         <Route path="/hard-services" element={<HardServicesPage />} />
         <Route path="/field-service" element={<FieldTechnicianJobCard />} />
@@ -349,6 +354,7 @@ export default function FacilitiesHome() {
         {/* ─── Vendors, Finance ─── */}
         <Route path="/contractors-vendors" element={<ContractorVendorManagementPage />} />
         <Route path="/budgeting-finance" element={<FacilitiesBudgetingFinancePage />} />
+        <Route path="/work-order-expenses" element={<WorkOrderExpensesPage />} />
 
         {/* ─── Reports ─── */}
         <Route path="/reports/sla-compliance" element={<FMSLAComplianceReport />} />
@@ -356,7 +362,7 @@ export default function FacilitiesHome() {
         <Route path="/reports/contract-profitability" element={<FMContractsReport />} />
         <Route path="/reports/soft-services" element={<FMSoftServicesReport />} />
         <Route path="/reports/checklist-inspections" element={<FMInspectionChecklistReport />} />
-        <Route path="/reports/daily-assigned-runs" element={<FMDailyAssignedRunsReport />} />
+        <Route path="/reports/daily-assigned-runs" element={<Navigate to="/facilities/inspections?tab=daily_runs" replace />} />
         <Route path="/reports" element={<FMSLAComplianceReport />} />
       </Routes>
     </ModuleLayout>

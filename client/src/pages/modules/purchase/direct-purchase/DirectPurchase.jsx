@@ -14,6 +14,7 @@ import { Trash2 } from "lucide-react";
 import { toast } from "react-toastify";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import TaxPricingModal, { TaxModeRadioSelector } from "@/components/common/TaxPricingModal.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -966,7 +967,7 @@ export default function DirectPurchase() {
             </div>
             <div className="flex flex-col gap-1">
               <label className="label">Purchase Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input"
                 value={form.purchase_date}
@@ -987,7 +988,7 @@ export default function DirectPurchase() {
             </div>
             <div className="flex flex-col gap-1">
               <label className="label">Invoice Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input"
                 value={form.supplier_invoice_date || ""}
@@ -1327,7 +1328,7 @@ export default function DirectPurchase() {
                 <label className="block text-xs font-medium text-slate-700 mb-1">
                   Mfg Date
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   name="mfg_date"
                   className="input w-full text-xs"
@@ -1342,7 +1343,7 @@ export default function DirectPurchase() {
                 <label className="block text-xs font-medium text-slate-700 mb-1">
                   Exp Date
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   name="exp_date"
                   className="input w-full text-xs"
@@ -1666,7 +1667,7 @@ export default function DirectPurchase() {
                   {isChequeLike && (
                     <div className="flex flex-col gap-1">
                       <label className="label font-medium">Cheque Date</label>
-                      <input
+                      <AntDateTimeInput
                         type="date"
                         className="input w-full"
                         disabled={isViewMode}

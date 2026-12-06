@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { api } from "api/client";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function ProductionOutputPage() {
   const navigate = useNavigate();
@@ -371,7 +372,7 @@ export default function ProductionOutputPage() {
 
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Inspection Date *</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 required
                 value={formData.output_date}
@@ -569,7 +570,7 @@ export default function ProductionOutputPage() {
 
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Manufacture Date (MFG Date) *</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 required
                 value={formData.mfg_date}
@@ -580,7 +581,7 @@ export default function ProductionOutputPage() {
 
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Expiry Date (EXP Date)</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={formData.expiry_date}
                 onChange={(e) => setFormData({ ...formData, expiry_date: e.target.value })}

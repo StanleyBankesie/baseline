@@ -7,6 +7,7 @@ import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { Link } from "react-router-dom";
 import { api } from "api/client";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -222,7 +223,7 @@ export default function SystemLogBookPage() {
           <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
             <div>
               <label className="label">From</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={from}
@@ -231,7 +232,7 @@ export default function SystemLogBookPage() {
             </div>
             <div>
               <label className="label">To</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={to}

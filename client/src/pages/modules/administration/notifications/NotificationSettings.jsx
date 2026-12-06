@@ -13,6 +13,8 @@ const defaultSettings = [
   { module_code: "VEHICLE_COMPLIANCE", status_trigger: "EXPIRED", send_email: "N", send_sms: "N", send_whatsapp: "N", recipients: "" },
   { module_code: "VEHICLE_SERVICING", status_trigger: "DUE", send_email: "N", send_sms: "N", send_whatsapp: "N", recipients: "" },
   { module_code: "VEHICLE_SERVICING", status_trigger: "OVERDUE", send_email: "N", send_sms: "N", send_whatsapp: "N", recipients: "" },
+  { module_code: "SUPPLIER_CONTRACT", status_trigger: "EXPIRING_SOON", send_email: "N", send_sms: "N", send_whatsapp: "N", recipients: "" },
+  { module_code: "SUPPLIER_CONTRACT", status_trigger: "EXPIRED", send_email: "N", send_sms: "N", send_whatsapp: "N", recipients: "" },
 ];
 
 export default function NotificationSettings() {

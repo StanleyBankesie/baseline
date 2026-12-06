@@ -10,6 +10,7 @@ import { useAuth } from "../../../../auth/AuthContext.jsx";
 import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import { useSalesProcessFlow } from "@/hooks/useSalesProcessFlow";
 import { ArrowLeft, Save, Search, Truck, CheckCircle } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -471,7 +472,7 @@ export default function DeliveryForm() {
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Date
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   value={formData.delivery_date}
                   onChange={(e) =>

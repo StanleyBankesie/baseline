@@ -9,6 +9,7 @@ import { api } from "api/client";
 import { Eye, EyeOff, Building2, X } from "lucide-react";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import PhoneInput from "@/components/PhoneInput.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -437,7 +438,7 @@ export default function UserForm() {
               {/* Valid From */}
               <div>
                 <label className="label">Valid From</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input w-60"
                   value={form.validFrom}
@@ -449,7 +450,7 @@ export default function UserForm() {
               {/* Valid To */}
               <div>
                 <label className="label">Valid To</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input w-60"
                   value={form.validTo}

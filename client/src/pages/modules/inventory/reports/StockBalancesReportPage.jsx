@@ -11,6 +11,12 @@ import { Link } from "react-router-dom";
 import { Package, Layers, ShieldAlert, CheckCircle2, Download, Printer, RefreshCw, Search, Boxes } from "lucide-react";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
+import {
+  fetchReportHeader,
+  applyPdfHeader,
+  applyPdfFooter,
+  buildExcelHeaderRows,
+} from "../../../../utils/pdfUtils.js";
 import { formatPackagingBreakdown } from "@/utils/uomConversion.js";
 
 export default function StockBalancesReportPage() {

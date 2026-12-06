@@ -40,6 +40,7 @@ import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import CloudinaryDocumentUploader from "../components/CloudinaryDocumentUploader.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function ProjectForm() {
   const { hasExceptional } = usePermission();
@@ -774,7 +775,7 @@ export default function ProjectForm() {
               <label className="text-xs font-semibold text-brand-900 dark:text-brand-300 uppercase tracking-wider block">
                 Start Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input w-full"
                 value={form.start_date}
@@ -790,7 +791,7 @@ export default function ProjectForm() {
               <label className="text-xs font-semibold text-brand-900 dark:text-brand-300 uppercase tracking-wider block">
                 Target End Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input w-full"
                 value={form.end_date}
@@ -1652,7 +1653,7 @@ export default function ProjectForm() {
                                       <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 shrink-0">
                                         Start:
                                       </span>
-                                      <input
+                                      <AntDateTimeInput
                                         type="date"
                                         className="input text-sm py-1 w-full"
                                         value={wbsItem.start_date || ""}
@@ -1685,7 +1686,7 @@ export default function ProjectForm() {
                                       <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 shrink-0">
                                         End:
                                       </span>
-                                      <input
+                                      <AntDateTimeInput
                                         type="date"
                                         className="input text-sm py-1 w-full"
                                         value={

@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { api } from "api/client";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function WorkOrderForm() {
   const navigate = useNavigate();
@@ -425,7 +426,7 @@ export default function WorkOrderForm() {
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
               Order Date *
             </label>
-            <input
+            <AntDateTimeInput
               type="date"
               required
               value={formData.work_order_date}
@@ -438,7 +439,7 @@ export default function WorkOrderForm() {
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">
               Target Completion Date
             </label>
-            <input
+            <AntDateTimeInput
               type="date"
               value={formData.target_completion_date}
               onChange={(e) => setFormData({ ...formData, target_completion_date: e.target.value })}

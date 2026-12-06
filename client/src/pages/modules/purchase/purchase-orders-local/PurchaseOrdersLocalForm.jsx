@@ -18,6 +18,7 @@ import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import { useExchangeRate } from "../../../../hooks/useExchangeRate";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import TaxPricingModal, { TaxModeRadioSelector } from "@/components/common/TaxPricingModal.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -1556,7 +1557,7 @@ export default function PurchaseOrdersLocalForm() {
                   <label className="label required">
                     PO Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     name="po_date"
                     value={formData.po_date}
@@ -1746,7 +1747,7 @@ export default function PurchaseOrdersLocalForm() {
                   <label className="label required">
                     Expected Delivery Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     name="delivery_date"
                     value={formData.delivery_date}

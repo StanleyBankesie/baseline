@@ -18,6 +18,7 @@ import {
   Briefcase,
   Sliders,
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function PlanExecutionSection({
   project,
@@ -679,7 +680,7 @@ export default function PlanExecutionSection({
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
                     Planned Start Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={phaseStart}
                     onChange={(e) => setPhaseStart(e.target.value)}
@@ -691,7 +692,7 @@ export default function PlanExecutionSection({
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
                     Planned Finish Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={phaseEnd}
                     onChange={(e) => setPhaseEnd(e.target.value)}

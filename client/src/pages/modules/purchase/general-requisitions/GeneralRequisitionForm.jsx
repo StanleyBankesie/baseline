@@ -9,6 +9,7 @@ import { useNavigate, useParams, useLocation, Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -324,7 +325,7 @@ export default function GeneralRequisitionForm() {
             </div>
             <div className="flex flex-col gap-1">
               <label className="label">Requisition Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input"
                 value={form.requisition_date}
@@ -334,7 +335,7 @@ export default function GeneralRequisitionForm() {
             </div>
             <div className="flex flex-col gap-1">
               <label className="label">Required By Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input"
                 value={form.required_date}

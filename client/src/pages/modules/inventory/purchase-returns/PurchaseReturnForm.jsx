@@ -10,6 +10,7 @@ import { toast } from "react-toastify";
 import { Plus, Trash2 } from "lucide-react";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import TaxPricingModal, { TaxModeRadioSelector } from "@/components/common/TaxPricingModal.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function PurchaseReturnForm() {
   const { hasExceptional } = usePermission();
@@ -701,7 +702,7 @@ export default function PurchaseReturnForm() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
                 <label className="label">Return Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   value={formData.returnDate}

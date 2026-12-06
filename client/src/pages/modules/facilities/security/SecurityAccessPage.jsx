@@ -9,6 +9,7 @@ import { ShieldCheck, Key, UserCheck, Plus, ArrowLeft, LogOut, LogIn, Search, Fi
 import { api } from "../../../../api/client.js";
 
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
 
@@ -554,54 +555,28 @@ export default function SecurityAccessPage() {
 
 
 
-      {/* Tabs */}
-
-      <div className="flex border-b border-slate-200 dark:border-slate-800 space-x-2">
-
-        <button
-
-          onClick={() => setActiveTab("visitors")}
-
-          className={`flex items-center gap-2 pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
-
-            activeTab === "visitors"
-
-              ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
-
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-
-          }`}
-
-        >
-
-          <UserCheck size={14} />
-
-          Visitor Log ({visitors.length})
-
-        </button>
-
-        <button
-
-          onClick={() => setActiveTab("keys")}
-
-          className={`flex items-center gap-2 pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
-
-            activeTab === "keys"
-
-              ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
-
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-
-          }`}
-
-        >
-
-          <Key size={14} />
-
-          Key Register ({keys.length})
-
-        </button>
-
+      {/* Section Switcher */}
+      <div className="flex items-center justify-start overflow-x-auto">
+        <div className="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">
+          {[
+            { key: "visitors", label: `Visitor Log (${visitors.length})`, icon: <UserCheck size={14} /> },
+            { key: "keys", label: `Key Register (${keys.length})`, icon: <Key size={14} /> },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
+                activeTab === tab.key
+                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
 
@@ -696,7 +671,7 @@ export default function SecurityAccessPage() {
 
               </select>
 
-              <input
+              <AntDateTimeInput
 
                 type="date"
 
@@ -750,7 +725,7 @@ export default function SecurityAccessPage() {
 
             label: "Active Access Control Logs",
 
-            val: (logs || []).filter((x) => x.status === "ACTIVE" || x.status === "IN_PROGRESS" || x.status === "OPEN").length,
+            val: (visitors || []).filter((x) => x.status === "CHECKED_IN" || x.status === "ACTIVE" || x.status === "IN_PROGRESS" || x.status === "OPEN").length,
 
             icon: <Activity size={20} className="stroke-[2.5]" />,
 
@@ -762,7 +737,7 @@ export default function SecurityAccessPage() {
 
             label: "Total Access Control Logs",
 
-            val: (logs || []).length,
+            val: (visitors || []).length,
 
             icon: <Lock size={20} className="stroke-[2.5]" />,
 
@@ -774,7 +749,7 @@ export default function SecurityAccessPage() {
 
             label: "Pending Access Control Logs",
 
-            val: (logs || []).filter((x) => x.status === "PENDING" || x.status === "DRAFT" || x.status === "SUBMITTED" || x.status === "PENDING_APPROVAL").length,
+            val: (visitors || []).filter((x) => x.status === "EXPECTED" || x.status === "PENDING" || x.status === "DRAFT" || x.status === "SUBMITTED" || x.status === "PENDING_APPROVAL").length,
 
             icon: <Clock size={20} className="stroke-[2.5]" />,
 
@@ -786,7 +761,7 @@ export default function SecurityAccessPage() {
 
             label: "Completed Access Control Logs",
 
-            val: (logs || []).filter((x) => x.status === "COMPLETED" || x.status === "APPROVED" || x.status === "CLOSED" || x.status === "POSTED").length,
+            val: (visitors || []).filter((x) => x.status === "CHECKED_OUT" || x.status === "COMPLETED" || x.status === "APPROVED" || x.status === "CLOSED" || x.status === "POSTED").length,
 
             icon: <CheckCircle2 size={20} className="stroke-[2.5]" />,
 
@@ -1394,7 +1369,7 @@ export default function SecurityAccessPage() {
 
                   <label className="block font-semibold mb-1">Time In *</label>
 
-                  <input type="datetime-local" value={visitorForm.time_in} onChange={fv("time_in")} className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-sm" required />
+                  <AntDateTimeInput type="datetime-local" value={visitorForm.time_in} onChange={fv("time_in")} className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-sm" required />
 
                 </div>
 
@@ -1402,7 +1377,7 @@ export default function SecurityAccessPage() {
 
                   <label className="block font-semibold mb-1">Time Out</label>
 
-                  <input type="datetime-local" value={visitorForm.time_out} onChange={fv("time_out")} className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-sm" />
+                  <AntDateTimeInput type="datetime-local" value={visitorForm.time_out} onChange={fv("time_out")} className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-sm" />
 
                 </div>
 
@@ -1556,7 +1531,7 @@ export default function SecurityAccessPage() {
 
                   <label className="block font-semibold mb-1">Issued Date</label>
 
-                  <input type="date" value={keyForm.issued_date} onChange={fk("issued_date")} className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-sm" />
+                  <AntDateTimeInput type="date" value={keyForm.issued_date} onChange={fk("issued_date")} className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-sm" />
 
                 </div>
 
@@ -1564,7 +1539,7 @@ export default function SecurityAccessPage() {
 
                   <label className="block font-semibold mb-1">Expected Return</label>
 
-                  <input type="date" value={keyForm.expected_return_date} onChange={fk("expected_return_date")} className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-sm" />
+                  <AntDateTimeInput type="date" value={keyForm.expected_return_date} onChange={fk("expected_return_date")} className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-sm" />
 
                 </div>
 
@@ -1656,7 +1631,7 @@ export default function SecurityAccessPage() {
 
                 <label className="block font-semibold mb-1">Expected Return Date *</label>
 
-                <input type="date" value={issueForm.expected_return_date} onChange={fi("expected_return_date")} className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-sm" required />
+                <AntDateTimeInput type="date" value={issueForm.expected_return_date} onChange={fi("expected_return_date")} className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-sm" required />
 
               </div>
 

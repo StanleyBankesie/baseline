@@ -11,6 +11,7 @@ import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 
 import ViewToggle from "../../../../components/ViewToggle.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
 
@@ -132,7 +133,7 @@ export default function FMContractsList() {
 
     end_date: "",
 
-    billing_frequency: "MONTHLY",
+    billing_frequency: "",
 
     billing_amount: "",
 
@@ -258,7 +259,7 @@ export default function FMContractsList() {
 
       end_date: "",
 
-      billing_frequency: "MONTHLY",
+      billing_frequency: "",
 
       billing_amount: "",
 
@@ -656,103 +657,7 @@ export default function FMContractsList() {
 
 
 
-      {/* Filter and Search */}
-
-      <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
-
-        <div className="relative flex-1 w-full">
-
-          <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
-
-          <input
-
-            type="text"
-
-            className="input w-full pl-9 text-sm"
-
-            placeholder="Search by contract title, contract number, client..."
-
-            value={searchTerm}
-
-            onChange={(e) => setSearchTerm(e.target.value)}
-
-            onKeyDown={(e) => e.key === "Enter" && fetchContracts()}
-
-          />
-
-        </div>
-
-
-
-        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-
-          <select
-
-            className="input text-sm py-1.5"
-
-            value={statusFilter}
-
-            onChange={(e) => setStatusFilter(e.target.value)}
-
-          >
-
-            <option value="">All Statuses</option>
-
-            <option value="ACTIVE">Active</option>
-
-            <option value="DRAFT">Draft</option>
-
-            <option value="UNDER_REVIEW">Under Review</option>
-
-            <option value="EXPIRED">Expired</option>
-
-          </select>
-
-        </div>
-
-      </div>
-
-
-
-      {/* Contracts View */}
-
-      {loading ? (
-
-        <div className="flex items-center justify-center p-12 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-
-          <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-
-        </div>
-
-      ) : contracts.length === 0 ? (
-
-        <div className="p-12 text-center bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
-
-          <FileText className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
-
-          <h3 className="text-base font-medium text-slate-900 dark:text-white">No Service Contracts Found</h3>
-
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Create an FM service agreement with SLA rules.</p>
-
-          <button
-
-            onClick={openNewContractModal}
-
-            className="btn btn-primary mt-4 text-xs px-3 py-1.5 inline-flex items-center gap-1.5"
-
-          >
-
-            <Plus size={14} /> Create Contract
-
-          </button>
-
-        </div>
-
-      ) : (
-
-        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm">
-
-                {/* Metric Stats Cards */}
+      {/* Metric Stats Cards */}
 
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
 
@@ -864,6 +769,104 @@ export default function FMContractsList() {
 
 
 
+      {/* Filter and Search */}
+
+      <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
+
+        <div className="relative flex-1 w-full">
+
+          <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+
+          <input
+
+            type="text"
+
+            className="input w-full pl-9 text-sm"
+
+            placeholder="Search by contract title, contract number, client..."
+
+            value={searchTerm}
+
+            onChange={(e) => setSearchTerm(e.target.value)}
+
+            onKeyDown={(e) => e.key === "Enter" && fetchContracts()}
+
+          />
+
+        </div>
+
+
+
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+
+          <select
+
+            className="input text-sm py-1.5"
+
+            value={statusFilter}
+
+            onChange={(e) => setStatusFilter(e.target.value)}
+
+          >
+
+            <option value="">All Statuses</option>
+
+            <option value="ACTIVE">Active</option>
+
+            <option value="DRAFT">Draft</option>
+
+            <option value="UNDER_REVIEW">Under Review</option>
+
+            <option value="EXPIRED">Expired</option>
+
+          </select>
+
+        </div>
+
+      </div>
+
+
+
+      {/* Contracts View */}
+
+      {loading ? (
+
+        <div className="flex items-center justify-center p-12 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+
+          <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+
+        </div>
+
+      ) : contracts.length === 0 ? (
+
+        <div className="p-12 text-center bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+
+          <FileText className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
+
+          <h3 className="text-base font-medium text-slate-900 dark:text-white">No Service Contracts Found</h3>
+
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Create an FM service agreement with SLA rules.</p>
+
+          <button
+
+            onClick={openNewContractModal}
+
+            className="btn btn-primary mt-4 text-xs px-3 py-1.5 inline-flex items-center gap-1.5"
+
+          >
+
+            <Plus size={14} /> Create Contract
+
+          </button>
+
+        </div>
+
+      ) : (
+
+        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm">
+
+
+
       <div className="overflow-x-auto">
 
             <table className="table w-full">
@@ -934,11 +937,11 @@ export default function FMContractsList() {
 
                       {(() => {
                         const servicesList = ctr.services_names ? ctr.services_names.split(", ") : [];
-                        const firstThree = servicesList.slice(0, 3);
-                        const remainingCount = servicesList.length - 3;
+                        const firstTwo = servicesList.slice(0, 2);
+                        const remainingCount = servicesList.length - 2;
                         return (
                           <div className="flex flex-wrap gap-1 max-w-xs">
-                            {firstThree.map((s, idx) => (
+                            {firstTwo.map((s, idx) => (
                               <span
                                 key={idx}
                                 className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800"
@@ -949,7 +952,7 @@ export default function FMContractsList() {
                             {remainingCount > 0 && (
                               <span
                                 className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
-                                title={servicesList.slice(3).join(", ")}
+                                title={servicesList.slice(2).join(", ")}
                               >
                                 +{remainingCount} more
                               </span>
@@ -1381,7 +1384,7 @@ export default function FMContractsList() {
 
                     </label>
 
-                    <input
+                    <AntDateTimeInput
 
                       type="date"
 
@@ -1407,7 +1410,7 @@ export default function FMContractsList() {
 
                     </label>
 
-                    <input
+                    <AntDateTimeInput
 
                       type="date"
 
@@ -1438,6 +1441,8 @@ export default function FMContractsList() {
                       onChange={(e) => setFormData({ ...formData, billing_frequency: e.target.value })}
 
                     >
+
+                      <option value="">-- Select Billing Frequency --</option>
 
                       <option value="MONTHLY">Monthly</option>
 
@@ -1781,7 +1786,7 @@ export default function FMContractsList() {
 
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2 flex items-center gap-1.5">
 
-                  <Paperclip size={14} className="text-blue-500" /> Contract Document / Signed Agreement (Cloudinary)
+                  <Paperclip size={14} className="text-blue-500" /> Contract Document / Signed Agreement
 
                 </h4>
 

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../../../../api/client.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function DriverForm() {
   const { hasExceptional } = usePermission();
@@ -177,7 +178,7 @@ export default function DriverForm() {
               <label className="label">
                 <span className="label-text">License Expiry</span>
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 name="license_expiry"
                 className="input input-bordered w-full"

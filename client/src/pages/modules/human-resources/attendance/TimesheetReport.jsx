@@ -12,8 +12,9 @@ import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
-import "jspdf-autotable";
+import autoTable from "jspdf-autotable";
 import { Download, Printer } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function TimesheetReport() {
   const [viewMode, setViewMode] = useViewMode();
@@ -77,7 +78,7 @@ export default function TimesheetReport() {
       const keys = Object.keys(rows[0]).filter(k => typeof rows[0][k] !== 'object');
       const tableColumn = keys;
       const tableRows = rows.map(row => keys.map(k => row[k] ? String(row[k]) : ''));
-      doc.autoTable({ head: [tableColumn], body: tableRows });
+      autoTable(doc, { head: [tableColumn], body: tableRows });
     }
     doc.save("Report.pdf");
   }
@@ -132,7 +133,7 @@ export default function TimesheetReport() {
             <label className="label text-xs uppercase tracking-wider font-semibold text-slate-500 mb-1 block">
               From
             </label>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input text-sm"
               value={fromDate}
@@ -143,7 +144,7 @@ export default function TimesheetReport() {
             <label className="label text-xs uppercase tracking-wider font-semibold text-slate-500 mb-1 block">
               To
             </label>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input text-sm"
               value={toDate}

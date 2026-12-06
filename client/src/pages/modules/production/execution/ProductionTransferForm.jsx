@@ -20,6 +20,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "api/client";
 import { toast } from "react-toastify";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -175,7 +176,7 @@ export default function ProductionTransferForm() {
             <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
               <Calendar size={16} className="text-indigo-500" /> Transfer Date
             </label>
-            <input 
+            <AntDateTimeInput 
               type="date" 
               required
               className="w-full px-4 py-3 bg-white dark:bg-slate-900 border-none rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none font-semibold"

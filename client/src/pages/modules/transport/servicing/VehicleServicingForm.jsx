@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../../../../api/client.js";
 import { SaveOutlined, ArrowLeftOutlined, PlusOutlined, DeleteOutlined } from "@ant-design/icons";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const SERVICES_LIST = [
   "Engine Oil Change",
@@ -299,12 +300,12 @@ export default function VehicleServicingForm() {
 
             <div className="form-group">
               <label className="form-label required">Service Date</label>
-              <input type="date" name="service_date" value={formData.service_date} onChange={handleChange} required className="input" />
+              <AntDateTimeInput type="date" name="service_date" value={formData.service_date} onChange={handleChange} required className="input" />
             </div>
             
             <div className="form-group">
               <label className="form-label">Next Service Date</label>
-              <input type="date" name="next_service_date" value={formData.next_service_date} onChange={handleChange} className="input" />
+              <AntDateTimeInput type="date" name="next_service_date" value={formData.next_service_date} onChange={handleChange} className="input" />
             </div>
 
             <div className="form-group">

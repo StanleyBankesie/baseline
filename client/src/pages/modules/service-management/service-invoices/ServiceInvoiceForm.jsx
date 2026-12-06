@@ -20,6 +20,7 @@ import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import TaxPricingModal, {
   TaxModeRadioSelector,
 } from "@/components/common/TaxPricingModal.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -1691,7 +1692,7 @@ export default function InvoiceForm() {
               </div>
               <div>
                 <label className="label">Invoice Date *</label>
-                <input
+                <AntDateTimeInput
                   className="input w-56"
                   type="date"
                   value={form.invoice_date}
@@ -1879,7 +1880,7 @@ export default function InvoiceForm() {
               {form.payment_type === "CREDIT" && (
                 <div>
                   <label className="label">Payment Date *</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input"
                     value={form.payment_date || ""}

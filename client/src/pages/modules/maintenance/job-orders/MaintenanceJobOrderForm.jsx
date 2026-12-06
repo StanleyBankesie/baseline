@@ -9,6 +9,7 @@ import { toast } from "react-toastify";
 import { api } from "../../../../api/client";
 import { FileText, MapPin, Calendar, Users, ClipboardList, Save, X, ArrowLeft } from "lucide-react";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const ORDER_TYPES = [
   "Corrective",
@@ -199,7 +200,7 @@ export default function MaintenanceJobOrderForm() {
           <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="label">Order Date <span className="text-red-500">*</span></label>
-              <input
+              <AntDateTimeInput
                 className="input w-full"
                 type="date"
                 value={form.order_date}
@@ -264,7 +265,7 @@ export default function MaintenanceJobOrderForm() {
           <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="label">Scheduled Date</label>
-              <input
+              <AntDateTimeInput
                 className="input w-full"
                 type="date"
                 value={form.scheduled_date}

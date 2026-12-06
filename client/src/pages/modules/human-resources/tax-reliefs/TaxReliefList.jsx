@@ -25,6 +25,7 @@ import {
   AlertCircle,
   Settings,
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const fmt = (n) =>
   Number(n || 0).toLocaleString(undefined, {
@@ -811,7 +812,7 @@ export default function TaxReliefList() {
                 <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
                   Effective Start Date <span className="text-red-500">*</span>
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input w-full text-sm"
                   value={formData.start_date}
@@ -826,7 +827,7 @@ export default function TaxReliefList() {
                 <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
                   Effective End Date
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input w-full text-sm"
                   value={formData.end_date}

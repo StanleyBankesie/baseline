@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { api } from "api/client";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function FinishedGoodsTransferForm() {
   const navigate = useNavigate();
@@ -340,7 +341,7 @@ export default function FinishedGoodsTransferForm() {
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                 Transfer Date <span className="text-rose-500">*</span>
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={formData.transfer_date}
                 onChange={(e) => setFormData({ ...formData, transfer_date: e.target.value })}

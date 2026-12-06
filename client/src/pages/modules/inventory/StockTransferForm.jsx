@@ -9,6 +9,7 @@ import { api } from "api/client";
 import { useUoms } from "@/hooks/useUoms";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -494,7 +495,7 @@ export default function StockTransferForm() {
               </div>
               <div>
                 <label className="label">Transfer Date *</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   value={formData.transferDate}
@@ -600,7 +601,7 @@ export default function StockTransferForm() {
               </div>
               <div>
                 <label className="label">Delivery Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   value={formData.deliveryDate}

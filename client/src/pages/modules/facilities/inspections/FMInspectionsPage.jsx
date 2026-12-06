@@ -6,7 +6,8 @@ import React, { useState, useEffect, useCallback } from "react";
 
 
 
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import FMDailyAssignedRunsReport from "../reports/FMDailyAssignedRunsReport.jsx";
 
 
 
@@ -19,6 +20,7 @@ import { api } from "../../../../api/client.js";
 
 
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
 
@@ -192,7 +194,7 @@ const getInitialRunForm = () => ({
 
   scheduled_date: "",
 
-
+  end_date: "",
 
   scheduled_time: "",
 
@@ -295,10 +297,11 @@ export default function FMInspectionsPage() {
 
 
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-
-
-  const [activeTab, setActiveTab] = useState("inspections"); // "inspections" | "actions"
+  const [activeTab, setActiveTab] = useState(() =>
+    searchParams.get("tab") === "daily_runs" ? "daily_runs" : "inspections"
+  ); // "inspections" | "daily_runs" | "actions"
 
 
 
@@ -1087,82 +1090,55 @@ export default function FMInspectionsPage() {
 
 
     if (!runForm.scheduled_date) {
-
-
-
-      toast.warn("Please select a scheduled date");
-
-
-
+      toast.warn(runForm.inspection_type === "ROUTINE_DAILY" ? "Please select a start date" : "Please select a scheduled date");
       return;
-
-
-
     }
 
-
+    if (runForm.inspection_type === "ROUTINE_DAILY") {
+      if (!runForm.end_date) {
+        toast.warn("Please select an end date for daily assignment");
+        return;
+      }
+      if (runForm.end_date < runForm.scheduled_date) {
+        toast.warn("End date cannot be earlier than start date");
+        return;
+      }
+    }
 
     if (!runForm.scheduled_time) {
-
-
-
       toast.warn("Please select an inspection time slot");
-
-
-
       return;
-
-
-
     }
-
-
 
     if (!runForm.inspector_name) {
-
-
-
       toast.warn("Please assign or auto-assign an inspector");
-
-
-
       return;
-
-
-
     }
 
-
-
     setSubmitting(true);
-
-
-
     try {
-
-
-
-      const res = await api.post("/facilities/inspection-runs", runForm);
-
-
-
-      const runNo = res.data?.data?.run_no || "";
-
-
-
-      const taskNo = res.data?.data?.task_no || "";
-
-
-
-      toast.success(
-
-
-
-        `Inspection ${runNo} scheduled! Task ${taskNo ? `[${taskNo}] ` : ""}dispatched to ${runForm.inspector_name}'s Task Execution page ahead of scheduled inspection.`
-
-
-
-      );
+      if (runForm.inspection_type === "ROUTINE_DAILY" && runForm.end_date) {
+        const dates = [];
+        const cur = new Date(`${runForm.scheduled_date}T00:00:00`);
+        const end = new Date(`${runForm.end_date}T00:00:00`);
+        while (cur <= end && dates.length < 90) {
+          dates.push(cur.toISOString().slice(0, 10));
+          cur.setDate(cur.getDate() + 1);
+        }
+        for (const d of dates) {
+          await api.post("/facilities/inspection-runs", { ...runForm, scheduled_date: d });
+        }
+        toast.success(
+          `Scheduled ${dates.length} daily inspection run${dates.length > 1 ? "s" : ""} (${runForm.scheduled_date} to ${runForm.end_date}) for ${runForm.inspector_name}.`
+        );
+      } else {
+        const res = await api.post("/facilities/inspection-runs", runForm);
+        const runNo = res.data?.data?.run_no || "";
+        const taskNo = res.data?.data?.task_no || "";
+        toast.success(
+          `Inspection ${runNo} scheduled! Task ${taskNo ? `[${taskNo}] ` : ""}dispatched to ${runForm.inspector_name}'s Task Execution page ahead of scheduled inspection.`
+        );
+      }
 
 
 
@@ -1584,7 +1560,30 @@ export default function FMInspectionsPage() {
 
       </div>
 
+      {/* Concise Segmented Section Switcher */}
+      <div className="flex items-center justify-end">
+        <div className="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+          {[
+            { key: "inspections", label: "Inspection Runs" },
+            { key: "daily_runs", label: "Daily Assigned Runs & Field Audit" },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                activeTab === tab.key
+                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
+      {activeTab === "daily_runs" && <FMDailyAssignedRunsReport embedded />}
 
       {/* ── TAB 1: INSPECTION SCHEDULE ──────────────────────────────────────── */}
 
@@ -2918,57 +2917,47 @@ export default function FMInspectionsPage() {
 
 
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-
+                <div className={`grid grid-cols-1 ${runForm.inspection_type === "ROUTINE_DAILY" ? "md:grid-cols-3" : "md:grid-cols-2"} gap-4`}>
 
                   <div>
 
-
-
                     <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
 
-
-
-                      Scheduled Date <span className="text-rose-500">*</span>
-
-
+                      {runForm.inspection_type === "ROUTINE_DAILY" ? "Start Date" : "Scheduled Date"} <span className="text-rose-500">*</span>
 
                     </label>
 
-
-
-                    <input
-
-
+                    <AntDateTimeInput
 
                       type="date"
 
-
-
                       value={runForm.scheduled_date}
-
-
 
                       onChange={fr("scheduled_date")}
 
-
-
                       className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-sm font-mono font-normal"
-
-
 
                       required
 
-
-
                     />
-
-
 
                   </div>
 
-
+                  {runForm.inspection_type === "ROUTINE_DAILY" && (
+                    <div>
+                      <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
+                        End Date <span className="text-rose-500">*</span>
+                      </label>
+                      <AntDateTimeInput
+                        type="date"
+                        min={runForm.scheduled_date || undefined}
+                        value={runForm.end_date}
+                        onChange={fr("end_date")}
+                        className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-sm font-mono font-normal"
+                        required
+                      />
+                    </div>
+                  )}
 
                   <div>
 
@@ -2990,7 +2979,7 @@ export default function FMInspectionsPage() {
 
 
 
-                      <input
+                      <AntDateTimeInput
 
 
 
@@ -3462,101 +3451,53 @@ export default function FMInspectionsPage() {
 
 
 
-                <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5">
-
-
+                <div className="bg-[#0E3646] text-white p-4 rounded-2xl border border-[#1a495c] space-y-2.5">
 
                   <div className="flex items-center justify-between">
 
+                    <span className="font-bold text-xs uppercase tracking-wider text-white flex items-center gap-1.5">
 
-
-                    <span className="font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-
-
-
-                      <CheckSquare size={14} className="text-teal-600" />
-
-
+                      <CheckSquare size={14} className="text-sky-300" />
 
                       4. Verification Checkpoints ({runForm.checklist_payload.length} items)
 
-
-
                     </span>
 
-
-
-                    <span className="text-[11px] text-teal-600 dark:text-teal-400 font-semibold">
-
-
+                    <span className="text-[11px] text-sky-200 font-semibold">
 
                       Included in user task
 
-
-
                     </span>
-
-
 
                   </div>
 
-
-
                   <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1">
-
-
 
                     {runForm.checklist_payload.map((it, idx) => (
 
-
-
                       <div
-
-
 
                         key={idx}
 
-
-
-                        className="p-2 bg-white dark:bg-slate-850 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px]"
-
-
+                        className="p-2 bg-white/10 rounded-xl border border-white/15 flex items-center justify-between gap-2 text-[11px]"
 
                       >
 
+                        <span className="font-medium text-white truncate">
 
-
-                        <span className="font-medium text-slate-800 dark:text-slate-200 truncate">
-
-
-
-                          <strong className="text-teal-600 mr-1.5">#{idx + 1}</strong>
-
-
+                          <strong className="text-sky-300 mr-1.5">#{idx + 1}</strong>
 
                           {it.item_text || it.text}
 
-
-
                         </span>
-
-
 
                         <div className="flex items-center gap-1.5 shrink-0">
 
-
-
-                          <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-[10px]">
-
-
+                          <span className="px-1.5 py-0.5 rounded bg-white/15 text-sky-100 font-mono text-[10px]">
 
                             {it.field_type || "PASS_FAIL"}
 
-
-
                             {it.unit_of_measure ? ` (${it.unit_of_measure})` : ""}
-
-
 
                           </span>
 

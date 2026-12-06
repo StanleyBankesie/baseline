@@ -116,6 +116,12 @@ export const DASHBOARD_CARDS = {
     { key: "sys-memory-usage", label: "System Memory Usage" },
     { key: "sys-active-sessions", label: "Active User Sessions" },
   ],
+  facilities: [
+    { key: "total-properties", label: "Managed Properties" },
+    { key: "active-contracts", label: "Active FM Contracts" },
+    { key: "open-tickets", label: "Open Helpdesk Tickets" },
+    { key: "sla-compliance", label: "SLA Compliance" },
+  ],
 };
 
 const modulePrefixMap = {
@@ -137,6 +143,7 @@ const modulePrefixMap = {
   service: "service",
   "service-management": "service",
   transport: "transport",
+  facilities: "facilities",
   admin: "admin",
   administration: "admin",
   system: "system",

@@ -72,7 +72,9 @@ export default function ServiceBillingList() {
 
       .then((res) => {
 
-        setItems(Array.isArray(res?.data?.items) ? res.data.items : []);
+        const list = res?.data?.items || res?.data?.data || [];
+
+        setItems(Array.isArray(list) ? list : []);
 
       })
 
@@ -167,6 +169,48 @@ export default function ServiceBillingList() {
             </Link>
 
           </div>
+
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
+
+            <span className="p-2 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-xl">
+
+              🧾
+
+            </span>
+
+            Facilities Service Billing
+
+          </h1>
+
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+
+            Manage physical facility service invoices, recurring client contract billing, and maintenance charges.
+
+          </p>
+
+        </div>
+
+
+
+        <div className="flex items-center gap-2.5">
+
+          <Link
+
+            to="/facilities/servicebilling/new"
+
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition-all"
+
+          >
+
+            <Plus size={16} />
+
+            New Service Bill
+
+          </Link>
+
+        </div>
+
+      </div>
 
 
 
@@ -282,62 +326,6 @@ export default function ServiceBillingList() {
 
 
 
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
-
-            <span className="p-2 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-xl">
-
-              🧾
-
-            </span>
-
-            Facilities Service Billing
-
-          </h1>
-
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-
-            Manage physical facility service invoices, recurring client contract billing, and maintenance charges.
-
-          </p>
-
-        </div>
-
-
-
-        <div className="flex items-center gap-2.5">
-
-          <Link
-
-            to="/facilities/contracts"
-
-            className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors"
-
-          >
-
-            📜 FM Service Contracts
-
-          </Link>
-
-          <Link
-
-            to="/facilities/servicebilling/new"
-
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition-all"
-
-          >
-
-            <Plus size={16} />
-
-            + New Service Bill
-
-          </Link>
-
-        </div>
-
-      </div>
-
-
-
       {/* Filter and Control Bar */}
 
       <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
@@ -439,6 +427,8 @@ export default function ServiceBillingList() {
                 <th className="p-3.5 text-right">Total Amount (₵)</th>
 
                 <th className="p-3.5">Workflow Status</th>
+
+                <th className="p-3.5">Created By</th>
 
                 <th className="p-3.5 pr-5 text-right">Actions</th>
 

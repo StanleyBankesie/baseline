@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function formatCurrency(val) {
   const n = Number(val);
@@ -90,7 +91,7 @@ export default function FixedAssetScheduleReport() {
             <label className="text-sm font-semibold text-slate-600 dark:text-slate-400">
               As Of Date:
             </label>
-            <input
+            <AntDateTimeInput
               type="date"
               value={asOfDate}
               onChange={(e) => setAsOfDate(e.target.value)}

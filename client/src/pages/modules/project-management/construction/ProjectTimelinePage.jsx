@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const statusBadge = (status) => {
   switch (String(status || "").toUpperCase()) {
@@ -1473,7 +1474,7 @@ export default function ProjectTimelinePage() {
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase block mb-1">
                     Start Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input w-full text-sm font-medium"
                     value={taskForm.start_date}
@@ -1484,7 +1485,7 @@ export default function ProjectTimelinePage() {
                   <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase block mb-1">
                     Due Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input w-full text-sm font-medium"
                     value={taskForm.end_date}

@@ -9,6 +9,7 @@ import { toast } from "react-toastify";
 import { api } from "api/client";
 import * as XLSX from "xlsx";
 import PrintPreviewModal from "../../../../../components/PrintPreviewModal.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -212,7 +213,7 @@ export default function BankReconciliationTransactionReportPage() {
               <label className="label text-xs font-semibold text-slate-500 uppercase">
                 From Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input input-bordered w-full"
                 value={filters.from}
@@ -225,7 +226,7 @@ export default function BankReconciliationTransactionReportPage() {
               <label className="label text-xs font-semibold text-slate-500 uppercase">
                 To Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input input-bordered w-full"
                 value={filters.to}

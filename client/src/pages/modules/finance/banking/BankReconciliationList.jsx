@@ -10,7 +10,9 @@ import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { api } from "api/client";
 import { useViewMode } from "@/hooks/useViewMode";
-import ViewToggle from "@/components/ViewToggle";
+import ViewToggle from "@/components/ViewToggle";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+
 
 /**
  *  component
@@ -449,7 +451,7 @@ export default function BankReconciliationList() {
                   <label className="label text-xs font-semibold text-slate-500 uppercase pb-1">
                     From <span className="text-error">*</span>
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className={`input input-bordered w-full ${isFromLocked ? "bg-blue-50 border-blue-300" : ""}`}
                     value={statementFrom}
@@ -466,7 +468,7 @@ export default function BankReconciliationList() {
                   <label className="label text-xs font-semibold text-slate-500 uppercase pb-1">
                     To <span className="text-error">*</span>
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input input-bordered w-full"
                     value={statementTo}

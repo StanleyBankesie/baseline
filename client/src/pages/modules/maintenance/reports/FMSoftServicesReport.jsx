@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import MobileMovingCarousel from "@/components/MobileMovingCarousel";
 import { 
-  ArrowLeft, Download, RefreshCw, Sparkles, Shield, 
+  ArrowLeft, Download, FileSpreadsheet, FileText, Sparkles, Shield, 
   Bug, Trash2, Building2, Star
 } from "lucide-react";
+import * as XLSX from "xlsx";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 
@@ -18,8 +22,11 @@ export default function FMSoftServicesReport() {
 
   useEffect(() => {
     fetchProperties();
-    fetchReport();
   }, []);
+
+  useEffect(() => {
+    fetchReport();
+  }, [filters]);
 
   const fetchProperties = async () => {
     try {
@@ -44,32 +51,61 @@ export default function FMSoftServicesReport() {
     }
   };
 
-  const handleExportCSV = () => {
+  const handleExportExcel = () => {
     if (!reportData?.properties?.length) {
       toast.warn("No data to export");
       return;
     }
-    const headers = ["Property Name", "Property Code", "Janitorial Audits", "Avg Hygiene Rating", "Security Patrols", "Security Anomalies", "Pest Treatments", "Waste Manifests"];
-    const rows = reportData.properties.map(p => [
-      `"${(p.property_name || "").replace(/"/g, '""')}"`,
+    const rows = reportData.properties.map((p) => ({
+      "Property Name": p.property_name || "",
+      Code: p.property_code || "",
+      "Janitorial Audits": p.janitorial_count || 0,
+      "Hygiene Rating": p.avg_janitorial_rating ? `${Number(p.avg_janitorial_rating).toFixed(1)} / 5.0` : "—",
+      "Patrol Checkpoints": p.patrol_count || 0,
+      "Security Anomalies": p.security_anomalies || 0,
+      "Pest Treatments": p.pest_treatments || 0,
+      "Waste Manifests": p.waste_manifests || 0,
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "SoftServicesCompliance");
+    XLSX.writeFile(wb, `Soft_Services_Compliance_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    toast.success("Excel report exported successfully");
+  };
+
+  const handleExportPDF = () => {
+    if (!reportData?.properties?.length) {
+      toast.warn("No data to export");
+      return;
+    }
+    const doc = new jsPDF("l", "mm", "a4");
+    doc.setFontSize(14);
+    doc.text("Soft Facilities Services & Site Operations Compliance Report", 14, 16);
+    doc.setFontSize(9);
+    doc.setTextColor(100);
+    doc.text(`Generated: ${new Date().toLocaleDateString()}`, 14, 22);
+
+    const head = [["Property Name", "Code", "Janitorial Audits", "Hygiene Rating", "Patrol Checkpoints", "Security Anomalies", "Pest Treatments", "Waste Manifests"]];
+    const body = reportData.properties.map((p) => [
+      p.property_name || "",
       p.property_code || "",
       p.janitorial_count || 0,
-      p.avg_janitorial_rating ? Number(p.avg_janitorial_rating).toFixed(1) : "—",
+      p.avg_janitorial_rating ? `${Number(p.avg_janitorial_rating).toFixed(1)} / 5.0` : "—",
       p.patrol_count || 0,
       p.security_anomalies || 0,
       p.pest_treatments || 0,
-      p.waste_manifests || 0
+      p.waste_manifests || 0,
     ]);
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map(e => e.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Soft_Services_Compliance_Report_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success("Soft Services Report exported successfully");
+    autoTable(doc, {
+      head,
+      body,
+      startY: 28,
+      styles: { fontSize: 8 },
+      headStyles: { fillColor: [14, 54, 70] },
+    });
+    doc.save(`Soft_Services_Compliance_Report_${new Date().toISOString().slice(0, 10)}.pdf`);
+    toast.success("PDF report exported successfully");
   };
 
   const jan = reportData?.janitorial || {};
@@ -104,18 +140,126 @@ export default function FMSoftServicesReport() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          
           <button
-            onClick={handleExportCSV}
+            type="button"
+            onClick={handleExportPDF}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-500 text-white shadow-xs transition"
+          >
+            <FileText size={14} />
+            Export PDF
+          </button>
+          <button
+            type="button"
+            onClick={handleExportExcel}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition"
           >
-            <Download size={14} />
-            Export CSV
+            <FileSpreadsheet size={14} />
+            Export Excel
           </button>
         </div>
       </div>
 
-      {/* Filter Toolbar */}
+      {/* Default Page Card Design */}
+      <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
+        {[
+          {
+            label: "Janitorial Quality",
+            val: (
+              <span className="inline-flex items-baseline gap-1.5">
+                <span>{jan.avg_rating || 5.0}</span>
+                <span className="text-xs text-amber-500 font-bold inline-flex items-center">
+                  <Star size={12} className="fill-amber-400 text-amber-400 mr-0.5" /> / 5.0
+                </span>
+              </span>
+            ),
+            sub: (
+              <>
+                <div>Restroom Sanitized: <span className="font-bold text-emerald-600 dark:text-emerald-400">{jan.restroom_sanitization_rate ?? 0}%</span></div>
+                <div>Floors Mopped: <span className="font-bold text-slate-700 dark:text-slate-300">{jan.floor_mopping_rate ?? 0}%</span></div>
+                <div>Supplies Restocked: <span className="font-bold text-slate-700 dark:text-slate-300">{jan.supplies_restocked_rate ?? 0}%</span></div>
+              </>
+            ),
+            icon: <Sparkles size={20} className="stroke-[2.5]" />,
+            color: "bg-emerald-600 text-white",
+          },
+          {
+            label: "Security Rounds",
+            val: (
+              <span className="inline-flex items-baseline gap-1.5">
+                <span className="text-emerald-600 dark:text-emerald-400">{sec.secure_count || 0}</span>
+                <span className="text-xs font-normal text-slate-400">/ {sec.total_checkpoints || 0} secure</span>
+              </span>
+            ),
+            sub: (
+              <>
+                <div>Anomalies: <span className={`font-bold ${sec.anomaly_count > 0 ? "text-rose-600" : "text-emerald-600 dark:text-emerald-400"}`}>{sec.anomaly_count ?? 0} ({sec.anomaly_rate_pct ?? 0}%)</span></div>
+                <div>Doors Unlocked: <span className="font-bold text-slate-700 dark:text-slate-300">{sec.doors_unlocked ?? 0}</span></div>
+                <div>Breach Attempts: <span className="font-bold text-rose-600">{sec.breach_attempts ?? 0}</span></div>
+              </>
+            ),
+            icon: <Shield size={20} className="stroke-[2.5]" />,
+            color: "bg-brand-900 dark:bg-brand-700 text-white",
+          },
+          {
+            label: "Pest Management",
+            val: (
+              <span className="inline-flex items-baseline gap-1.5">
+                <span className="text-amber-600">{pest.activity_rate_pct || 0}%</span>
+                <span className="text-xs font-normal text-slate-400">bait activity</span>
+              </span>
+            ),
+            sub: (
+              <>
+                <div>Treatments Done: <span className="font-bold text-slate-700 dark:text-slate-300">{pest.total_treatments ?? 0}</span></div>
+                <div>Bait Stations: <span className="font-bold text-slate-700 dark:text-slate-300">{pest.total_bait_stations ?? 0}</span></div>
+                <div>High Risk Flags: <span className={`font-bold ${pest.high_risk_incidents > 0 ? "text-rose-600" : "text-emerald-600 dark:text-emerald-400"}`}>{pest.high_risk_incidents ?? 0}</span></div>
+              </>
+            ),
+            icon: <Bug size={20} className="stroke-[2.5]" />,
+            color: "bg-amber-500 text-white",
+          },
+          {
+            label: "Waste & Sustainability",
+            val: (
+              <span className="inline-flex items-baseline gap-1.5">
+                <span>{waste.total_manifests || 0}</span>
+                <span className="text-xs font-normal text-slate-400">manifests</span>
+              </span>
+            ),
+            sub: (
+              <>
+                <div>General Refuse: <span className="font-bold text-slate-700 dark:text-slate-300">{waste.general_waste_bins ?? 0} bins</span></div>
+                <div>Recyclable: <span className="font-bold text-emerald-600 dark:text-emerald-400">{waste.recyclable_bins ?? 0} bins</span></div>
+                <div>Hazardous: <span className="font-bold text-rose-600">{waste.hazardous_bins ?? 0} bins</span></div>
+              </>
+            ),
+            icon: <Trash2 size={20} className="stroke-[2.5]" />,
+            color: "bg-sky-600 dark:bg-sky-500 text-white",
+          },
+        ].map((stat, i) => (
+          <div
+            key={i}
+            className="card p-6 min-h-[160px] flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm"
+          >
+            <div>
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                {stat.label}
+              </p>
+              <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
+                {stat.val}
+              </p>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 space-y-0.5">
+                {stat.sub}
+              </div>
+            </div>
+            <div className={`p-3 rounded-full text-white ${stat.color} shadow-sm shrink-0`}>
+              {stat.icon}
+            </div>
+          </div>
+        ))}
+      </MobileMovingCarousel>
+
+      {/* Filter Toolbar (Auto-applies on change) */}
       <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap gap-4 items-center">
         <div className="flex items-center gap-2">
           <Building2 size={15} className="text-slate-400" />
@@ -130,13 +274,6 @@ export default function FMSoftServicesReport() {
             ))}
           </select>
         </div>
-
-        <button
-          onClick={fetchReport}
-          className="ml-auto inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition"
-        >
-          Apply Filters
-        </button>
       </div>
 
       {loading ? (
@@ -145,94 +282,6 @@ export default function FMSoftServicesReport() {
         </div>
       ) : (
         <>
-          {/* 4 Pillars of Soft Services KPIs */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Janitorial Hygiene */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-2 border-t-4 border-t-emerald-500">
-              <div className="flex items-center justify-between text-slate-400">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Janitorial Quality</span>
-                <span className="p-1.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-lg">
-                  <Sparkles size={16} />
-                </span>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                  {jan.avg_rating || 5.0}
-                </span>
-                <span className="text-xs text-amber-500 font-bold flex items-center">
-                  <Star size={12} className="fill-amber-400 text-amber-400 mr-0.5" /> / 5.0
-                </span>
-              </div>
-              <div className="text-[11px] text-slate-500 space-y-0.5 pt-1">
-                <div>Restroom Sanitized: <span className="font-bold text-emerald-600 dark:text-emerald-400">{jan.restroom_sanitization_rate}%</span></div>
-                <div>Floors Mopped: <span className="font-bold text-slate-700 dark:text-slate-300">{jan.floor_mopping_rate}%</span></div>
-                <div>Supplies Restocked: <span className="font-bold text-slate-700 dark:text-slate-300">{jan.supplies_restocked_rate}%</span></div>
-              </div>
-            </div>
-
-            {/* Security Patrols */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-2 border-t-4 border-t-emerald-500">
-              <div className="flex items-center justify-between text-slate-400">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Security Rounds</span>
-                <span className="p-1.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-lg">
-                  <Shield size={16} />
-                </span>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                  {sec.secure_count || 0}
-                </span>
-                <span className="text-xs text-slate-400">/ {sec.total_checkpoints || 0} secure</span>
-              </div>
-              <div className="text-[11px] text-slate-500 space-y-0.5 pt-1">
-                <div>Anomalies: <span className={`font-bold ${sec.anomaly_count > 0 ? "text-rose-600" : "text-emerald-600 dark:text-emerald-400"}`}>{sec.anomaly_count} ({sec.anomaly_rate_pct}%)</span></div>
-                <div>Doors Unlocked: <span className="font-bold text-slate-700 dark:text-slate-300">{sec.doors_unlocked}</span></div>
-                <div>Breach Attempts: <span className="font-bold text-rose-600">{sec.breach_attempts}</span></div>
-              </div>
-            </div>
-
-            {/* Pest Control */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-2 border-t-4 border-t-amber-500">
-              <div className="flex items-center justify-between text-slate-400">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Pest Management</span>
-                <span className="p-1.5 bg-amber-500/10 text-amber-600 rounded-lg">
-                  <Bug size={16} />
-                </span>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-extrabold text-amber-600">
-                  {pest.activity_rate_pct || 0}%
-                </span>
-                <span className="text-xs text-slate-400">bait activity</span>
-              </div>
-              <div className="text-[11px] text-slate-500 space-y-0.5 pt-1">
-                <div>Treatments Done: <span className="font-bold text-slate-700 dark:text-slate-300">{pest.total_treatments}</span></div>
-                <div>Bait Stations: <span className="font-bold text-slate-700 dark:text-slate-300">{pest.total_bait_stations}</span></div>
-                <div>High Risk Flags: <span className={`font-bold ${pest.high_risk_incidents > 0 ? "text-rose-600" : "text-emerald-600 dark:text-emerald-400"}`}>{pest.high_risk_incidents}</span></div>
-              </div>
-            </div>
-
-            {/* Waste Disposal */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-2 border-t-4 border-t-emerald-500">
-              <div className="flex items-center justify-between text-slate-400">
-                <span className="text-[11px] font-bold uppercase tracking-wider">Waste & Sustainability</span>
-                <span className="p-1.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-lg">
-                  <Trash2 size={16} />
-                </span>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                  {waste.total_manifests || 0}
-                </span>
-                <span className="text-xs text-slate-400">manifests</span>
-              </div>
-              <div className="text-[11px] text-slate-500 space-y-0.5 pt-1">
-                <div>General Refuse: <span className="font-bold text-slate-700 dark:text-slate-300">{waste.general_waste_bins} bins</span></div>
-                <div>Recyclable: <span className="font-bold text-emerald-600 dark:text-emerald-400">{waste.recyclable_bins} bins</span></div>
-                <div>Hazardous: <span className="font-bold text-rose-600">{waste.hazardous_bins} bins</span></div>
-              </div>
-            </div>
-          </div>
 
           {/* Properties Soft Services Compliance Table */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">

@@ -10,6 +10,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { Trash2 } from "lucide-react";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function toYmd(date) {
   try {
@@ -994,7 +995,7 @@ export default function ServiceOrderForm() {
                       <label className="label">
                         Service Date <span className="req">*</span>
                       </label>
-                      <input
+                      <AntDateTimeInput
                         className="input"
                         type="date"
                         value={intSchedule.date}
@@ -1522,7 +1523,7 @@ export default function ServiceOrderForm() {
                       <label className="label">
                         Start Date 
                       </label>
-                      <input
+                      <AntDateTimeInput
                         className="input w-56"
                         type="date"
                         value={extTimeline.start}
@@ -1542,7 +1543,7 @@ export default function ServiceOrderForm() {
                       <label className="label">
                         End Date 
                       </label>
-                      <input
+                      <AntDateTimeInput
                         className="input w-56"
                         type="date"
                         value={extTimeline.end}

@@ -31,6 +31,7 @@ import {
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { Guard } from "../../../../hooks/usePermissions.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const EXIT_TYPES = [
   { value: "RESIGNATION", label: "Voluntary Resignation" },
@@ -610,7 +611,7 @@ export default function ClearanceTracking() {
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Resignation / Notice Date
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       value={formData.resignation_date}
                       onChange={(e) =>
@@ -623,7 +624,7 @@ export default function ClearanceTracking() {
                     <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                       Last Working Day <span className="text-rose-500">*</span>
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       value={formData.last_working_day}
                       onChange={(e) =>

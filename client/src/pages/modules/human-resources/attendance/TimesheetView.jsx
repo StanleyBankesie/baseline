@@ -24,6 +24,7 @@ import {
   Info,
   Sparkles,
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  * Universal Timesheet Modal with Dual Biometric Verification (Face & Fingerprint)
@@ -353,7 +354,7 @@ export default function TimesheetView({ isOpen = true, onClose, onSuccess }) {
                   Work Date <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input text-sm w-full pr-10"
                     value={form.work_date}
@@ -372,7 +373,7 @@ export default function TimesheetView({ isOpen = true, onClose, onSuccess }) {
                   <label className="label text-xs uppercase tracking-wider font-semibold text-slate-500 mb-1.5 block">
                     Time In <span className="text-rose-500">*</span>
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="time"
                     className="input text-sm w-full"
                     value={form.time_in}
@@ -386,7 +387,7 @@ export default function TimesheetView({ isOpen = true, onClose, onSuccess }) {
                   <label className="label text-xs uppercase tracking-wider font-semibold text-slate-500 mb-1.5 block">
                     Time Out <span className="text-rose-500">*</span>
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="time"
                     className="input text-sm w-full"
                     value={form.time_out}

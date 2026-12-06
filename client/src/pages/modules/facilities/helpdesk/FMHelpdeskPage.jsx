@@ -10,6 +10,8 @@ import { api } from "../../../../api/client.js";
 
 import ReverseApprovalButton from "../../../../components/ReverseApprovalButton.jsx";
 
+import ForwardForApprovalModal from "@/components/common/ForwardForApprovalModal.jsx";
+
 import { toast } from "react-toastify";
 
 
@@ -970,46 +972,29 @@ export default function FMHelpdeskPage() {
 
 
 
-      {/* Tabs */}
-
-      <div className="flex border-b border-slate-200 dark:border-slate-800 space-x-1 overflow-x-auto">
-
-        {[
-
-          { key: "all",         label: "All Tickets" },
-
-          { key: "triage",      label: "New & Triaged" },
-
-          { key: "in_progress", label: "In Progress" },
-
-          { key: "resolved",    label: "Resolved" },
-
-        ].map((tab) => (
-
-          <button
-
-            key={tab.key}
-
-            onClick={() => setActiveTab(tab.key)}
-
-            className={`flex items-center gap-2 pb-3 px-4 text-xs font-semibold border-b-2 transition-all whitespace-nowrap ${
-
-              activeTab === tab.key
-
-                ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
-
-                : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-
-            }`}
-
-          >
-
-            {tab.label}
-
-          </button>
-
-        ))}
-
+      {/* Section Switcher */}
+      <div className="flex items-center justify-start overflow-x-auto">
+        <div className="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">
+          {[
+            { key: "all",         label: "All Tickets" },
+            { key: "triage",      label: "New & Triaged" },
+            { key: "in_progress", label: "In Progress" },
+            { key: "resolved",    label: "Resolved" },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+                activeTab === tab.key
+                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
 
@@ -2432,303 +2417,115 @@ export default function FMHelpdeskPage() {
 
       )}
 
-      {/* ── Forward for Approval Modal (Payment Voucher Workflow Pattern) ── */}
+      {/* ── Forward for Approval Modal ── */}
 
-      {showForwardModal && (
+      <ForwardForApprovalModal
 
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-8 z-50 animate-fadeIn overflow-y-auto">
+        open={showForwardModal}
 
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto sm:my-8 transition-all flex flex-col max-h-[90vh]">
+        onClose={() => {
 
-            <div className="shrink-0 px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900">
+          setShowForwardModal(false);
 
-              <div className="flex items-center gap-3">
+          setSelectedTicket(null);
 
-                <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-900 dark:text-brand-400 flex items-center justify-center font-bold flex-shrink-0 border border-brand-200/50 dark:border-brand-800/50">
+          setForwardComments("");
 
-                  <Headphones size={20} />
+        }}
 
-                </div>
+        onSubmit={forwardDocument}
 
-                <div>
+        title="Forward for Approval"
 
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Forward for Approval</h3>
+        subtitle={`Submit ticket #${selectedTicket?.ticket_no || ""} into the approval workflow`}
 
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Submit ticket #{selectedTicket?.ticket_no} into the approval workflow</p>
+        documentLabel="Helpdesk Ticket"
 
-                </div>
+        documentNo={selectedTicket?.ticket_no ? `#${selectedTicket.ticket_no}` : ""}
 
-              </div>
+        summaryItems={[
 
-              <button
+          selectedTicket?.property_name ? { label: "Property", value: selectedTicket.property_name } : null,
 
-                type="button"
+          selectedTicket?.priority ? { label: "Priority", value: selectedTicket.priority } : null,
 
-                onClick={() => { setShowForwardModal(false); setSelectedTicket(null); setForwardComments(""); }}
+          selectedTicket?.service_line ? { label: "Service", value: selectedTicket.service_line.replace(/_/g, " ") } : null,
 
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+        ].filter(Boolean)}
 
-              >
+        candidateWorkflow={candidateWorkflow}
 
-                <X size={16} />
+        workflowSteps={workflowSteps}
 
-              </button>
+        firstApprover={firstApprover}
 
-            </div>
+        approverOptions={(() => {
 
+          const firstStep = Array.isArray(workflowSteps) && workflowSteps.length ? workflowSteps[0] : null;
 
+          if (firstStep && Array.isArray(firstStep.approvers) && firstStep.approvers.length > 0) {
 
-            <div className="p-6 space-y-4">
+            return firstStep.approvers.map((u) => ({
 
-              {wfLoading && (
+              id: Number(u.id),
 
-                <div className="flex items-center gap-2 text-xs text-slate-500">
+              name: u.username || u.name,
 
-                  <RefreshCw className="w-4 h-4 animate-spin text-brand" />
+              email: u.email || "",
 
-                  Loading workflow routing details...
+              fullName: u.full_name || "",
 
-                </div>
+            }));
 
-              )}
+          }
 
-              {wfError && (
+          if (firstStep && firstStep.approver_user_id) {
 
-                <div className="p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl text-xs text-red-600 dark:text-red-400">
+            return [{
 
-                  {wfError}
+              id: Number(firstStep.approver_user_id),
 
-                </div>
+              name: firstStep.approver_name || `User #${firstStep.approver_user_id}`,
 
-              )}
+              email: "",
 
+              fullName: "",
 
+            }];
 
-              {candidateWorkflow ? (
+          }
 
-                <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 rounded-xl p-3.5 space-y-2">
+          return companyUsers.map((u) => ({
 
-                  <div className="flex items-center justify-between">
+            id: Number(u.id),
 
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            name: u.username,
 
-                      Workflow: <span className="text-brand-600 dark:text-brand-400 font-bold">{candidateWorkflow.name}</span>
+            email: u.email || "",
 
-                    </span>
+            fullName: u.full_name || "",
 
-                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+          }));
 
-                      Active
+        })()}
 
-                    </span>
+        targetApproverId={targetApproverId}
 
-                  </div>
+        onChangeTargetApprover={setTargetApproverId}
 
-                  {firstApprover && (
+        comments={forwardComments}
 
-                    <div className="text-xs text-slate-600 dark:text-slate-400">
+        onChangeComments={setForwardComments}
 
-                      First Step: <strong className="text-slate-800 dark:text-slate-200">{firstApprover.stepName || "Step 1"}</strong>
+        wfLoading={wfLoading}
 
-                    </div>
+        wfError={wfError}
 
-                  )}
+        submitting={submittingForward}
 
-                </div>
+        fallbackMessage="No specific multi-level workflow assigned for FM Helpdesk. Forwarding will apply direct supervisor approval."
 
-              ) : (
-
-                !wfLoading && (
-
-                  <div className="p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-xl text-xs text-amber-700 dark:text-amber-300">
-
-                    ℹ️ No specific multi-level workflow assigned for FM Helpdesk. Forwarding will apply direct supervisor approval.
-
-                  </div>
-
-                )
-
-              )}
-
-
-
-              {/* Approver / User Selection */}
-
-              {(() => {
-
-                const firstStep = Array.isArray(workflowSteps) && workflowSteps.length ? workflowSteps[0] : null;
-
-                let opts = [];
-
-                if (firstStep && Array.isArray(firstStep.approvers) && firstStep.approvers.length > 0) {
-
-                  opts = firstStep.approvers.map(u => ({ id: Number(u.id), name: u.username || u.name, email: u.email || "", fullName: u.full_name || "" }));
-
-                } else if (firstStep && firstStep.approver_user_id) {
-
-                  opts = [{ id: Number(firstStep.approver_user_id), name: firstStep.approver_name || `User #${firstStep.approver_user_id}`, email: "", fullName: "" }];
-
-                }
-
-                // ONLY fallback to companyUsers if the workflow step has zero approvers configured
-
-                if (opts.length === 0 && companyUsers.length > 0) {
-
-                  opts = companyUsers.map(u => ({ id: Number(u.id), name: u.username, email: u.email || "", fullName: u.full_name || "" }));
-
-                }
-
-                return (
-
-                  <div>
-
-                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
-
-                      Select Approver / User <span className="text-rose-500">*</span>
-
-                    </label>
-
-                    {opts.length > 0 ? (
-
-                      <select
-
-                        className="input w-full text-sm h-9 bg-white dark:bg-slate-800 font-medium"
-
-                        value={targetApproverId || (opts[0] ? opts[0].id : "")}
-
-                        onChange={(e) => setTargetApproverId(e.target.value ? Number(e.target.value) : null)}
-
-                        required
-
-                      >
-
-                        {opts.length > 1 && <option value="">-- Choose Approver / User --</option>}
-
-                        {opts.map((u) => (
-
-                          <option key={u.id} value={u.id}>
-
-                            {u.name} {u.fullName ? `(${u.fullName})` : ""} {u.email ? `• ${u.email}` : ""}
-
-                          </option>
-
-                        ))}
-
-                      </select>
-
-                    ) : (
-
-                      <div className="text-xs text-slate-500 p-2 bg-slate-100 dark:bg-slate-800 rounded">
-
-                        Loading available approvers...
-
-                      </div>
-
-                    )}
-
-                    {firstApprover && (
-
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-
-                        Routing to Step {firstApprover.stepOrder || 1}: <span className="font-medium text-slate-700 dark:text-slate-300">{firstApprover.stepName}</span>
-
-                        {firstApprover.approvalLimit != null && ` • Limit: ${firstApprover.approvalLimit}`}
-
-                      </p>
-
-                    )}
-
-                  </div>
-
-                );
-
-              })()}
-
-
-
-              <div>
-
-                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
-
-                  Comments / Notes for Approver (Optional)
-
-                </label>
-
-                <textarea
-
-                  rows={3}
-
-                  className="input w-full text-sm p-2.5 resize-none"
-
-                  placeholder="Enter any justification, urgency, or notes for the approver..."
-
-                  value={forwardComments}
-
-                  onChange={(e) => setForwardComments(e.target.value)}
-
-                />
-
-              </div>
-
-            </div>
-
-
-
-            <div className="shrink-0 px-6 py-3.5 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2.5">
-
-              <button
-
-                type="button"
-
-                className="btn-secondary px-4 py-2 text-sm font-semibold"
-
-                onClick={() => { setShowForwardModal(false); setSelectedTicket(null); setForwardComments(""); }}
-
-                disabled={submittingForward}
-
-              >
-
-                Cancel
-
-              </button>
-
-              <button
-
-                type="button"
-
-                className="btn-primary px-5 py-2 text-sm font-semibold flex items-center gap-1.5"
-
-                onClick={forwardDocument}
-
-                disabled={submittingForward}
-
-              >
-
-                {submittingForward ? (
-
-                  <>
-
-                    <RefreshCw size={14} className="animate-spin" />
-
-                    Forwarding...
-
-                  </>
-
-                ) : (
-
-                  "Forward for Approval"
-
-                )}
-
-              </button>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      )}
+      />
 
     </div>
 

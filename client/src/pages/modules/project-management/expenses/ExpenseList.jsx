@@ -29,6 +29,7 @@ import SortableHeader from "@/components/SortableHeader.jsx";
 import { useViewMode } from "@/hooks/useViewMode";
 
 import ViewToggle from "@/components/ViewToggle";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
 
@@ -916,7 +917,7 @@ export default function ExpenseList() {
 
             <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-1">Date <span className="text-red-500">*</span></label>
 
-            <input type="date" required className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500" value={form.expense_date} onChange={e => setForm({...form, expense_date: e.target.value})} />
+            <AntDateTimeInput type="date" required className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500" value={form.expense_date} onChange={e => setForm({...form, expense_date: e.target.value})} />
 
           </div>
 
@@ -1038,7 +1039,7 @@ export default function ExpenseList() {
 
               <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-1">Cheque Date</label>
 
-              <input type="date" className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500" value={form.cheque_date} onChange={e => setForm({...form, cheque_date: e.target.value})} />
+              <AntDateTimeInput type="date" className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500" value={form.cheque_date} onChange={e => setForm({...form, cheque_date: e.target.value})} />
 
             </div>
 

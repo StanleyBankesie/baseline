@@ -24,6 +24,7 @@ import { useExchangeRate } from "@/hooks/useExchangeRate";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import TaxPricingModal, { TaxModeRadioSelector } from "@/components/common/TaxPricingModal.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 // Ghana Regions and Countries data
 const GHANA_REGIONS = [
@@ -1341,7 +1342,7 @@ export default function QuotationForm() {
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Date *
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 name="quotation_date"
                 value={formData.quotation_date}
@@ -1474,7 +1475,7 @@ export default function QuotationForm() {
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Expiry Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={formData.valid_until}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white dark:bg-slate-900"

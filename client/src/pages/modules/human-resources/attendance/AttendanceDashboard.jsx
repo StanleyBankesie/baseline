@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { Guard } from "../../../../hooks/usePermissions.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -94,7 +95,7 @@ export default function AttendanceDashboard() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
               <label className="text-xs font-medium text-slate-500 uppercase block mb-1">From Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input w-full"
                 value={filters.from_date}
@@ -103,7 +104,7 @@ export default function AttendanceDashboard() {
             </div>
             <div>
               <label className="text-xs font-medium text-slate-500 uppercase block mb-1">To Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input w-full"
                 value={filters.to_date}

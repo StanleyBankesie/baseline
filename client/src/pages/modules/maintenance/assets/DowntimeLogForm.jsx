@@ -19,6 +19,7 @@ import {
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../../../api/client";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -153,7 +154,7 @@ export default function DowntimeLogForm() {
           <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
             <Zap size={12} className="text-rose-500" /> Failure Start
           </label>
-          <input 
+          <AntDateTimeInput 
             type="datetime-local" 
             required
             className="w-full px-4 py-3.5 bg-white dark:bg-slate-900 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-semibold text-slate-900 dark:text-white"
@@ -166,7 +167,7 @@ export default function DowntimeLogForm() {
           <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
             <Clock size={12} className="text-emerald-500" /> Resolution Time
           </label>
-          <input 
+          <AntDateTimeInput 
             type="datetime-local" 
             className="w-full px-4 py-3.5 bg-white dark:bg-slate-900 border-none rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none font-semibold text-slate-900 dark:text-white"
             value={formData.end_time}

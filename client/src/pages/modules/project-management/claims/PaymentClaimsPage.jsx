@@ -57,6 +57,7 @@ import { api } from "../../../../api/client.js";
 import Modal from "@/components/Modal";
 import DocumentAttachmentsModal from "../../../../components/attachments/DocumentAttachmentsModal.jsx";
 import { useUoms } from "@/hooks/useUoms";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 // Status configuration
 const CLAIM_STATUSES = [
@@ -1357,7 +1358,7 @@ export default function PaymentClaimsPage() {
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Claim Period From
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input text-sm w-full"
                   value={claimForm.claim_period_from ? String(claimForm.claim_period_from).slice(0, 10) : ""}
@@ -1369,7 +1370,7 @@ export default function PaymentClaimsPage() {
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Claim Period To
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input text-sm w-full"
                   value={claimForm.claim_period_to ? String(claimForm.claim_period_to).slice(0, 10) : ""}
@@ -1381,7 +1382,7 @@ export default function PaymentClaimsPage() {
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Claim Date <span className="text-rose-500">*</span>
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input text-sm w-full font-medium"
                   value={claimForm.claim_date ? String(claimForm.claim_date).slice(0, 10) : ""}
@@ -1393,7 +1394,7 @@ export default function PaymentClaimsPage() {
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Payment Due Date
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input text-sm w-full"
                   value={claimForm.payment_due_date ? String(claimForm.payment_due_date).slice(0, 10) : ""}
@@ -1946,7 +1947,7 @@ export default function PaymentClaimsPage() {
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Assessment Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input text-sm w-full"
                     value={assessmentForm.client_assessment_date}

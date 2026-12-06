@@ -7,7 +7,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import * as XLSX from "xlsx";
 import { jsPDF } from "jspdf";
-import "jspdf-autotable";
+import autoTable from "jspdf-autotable";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { Guard } from "../../../../hooks/usePermissions.jsx";
@@ -29,6 +29,7 @@ import {
   CheckCircle2,
   TrendingUp,
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const fmtGHS = (val) => {
   const num = Number(val || 0);
@@ -588,7 +589,7 @@ export default function HRReports() {
         );
       }
 
-      doc.autoTable({
+      autoTable(doc, {
         head,
         body,
         startY: 65,
@@ -758,7 +759,7 @@ export default function HRReports() {
               <>
                 <div>
                   <label className="label text-[11px] font-semibold">From Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input text-xs h-9"
                     value={fromDate}
@@ -767,7 +768,7 @@ export default function HRReports() {
                 </div>
                 <div>
                   <label className="label text-[11px] font-semibold">To Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input text-xs h-9"
                     value={toDate}

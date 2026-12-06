@@ -7,7 +7,9 @@ import { toast } from "react-toastify";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { useViewMode } from "@/hooks/useViewMode";
-import ViewToggle from "@/components/ViewToggle";
+import ViewToggle from "@/components/ViewToggle";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+
 
 export default function TransportExpenseList() {
   const [viewMode, setViewMode] = useViewMode();
@@ -499,7 +501,7 @@ export default function TransportExpenseList() {
                 </div>
                 <div className="form-control">
                   <label className="label"><span className="label-text">Date *</span></label>
-                  <input type="date" required className="input input-bordered w-full" value={form.expense_date} onChange={e => setForm({...form, expense_date: e.target.value})} />
+                  <AntDateTimeInput type="date" required className="input input-bordered w-full" value={form.expense_date} onChange={e => setForm({...form, expense_date: e.target.value})} />
                 </div>
                 <div className="form-control relative z-50">
                   <label className="label"><span className="label-text font-semibold">Supplier <span className="text-error">*</span></span></label>
@@ -568,7 +570,7 @@ export default function TransportExpenseList() {
                     </div>
                     <div className="form-control">
                       <label className="label"><span className="label-text">Cheque Date</span></label>
-                      <input type="date" className="input input-bordered w-full" value={form.cheque_date} onChange={e => setForm({...form, cheque_date: e.target.value})} />
+                      <AntDateTimeInput type="date" className="input input-bordered w-full" value={form.cheque_date} onChange={e => setForm({...form, cheque_date: e.target.value})} />
                     </div>
                   </>
                 )}

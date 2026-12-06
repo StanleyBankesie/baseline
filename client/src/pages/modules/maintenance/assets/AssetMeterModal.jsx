@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../../api/client";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function AssetMeterModal({ asset, onClose }) {
   const [loading, setLoading] = useState(true);
@@ -84,7 +85,7 @@ export default function AssetMeterModal({ asset, onClose }) {
                 <label className="text-[10px] font-semibold uppercase tracking-widest opacity-80">Reading Date</label>
                 <div className="relative">
                   <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 opacity-60" size={16} />
-                  <input 
+                  <AntDateTimeInput 
                     type="date"
                     required
                     className="w-full pl-10 pr-4 py-2.5 bg-white/10 border border-white/20 rounded-xl focus:ring-2 focus:ring-white/40 outline-none font-semibold text-sm"

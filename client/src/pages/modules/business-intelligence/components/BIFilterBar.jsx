@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const DATE_PRESETS = [
   { label: "This Month", value: "THIS_MONTH" },
@@ -188,14 +189,14 @@ export default function BIFilterBar({
           {/* Custom Date Inputs if Custom Range */}
           {filters.datePreset === "CUSTOM" && (
             <div className="flex items-center gap-2">
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={filters.from || ""}
                 onChange={(e) => onFilterChange({ ...filters, from: e.target.value })}
                 className="input text-xs py-1 px-2"
               />
               <span className="text-xs text-slate-400">to</span>
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={filters.to || ""}
                 onChange={(e) => onFilterChange({ ...filters, to: e.target.value })}

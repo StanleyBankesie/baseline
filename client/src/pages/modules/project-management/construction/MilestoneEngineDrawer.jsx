@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function MilestoneEngineDrawer({
   open,
@@ -646,7 +647,7 @@ export default function MilestoneEngineDrawer({
                     <label className="block text-slate-600 dark:text-slate-400 font-semibold mb-1">
                       Target Date *
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       required
                       value={createForm.target_date}

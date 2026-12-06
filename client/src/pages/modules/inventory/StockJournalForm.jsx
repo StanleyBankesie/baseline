@@ -28,6 +28,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "api/client";
 import { toast } from "react-toastify";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function InventoryStockJournalForm() {
   const { id } = useParams();
@@ -376,7 +377,7 @@ export default function InventoryStockJournalForm() {
               <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
                 <Calendar size={15} className="text-brand-600" /> Posting Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 required
                 disabled={isViewMode && !hasExceptional("DOCUMENT.EDIT_DATE")}

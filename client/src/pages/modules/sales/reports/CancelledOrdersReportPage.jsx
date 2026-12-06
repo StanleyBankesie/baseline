@@ -8,6 +8,7 @@ import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { Link } from "react-router-dom";
 import { api } from "api/client";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -78,11 +79,11 @@ export default function CancelledOrdersReportPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             <div>
               <label className="label">From</label>
-              <input type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} />
+              <AntDateTimeInput type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} />
             </div>
             <div>
               <label className="label">To</label>
-              <input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} />
+              <AntDateTimeInput type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} />
             </div>
             <div>
               <label className="label">Customer</label>

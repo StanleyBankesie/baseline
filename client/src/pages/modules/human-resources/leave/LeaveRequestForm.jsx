@@ -8,6 +8,7 @@ import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { useNavigate, useParams } from "react-router-dom";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -109,7 +110,7 @@ export default function LeaveRequestForm() {
           </div>
           <div>
             <label className="block text-sm mb-1">Start Date</label>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input"
               value={form.start_date}
@@ -122,7 +123,7 @@ export default function LeaveRequestForm() {
           </div>
           <div>
             <label className="block text-sm mb-1">End Date</label>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input"
               value={form.end_date}

@@ -12,6 +12,8 @@ import { Link } from "react-router-dom";
 import { api } from "api/client";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -74,7 +76,7 @@ export default function StockAgingAnalysisReportPage() {
     const data = rows.map(r => headers.map(h => String(r[h] || "")));
     
     try {
-      doc.autoTable({
+      autoTable(doc, {
         startY: 30,
         head: [headers],
         body: data,
@@ -116,7 +118,7 @@ export default function StockAgingAnalysisReportPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             <div>
               <label className="label">As of Date</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={asOf}

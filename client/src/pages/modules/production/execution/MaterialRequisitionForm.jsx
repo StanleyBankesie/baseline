@@ -18,6 +18,7 @@ import { usePermission } from "@/auth/PermissionContext.jsx";
 import { useAuth } from "@/auth/AuthContext.jsx";
 import { useUoms } from "@/hooks/useUoms";
 import { filterByPrefix } from "@/utils/searchUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function MaterialRequisitionForm() {
   const { id } = useParams();
@@ -354,7 +355,7 @@ export default function MaterialRequisitionForm() {
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
                   <Calendar size={16} className="text-brand-600" /> Request Date
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   required
                   className="w-full px-4 py-3 bg-white dark:bg-slate-900 border-none rounded-xl focus:ring-2 focus:ring-brand-500 outline-none font-semibold"

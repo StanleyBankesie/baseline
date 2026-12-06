@@ -2,6 +2,7 @@ import cron from "node-cron";
 import { runBackup } from "../scripts/backup.js";
 import { runComplianceNotifications } from "../scripts/complianceNotification.js";
 import { runServicingNotifications } from "../scripts/servicingNotification.js";
+import { runContractExpiryNotifications } from "../scripts/contractExpiryNotification.js";
 import { query } from "../db/pool.js";
 import { autoPostMidnightPosSalesToFinance } from "../services/posFinanceAutoPost.service.js";
 import { cleanupExpiredAiChatHistory } from "../services/ai/banks.history.service.js";
@@ -247,6 +248,16 @@ export function initCronJobs() {
     }
   });
   console.log("[Cron] Scheduled servicing notifications for 10:00 AM (0 10 * * *)");
+
+  // Schedule supplier contract expiry notifications daily at 10:00 AM
+  cron.schedule("0 10 * * *", async () => {
+    try {
+      await runContractExpiryNotifications();
+    } catch (err) {
+      console.error("[Cron] Supplier contract expiry notifications failed:", err);
+    }
+  });
+  console.log("[Cron] Scheduled supplier contract expiry notifications for 10:00 AM (0 10 * * *)");
 
   // Run Banks AI chat history auto-cleanup on startup
   cleanupExpiredAiChatHistory().catch((err) => {

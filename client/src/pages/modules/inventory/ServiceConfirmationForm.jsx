@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { api } from "api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function toISODate(v) {
   if (!v) return "";
@@ -227,7 +228,7 @@ export default function ServiceConfirmationForm() {
               </div>
               <div>
                 <label className="label">Date *</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   value={formData.sc_date}

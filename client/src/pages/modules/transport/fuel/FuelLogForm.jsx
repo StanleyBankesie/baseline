@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { toast } from "react-toastify";
 import api from "../../../../api/client.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function FuelLogForm() {
   const { hasExceptional } = usePermission();
@@ -134,7 +135,7 @@ export default function FuelLogForm() {
               <label className="label">
                 <span className="label-text">Log Date *</span>
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 name="log_date"
                 className="input input-bordered w-full"

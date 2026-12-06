@@ -10,7 +10,9 @@ import { Link } from "react-router-dom";
 import { api } from "api/client";
 import { toast } from "react-toastify";
 import { useViewMode } from "@/hooks/useViewMode";
-import ViewToggle from "@/components/ViewToggle";
+import ViewToggle from "@/components/ViewToggle";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+
 
 /**
  *  component
@@ -252,7 +254,7 @@ export default function ShiftList() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-tight">Start Time</label>
-                  <input 
+                  <AntDateTimeInput 
                     type="time" 
                     required
                     className="input py-3 w-full font-semibold"
@@ -262,7 +264,7 @@ export default function ShiftList() {
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-tight">End Time</label>
-                  <input 
+                  <AntDateTimeInput 
                     type="time" 
                     required
                     className="input py-3 w-full font-semibold"

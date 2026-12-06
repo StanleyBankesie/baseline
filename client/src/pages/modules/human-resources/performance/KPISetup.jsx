@@ -35,6 +35,7 @@ import {
   Save,
   AlertCircle,
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const KPI_TYPES = [
   "QUANTITATIVE",
@@ -514,7 +515,7 @@ export default function KPISetup() {
           <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
             {label}
           </label>
-          <input
+          <AntDateTimeInput
             className="input w-full"
             type="date"
             value={val}
@@ -1211,7 +1212,7 @@ export default function KPISetup() {
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Effective Date
               </label>
-              <input
+              <AntDateTimeInput
                 className="input w-full"
                 type="date"
                 value={assignForm.effective_date || ""}
@@ -1227,7 +1228,7 @@ export default function KPISetup() {
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
                 Expiry Date
               </label>
-              <input
+              <AntDateTimeInput
                 className="input w-full"
                 type="date"
                 value={assignForm.expiry_date || ""}

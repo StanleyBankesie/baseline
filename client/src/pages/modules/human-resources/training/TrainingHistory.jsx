@@ -13,6 +13,7 @@ import {
   Eye, BarChart3, TrendingUp, PieChart, Activity, BadgeCheck, Star,
   ExternalLink, ChevronDown, MoreVertical, AlertCircle,
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -359,7 +360,7 @@ export default function TrainingHistory() {
             </select>
             <div className="flex items-center gap-2">
               <Calendar className="w-3.5 h-3.5 text-slate-400" />
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
@@ -367,7 +368,7 @@ export default function TrainingHistory() {
                 placeholder="From"
               />
               <span className="text-xs text-slate-400">-</span>
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
@@ -892,7 +893,7 @@ export default function TrainingHistory() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-xs font-medium text-slate-600 dark:text-slate-300 mb-1 block">Issue Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={uploadForm.issue_date}
                     onChange={(e) => setUploadForm({ ...uploadForm, issue_date: e.target.value })}
@@ -901,7 +902,7 @@ export default function TrainingHistory() {
                 </div>
                 <div>
                   <label className="text-xs font-medium text-slate-600 dark:text-slate-300 mb-1 block">Expiry Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={uploadForm.expiry_date}
                     onChange={(e) => setUploadForm({ ...uploadForm, expiry_date: e.target.value })}

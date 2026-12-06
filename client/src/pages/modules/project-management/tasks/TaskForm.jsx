@@ -29,6 +29,7 @@ import {
   Zap,
   AlertCircle,
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 // Calculate difference in days between two ISO date strings (YYYY-MM-DD)
 const calculateDaysDifference = (startDateStr, endDateStr) => {
@@ -1338,7 +1339,7 @@ export default function TaskForm() {
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 shrink-0">
                       Start:
                     </span>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       className="input text-sm py-1.5 w-full"
                       value={formData.startDate}
@@ -1353,7 +1354,7 @@ export default function TaskForm() {
                     <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 shrink-0">
                       End:
                     </span>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       className="input text-sm py-1.5 w-full"
                       value={formData.dueDate}
@@ -1653,7 +1654,7 @@ export default function TaskForm() {
                           <label className="xl:hidden text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
                             Start Date
                           </label>
-                          <input
+                          <AntDateTimeInput
                             type="date"
                             className="input w-full text-sm py-1.5"
                             value={taskRow.startDate || ""}
@@ -1672,7 +1673,7 @@ export default function TaskForm() {
                           <label className="xl:hidden text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1 block">
                             End Date
                           </label>
-                          <input
+                          <AntDateTimeInput
                             type="date"
                             className="input w-full text-sm py-1.5"
                             value={taskRow.dueDate || ""}
@@ -1894,7 +1895,7 @@ export default function TaskForm() {
                     <label className="label font-semibold text-sm text-slate-700 dark:text-slate-300 mb-1.5 block">
                       Start Date
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       className="input w-full text-sm"
                       value={formData.startDate || ""}
@@ -1908,7 +1909,7 @@ export default function TaskForm() {
                     <label className="label font-semibold text-sm text-slate-700 dark:text-slate-300 mb-1.5 block">
                       End Date
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       className="input w-full text-sm"
                       value={formData.dueDate || ""}

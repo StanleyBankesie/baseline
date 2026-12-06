@@ -14,11 +14,12 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 
 import { useNavigate, Link } from "react-router-dom";
 
-import { Users, Plus, ArrowLeft, Building2, Phone, Mail, DollarSign, Calendar, CheckCircle2, Filter, Search, RefreshCw, Eye, Trash2, Edit, Activity, Clock } from "lucide-react";
+import { Users, Plus, ArrowLeft, Building2, Phone, Mail, Calendar, CheckCircle2, Filter, Search, RefreshCw, Eye, Trash2, Edit, Activity, Clock } from "lucide-react";
 
 import { api } from "../../../../api/client.js";
 
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
 
@@ -562,7 +563,7 @@ export default function TenantOccupancyPage() {
 
           <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Monthly Service Revenue</p>
 
-          <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">${totalMonthlyCharge.toLocaleString()}</p>
+          <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">{totalMonthlyCharge.toLocaleString()}</p>
 
         </div>
 
@@ -854,7 +855,7 @@ export default function TenantOccupancyPage() {
 
                     <td className="px-3 py-3 font-mono font-bold text-right text-slate-900 dark:text-white">
 
-                      ${parseFloat(t.monthly_service_charge || 0).toLocaleString()}
+                      {parseFloat(t.monthly_service_charge || 0).toLocaleString()}
 
                     </td>
 
@@ -1236,7 +1237,7 @@ export default function TenantOccupancyPage() {
 
                   <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Lease Start Date</label>
 
-                  <input
+                  <AntDateTimeInput
 
                     type="date"
 
@@ -1254,7 +1255,7 @@ export default function TenantOccupancyPage() {
 
                   <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Lease End Date</label>
 
-                  <input
+                  <AntDateTimeInput
 
                     type="date"
 
@@ -1270,7 +1271,7 @@ export default function TenantOccupancyPage() {
 
                 <div>
 
-                  <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Monthly Charge ($)</label>
+                  <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Monthly Charge</label>
 
                   <input
 
@@ -1462,7 +1463,7 @@ export default function TenantOccupancyPage() {
 
                     <span className="text-slate-400 block text-[11px]">Monthly Charge</span>
 
-                    <span className="font-mono font-bold text-emerald-600">${parseFloat(viewingTenant.monthly_service_charge || 0).toLocaleString()}</span>
+                    <span className="font-mono font-bold text-emerald-600">{parseFloat(viewingTenant.monthly_service_charge || 0).toLocaleString()}</span>
 
                   </div>
 

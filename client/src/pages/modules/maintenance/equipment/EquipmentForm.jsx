@@ -9,6 +9,7 @@ import { ArrowLeft, Building2, User, Calendar, ShieldCheck, Wrench, Tag } from "
 import { toast } from "react-toastify";
 import { api } from "../../../../api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const STATUSES = ["ACTIVE", "INACTIVE", "UNDER_REPAIR", "DECOMMISSIONED"];
 
@@ -347,7 +348,6 @@ export default function EquipmentForm() {
                     </option>
                   ))}
                 </select>
-                <p className="text-[11px] text-slate-400 mt-1">Populated directly from registered facilities properties</p>
               </div>
 
               {/* Assignee / Responsible Tech */}
@@ -373,7 +373,6 @@ export default function EquipmentForm() {
                     </option>
                   ))}
                 </select>
-                <p className="text-[11px] text-slate-400 mt-1">Engineer or technician responsible for system service lifecycle</p>
               </div>
             </div>
           </div>
@@ -390,7 +389,7 @@ export default function EquipmentForm() {
                   <Calendar size={13} className="text-blue-500" />
                   Installation Date
                 </label>
-                <input
+                <AntDateTimeInput
                   className="input w-full"
                   type="date"
                   value={form.installation_date || ""}
@@ -404,7 +403,7 @@ export default function EquipmentForm() {
                   <Calendar size={13} className="text-slate-500" />
                   Purchase Date
                 </label>
-                <input
+                <AntDateTimeInput
                   className="input w-full"
                   type="date"
                   value={form.purchase_date || ""}
@@ -418,7 +417,7 @@ export default function EquipmentForm() {
                   <ShieldCheck size={13} className="text-emerald-500" />
                   Warranty Expiry Date
                 </label>
-                <input
+                <AntDateTimeInput
                   className="input w-full"
                   type="date"
                   value={form.warranty_expiry || ""}

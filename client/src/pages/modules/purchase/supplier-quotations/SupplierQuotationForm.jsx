@@ -11,6 +11,7 @@ import { useExchangeRate } from "../../../../hooks/useExchangeRate";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import TaxPricingModal, { TaxModeRadioSelector } from "@/components/common/TaxPricingModal.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -715,7 +716,7 @@ export default function SupplierQuotationForm() {
               </div>
               <div>
                 <label className="label">Quotation Date *</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   name="quotation_date"
                   className="input"
@@ -794,7 +795,7 @@ export default function SupplierQuotationForm() {
               )}
               <div>
                 <label className="label">Valid Until *</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   name="valid_until"
                   className="input"
@@ -1100,7 +1101,7 @@ export default function SupplierQuotationForm() {
                       {item.line_total.toFixed(2)}
                     </td>
                     <td>
-                      <input
+                      <AntDateTimeInput
                         type="date"
                         className="input"
                         value={item.delivery_date}

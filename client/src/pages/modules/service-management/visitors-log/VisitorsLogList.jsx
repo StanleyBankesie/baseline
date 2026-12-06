@@ -9,7 +9,9 @@ import React, { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { useViewMode } from "@/hooks/useViewMode";
-import ViewToggle from "@/components/ViewToggle";
+import ViewToggle from "@/components/ViewToggle";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+
 
 /**
  *  component
@@ -218,7 +220,7 @@ export default function VisitorsLogList() {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3 mb-4 items-end">
             <div className="min-w-0">
               <label className="label text-xs">From Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input input-sm w-full min-w-0"
                 value={filters.from}
@@ -229,7 +231,7 @@ export default function VisitorsLogList() {
             </div>
             <div className="min-w-0">
               <label className="label text-xs">From Time</label>
-              <input
+              <AntDateTimeInput
                 type="time"
                 className="input input-sm w-full min-w-0"
                 value={filters.from_time}
@@ -240,7 +242,7 @@ export default function VisitorsLogList() {
             </div>
             <div className="min-w-0">
               <label className="label text-xs">To Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input input-sm w-full min-w-0"
                 value={filters.to}
@@ -251,7 +253,7 @@ export default function VisitorsLogList() {
             </div>
             <div className="min-w-0">
               <label className="label text-xs">To Time</label>
-              <input
+              <AntDateTimeInput
                 type="time"
                 className="input input-sm w-full min-w-0"
                 value={filters.to_time}

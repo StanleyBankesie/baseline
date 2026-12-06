@@ -47,6 +47,7 @@ import {
 import { api } from "@/api/client.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import { useAuth } from "@/auth/AuthContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function formatMoney(amount) {
   const num = Number(amount || 0);
@@ -811,7 +812,7 @@ export default function PettyCashPage() {
               <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
                 From Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
@@ -823,7 +824,7 @@ export default function PettyCashPage() {
               <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
                 To Date
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
@@ -1090,7 +1091,7 @@ export default function PettyCashPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="label">Transaction Date *</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={disburseForm.transaction_date}
                     onChange={(e) => setDisburseForm({ ...disburseForm, transaction_date: e.target.value })}

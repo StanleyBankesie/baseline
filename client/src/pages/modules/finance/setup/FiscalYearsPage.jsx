@@ -8,7 +8,9 @@ import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { api } from "api/client";
 import { Link } from "react-router-dom";
-import { Calendar, ArrowLeft, RefreshCw, Plus, Lock, Unlock, CheckCircle2, XCircle, Activity, Clock } from "lucide-react";
+import { Calendar, ArrowLeft, RefreshCw, Plus, Lock, Unlock, CheckCircle2, XCircle, Activity, Clock } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+
 
 export default function FiscalYearsPage() {
   const [items, setItems] = useState([]);
@@ -130,7 +132,7 @@ export default function FiscalYearsPage() {
             <label className="label font-semibold text-xs text-slate-700 dark:text-slate-300 mb-1 block">
               Start Date *
             </label>
-            <input
+            <AntDateTimeInput
               className="input w-full text-sm"
               type="date"
               value={startDate}
@@ -143,7 +145,7 @@ export default function FiscalYearsPage() {
             <label className="label font-semibold text-xs text-slate-700 dark:text-slate-300 mb-1 block">
               End Date *
             </label>
-            <input
+            <AntDateTimeInput
               className="input w-full text-sm"
               type="date"
               value={endDate}

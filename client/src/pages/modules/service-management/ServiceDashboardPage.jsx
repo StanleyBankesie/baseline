@@ -16,6 +16,7 @@ import {
   groupCounts,
   sumBy,
 } from "../../../components/dashboard/ModuleDashboardWidgets.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function statusBadge(status) {
   const value = String(status || "").toUpperCase();
@@ -188,7 +189,7 @@ export default function ServiceDashboardPage() {
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-white/70">
               From
             </label>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input w-full"
               value={from}
@@ -199,7 +200,7 @@ export default function ServiceDashboardPage() {
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-white/70">
               To
             </label>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input w-full"
               value={to}

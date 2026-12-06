@@ -11,6 +11,7 @@ import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 
 import CloudinaryDocumentUploader from "../../project-management/components/CloudinaryDocumentUploader.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
 
@@ -1602,7 +1603,7 @@ export default function FMCompliancePage() {
 
                   <label className="block font-semibold mb-1">Issue Date</label>
 
-                  <input
+                  <AntDateTimeInput
 
                     type="date"
 
@@ -1620,7 +1621,7 @@ export default function FMCompliancePage() {
 
                   <label className="block font-semibold mb-1">Expiry Date *</label>
 
-                  <input
+                  <AntDateTimeInput
 
                     type="date"
 
@@ -1826,7 +1827,7 @@ export default function FMCompliancePage() {
 
                   <label className="block font-semibold mb-1">Expiry Date</label>
 
-                  <input
+                  <AntDateTimeInput
 
                     type="date"
 
@@ -2322,7 +2323,7 @@ export default function FMCompliancePage() {
 
                   <label className="block font-semibold mb-1">Review Date</label>
 
-                  <input
+                  <AntDateTimeInput
 
                     type="date"
 

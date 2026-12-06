@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../../../../api/client.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function BreakdownForm() {
   const { id } = useParams();
@@ -83,7 +84,7 @@ export default function BreakdownForm() {
               <label className="label">
                 <span className="label-text font-semibold">Defect Date *</span>
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 name="defect_date"
                 className="input input-bordered border-2 border-slate-300 w-full"
@@ -99,7 +100,7 @@ export default function BreakdownForm() {
               <label className="label">
                 <span className="label-text font-semibold">Breakdown Time *</span>
               </label>
-              <input
+              <AntDateTimeInput
                 type="time"
                 name="breakdown_time"
                 className="input input-bordered border-2 border-slate-300 w-full"

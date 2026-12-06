@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { api } from "api/client";
 import * as XLSX from "xlsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -52,11 +53,11 @@ export default function ExecFastMovingItemsPage() {
         <div className="p-4 border-b border-slate-100 dark:border-slate-700 flex flex-wrap items-center gap-4 bg-slate-50 dark:bg-slate-800/50">
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-slate-600 dark:text-slate-400">From:</span>
-            <input className="input input-bordered input-sm" type="date" value={from} onChange={e => setFrom(e.target.value)} />
+            <AntDateTimeInput className="input input-bordered input-sm" type="date" value={from} onChange={e => setFrom(e.target.value)} />
           </div>
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-slate-600 dark:text-slate-400">To:</span>
-            <input className="input input-bordered input-sm" type="date" value={to} onChange={e => setTo(e.target.value)} />
+            <AntDateTimeInput className="input input-bordered input-sm" type="date" value={to} onChange={e => setTo(e.target.value)} />
           </div>
           <button className="btn btn-ghost btn-sm text-brand" onClick={() => { setFrom(""); setTo(""); run(); }}>Reset</button>
           {loading && <span className="loading loading-spinner loading-sm text-brand"></span>}

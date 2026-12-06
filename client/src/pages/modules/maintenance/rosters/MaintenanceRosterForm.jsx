@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /* Thin section label used as visual group separators inside the card body */
 function SectionLabel({ icon: Icon, text }) {
@@ -379,7 +380,7 @@ export default function MaintenanceRosterForm() {
 
             <div>
               <label className="label">Start Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input w-full"
                 value={form.period_start}
@@ -390,7 +391,7 @@ export default function MaintenanceRosterForm() {
 
             <div>
               <label className="label">End Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input w-full"
                 value={form.period_end}

@@ -180,6 +180,32 @@ export async function createSoftTask(req, res) {
           // Non-blocking sync log
           console.warn("FM task auto-sync notice:", syncErr.message);
         }
+
+        // Notify assigned user
+        if (assigneeUserId) {
+          try {
+            const titleText = b.title || "Daily Soft Service Task";
+            await query(
+              `INSERT INTO adm_notifications (company_id, user_id, title, message, link, is_read)
+               VALUES (?, ?, ?, ?, ?, 0)`,
+              [
+                companyId,
+                assigneeUserId,
+                "New Task Assigned",
+                `You have been assigned task ${task_no}: ${titleText}`,
+                "/facilities/tasks/execution",
+              ]
+            );
+            const io = req.app?.get("io");
+            if (io) {
+              io.to(`user_${assigneeUserId}`).emit("notifications:new", {
+                title: "New Task Assigned",
+                message: `You have been assigned task ${task_no}: ${titleText}`,
+                link: "/facilities/tasks/execution",
+              });
+            }
+          } catch {}
+        }
       }
     }
 
@@ -584,9 +610,21 @@ export async function listGeneratorLogs(req, res) {
 export async function createGeneratorLog(req, res) {
   try {
     const b = req.body;
-    const start_h = parseFloat(b.start_run_hours) || 0;
-    const end_h = parseFloat(b.end_run_hours) || 0;
-    const total_hours = Math.max(0, end_h - start_h);
+    const parseRunHours = (val) => {
+      if (val == null || val === "") return 0;
+      const s = String(val).trim();
+      if (s.includes(":")) {
+        const [hh, mm] = s.split(":").map((n) => parseFloat(n) || 0);
+        return Math.round((hh + mm / 60) * 100) / 100;
+      }
+      return parseFloat(s) || 0;
+    };
+    const start_h = parseRunHours(b.start_run_hours);
+    const end_h = parseRunHours(b.end_run_hours);
+    const total_hours =
+      start_h > 0 && end_h > 0 && end_h < start_h
+        ? Math.round(((24 - start_h) + end_h) * 100) / 100
+        : Math.round(Math.max(0, end_h - start_h) * 100) / 100;
     const fuel_consumed = parseFloat(b.fuel_consumed_liters) || 0;
     const kwh = parseFloat(b.kwh_generated) || total_hours * 180;
     const eff = fuel_consumed > 0 ? (kwh / fuel_consumed).toFixed(2) : 3.2;

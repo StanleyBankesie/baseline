@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function AssetTransfersPage() {
   const navigate = useNavigate();
@@ -301,7 +302,7 @@ export default function AssetTransfersPage() {
                 <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Transfer Date *
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   required
                   value={form.transfer_date}

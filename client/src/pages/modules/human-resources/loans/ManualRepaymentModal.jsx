@@ -3,6 +3,7 @@ import Modal from "@/components/Modal";
 import { DollarSign, CheckCircle2, Building, Calendar, Wallet } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function ManualRepaymentModal({ open, onClose, loan, onSuccess }) {
   const [amountPaid, setAmountPaid] = useState("");
@@ -264,7 +265,7 @@ export default function ManualRepaymentModal({ open, onClose, loan, onSuccess })
             <label className="label">
               Payment / Voucher Date <span className="text-red-500">*</span>
             </label>
-            <input
+            <AntDateTimeInput
               type="date"
               required
               className="input"
@@ -320,7 +321,7 @@ export default function ManualRepaymentModal({ open, onClose, loan, onSuccess })
           {isBankLike && (
             <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/40">
               <label className="label text-xs">Cheque / Transfer Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input max-w-xs"
                 value={chequeDate}

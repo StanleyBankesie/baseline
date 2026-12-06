@@ -8,6 +8,7 @@ import { Link, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { api } from "api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -215,7 +216,7 @@ export default function PdcPostingForm() {
                 <label className="label text-xs font-semibold text-slate-500 uppercase">
                   Cheque Date *
                 </label>
-                <input
+                <AntDateTimeInput
                   className="input input-bordered w-full"
                   type="date"
                   value={

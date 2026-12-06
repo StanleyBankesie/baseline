@@ -3,6 +3,7 @@ import { useNavigate, useParams, Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../../../../api/client.js";
 import { SaveOutlined, ArrowLeftOutlined } from "@ant-design/icons";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function VehicleComplianceForm() {
   const navigate = useNavigate();
@@ -197,12 +198,12 @@ export default function VehicleComplianceForm() {
             
             <div className="form-group">
               <label className="form-label">Issue Date</label>
-              <input type="date" name="issue_date" value={formData.issue_date} onChange={handleChange} className="input" />
+              <AntDateTimeInput type="date" name="issue_date" value={formData.issue_date} onChange={handleChange} className="input" />
             </div>
             
             <div className="form-group">
               <label className="form-label">Expiry Date</label>
-              <input type="date" name="expiry_date" value={formData.expiry_date} onChange={handleChange} className="input" />
+              <AntDateTimeInput type="date" name="expiry_date" value={formData.expiry_date} onChange={handleChange} className="input" />
             </div>
             
             <div className="form-group">

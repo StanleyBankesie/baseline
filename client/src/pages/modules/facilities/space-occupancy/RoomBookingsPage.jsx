@@ -19,6 +19,7 @@ import { Calendar, Plus, ArrowLeft, Building2, Clock, CheckCircle2, XCircle, Fil
 import { api } from "../../../../api/client.js";
 
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
 
@@ -52,13 +53,13 @@ const getInitialBookingForm = () => ({
 
   booking_date: new Date().toISOString().slice(0, 10),
 
-  start_time: "09:00",
+  start_time: "",
 
-  end_time: "10:30",
+  end_time: "",
 
   purpose: "",
 
-  attendees_count: 6,
+  attendees_count: "",
 
 });
 
@@ -115,24 +116,6 @@ export default function RoomBookingsPage() {
       setProperties(propList);
 
       setSpaces(spaceList);
-
-      if (propList.length > 0) {
-
-        setForm((f) => ({ ...f, property_id: f.property_id || propList[0].id }));
-
-      }
-
-      if (spaceList.length > 0) {
-
-        setForm((f) => ({
-
-          ...f,
-
-          space_or_room_name: f.space_or_room_name || `${spaceList[0].space_name} (${spaceList[0].floor_zone || "Main"})`,
-
-        }));
-
-      }
 
     } catch (e) {
 
@@ -350,18 +333,6 @@ export default function RoomBookingsPage() {
 
           <Link
 
-            to="/facilities/space-occupancy/tenants"
-
-            className="btn btn-secondary text-xs py-2 px-3 inline-flex items-center gap-1.5"
-
-          >
-
-            <Users size={14} /> Tenant Register
-
-          </Link>
-
-          <Link
-
             to="/facilities/setup?tab=spaces"
 
             className="btn btn-secondary text-xs py-2 px-3 inline-flex items-center gap-1.5"
@@ -376,7 +347,7 @@ export default function RoomBookingsPage() {
 
             type="button"
 
-            onClick={() => setShowModal(true)}
+            onClick={() => { setForm(getInitialBookingForm()); setShowModal(true); }}
 
             className="btn btn-primary inline-flex items-center gap-1.5 text-xs py-2 px-3.5 shadow-sm active:scale-95 bg-emerald-600 hover:bg-emerald-500 text-white"
 
@@ -392,119 +363,7 @@ export default function RoomBookingsPage() {
 
 
 
-      {/* Summary KPI Cards */}
-
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Total Reservations</p>
-
-          <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{totalBookings}</p>
-
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Booked Today</p>
-
-          <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{todayBookings}</p>
-
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Confirmed Active</p>
-
-          <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{confirmedBookings}</p>
-
-        </div>
-
-      </div>
-
-
-
-      {/* Filters */}
-
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-        <div className="flex flex-wrap gap-3 items-end">
-
-          <div className="flex items-center gap-1.5 text-slate-400">
-
-            <Filter size={13} />
-
-            <span className="text-xs font-semibold text-slate-500">Filters</span>
-
-          </div>
-
-          <select
-
-            value={filters.propertyId}
-
-            onChange={(e) => setFilters((f) => ({ ...f, propertyId: e.target.value }))}
-
-            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
-
-          >
-
-            <option value="">All Properties</option>
-
-            {properties.map((p) => (
-
-              <option key={p.id} value={p.id}>{p.property_name}</option>
-
-            ))}
-
-          </select>
-
-          <input
-
-            type="date"
-
-            value={filters.date}
-
-            onChange={(e) => setFilters((f) => ({ ...f, date: e.target.value }))}
-
-            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-mono"
-
-            title="Filter by Booking Date"
-
-          />
-
-          <div className="flex-1 min-w-[200px] relative">
-
-            <Search size={12} className="absolute left-2.5 top-2.5 text-slate-400" />
-
-            <input
-
-              type="text"
-
-              placeholder="Search room name, booked by, or purpose..."
-
-              value={filters.search}
-
-              onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-7 pr-3 py-1.5 text-xs"
-
-            />
-
-          </div>
-
-          
-
-        </div>
-
-      </div>
-
-
-
-      {/* Bookings Table */}
-
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-
-              {/* Metric Stats Cards */}
+      {/* Metric Stats Cards */}
 
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
 
@@ -614,8 +473,45 @@ export default function RoomBookingsPage() {
 
         })}</MobileMovingCarousel>
 
+      {/* Filters */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <div className="flex flex-wrap gap-3 items-end">
+          <div className="flex items-center gap-1.5 text-slate-400">
+            <Filter size={13} />
+            <span className="text-xs font-semibold text-slate-500">Filters</span>
+          </div>
+          <select
+            value={filters.propertyId}
+            onChange={(e) => setFilters((f) => ({ ...f, propertyId: e.target.value }))}
+            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
+          >
+            <option value="">All Properties</option>
+            {properties.map((p) => (
+              <option key={p.id} value={p.id}>{p.property_name}</option>
+            ))}
+          </select>
+          <AntDateTimeInput
+            type="date"
+            value={filters.date}
+            onChange={(e) => setFilters((f) => ({ ...f, date: e.target.value }))}
+            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs font-mono"
+            title="Filter by Booking Date"
+          />
+          <div className="flex-1 min-w-[200px] relative">
+            <Search size={12} className="absolute left-2.5 top-2.5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search room name, booked by, or purpose..."
+              value={filters.search}
+              onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-7 pr-3 py-1.5 text-xs"
+            />
+          </div>
+        </div>
+      </div>
 
-
+      {/* Bookings Table */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
       <div className="overflow-x-auto">
 
           <table className="w-full text-left text-sm">
@@ -808,7 +704,7 @@ export default function RoomBookingsPage() {
 
                     value={form.property_id}
 
-                    onChange={(e) => setForm((f) => ({ ...f, property_id: e.target.value }))}
+                    onChange={(e) => setForm((f) => ({ ...f, property_id: e.target.value, space_or_room_name: "" }))}
 
                     className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs"
 
@@ -832,13 +728,7 @@ export default function RoomBookingsPage() {
 
                   <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Room / Facility *</label>
 
-                  <input
-
-                    type="text"
-
-                    list="spaces-list"
-
-                    placeholder="e.g. Executive Boardroom"
+                  <select
 
                     value={form.space_or_room_name}
 
@@ -848,17 +738,23 @@ export default function RoomBookingsPage() {
 
                     required
 
-                  />
+                  >
 
-                  <datalist id="spaces-list">
+                    <option value="">Select Room / Facility...</option>
 
-                    {spaces.map((s) => (
+                    {(form.property_id
+                      ? spaces.filter((s) => !s.property_id || String(s.property_id) === String(form.property_id))
+                      : spaces
+                    ).map((s) => {
+                      const label = `${s.space_name} (${s.floor_zone || "Main"})`;
+                      return (
+                        <option key={s.id} value={label}>
+                          {label}{s.capacity ? ` — Cap: ${s.capacity}` : ""}
+                        </option>
+                      );
+                    })}
 
-                      <option key={s.id} value={`${s.space_name} (${s.floor_zone || "Main"})`} />
-
-                    ))}
-
-                  </datalist>
+                  </select>
 
                 </div>
 
@@ -866,49 +762,25 @@ export default function RoomBookingsPage() {
 
 
 
-              <div className="grid grid-cols-2 gap-4">
+              <div>
 
-                <div>
+                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Booked By (Person) *</label>
 
-                  <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Booked By (Person) *</label>
+                <input
 
-                  <input
+                  type="text"
 
-                    type="text"
+                  placeholder="e.g. Kwame Mensah"
 
-                    placeholder="e.g. Kwame Mensah"
+                  value={form.booked_by_name}
 
-                    value={form.booked_by_name}
+                  onChange={(e) => setForm((f) => ({ ...f, booked_by_name: e.target.value }))}
 
-                    onChange={(e) => setForm((f) => ({ ...f, booked_by_name: e.target.value }))}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs"
 
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs"
+                  required
 
-                    required
-
-                  />
-
-                </div>
-
-                <div>
-
-                  <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Department / Tenant</label>
-
-                  <input
-
-                    type="text"
-
-                    placeholder="e.g. Operations / Finance / External Tenant"
-
-                    value={form.department_or_tenant}
-
-                    onChange={(e) => setForm((f) => ({ ...f, department_or_tenant: e.target.value }))}
-
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs"
-
-                  />
-
-                </div>
+                />
 
               </div>
 
@@ -920,7 +792,7 @@ export default function RoomBookingsPage() {
 
                   <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Date *</label>
 
-                  <input
+                  <AntDateTimeInput
 
                     type="date"
 
@@ -940,7 +812,7 @@ export default function RoomBookingsPage() {
 
                   <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">Start Time *</label>
 
-                  <input
+                  <AntDateTimeInput
 
                     type="time"
 
@@ -960,7 +832,7 @@ export default function RoomBookingsPage() {
 
                   <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">End Time *</label>
 
-                  <input
+                  <AntDateTimeInput
 
                     type="time"
 
@@ -1012,9 +884,11 @@ export default function RoomBookingsPage() {
 
                     min="1"
 
+                    placeholder="e.g. 6"
+
                     value={form.attendees_count}
 
-                    onChange={(e) => setForm((f) => ({ ...f, attendees_count: parseInt(e.target.value) || 1 }))}
+                    onChange={(e) => setForm((f) => ({ ...f, attendees_count: e.target.value === "" ? "" : parseInt(e.target.value, 10) || "" }))}
 
                     className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs font-mono"
 

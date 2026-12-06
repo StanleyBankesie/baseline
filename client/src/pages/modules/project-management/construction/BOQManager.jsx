@@ -74,6 +74,7 @@ import {
   renderHtmlToPdf,
 } from "../../../../utils/pdfUtils.js";
 import PrintPreviewModal from "../../../../components/PrintPreviewModal.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const UOM_OPTIONS = [
   { value: "HR", label: "Hour (HR)" },
@@ -3407,7 +3408,7 @@ export default function BOQManager() {
               <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-1">
                 Date of Issue
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 required
                 className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 font-mono"

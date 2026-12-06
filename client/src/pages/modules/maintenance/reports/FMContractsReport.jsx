@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { 
   ArrowLeft, Download, RefreshCw, ShieldCheck, Calendar, 
-  DollarSign, TrendingUp, AlertCircle, Clock, Building2, User
+  TrendingUp, AlertCircle, Clock, Building2, User
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
@@ -167,7 +167,7 @@ export default function FMContractsReport() {
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Contract Value (TCV)</span>
               <div className="flex items-baseline gap-2">
                 <span className="text-3xl font-extrabold text-slate-900 dark:text-white">
-                  ${Number(summary.total_contract_value || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  {Number(summary.total_contract_value || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </span>
               </div>
               <p className="text-xs text-slate-500 pt-1">
@@ -179,11 +179,11 @@ export default function FMContractsReport() {
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Monthly Recurring Revenue</span>
               <div className="flex items-baseline gap-2">
                 <span className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                  ${Number(summary.monthly_recurring_revenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  {Number(summary.monthly_recurring_revenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                 </span>
               </div>
               <p className="text-xs text-slate-500 pt-1">
-                ARR Run Rate: <span className="font-bold text-slate-700 dark:text-slate-300">${Number(summary.annualized_run_rate || 0).toLocaleString()}</span>
+                ARR Run Rate: <span className="font-bold text-slate-700 dark:text-slate-300">{Number(summary.annualized_run_rate || 0).toLocaleString()}</span>
               </p>
             </div>
 
@@ -196,7 +196,7 @@ export default function FMContractsReport() {
                 <span className="text-xs text-slate-400">margin</span>
               </div>
               <p className="text-xs text-slate-500 pt-1">
-                Net Profit: <span className="font-bold text-emerald-600 dark:text-emerald-400">${Number(summary.total_gross_profit || 0).toLocaleString()}</span>
+                Net Profit: <span className="font-bold text-emerald-600 dark:text-emerald-400">{Number(summary.total_gross_profit || 0).toLocaleString()}</span>
               </p>
             </div>
 
@@ -260,20 +260,20 @@ export default function FMContractsReport() {
                         </td>
                         <td className="px-4 py-3">
                           <span className="font-semibold text-slate-800 dark:text-slate-200">{c.billing_frequency}</span>
-                          <div className="text-[10px] text-slate-400">${Number(c.billing_amount).toLocaleString()}/cycle</div>
+                          <div className="text-[10px] text-slate-400">{Number(c.billing_amount).toLocaleString()}/cycle</div>
                         </td>
                         <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">
-                          ${Number(c.contract_value).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                          {Number(c.contract_value).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </td>
                         <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                          ${Number(c.total_operational_cost).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                          {Number(c.total_operational_cost).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                           <div className="text-[10px] text-slate-400">{c.job_orders_count || 0} jobs</div>
                         </td>
                         <td className="px-4 py-3">
                           <span className={`font-bold ${c.gross_margin_pct >= 40 ? "text-emerald-600 dark:text-emerald-400" : c.gross_margin_pct >= 20 ? "text-amber-500" : "text-rose-600"}`}>
                             {c.gross_margin_pct}%
                           </span>
-                          <div className="text-[10px] text-slate-400">(${Number(c.gross_profit).toLocaleString()})</div>
+                          <div className="text-[10px] text-slate-400">({Number(c.gross_profit).toLocaleString()})</div>
                         </td>
                         <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{c.end_date ? new Date(c.end_date).toLocaleDateString() : "—"}</td>
                         <td className="px-4 py-3">

@@ -14,7 +14,9 @@ import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { usePermission } from "../../../auth/PermissionContext.jsx";
 import { useViewMode } from "@/hooks/useViewMode";
-import ViewToggle from "@/components/ViewToggle";
+import ViewToggle from "@/components/ViewToggle";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+
 
 /**
  *  component
@@ -320,7 +322,7 @@ export default function StockVerificationList() {
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <input
+                        <AntDateTimeInput
                           type="date"
                           value={(() => {
                             const s = verification.verification_date;

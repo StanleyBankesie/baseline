@@ -6,6 +6,7 @@ import { useUoms } from "@/hooks/useUoms";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import "./MaterialRequisitionForm.css";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function normalizeDate(v) {
   if (!v) return new Date().toISOString().split("T")[0];
@@ -413,7 +414,7 @@ export default function MaterialRequisitionForm() {
               </div>
               <div>
                 <label className="label">Requisition Date *</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   value={formData.requisitionDate}

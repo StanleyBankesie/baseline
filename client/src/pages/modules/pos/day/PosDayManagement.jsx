@@ -9,6 +9,8 @@ import { toast } from "react-toastify";
 import api from "../../../../api/client.js";
 import { useAuth } from "../../../../auth/AuthContext.jsx";
 import { usePermission } from "../../../../auth/PermissionContext.jsx";
+import LiveDateTimeDisplay from "../../../../components/common/LiveDateTimeDisplay.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const DENOMINATIONS = [200, 100, 50, 20, 10, 5, 2, 1];
 
@@ -966,19 +968,7 @@ export default function PosDayManagement() {
             Open and close POS business day with reconciliation
           </div>
         </div>
-        <div className="text-right">
-          <div className="text-sm text-slate-700 dark:text-slate-300">
-            {now.toLocaleDateString(undefined, {
-              weekday: "long",
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
-          </div>
-          <div className="text-sm font-semibold text-brand-700 dark:text-brand-300">
-            {now.toLocaleTimeString()}
-          </div>
-        </div>
+        <LiveDateTimeDisplay variant="card" tone="auto" externalNow={now} />
       </div>
 
       {!dayControlEnabled && (
@@ -1091,7 +1081,7 @@ export default function PosDayManagement() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="label">Opening Date & Time</label>
-                  <input
+                  <AntDateTimeInput
                     type="datetime-local"
                     className="input"
                     value={openData.dateTime}
@@ -1266,7 +1256,7 @@ export default function PosDayManagement() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="label">Closing Date & Time</label>
-                  <input
+                  <AntDateTimeInput
                     type="datetime-local"
                     className="input"
                     value={closing.dateTime}

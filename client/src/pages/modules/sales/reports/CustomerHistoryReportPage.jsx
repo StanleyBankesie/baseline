@@ -11,7 +11,8 @@ import { api } from "api/client";
 import { toast } from "react-toastify";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
-import "jspdf-autotable";
+import autoTable from "jspdf-autotable";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -192,7 +193,7 @@ export default function CustomerHistoryReportPage() {
       r.notes || "-",
     ]);
 
-    doc.autoTable({
+    autoTable(doc, {
       head: [tableColumn],
       body: tableRows,
       startY: 56,
@@ -279,7 +280,7 @@ export default function CustomerHistoryReportPage() {
             </div>
             <div>
               <label className="label">From Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input"
                 value={fromDate}
@@ -288,7 +289,7 @@ export default function CustomerHistoryReportPage() {
             </div>
             <div>
               <label className="label">To Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input"
                 value={toDate}

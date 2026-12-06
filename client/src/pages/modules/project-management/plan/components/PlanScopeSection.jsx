@@ -20,6 +20,7 @@ import {
   FolderTree,
   ListTodo,
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function PlanScopeSection({
   project,
@@ -683,7 +684,7 @@ export default function PlanScopeSection({
                   <label className="font-bold text-slate-700 dark:text-slate-300 block mb-1">
                     Planned Completion Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={delivPlannedDate}
                     onChange={(e) => setDelivPlannedDate(e.target.value)}

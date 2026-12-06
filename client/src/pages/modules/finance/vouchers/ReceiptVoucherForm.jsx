@@ -12,6 +12,7 @@ import { renderHtmlToPdf } from "@/utils/pdfUtils.js";
 import { filterAndSort } from "@/utils/searchUtils.js";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function emptyLine() {
   return {
@@ -3159,7 +3160,7 @@ export default function ReceiptVoucherForm() {
                 )}
                 <div>
                   <label className="label">Voucher Date *</label>
-                  <input
+                  <AntDateTimeInput
                     className={`input w-64 ${disabledClass}`}
                     type="date"
                     value={voucherDate}
@@ -3761,7 +3762,7 @@ export default function ReceiptVoucherForm() {
                 )}
                 <div>
                   <label className="label">Voucher Date *</label>
-                  <input
+                  <AntDateTimeInput
                     className={`input w-64 ${disabledClass}`}
                     type="date"
                     value={voucherDate}
@@ -3989,7 +3990,7 @@ export default function ReceiptVoucherForm() {
                       </div>
                       <div>
                         <label className="label">Cheque Date</label>
-                        <input
+                        <AntDateTimeInput
                           className={`input ${disabledClass}`}
                           type="date"
                           value={rvForm.chequeDate || ""}

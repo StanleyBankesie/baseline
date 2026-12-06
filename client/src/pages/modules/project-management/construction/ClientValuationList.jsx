@@ -79,6 +79,7 @@ import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import ProjectModal from "../components/ProjectModal.jsx";
 
 import { useUoms } from "@/hooks/useUoms";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
 
@@ -2010,7 +2011,7 @@ export default function ClientValuationList() {
 
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-1">Valuation Date</label>
 
-                <input
+                <AntDateTimeInput
 
                   type="date"
 
@@ -2030,7 +2031,7 @@ export default function ClientValuationList() {
 
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-1">Period From</label>
 
-                <input
+                <AntDateTimeInput
 
                   type="date"
 
@@ -2050,7 +2051,7 @@ export default function ClientValuationList() {
 
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block mb-1">Period To</label>
 
-                <input
+                <AntDateTimeInput
 
                   type="date"
 

@@ -1,5 +1,6 @@
 import "./utils/toastSanitizer.js";
 import { initUniversalTableSorter } from "./utils/universalTableSorter.js";
+import { initUniversalTableFreeze } from "./utils/universalTableFreeze.js";
 import React from "react";
 import ReactDOM from "react-dom/client";
 
@@ -122,6 +123,7 @@ if (import.meta.env.DEV) {
 }
 
 initUniversalTableSorter();
+initUniversalTableFreeze();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

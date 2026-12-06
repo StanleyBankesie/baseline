@@ -9,6 +9,7 @@ import { toast } from "react-toastify";
 import { api } from "../../../../api/client";
 import { Upload, FileText, X, ArrowLeft } from "lucide-react";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const STATUSES = ["ACTIVE", "PENDING", "EXPIRED", "CANCELLED"];
 
@@ -191,7 +192,7 @@ export default function MaintenanceContractForm() {
             </div>
             <div>
               <label className="label">Start Date</label>
-              <input
+              <AntDateTimeInput
                 className="input w-56"
                 type="date"
                 value={form.start_date}
@@ -202,7 +203,7 @@ export default function MaintenanceContractForm() {
             </div>
             <div>
               <label className="label">End Date</label>
-              <input
+              <AntDateTimeInput
                 className="input w-56"
                 type="date"
                 value={form.end_date}

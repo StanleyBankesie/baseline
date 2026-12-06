@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import MobileMovingCarousel from "@/components/MobileMovingCarousel";
 import { 
-  ArrowLeft, Download, RefreshCw, Calendar, DollarSign, 
-  Building2, Wrench, Layers, BarChart2, TrendingUp, Filter
+  ArrowLeft, Download, RefreshCw, Calendar, Wallet, DollarSign,
+  Building2, Wrench, Layers, BarChart2, TrendingUp, Filter, Search
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function FMPropertyCostReport() {
   const navigate = useNavigate();
@@ -16,13 +18,17 @@ export default function FMPropertyCostReport() {
     startDate: "",
     endDate: "",
     propertyId: "",
-    serviceLine: ""
+    serviceLine: "",
+    search: ""
   });
 
   useEffect(() => {
     fetchProperties();
-    fetchReport();
   }, []);
+
+  useEffect(() => {
+    fetchReport();
+  }, [filters.startDate, filters.endDate, filters.propertyId, filters.serviceLine]);
 
   const fetchProperties = async () => {
     try {
@@ -97,7 +103,7 @@ export default function FMPropertyCostReport() {
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
               <span className="p-2 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-xl">
-                <DollarSign size={20} />
+                <Wallet size={20} />
               </span>
               Property Maintenance Cost &amp; Expense Allocation Report
             </h1>
@@ -108,7 +114,6 @@ export default function FMPropertyCostReport() {
         </div>
 
         <div className="flex items-center gap-2">
-          
           <button
             onClick={handleExportCSV}
             className="btn btn-primary inline-flex items-center gap-1.5 text-xs py-2 px-3.5 font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow-sm transition-all"
@@ -119,130 +124,119 @@ export default function FMPropertyCostReport() {
         </div>
       </div>
 
-      {/* Filter Toolbar */}
-      <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap gap-3 items-center justify-between">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-            <Calendar size={14} className="text-emerald-600 dark:text-emerald-400" />
-            <span>From</span>
-            <input
-              type="date"
-              value={filters.startDate}
-              onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
-              className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-            />
-            <span>To</span>
-            <input
-              type="date"
-              value={filters.endDate}
-              onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
-              className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-            />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Building2 size={14} className="text-slate-400" />
-            <select
-              value={filters.propertyId}
-              onChange={(e) => setFilters({ ...filters, propertyId: e.target.value })}
-              className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-            >
-              <option value="">All Properties</option>
-              {properties.map((p) => (
-                <option key={p.id} value={p.id}>{p.property_name}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Wrench size={14} className="text-slate-400" />
-            <select
-              value={filters.serviceLine}
-              onChange={(e) => setFilters({ ...filters, serviceLine: e.target.value })}
-              className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-            >
-              <option value="">All Service Lines</option>
-              <option value="HVAC_AIR_CONDITIONING">HVAC &amp; Air Conditioning</option>
-              <option value="ELECTRICAL_POWER">Electrical &amp; Power Systems</option>
-              <option value="PLUMBING_WATER">Plumbing &amp; Water Systems</option>
-              <option value="FIRE_SAFETY_EQUIPMENT">Fire Safety Systems</option>
-              <option value="ELEVATOR_LIFT">Elevators &amp; Lifts</option>
-              <option value="GENERAL_MAINTENANCE">General Handyman / Repairs</option>
-            </select>
-          </div>
-        </div>
-
-        <button
-          onClick={fetchReport}
-          className="px-4 py-1.5 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition-all shadow-sm"
-        >
-          Apply Filters
-        </button>
-      </div>
-
       {loading ? (
-        <div className="p-16 flex justify-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div className="p-12 flex justify-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <div className="w-8 h-8 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin" />
         </div>
       ) : (
         <>
-          {/* Executive KPI Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-1">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Total Maintenance Spend</span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-extrabold text-slate-900 dark:text-white">
-                  ${Number(summary.total_cost || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                </span>
-                <span className="text-xs text-slate-400 font-medium">Actual Cost</span>
+          {/* Application Page Cards */}
+          <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
+            {[
+              {
+                label: "Total Maintenance Spend",
+                val: Number(summary.total_cost || 0).toLocaleString(undefined, { minimumFractionDigits: 2 }),
+                icon: <DollarSign size={20} className="stroke-[2.5]" />,
+                color: "bg-brand-900 dark:bg-brand-700 text-white",
+              },
+              {
+                label: "Internal Labor Spend",
+                val: Number(summary.total_labor_cost || 0).toLocaleString(undefined, { minimumFractionDigits: 2 }),
+                icon: <TrendingUp size={20} className="stroke-[2.5]" />,
+                color: "bg-sky-600 dark:bg-sky-500 text-white",
+              },
+              {
+                label: "Material & Parts Cost",
+                val: Number(summary.total_material_cost || 0).toLocaleString(undefined, { minimumFractionDigits: 2 }),
+                icon: <Wrench size={20} className="stroke-[2.5]" />,
+                color: "bg-amber-500 text-white",
+              },
+              {
+                label: "Cost / Square Meter",
+                val: `${summary.cost_per_sqm || 0} / m²`,
+                icon: <Building2 size={20} className="stroke-[2.5]" />,
+                color: "bg-emerald-600 text-white",
+              },
+            ].map((stat, i) => (
+              <div
+                key={i}
+                className="card p-6 min-h-[160px] flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm"
+              >
+                <div>
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                    {stat.label}
+                  </p>
+                  <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
+                    {stat.val}
+                  </p>
+                </div>
+                <div className={`p-3 rounded-full text-white ${stat.color} shadow-sm`}>
+                  {stat.icon}
+                </div>
               </div>
-              <p className="text-xs text-slate-500 pt-1">
-                From {summary.total_work_orders || 0} job orders ({summary.completed_orders || 0} completed)
-              </p>
-            </div>
+            ))}
+          </MobileMovingCarousel>
 
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-1">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Internal Labor Spend</span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-extrabold text-blue-600">
-                  ${Number(summary.total_labor_cost || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                </span>
-                <span className="text-xs text-slate-400">labor</span>
+          {/* Filter & Search Toolbar (Below Cards) */}
+          <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap gap-2.5 items-center justify-between">
+            <div className="flex flex-wrap items-center gap-2.5 flex-1">
+              <div className="relative min-w-[180px] flex-1 max-w-xs">
+                <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search order #, subject, property..."
+                  value={filters.search}
+                  onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg pl-8 pr-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
               </div>
-              <p className="text-xs text-slate-500 pt-1">
-                {summary.total_labor_hours || 0} recorded technician hours
-              </p>
-            </div>
 
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-1">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Material &amp; Parts Cost</span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-extrabold text-amber-600">
-                  ${Number(summary.total_material_cost || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                </span>
-                <span className="text-xs text-slate-400">materials</span>
+              <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+                <Calendar size={13} className="text-emerald-600 dark:text-emerald-400" />
+                <AntDateTimeInput
+                  type="date"
+                  value={filters.startDate}
+                  onChange={(e) => setFilters({ ...filters, startDate: e.target.value })}
+                  className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs"
+                />
+                <span className="text-slate-400">–</span>
+                <AntDateTimeInput
+                  type="date"
+                  value={filters.endDate}
+                  onChange={(e) => setFilters({ ...filters, endDate: e.target.value })}
+                  className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs"
+                />
               </div>
-              <p className="text-xs text-slate-500 pt-1">
-                Spare parts, filters, consumables &amp; supplies
-              </p>
-            </div>
 
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-1">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Cost / Square Meter</span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                  ${summary.cost_per_sqm || 0}
-                </span>
-                <span className="text-xs text-slate-400">/ m²</span>
-              </div>
-              <p className="text-xs text-slate-500 pt-1">
-                Across {Number(summary.total_managed_sqm || 0).toLocaleString()} m² portfolio area
-              </p>
+              <select
+                value={filters.propertyId}
+                onChange={(e) => setFilters({ ...filters, propertyId: e.target.value })}
+                className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200"
+              >
+                <option value="">All Properties</option>
+                {properties.map((p) => (
+                  <option key={p.id} value={p.id}>{p.property_name}</option>
+                ))}
+              </select>
+
+              <select
+                value={filters.serviceLine}
+                onChange={(e) => setFilters({ ...filters, serviceLine: e.target.value })}
+                className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200"
+              >
+                <option value="">All Service Lines</option>
+                <option value="HVAC_AIR_CONDITIONING">HVAC &amp; Air Conditioning</option>
+                <option value="ELECTRICAL_POWER">Electrical &amp; Power Systems</option>
+                <option value="PLUMBING_WATER">Plumbing &amp; Water Systems</option>
+                <option value="FIRE_SAFETY_EQUIPMENT">Fire Safety Systems</option>
+                <option value="ELEVATOR_LIFT">Elevators &amp; Lifts</option>
+                <option value="GENERAL_MAINTENANCE">General Handyman / Repairs</option>
+              </select>
             </div>
           </div>
 
           {/* Breakdown by Service Line & Property */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Service Line Cost Distribution */}
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 space-y-3">
               <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
@@ -269,9 +263,9 @@ export default function FMPropertyCostReport() {
                         </td>
                         <td className="p-2.5 text-center">{s.job_count}</td>
                         <td className="p-2.5 text-center font-mono">{s.labor_hours}h</td>
-                        <td className="p-2.5 text-right font-mono">${Number(s.material_cost).toFixed(2)}</td>
+                        <td className="p-2.5 text-right font-mono">{Number(s.material_cost).toFixed(2)}</td>
                         <td className="p-2.5 text-right font-bold text-slate-900 dark:text-white font-mono">
-                          ${Number(s.line_total_cost).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                          {Number(s.line_total_cost).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </td>
                         <td className="p-2.5 text-right">
                           <span className="font-semibold text-emerald-600 dark:text-emerald-400">
@@ -322,10 +316,10 @@ export default function FMPropertyCostReport() {
                         <td className="p-2.5 text-center">{prop.job_count}</td>
                         <td className="p-2.5 text-right font-mono">{prop.total_area_sqm ? `${prop.total_area_sqm} m²` : "—"}</td>
                         <td className="p-2.5 text-right font-bold text-slate-900 dark:text-white font-mono">
-                          ${Number(prop.property_total_cost).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                          {Number(prop.property_total_cost).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </td>
                         <td className="p-2.5 text-right font-mono font-semibold text-emerald-600 dark:text-emerald-400">
-                          ${prop.cost_per_sqm}
+                          {prop.cost_per_sqm}
                         </td>
                       </tr>
                     ))}
@@ -357,13 +351,25 @@ export default function FMPropertyCostReport() {
                     <th className="p-2.5">Property</th>
                     <th className="p-2.5">Client</th>
                     <th className="p-2.5 text-center">Labor Hrs</th>
-                    <th className="p-2.5 text-right">Materials</th>
+                    <th className="p-2.5 text-right">Mat. Req / Used</th>
+                    <th className="p-2.5 text-right">Expenses</th>
                     <th className="p-2.5 text-right">Total Cost</th>
                     <th className="p-2.5 text-right">Date</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {reportData?.cost_records?.map((r) => (
+                  {(reportData?.cost_records || [])
+                    .filter((r) => {
+                      if (!filters.search?.trim()) return true;
+                      const q = filters.search.toLowerCase();
+                      return (
+                        String(r.job_order_no || "").toLowerCase().includes(q) ||
+                        String(r.subject || "").toLowerCase().includes(q) ||
+                        String(r.property_name || "").toLowerCase().includes(q) ||
+                        String(r.client_name || "").toLowerCase().includes(q)
+                      );
+                    })
+                    .map((r) => (
                     <tr key={r.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
                       <td className="p-2.5 font-mono font-bold text-emerald-600 dark:text-emerald-400">
                         {r.job_order_no || `WO-${r.id}`}
@@ -377,9 +383,10 @@ export default function FMPropertyCostReport() {
                       <td className="p-2.5 text-slate-600 dark:text-slate-300">{r.property_name || "—"}</td>
                       <td className="p-2.5 text-slate-600 dark:text-slate-300">{r.client_name || "—"}</td>
                       <td className="p-2.5 text-center font-mono">{r.actual_hours || 0}h</td>
-                      <td className="p-2.5 text-right font-mono">${Number(r.material_cost || 0).toFixed(2)}</td>
+                      <td className="p-2.5 text-right font-mono">{Number(r.material_cost || 0).toFixed(2)}</td>
+                      <td className="p-2.5 text-right font-mono">{Number(r.direct_expense_cost || 0).toFixed(2)}</td>
                       <td className="p-2.5 text-right font-bold font-mono text-slate-900 dark:text-white">
-                        ${Number(r.total_cost || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        {Number(r.total_cost || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </td>
                       <td className="p-2.5 text-right text-slate-500 font-mono">
                         {r.created_at ? new Date(r.created_at).toLocaleDateString() : "—"}
@@ -388,7 +395,7 @@ export default function FMPropertyCostReport() {
                   ))}
                   {(!reportData?.cost_records || reportData.cost_records.length === 0) && (
                     <tr>
-                      <td colSpan="9" className="text-center py-8 text-slate-400 text-xs italic">
+                      <td colSpan="10" className="text-center py-8 text-slate-400 text-xs italic">
                         No work order cost records found for the selected period.
                       </td>
                     </tr>

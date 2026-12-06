@@ -33,6 +33,7 @@ import {
   Clock,
   Briefcase
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function TemporalWarehouseStockReport() {
   const navigate = useNavigate();
@@ -431,7 +432,7 @@ export default function TemporalWarehouseStockReport() {
           {/* From Date */}
           <div className="space-y-1">
             <label className="text-sm font-semibold text-slate-600 dark:text-slate-300">From Date</label>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input w-full text-sm"
               value={fromDate}
@@ -442,7 +443,7 @@ export default function TemporalWarehouseStockReport() {
           {/* To Date */}
           <div className="space-y-1">
             <label className="text-sm font-semibold text-slate-600 dark:text-slate-300">To Date</label>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input w-full text-sm"
               value={toDate}

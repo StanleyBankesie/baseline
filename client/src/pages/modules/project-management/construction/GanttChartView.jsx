@@ -50,6 +50,7 @@ import { toast } from "react-toastify";
 import MilestoneEngineDrawer from "./MilestoneEngineDrawer.jsx";
 import BaselineManagerDrawer from "./BaselineManagerDrawer.jsx";
 import DependencyManagerDrawer from "./DependencyManagerDrawer.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 // ── Dependency Types ─────────────────────────────────────────────────────────
 const DEP_TYPES = [
@@ -2473,7 +2474,7 @@ export default function GanttChartView() {
                       <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
                         Planned Start
                       </label>
-                      <input
+                      <AntDateTimeInput
                         type="date"
                         className="text-sm h-9 w-full px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-slate-900 dark:text-white"
                         value={selectedTaskDetails.start_date ? String(selectedTaskDetails.start_date).split("T")[0] : ""}
@@ -2486,7 +2487,7 @@ export default function GanttChartView() {
                       <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
                         Planned End
                       </label>
-                      <input
+                      <AntDateTimeInput
                         type="date"
                         className="text-sm h-9 w-full px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-slate-900 dark:text-white"
                         value={selectedTaskDetails.end_date ? String(selectedTaskDetails.end_date).split("T")[0] : ""}
@@ -2829,7 +2830,7 @@ export default function GanttChartView() {
                   <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Start Date *
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     required
                     className="text-sm h-10 w-full px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-slate-900 dark:text-white"
@@ -2841,7 +2842,7 @@ export default function GanttChartView() {
                   <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
                     End Date *
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     required
                     className="text-sm h-10 w-full px-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono text-slate-900 dark:text-white"

@@ -12,6 +12,7 @@ import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function ProductionDetailReportPage() {
   const navigate = useNavigate();
@@ -153,7 +154,7 @@ export default function ProductionDetailReportPage() {
           <div className="flex flex-wrap items-end gap-4 mb-6">
             <div className="w-40">
               <label className="label">From Date</label>
-              <input 
+              <AntDateTimeInput 
                 type="date" 
                 className="input w-full"
                 value={from}
@@ -163,7 +164,7 @@ export default function ProductionDetailReportPage() {
 
             <div className="w-40">
               <label className="label">To Date</label>
-              <input 
+              <AntDateTimeInput 
                 type="date" 
                 className="input w-full"
                 value={to}

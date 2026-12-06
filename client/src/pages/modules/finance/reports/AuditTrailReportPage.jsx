@@ -21,6 +21,7 @@ import {
   Activity,
   Filter
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function AuditTrailReportPage() {
   const [pollingCounter, setPollingCounter] = React.useState(0);
@@ -206,7 +207,7 @@ export default function AuditTrailReportPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full sm:w-auto">
             <div>
               <label className="label font-semibold text-xs text-slate-700 dark:text-slate-300 mb-1 block">From Date</label>
-              <input
+              <AntDateTimeInput
                 className="input w-full text-sm"
                 type="date"
                 value={from}
@@ -215,7 +216,7 @@ export default function AuditTrailReportPage() {
             </div>
             <div>
               <label className="label font-semibold text-xs text-slate-700 dark:text-slate-300 mb-1 block">To Date</label>
-              <input
+              <AntDateTimeInput
                 className="input w-full text-sm"
                 type="date"
                 value={to}

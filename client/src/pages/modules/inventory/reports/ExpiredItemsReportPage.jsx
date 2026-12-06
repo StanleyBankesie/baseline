@@ -29,8 +29,9 @@ import {
 import { toast } from "react-toastify";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
-import "jspdf-autotable";
+import autoTable from "jspdf-autotable";
 import { fetchReportHeader, buildExcelHeaderRows } from "@/utils/pdfUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function ExpiredItemsReportPage() {
   const [items, setItems] = useState([]);
@@ -246,7 +247,7 @@ export default function ExpiredItemsReportPage() {
           : `${r.days_until_expiry}d left`,
       ]);
 
-      doc.autoTable({
+      autoTable(doc, {
         startY: 32,
         head: [
           [
@@ -516,7 +517,7 @@ export default function ExpiredItemsReportPage() {
             </div>
 
             <div>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input input-sm w-full text-xs"
                 placeholder="Expiry From"
@@ -527,7 +528,7 @@ export default function ExpiredItemsReportPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input input-sm w-full text-xs"
                 placeholder="Expiry To"

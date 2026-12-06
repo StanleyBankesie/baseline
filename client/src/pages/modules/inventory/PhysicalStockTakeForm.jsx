@@ -36,6 +36,7 @@ import {
   applyPdfFooter,
   buildExcelHeaderRows,
 } from "../../../utils/pdfUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const VARIANCE_REASONS = [
   "Damaged Stock",
@@ -661,7 +662,7 @@ export default function PhysicalStockTakeForm() {
                   <label className="label font-semibold text-slate-700 dark:text-slate-300">
                     Audit Date *
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input w-full mt-1"
                     value={createForm.stock_take_date}

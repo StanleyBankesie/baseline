@@ -9,12 +9,16 @@ import { api } from "api/client";
 import { Link } from "react-router-dom";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
+import * as XLSX from "xlsx";
+import jsPDF from "jspdf";
+import { autosizeWorksheetColumns } from "../../../../utils/xlsxUtils.js";
 import {
   fetchReportHeader,
   applyPdfHeader,
   applyPdfFooter,
   buildExcelHeaderRows,
 } from "../../../../utils/pdfUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export default function TrialBalanceReportPage() {
@@ -210,7 +214,7 @@ export default function TrialBalanceReportPage() {
           <div className="flex flex-wrap items-end gap-4 mb-6">
             <div className="w-44">
               <label className="label">From</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={from}
@@ -219,7 +223,7 @@ export default function TrialBalanceReportPage() {
             </div>
             <div className="w-44">
               <label className="label">To</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={to}
@@ -358,6 +362,7 @@ export default function TrialBalanceReportPage() {
                 onClick={async () => {
                   if (!transformedItems.length) return;
                   const headerInfo = await fetchReportHeader(api);
+                  const selProj = selectedProjectId ? projects.find(p => String(p.id) === String(selectedProjectId)) : null;
                   const doc = new jsPDF("p", "mm", "a4");
                   const margin = 14;
                   const pageW = 210;

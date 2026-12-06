@@ -41,6 +41,7 @@ import {
 import { api } from "../../../api/client.js";
 import { toast } from "react-toastify";
 import PhoneInput from "../../../components/PhoneInput.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const CATEGORIES = [
   { value: "JANITORIAL", label: "Janitorial & Cleaning", icon: "🧹", color: "blue" },
@@ -68,6 +69,7 @@ const CHECKLIST_SERVICE_LINES = [
 export default function FacilitiesSetupPage() {
   const [searchParams] = useSearchParams();
   const urlTab = searchParams.get("tab");
+  const urlCreate = searchParams.get("create");
   const [activeTab, setActiveTab] = useState(urlTab || "personnel");
   const [activeDomain, setActiveDomain] = useState("all");
 
@@ -93,8 +95,11 @@ export default function FacilitiesSetupPage() {
       if (DOMAIN_MAP[urlTab]) {
         setActiveDomain(DOMAIN_MAP[urlTab]);
       }
+      if (urlTab === "contractors" && urlCreate === "1") {
+        handleOpenContractorModal();
+      }
     }
-  }, [urlTab]);
+  }, [urlTab, urlCreate]);
 
   // Handle Escape key to close any active modal
   useEffect(() => {
@@ -155,6 +160,7 @@ export default function FacilitiesSetupPage() {
   const [showChecklistModal, setShowChecklistModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState(null);
   const [previewTemplate, setPreviewTemplate] = useState(null);
+  const [previewResponses, setPreviewResponses] = useState({});
   const [checklistForm, setChecklistForm] = useState({
     template_name: "",
     template_code: "",
@@ -412,15 +418,17 @@ export default function FacilitiesSetupPage() {
         description: tpl.description || "",
         items: Array.isArray(tpl.items) && tpl.items.length > 0
           ? tpl.items.map((it) => ({
+              section_header: it.section_header || "",
               item_text: it.item_text,
               field_type: it.field_type || "PASS_FAIL",
               min_reading: it.min_reading ?? "",
               max_reading: it.max_reading ?? "",
               unit_of_measure: it.unit_of_measure || "",
               is_critical: Boolean(it.is_critical),
+              failure_action: it.failure_action || "CREATE_WORK_ORDER",
             }))
           : [
-              { item_text: "Visual inspection for cleanliness, damage and safety", field_type: "PASS_FAIL", is_critical: false },
+              { section_header: "General", item_text: "Visual inspection for cleanliness, damage and safety", field_type: "PASS_FAIL", is_critical: false },
             ],
       });
     } else {
@@ -431,8 +439,8 @@ export default function FacilitiesSetupPage() {
         service_line: "JANITORIAL_CLEANING",
         description: "",
         items: [
-          { item_text: "Visual inspection for cleanliness, damage and safety", field_type: "PASS_FAIL", is_critical: false },
-          { item_text: "Verify equipment operation and physical condition", field_type: "PASS_FAIL", is_critical: false },
+          { section_header: "General", item_text: "Visual inspection for cleanliness, damage and safety", field_type: "PASS_FAIL", is_critical: false },
+          { section_header: "General", item_text: "Verify equipment operation and physical condition", field_type: "PASS_FAIL", is_critical: false },
         ],
       });
     }
@@ -444,7 +452,7 @@ export default function FacilitiesSetupPage() {
       ...prev,
       items: [
         ...prev.items,
-        { item_text: "", field_type: "PASS_FAIL", min_reading: "", max_reading: "", unit_of_measure: "", is_critical: false },
+        { section_header: "", item_text: "", field_type: "PASS_FAIL", min_reading: "", max_reading: "", unit_of_measure: "", is_critical: false },
       ],
     }));
   };
@@ -1620,13 +1628,13 @@ export default function FacilitiesSetupPage() {
   const operationalDomains = [
     {
       id: "all",
-      label: "All Sections",
+      label: "All",
       icon: SlidersHorizontal,
       tabIds: ["personnel", "supervisors", "shifts", "positions", "spaces", "sanitation", "waste-streams", "checklists", "categories", "asset-categories", "clients", "tenants", "contractors"],
     },
     {
       id: "workforce",
-      label: "Workforce & Operations",
+      label: "Workforce",
       icon: Users,
       tabIds: ["personnel", "supervisors", "shifts", "positions"],
     },
@@ -1638,7 +1646,7 @@ export default function FacilitiesSetupPage() {
     },
     {
       id: "governance",
-      label: "Governance & Checklists",
+      label: "Governance",
       icon: ClipboardList,
       tabIds: ["checklists", "categories", "asset-categories"],
     },
@@ -1652,18 +1660,18 @@ export default function FacilitiesSetupPage() {
 
   const operationalTabs = [
     { id: "clients", label: "Clients", icon: Building2, count: clients.length, domain: "tenants", hint: "Client organizations & properties" },
-    { id: "tenants", label: "Tenant Occupancy", icon: Users, count: tenants.length, domain: "tenants", hint: "Lease registers & unit allocations" },
-    { id: "contractors", label: "Contractors & Vendors", icon: Briefcase, count: contractors.length, domain: "tenants", hint: "Third-party service vendors" },
-    { id: "personnel", label: "Service Personnel", icon: Users, count: personnel.length, domain: "workforce", hint: "On-ground technicians & janitorial crew" },
-    { id: "supervisors", label: "Supervisors", icon: UserCheck, count: supervisors.length, domain: "workforce", hint: "Designated duty & shift supervisors" },
-    { id: "shifts", label: "Shifts & Schedules", icon: Clock, count: shifts.length, domain: "workforce", hint: "Working shift windows & rosters" },
-    { id: "positions", label: "Positions & Roles", icon: Briefcase, count: positions.length, domain: "workforce", hint: "Job classifications & wages" },
-    { id: "spaces", label: "Space & Unit Directory", icon: DoorOpen, count: spaces.length, domain: "spaces", hint: "Floors, rooms, zones & unit dimensions" },
-    { id: "sanitation", label: "Sanitation Checkpoints", icon: Sparkles, count: sanitationCheckpoints.length, domain: "spaces", hint: "Hygiene zones & touchpoint standards" },
-    { id: "waste-streams", label: "Waste Streams", icon: Trash2, count: wasteStreams.length, domain: "spaces", hint: "Hazard streams & disposal methods" },
-    { id: "checklists", label: "Inspection Checklists", icon: ClipboardList, count: checklistTemplates.length, domain: "governance", hint: "Audit checklists & routine runs" },
-    { id: "categories", label: "Service Categories", icon: Layers, count: serviceCategories.length, domain: "governance", hint: "Disciplines & service offerings" },
-    { id: "asset-categories", label: "Equipment Categories", icon: Wrench, count: equipmentCategories.length, domain: "governance", hint: "Machinery, HVAC & asset types" },
+    { id: "tenants", label: "Tenants", icon: Users, count: tenants.length, domain: "tenants", hint: "Leases & unit allocations" },
+    { id: "contractors", label: "Contractors", icon: Briefcase, count: contractors.length, domain: "tenants", hint: "Third-party vendors" },
+    { id: "personnel", label: "Personnel", icon: Users, count: personnel.length, domain: "workforce", hint: "Technicians & janitorial crew" },
+    { id: "supervisors", label: "Supervisors", icon: UserCheck, count: supervisors.length, domain: "workforce", hint: "Duty & shift leads" },
+    { id: "shifts", label: "Shifts", icon: Clock, count: shifts.length, domain: "workforce", hint: "Shift windows & rosters" },
+    { id: "positions", label: "Positions", icon: Briefcase, count: positions.length, domain: "workforce", hint: "Roles & wage grades" },
+    { id: "spaces", label: "Spaces", icon: DoorOpen, count: spaces.length, domain: "spaces", hint: "Floors, rooms & zones" },
+    { id: "sanitation", label: "Sanitation", icon: Sparkles, count: sanitationCheckpoints.length, domain: "spaces", hint: "Hygiene checkpoints" },
+    { id: "waste-streams", label: "Waste", icon: Trash2, count: wasteStreams.length, domain: "spaces", hint: "Streams & disposal" },
+    { id: "checklists", label: "Checklists", icon: ClipboardList, count: checklistTemplates.length, domain: "governance", hint: "Inspection checklists & field runs" },
+    { id: "categories", label: "Categories", icon: Layers, count: serviceCategories.length, domain: "governance", hint: "Service disciplines" },
+    { id: "asset-categories", label: "Equipment", icon: Wrench, count: equipmentCategories.length, domain: "governance", hint: "Machinery & asset types" },
   ];
 
   const currentTabInfo = operationalTabs.find((t) => t.id === activeTab) || operationalTabs[0];
@@ -1677,12 +1685,12 @@ export default function FacilitiesSetupPage() {
       case "supervisors": return { label: "Add Supervisor", onClick: () => handleOpenSupervisorModal() };
       case "shifts": return { label: "Create Shift", onClick: () => handleOpenShiftModal() };
       case "positions": return { label: "Add Position", onClick: () => handleOpenPositionModal() };
-      case "spaces": return { label: "Add Space / Unit", onClick: () => handleOpenSpaceModal() };
+      case "spaces": return { label: "Add Space", onClick: () => handleOpenSpaceModal() };
       case "sanitation": return { label: "Add Checkpoint", onClick: () => handleOpenSanitationModal() };
       case "waste-streams": return { label: "Add Waste Stream", onClick: () => handleOpenWasteStreamModal() };
       case "checklists": return { label: "Create Checklist", onClick: () => handleOpenChecklistModal() };
       case "categories": return { label: "Add Category", onClick: () => handleOpenCategoryModal() };
-      case "asset-categories": return { label: "Add Equipment Category", onClick: () => handleOpenEquipCategoryModal() };
+      case "asset-categories": return { label: "Add Equipment", onClick: () => handleOpenEquipCategoryModal() };
       default: return null;
     }
   };
@@ -1706,66 +1714,31 @@ export default function FacilitiesSetupPage() {
       </nav>
 
       {/* Signature Command Header (Liquid Glass) */}
-      <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-brand-900/10 dark:bg-brand-500/10 text-brand-900 dark:text-brand-300 ring-1 ring-brand-900/15 dark:ring-white/10">
-                <SlidersHorizontal size={20} />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                  Facilities Operations Setup
-                </h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Configure workforce rosters, space registers, compliance checklists, and tenancy catalogs.
-                </p>
-              </div>
+      <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-brand-900/10 dark:bg-brand-500/10 text-brand-900 dark:text-brand-300 ring-1 ring-brand-900/15 dark:ring-white/10">
+              <SlidersHorizontal size={18} />
+            </div>
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
+                Facilities Operations Setup
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Workforce, spaces, inspection checklists, and tenancy configuration.
+              </p>
             </div>
           </div>
 
-          {/* Primary Actions Strip */}
-          <div className="flex items-center gap-2.5 self-start lg:self-auto">
-            
-
-            {currentAction && (
-              <button
-                onClick={currentAction.onClick}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-xl bg-brand-900 hover:bg-brand-800 text-white dark:bg-emerald-600 dark:hover:bg-emerald-500 shadow-sm active:scale-95 transition-all"
-              >
-                <Plus size={14} />
-                <span>{currentAction.label}</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Live KPI Micro-strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/80">
-          <div className="p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/50 dark:border-slate-700/40">
-            <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500 block">Personnel</span>
-            <span className="text-sm font-bold text-slate-900 dark:text-white font-mono">{personnel.length} crew</span>
-          </div>
-          <div className="p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/50 dark:border-slate-700/40">
-            <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500 block">Supervisors</span>
-            <span className="text-sm font-bold text-slate-900 dark:text-white font-mono">{supervisors.length} leads</span>
-          </div>
-          <div className="p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/50 dark:border-slate-700/40">
-            <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500 block">Shifts</span>
-            <span className="text-sm font-bold text-slate-900 dark:text-white font-mono">{shifts.length} active</span>
-          </div>
-          <div className="p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/50 dark:border-slate-700/40">
-            <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500 block">Spaces / Units</span>
-            <span className="text-sm font-bold text-slate-900 dark:text-white font-mono">{spaces.length} units</span>
-          </div>
-          <div className="p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/50 dark:border-slate-700/40">
-            <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500 block">Checklists</span>
-            <span className="text-sm font-bold text-slate-900 dark:text-white font-mono">{checklistTemplates.length} templates</span>
-          </div>
-          <div className="p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/50 dark:border-slate-700/40">
-            <span className="text-[10px] uppercase font-semibold text-slate-400 dark:text-slate-500 block">Clients & Tenancy</span>
-            <span className="text-sm font-bold text-slate-900 dark:text-white font-mono">{clients.length + tenants.length} entries</span>
-          </div>
+          {currentAction && (
+            <button
+              onClick={currentAction.onClick}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-brand-900 hover:bg-brand-800 text-white dark:bg-emerald-600 dark:hover:bg-emerald-500 shadow-sm active:scale-95 transition-all self-start lg:self-auto"
+            >
+              <Plus size={14} />
+              <span>{currentAction.label}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -1838,7 +1811,7 @@ export default function FacilitiesSetupPage() {
       {/* Contextual Active Section Title & Purpose */}
       <div className="flex items-center justify-between px-1 pt-1">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+          <h2 className="text-sm font-medium text-slate-900 dark:text-white">
             {currentTabInfo.label}
           </h2>
           <span className="text-xs text-slate-400 dark:text-slate-500">
@@ -1851,30 +1824,19 @@ export default function FacilitiesSetupPage() {
       {/* TAB: CLIENTS */}
       {/* ========================================================================= */}
       {activeTab === "clients" && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1">
-              <div className="relative min-w-[220px] flex-1 max-w-md">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Search clients by name, code, contact or city..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200"
-                />
-              </div>
-              <span className="text-xs text-slate-400">
-                Showing {filteredClients.length} registered service clients
-              </span>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="relative min-w-[220px] flex-1 max-w-md">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search clients..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200"
+              />
             </div>
-
-            <button
-              onClick={() => handleOpenClientModal()}
-              className="btn btn-primary inline-flex items-center gap-2 text-xs py-2 px-3.5 shadow-sm active:scale-95 whitespace-nowrap bg-emerald-600 hover:bg-emerald-500 text-white"
-            >
-              <Plus size={14} /> Add Client
-            </button>
+            <span className="text-xs text-slate-400 px-1">{filteredClients.length} clients</span>
           </div>
 
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
@@ -1907,7 +1869,7 @@ export default function FacilitiesSetupPage() {
                             {c.customer_code || `#${c.id}`}
                           </span>
                         </td>
-                        <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">
+                        <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
                           {c.customer_name}
                         </td>
                         <td className="px-4 py-3">
@@ -1943,7 +1905,7 @@ export default function FacilitiesSetupPage() {
                       </td>
                       <td className="px-4 py-3 text-center">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                             Number(c.is_active) === 1 || c.is_active === true
                               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                               : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
@@ -1991,44 +1953,42 @@ export default function FacilitiesSetupPage() {
       {/* TAB: TENANT OCCUPANCY REGISTER */}
       {/* ========================================================================= */}
       {activeTab === "tenants" && (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {/* Summary KPI Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-              <span className="text-slate-400 text-xs font-medium block">Total Tenants</span>
-              <span className="text-xl font-bold text-slate-900 dark:text-white mt-1 block">
-                {tenants.length}
-              </span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <span className="text-slate-400 text-[11px] font-medium block">Total Tenants</span>
+              <span className="text-lg font-medium text-slate-900 dark:text-white block">{tenants.length}</span>
             </div>
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-              <span className="text-slate-400 text-xs font-medium block">Active Occupied</span>
-              <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 block">
+            <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <span className="text-slate-400 text-[11px] font-medium block">Active Occupied</span>
+              <span className="text-lg font-medium text-emerald-600 dark:text-emerald-400 block">
                 {tenants.filter((t) => !t.occupancy_status || t.occupancy_status === "ACTIVE_OCCUPIED").length}
               </span>
             </div>
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-              <span className="text-slate-400 text-xs font-medium block">Total Leased Area</span>
-              <span className="text-xl font-bold text-slate-900 dark:text-white mt-1 block">
+            <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <span className="text-slate-400 text-[11px] font-medium block">Leased Area</span>
+              <span className="text-lg font-medium text-slate-900 dark:text-white block">
                 {tenants.reduce((sum, t) => sum + (parseFloat(t.allocated_space_sqm) || 0), 0).toLocaleString()} m²
               </span>
             </div>
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-              <span className="text-slate-400 text-xs font-medium block">Monthly Billable Revenue</span>
-              <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 block">
-                ${tenants.reduce((sum, t) => sum + (parseFloat(t.monthly_service_charge) || 0), 0).toLocaleString()}
+            <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+              <span className="text-slate-400 text-[11px] font-medium block">Monthly Revenue</span>
+              <span className="text-lg font-medium text-emerald-600 dark:text-emerald-400 block">
+                {tenants.reduce((sum, t) => sum + (parseFloat(t.monthly_service_charge) || 0), 0).toLocaleString()}
               </span>
             </div>
           </div>
 
           {/* Action Bar & Filters */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1">
-              <div className="relative min-w-[220px] flex-1 max-w-md">
-                <Search className="absolute left-3 top-2.5 text-slate-400" size={15} />
+          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+              <div className="relative min-w-[200px] flex-1 max-w-md">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
                 <input
                   type="text"
-                  placeholder="Search tenant name, units, email, contact person..."
-                  className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none"
+                  placeholder="Search tenants..."
+                  className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
                   value={tenantSearchTerm}
                   onChange={(e) => setTenantSearchTerm(e.target.value)}
                 />
@@ -2064,19 +2024,13 @@ export default function FacilitiesSetupPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("clients")}
-                className="px-3 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
                 title="Go to Client Setup"
               >
-                <Building2 size={13} className="text-emerald-600" /> Client Setup ↗
+                <Building2 size={13} className="text-emerald-600" /> Clients ↗
               </button>
             </div>
-
-            <button
-              onClick={() => handleOpenTenantModal()}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all whitespace-nowrap"
-            >
-              <Plus size={15} /> Register Tenant
-            </button>
+            <span className="text-xs text-slate-400 px-1">{filteredTenants.length} tenants</span>
           </div>
 
           {/* Tenants Table */}
@@ -2101,7 +2055,7 @@ export default function FacilitiesSetupPage() {
                   {filteredTenants.map((t) => (
                     <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
                       <td className="px-4 py-3">
-                        <div className="font-bold text-slate-900 dark:text-white">
+                        <div className="font-medium text-slate-900 dark:text-white">
                           {t.tenant_name}
                         </div>
                         {(t.client_id || t.client_name) && (
@@ -2150,7 +2104,7 @@ export default function FacilitiesSetupPage() {
                         <div>To: {t.lease_end_date ? String(t.lease_end_date).slice(0, 10) : "-"}</div>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${tenantStatusBadge(t.occupancy_status)}`}>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${tenantStatusBadge(t.occupancy_status)}`}>
                           {(t.occupancy_status || "ACTIVE_OCCUPIED").replace(/_/g, " ")}
                         </span>
                       </td>
@@ -2202,30 +2156,19 @@ export default function FacilitiesSetupPage() {
       {/* TAB: ASSET / EQUIPMENT CATEGORIES */}
       {/* ========================================================================= */}
       {activeTab === "asset-categories" && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1">
-              <div className="relative min-w-[220px] flex-1 max-w-md">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Search asset & equipment categories..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200"
-                />
-              </div>
-              <span className="text-xs text-slate-400">
-                Showing {filteredEquipmentCategories.length} configured equipment categories
-              </span>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="relative min-w-[220px] flex-1 max-w-md">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search equipment categories..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200"
+              />
             </div>
-
-            <button
-              onClick={() => handleOpenEquipCategoryModal()}
-              className="btn btn-primary inline-flex items-center gap-2 text-xs py-2 px-3.5 shadow-sm active:scale-95 whitespace-nowrap bg-emerald-600 hover:bg-emerald-500 text-white"
-            >
-              <Plus size={14} /> Add Asset Category
-            </button>
+            <span className="text-xs text-slate-400 px-1">{filteredEquipmentCategories.length} categories</span>
           </div>
 
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
@@ -2248,7 +2191,7 @@ export default function FacilitiesSetupPage() {
                           {c.item_code}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">
+                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
                         {c.item_name}
                       </td>
                       <td className="px-4 py-3 text-slate-500 max-w-md">
@@ -2256,7 +2199,7 @@ export default function FacilitiesSetupPage() {
                       </td>
                       <td className="px-4 py-3 text-center">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                             c.is_active !== 0
                               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                               : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
@@ -2304,30 +2247,19 @@ export default function FacilitiesSetupPage() {
       {/* TAB 7: SERVICES / SERVICE CATEGORIES */}
       {/* ========================================================================= */}
       {activeTab === "categories" && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1">
-              <div className="relative min-w-[220px] flex-1 max-w-md">
-                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Search service categories..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200"
-                />
-              </div>
-              <span className="text-xs text-slate-400">
-                Showing {filteredCategories.length} configured service categories
-              </span>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="relative min-w-[220px] flex-1 max-w-md">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search service categories..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200"
+              />
             </div>
-
-            <button
-              onClick={() => handleOpenCategoryModal()}
-              className="btn btn-primary inline-flex items-center gap-2 text-xs py-2 px-3.5 shadow-sm active:scale-95 whitespace-nowrap bg-teal-600 hover:bg-teal-500 text-white"
-            >
-              <Plus size={14} /> Add Service Category
-            </button>
+            <span className="text-xs text-slate-400 px-1">{filteredCategories.length} categories</span>
           </div>
 
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
@@ -2350,7 +2282,7 @@ export default function FacilitiesSetupPage() {
                           {c.category_code}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">
+                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
                         {c.category_name}
                       </td>
                       <td className="px-4 py-3 text-slate-500 max-w-md">
@@ -2358,7 +2290,7 @@ export default function FacilitiesSetupPage() {
                       </td>
                       <td className="px-4 py-3 text-center">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                             c.is_active !== 0
                               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                               : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
@@ -2405,25 +2337,25 @@ export default function FacilitiesSetupPage() {
 
 
       {activeTab === "personnel" && (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {/* Controls Bar */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1">
-              <div className="relative min-w-[220px] flex-1 max-w-md">
-                <Search className="absolute left-3 top-2.5 text-slate-400" size={15} />
+          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+              <div className="relative min-w-[200px] flex-1 max-w-md">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
                 <input
                   type="text"
-                  placeholder="Search personnel by name, code or supervisor..."
+                  placeholder="Search personnel..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                 />
               </div>
 
               <select
                 value={filterCategory}
                 onChange={(e) => setFilterCategory(e.target.value)}
-                className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
+                className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
               >
                 <option value="ALL">All Categories</option>
                 {CATEGORIES.map((c) => (
@@ -2433,21 +2365,14 @@ export default function FacilitiesSetupPage() {
                 ))}
               </select>
             </div>
-
-            <button
-              onClick={() => handleOpenPersonnelModal()}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
-            >
-              <UserPlus size={15} />
-              + Add Service Personnel
-            </button>
+            <span className="text-xs text-slate-400 px-1">{filteredPersonnel.length} crew</span>
           </div>
 
           {/* Personnel Table */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800 uppercase tracking-wider text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-medium border-b border-slate-200 dark:border-slate-800 uppercase tracking-wider text-xs">
                   <tr>
                     <th className="p-3.5 pl-5">Personnel Name & HR Code</th>
                     <th className="p-3.5">Service Category</th>
@@ -2472,11 +2397,11 @@ export default function FacilitiesSetupPage() {
                         <tr key={per.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
                           <td className="p-3.5 pl-5">
                             <div className="flex items-center gap-2.5">
-                              <div className="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-xs uppercase">
+                              <div className="w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-medium text-xs uppercase">
                                 {per.name.slice(0, 2)}
                               </div>
                               <div>
-                                <span className="font-bold text-slate-900 dark:text-white block">{per.name}</span>
+                                <span className="font-medium text-slate-900 dark:text-white block">{per.name}</span>
                                 <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                                   {per.employee_code ? (
                                     <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
@@ -2531,11 +2456,11 @@ export default function FacilitiesSetupPage() {
 
                           <td className="p-3.5">
                             {per.is_active ? (
-                              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
                                 Active
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
                                 Inactive
                               </span>
                             )}
@@ -2574,40 +2499,25 @@ export default function FacilitiesSetupPage() {
       {/* TAB: POSITIONS & JOB ROLES */}
       {/* ========================================================================= */}
       {activeTab === "positions" && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1">
-              <div className="relative min-w-[220px] flex-1 max-w-md">
-                <Search className="absolute left-3 top-2.5 text-slate-400" size={15} />
-                <input
-                  type="text"
-                  placeholder="Search positions by title, code or department..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                />
-              </div>
-              <span className="text-xs text-slate-500 font-medium px-2">
-                Total: <strong>{filteredPositions.length}</strong> positions
-              </span>
-              <span className="text-[11px] text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/50 px-2.5 py-1 rounded-lg border border-blue-200 dark:border-blue-800 font-medium hidden md:inline-block">
-                💼 Auto-populates into Service Personnel &amp; Workforce Roster
-              </span>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="relative min-w-[200px] flex-1 max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+              <input
+                type="text"
+                placeholder="Search positions..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              />
             </div>
-
-            <button
-              onClick={() => handleOpenPositionModal()}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
-            >
-              <Plus size={15} />
-              + Add Position
-            </button>
+            <span className="text-xs text-slate-400 px-1">{filteredPositions.length} positions</span>
           </div>
 
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800 uppercase tracking-wider text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-medium border-b border-slate-200 dark:border-slate-800 uppercase tracking-wider text-xs">
                   <tr>
                     <th className="p-3.5 pl-5 w-12 text-center">#</th>
                     <th className="p-3.5">Position / Role Title</th>
@@ -2629,7 +2539,7 @@ export default function FacilitiesSetupPage() {
                     filteredPositions.map((pos, idx) => (
                       <tr key={pos.id || idx} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
                         <td className="p-3.5 pl-5 text-center text-slate-400 font-mono">{idx + 1}</td>
-                        <td className="p-3.5 font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
+                        <td className="p-3.5 font-medium text-slate-900 dark:text-white flex items-center gap-2.5">
                           <span className="p-2 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 rounded-xl">
                             <Briefcase size={14} />
                           </span>
@@ -2646,7 +2556,7 @@ export default function FacilitiesSetupPage() {
                         </td>
                         <td className="p-3.5 text-center">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                            className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
                               pos.is_active !== 0
                                 ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800"
                                 : "bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800"
@@ -2692,29 +2602,22 @@ export default function FacilitiesSetupPage() {
       {/* TAB 2: SUPERVISORS */}
       {/* ========================================================================= */}
       {activeTab === "supervisors" && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="relative min-w-[240px] flex-1 max-w-md">
-              <Search className="absolute left-3 top-2.5 text-slate-400" size={15} />
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="relative min-w-[200px] flex-1 max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
               <input
                 type="text"
                 placeholder="Search supervisors..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
+                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
               />
             </div>
-
-            <button
-              onClick={() => handleOpenSupervisorModal()}
-              className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-sm transition-all"
-            >
-              <UserPlus size={15} />
-              + Add / Link Supervisor
-            </button>
+            <span className="text-xs text-slate-400 px-1">{filteredSupervisors.length} supervisors</span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {filteredSupervisors.length === 0 ? (
               <div className="col-span-full text-center py-12 text-slate-400 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
                 No supervisors configured yet. Click "+ Add / Link Supervisor" to set up operational leadership.
@@ -2727,11 +2630,11 @@ export default function FacilitiesSetupPage() {
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-2xl bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold text-sm">
+                      <div className="w-10 h-10 rounded-2xl bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 flex items-center justify-center font-medium text-sm">
                         {sup.name.slice(0, 2).toUpperCase()}
                       </div>
                       <div>
-                        <h3 className="font-bold text-slate-900 dark:text-white text-sm">{sup.name}</h3>
+                        <h3 className="font-medium text-slate-900 dark:text-white text-sm">{sup.name}</h3>
                         <div className="flex items-center gap-1.5 mt-0.5">
                           {sup.employee_code && (
                             <span className="text-xs font-mono px-1.5 py-0.2 rounded bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300">
@@ -2804,21 +2707,8 @@ export default function FacilitiesSetupPage() {
       {/* TAB 3: OPERATIONAL SHIFTS */}
       {/* ========================================================================= */}
       {activeTab === "shifts" && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <span className="text-xs text-slate-500 font-medium">
-              Configure daily duty rosters and active inspection timeframes for soft facilities teams.
-            </span>
-            <button
-              onClick={() => handleOpenShiftModal()}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition-all"
-            >
-              <Plus size={15} />
-              + Add New Shift
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             {shifts.map((shift) => (
               <div
                 key={shift.id}
@@ -2826,10 +2716,10 @@ export default function FacilitiesSetupPage() {
               >
                 <div className="flex items-start justify-between">
                   <div>
-                    <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold">
+                    <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-medium">
                       {shift.code}
                     </span>
-                    <h3 className="font-bold text-slate-900 dark:text-white text-sm mt-1">{shift.name}</h3>
+                    <h3 className="font-medium text-slate-900 dark:text-white text-sm mt-1">{shift.name}</h3>
                   </div>
 
                   <div className="flex items-center gap-1">
@@ -2851,14 +2741,14 @@ export default function FacilitiesSetupPage() {
                 <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl flex items-center justify-between">
                   <div className="text-center">
                     <span className="text-xs text-slate-400 block uppercase">Start</span>
-                    <span className="text-sm font-bold text-slate-800 dark:text-white font-mono">
+                    <span className="text-sm font-medium text-slate-800 dark:text-white font-mono">
                       {shift.start_time?.slice(0, 5)}
                     </span>
                   </div>
-                  <span className="text-slate-400 font-bold">➔</span>
+                  <span className="text-slate-400 font-medium">➔</span>
                   <div className="text-center">
                     <span className="text-xs text-slate-400 block uppercase">End</span>
-                    <span className="text-sm font-bold text-slate-800 dark:text-white font-mono">
+                    <span className="text-sm font-medium text-slate-800 dark:text-white font-mono">
                       {shift.end_time?.slice(0, 5)}
                     </span>
                   </div>
@@ -2871,7 +2761,7 @@ export default function FacilitiesSetupPage() {
                 <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
                   <span className="text-slate-400">Status</span>
                   {shift.is_active ? (
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+                    <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
                       <CheckCircle2 size={12} /> Active
                     </span>
                   ) : (
@@ -2890,264 +2780,151 @@ export default function FacilitiesSetupPage() {
       {/* ========================================================================= */}
       {activeTab === "checklists" && (
         <div className="space-y-4">
-          {/* Sub-tab Navigation */}
-          <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800">
-            <button
-              onClick={() => setChecklistSubTab("templates")}
-              className={`flex items-center gap-2 pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
-                checklistSubTab === "templates"
-                  ? "border-emerald-600 text-emerald-600 dark:text-emerald-400 font-bold"
-                  : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-              }`}
-            >
-              <ClipboardList size={14} />
-              Checklist Templates Register ({checklistTemplates.length})
-            </button>
-            <button
-              onClick={() => setChecklistSubTab("assigned-runs")}
-              className={`flex items-center gap-2 pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
-                checklistSubTab === "assigned-runs"
-                  ? "border-emerald-600 text-emerald-600 dark:text-emerald-400 font-bold"
-                  : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-              }`}
-            >
-              <Calendar size={14} />
-              Daily Assigned Runs & Field Inspections ({assignedRuns.length})
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="flex flex-wrap items-center gap-2 flex-1">
+              <div className="relative min-w-[200px] flex-1 max-w-md">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+                <input
+                  type="text"
+                  placeholder="Search checklists..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full bg-slate-50 dark:bg-slate-800 pl-8 pr-3 py-1.5 rounded-lg text-xs text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                />
+              </div>
+
+              <select
+                value={filterServiceLine}
+                onChange={(e) => setFilterServiceLine(e.target.value)}
+                className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 py-1.5 px-2.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              >
+                <option value="ALL">All Service Lines</option>
+                {CHECKLIST_SERVICE_LINES.map((sl) => (
+                  <option key={sl.value} value={sl.value}>
+                    {sl.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <span className="text-xs text-slate-400 px-1">{checklistTemplates.length} checklists</span>
           </div>
 
-          {checklistSubTab === "templates" && (
-            <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                <div className="flex flex-wrap items-center gap-2.5 flex-1">
-                  <div className="relative min-w-[220px] flex-1 max-w-md">
-                    <Search className="absolute left-3 top-2.5 text-slate-400" size={15} />
-                    <input
-                      type="text"
-                      placeholder="Search template name, code, service line..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-slate-800 pl-9 pr-4 py-2 rounded-xl text-xs text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                    />
-                  </div>
-
-                  <select
-                    value={filterServiceLine}
-                    onChange={(e) => setFilterServiceLine(e.target.value)}
-                    className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 py-2 px-3 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                  >
-                    <option value="ALL">All Service Lines</option>
-                    {CHECKLIST_SERVICE_LINES.map((sl) => (
-                      <option key={sl.value} value={sl.value}>
-                        {sl.icon} {sl.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <button
-                  onClick={() => handleOpenChecklistModal()}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition-all whitespace-nowrap"
-                >
-                  <Plus size={15} />
-                  + Create Checklist Template
-                </button>
-              </div>
-
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 font-semibold text-slate-600 dark:text-slate-300">
-                      <tr>
-                        <th className="px-4 py-3">Template Code</th>
-                        <th className="px-4 py-3">Template Name</th>
-                        <th className="px-4 py-3">Service Line</th>
-                        <th className="px-4 py-3">Criteria Items</th>
-                        <th className="px-4 py-3">Critical Checks</th>
-                        <th className="px-4 py-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
-                      {checklistTemplates
-                        .filter((tpl) => {
-                          const matchSearch =
-                            !searchTerm ||
-                            tpl.template_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                            tpl.template_code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                            tpl.service_line?.toLowerCase().includes(searchTerm.toLowerCase());
-                          const matchLine =
-                            filterServiceLine === "ALL" || tpl.service_line === filterServiceLine;
-                          return matchSearch && matchLine;
-                        })
-                        .map((tpl) => {
-                          const items = Array.isArray(tpl.items) ? tpl.items : [];
-                          const criticalCount = items.filter((i) => i.is_critical).length;
-                          return (
-                            <tr
-                              key={tpl.id}
-                              className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors"
+          <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 font-medium text-slate-600 dark:text-slate-300">
+                  <tr>
+                    <th className="px-3 py-2">Inspection Checklist</th>
+                    <th className="px-3 py-2">Service Line</th>
+                    <th className="px-3 py-2">Items</th>
+                    <th className="px-3 py-2">Critical</th>
+                    <th className="px-3 py-2 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
+                  {checklistTemplates
+                    .filter((tpl) => {
+                      const matchSearch =
+                        !searchTerm ||
+                        tpl.template_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                        tpl.template_code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                        tpl.service_line?.toLowerCase().includes(searchTerm.toLowerCase());
+                      const matchLine =
+                        filterServiceLine === "ALL" || tpl.service_line === filterServiceLine;
+                      return matchSearch && matchLine;
+                    })
+                    .map((tpl) => {
+                      const items = Array.isArray(tpl.items) ? tpl.items : [];
+                      const itemCount = items.length || Number(tpl.item_count || 0);
+                      const sectionCount = new Set(items.map((i) => i.section_header).filter(Boolean)).size;
+                      const criticalCount = items.filter((i) => i.is_critical).length;
+                      return (
+                        <tr
+                          key={tpl.id}
+                          className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors"
+                        >
+                          <td className="px-3 py-2">
+                            <button
+                              type="button"
+                              onClick={() => { setPreviewResponses({}); setPreviewTemplate(tpl); }}
+                              className="font-medium text-slate-900 dark:text-white hover:text-emerald-600 dark:hover:text-emerald-400 text-left block"
                             >
-                              <td className="px-4 py-3 font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                                {tpl.template_code || `TPL-${tpl.id}`}
-                              </td>
-                              <td className="px-4 py-3">
-                                <span className="font-bold text-slate-900 dark:text-white block">
-                                  {tpl.template_name}
-                                </span>
-                                <span className="text-xs text-slate-400 line-clamp-1">
-                                  {tpl.description || "Digital audit checklist"}
-                                </span>
-                              </td>
-                              <td className="px-4 py-3">
-                                <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-semibold text-xs inline-flex items-center gap-1">
-                                  {CHECKLIST_SERVICE_LINES.find((s) => s.value === tpl.service_line)?.icon || "📋"}{" "}
-                                  {CHECKLIST_SERVICE_LINES.find((s) => s.value === tpl.service_line)?.label ||
-                                    tpl.service_line?.replace(/_/g, " ")}
-                                </span>
-                              </td>
-                              <td className="px-4 py-3 font-semibold">
-                                {items.length} checks
-                              </td>
-                              <td className="px-4 py-3">
-                                {criticalCount > 0 ? (
-                                  <span className="text-red-600 dark:text-red-400 font-bold flex items-center gap-1 text-xs">
-                                    <AlertCircle size={12} /> {criticalCount} Critical
-                                  </span>
-                                ) : (
-                                  <span className="text-slate-400 text-xs">None</span>
-                                )}
-                              </td>
-                              <td className="px-4 py-3 text-right">
-                                <div className="flex items-center justify-end gap-1.5">
-                                  <button
-                                    onClick={() => handleOpenDispatch(tpl)}
-                                    className="px-2.5 py-1 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 rounded-lg text-xs font-semibold flex items-center gap-1"
-                                    title="Dispatch Checklist Task"
-                                  >
-                                    <CheckSquare size={13} /> Dispatch Task
-                                  </button>
-                                  <button
-                                    onClick={() => setPreviewTemplate(tpl)}
-                                    className="px-2.5 py-1 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-xs font-semibold flex items-center gap-1"
-                                    title="Preview Items"
-                                  >
-                                    <Eye size={13} /> View
-                                  </button>
-                                  <button
-                                    onClick={() => handleOpenChecklistModal(tpl)}
-                                    className="px-2.5 py-1 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-lg text-xs font-semibold flex items-center gap-1"
-                                    title="Edit Template"
-                                  >
-                                    <Edit2 size={13} /> Edit
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeleteChecklist(tpl.id)}
-                                    className="p-1 text-slate-400 hover:text-red-600 rounded-lg"
-                                    title="Delete Template"
-                                  >
-                                    <Trash2 size={13} />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      {checklistTemplates.length === 0 && (
-                        <tr>
-                          <td colSpan="6" className="text-center py-8 text-slate-400 text-sm">
-                            No inspection checklist templates configured yet. Click "+ Create Checklist Template" to build one.
+                              {tpl.template_name}
+                            </button>
+                            <span className="text-[11px] text-slate-400 line-clamp-1">
+                              {tpl.description || "Inspection checklist"}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2">
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-medium text-[11px] inline-flex items-center gap-1">
+                              {CHECKLIST_SERVICE_LINES.find((s) => s.value === tpl.service_line)?.icon || "📋"}{" "}
+                              {CHECKLIST_SERVICE_LINES.find((s) => s.value === tpl.service_line)?.label ||
+                                tpl.service_line?.replace(/_/g, " ")}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2 whitespace-nowrap">
+                            <span>{itemCount} {itemCount === 1 ? "item" : "items"}</span>
+                            {sectionCount > 0 && (
+                              <span className="text-[11px] text-slate-400 ml-1">
+                                ({sectionCount} {sectionCount === 1 ? "section" : "sections"})
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 whitespace-nowrap">
+                            {criticalCount > 0 ? (
+                              <span className="text-red-600 dark:text-red-400 font-medium flex items-center gap-1 text-xs">
+                                <AlertCircle size={12} /> {criticalCount} Critical
+                              </span>
+                            ) : (
+                              <span className="text-slate-400">None</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-right">
+                            <div className="flex items-center justify-end gap-1">
+                              <button
+                                onClick={() => handleOpenDispatch(tpl)}
+                                className="px-2 py-1 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 rounded-lg text-xs font-medium flex items-center gap-1"
+                                title="Dispatch Inspection"
+                              >
+                                <CheckSquare size={12} /> Dispatch
+                              </button>
+                              <button
+                                onClick={() => { setPreviewResponses({}); setPreviewTemplate(tpl); }}
+                                className="px-2 py-1 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-xs font-medium flex items-center gap-1"
+                                title="Open Inspection Checklist"
+                              >
+                                <Eye size={12} /> Inspect
+                              </button>
+                              <button
+                                onClick={() => handleOpenChecklistModal(tpl)}
+                                className="px-2 py-1 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-lg text-xs font-medium flex items-center gap-1"
+                                title="Edit Checklist"
+                              >
+                                <Edit2 size={12} /> Edit
+                              </button>
+                              <button
+                                onClick={() => handleDeleteChecklist(tpl.id)}
+                                className="p-1 text-slate-400 hover:text-red-600 rounded-lg"
+                                title="Delete Checklist"
+                              >
+                                <Trash2 size={12} />
+                              </button>
+                            </div>
                           </td>
                         </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {checklistSubTab === "assigned-runs" && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-              <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  Active Daily Inspection & Task Runs
-                </h3>
-                <Link to="/facilities/soft-services" className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-semibold flex items-center gap-1">
-                  Open Soft Services Workspace →
-                </Link>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 font-semibold text-slate-600 dark:text-slate-300">
+                      );
+                    })}
+                  {checklistTemplates.length === 0 && (
                     <tr>
-                      <th className="px-4 py-3">Task No / Title</th>
-                      <th className="px-3 py-3">Property</th>
-                      <th className="px-3 py-3">Assigned Personnel</th>
-                      <th className="px-3 py-3">Scheduled Date</th>
-                      <th className="px-3 py-3">Shift</th>
-                      <th className="px-3 py-3">Priority</th>
-                      <th className="px-3 py-3">Status</th>
-                      <th className="px-3 py-3">Supervisor Sign-off</th>
+                      <td colSpan="6" className="text-center py-8 text-slate-400 text-xs">
+                        No inspection checklists configured yet. Click &quot;Create Checklist&quot; in the header.
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {assignedRuns.map((t) => (
-                      <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                        <td className="px-4 py-3">
-                          <span className="font-mono text-[10px] text-slate-400 block">{t.task_no}</span>
-                          <span className="font-bold text-slate-800 dark:text-white block">{t.title}</span>
-                        </td>
-                        <td className="px-3 py-3 text-slate-700 dark:text-slate-300">{t.property_name || "Estate Site"}</td>
-                        <td className="px-3 py-3 font-medium text-slate-800 dark:text-slate-200">{t.assigned_to_name}</td>
-                        <td className="px-3 py-3 font-mono">{t.scheduled_date ? String(t.scheduled_date).slice(0, 10) : "Today"}</td>
-                        <td className="px-3 py-3">
-                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-bold text-[10px]">
-                            {t.shift}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 font-semibold">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            t.priority === "URGENT" || t.priority === "HIGH"
-                              ? "bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300"
-                              : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                          }`}>
-                            {t.priority || "NORMAL"}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            t.status === "COMPLETED" || t.status === "VERIFIED"
-                              ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"
-                              : t.status === "IN_PROGRESS"
-                              ? "bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300"
-                              : "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300"
-                          }`}>
-                            {t.status || "PENDING"}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3">
-                          {t.supervisor_signoff ? (
-                            <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1 text-[11px]">
-                              <CheckCircle2 size={12} /> Approved
-                            </span>
-                          ) : (
-                            <span className="text-slate-400 text-[11px]">Pending Signoff</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                    {assignedRuns.length === 0 && (
-                      <tr>
-                        <td colSpan="8" className="text-center py-8 text-slate-400 text-sm">
-                          No daily inspection runs dispatched yet. Dispatch tasks from the Checklist Templates Register.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                  )}
+                </tbody>
+              </table>
             </div>
-          )}
+          </div>
         </div>
       )}
 
@@ -3161,36 +2938,25 @@ export default function FacilitiesSetupPage() {
       {/* TAB 5: CONTRACTORS & SERVICE VENDORS */}
       {/* ========================================================================= */}
       {activeTab === "contractors" && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1">
-              <div className="relative min-w-[220px] flex-1 max-w-md">
-                <Search className="absolute left-3 top-2.5 text-slate-400" size={15} />
-                <input
-                  type="text"
-                  placeholder="Search contractors by company name, contact, phone..."
-                  className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              <span className="text-xs text-slate-500 font-medium px-2">
-                Total: <strong>{filteredContractors.length}</strong> vendors
-              </span>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="relative min-w-[200px] flex-1 max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+              <input
+                type="text"
+                placeholder="Search contractors..."
+                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
-
-            <button
-              onClick={() => handleOpenContractorModal()}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all"
-            >
-              <Plus size={15} /> Register Service Contractor
-            </button>
+            <span className="text-xs text-slate-400 px-1">{filteredContractors.length} contractors</span>
           </div>
 
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800 uppercase tracking-wider text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-medium border-b border-slate-200 dark:border-slate-800 uppercase tracking-wider text-xs">
                   <tr>
                     <th className="p-3.5 w-12 text-center">#</th>
                     <th className="p-3.5 min-w-[200px]">Contractor / Company</th>
@@ -3206,7 +2972,7 @@ export default function FacilitiesSetupPage() {
                   {filteredContractors.map((c, idx) => (
                     <tr key={c.id || idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
                       <td className="p-3.5 text-center text-slate-400 font-mono">{idx + 1}</td>
-                      <td className="p-3.5 font-bold text-slate-800 dark:text-slate-100">
+                      <td className="p-3.5 font-medium text-slate-800 dark:text-slate-100">
                         {c.supplier_name || c.name}
                         {c.supplier_code && (
                           <span className="block text-xs text-slate-400 font-mono font-normal">
@@ -3215,7 +2981,7 @@ export default function FacilitiesSetupPage() {
                         )}
                       </td>
                       <td className="p-3.5">
-                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                           {c.supplier_type || "LOCAL"}
                         </span>
                       </td>
@@ -3280,36 +3046,25 @@ export default function FacilitiesSetupPage() {
       {/* TAB 6: ROOMS & SPACES */}
       {/* ========================================================================= */}
       {activeTab === "spaces" && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1">
-              <div className="relative min-w-[220px] flex-1 max-w-md">
-                <Search className="absolute left-3 top-2.5 text-slate-400" size={15} />
-                <input
-                  type="text"
-                  placeholder="Search rooms & spaces by name, code, floor, property..."
-                  className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              <span className="text-xs text-slate-500 font-medium px-2">
-                Total: <strong>{filteredSpaces.length}</strong> spaces
-              </span>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="relative min-w-[200px] flex-1 max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+              <input
+                type="text"
+                placeholder="Search spaces..."
+                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
-
-            <button
-              onClick={() => handleOpenSpaceModal()}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition-all"
-            >
-              <Plus size={15} /> Add Room / Space
-            </button>
+            <span className="text-xs text-slate-400 px-1">{filteredSpaces.length} spaces</span>
           </div>
 
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800 uppercase tracking-wider text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-medium border-b border-slate-200 dark:border-slate-800 uppercase tracking-wider text-xs">
                   <tr>
                     <th className="p-3.5 w-12 text-center">#</th>
                     <th className="p-3.5 min-w-[220px]">Room / Space Name</th>
@@ -3327,7 +3082,7 @@ export default function FacilitiesSetupPage() {
                   {filteredSpaces.map((sp, idx) => (
                     <tr key={sp.id || idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
                       <td className="p-3.5 text-center text-slate-400 font-mono">{idx + 1}</td>
-                      <td className="p-3.5 font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                      <td className="p-3.5 font-medium text-slate-800 dark:text-slate-100 flex items-center gap-2">
                         <span className="p-1.5 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 rounded-lg">
                           🚪
                         </span>
@@ -3338,7 +3093,7 @@ export default function FacilitiesSetupPage() {
                         {sp.property_name || "Portfolio Estate"}
                       </td>
                       <td className="p-3.5">
-                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                           {String(sp.space_type || "MEETING_ROOM").replace(/_/g, " ")}
                         </span>
                       </td>
@@ -3351,7 +3106,7 @@ export default function FacilitiesSetupPage() {
                       </td>
                       <td className="p-3.5">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold border ${
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${
                             sp.is_active !== 0
                               ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300"
                               : "bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800"
@@ -3400,33 +3155,19 @@ export default function FacilitiesSetupPage() {
       {/* TAB 7: SANITATION CHECKPOINTS */}
       {/* ========================================================================= */}
       {activeTab === "sanitation" && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1">
-              <div className="relative min-w-[220px] flex-1 max-w-md">
-                <Search className="absolute left-3 top-2.5 text-slate-400" size={15} />
-                <input
-                  type="text"
-                  placeholder="Search sanitation checkpoints by name, code, description..."
-                  className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              <span className="text-xs text-slate-500 font-medium px-2">
-                Total: <strong>{filteredSanitationCheckpoints.length}</strong> checkpoints
-              </span>
-              <span className="text-[11px] text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-lg border border-emerald-200 dark:border-emerald-800 font-medium hidden md:inline-block">
-                ✨ Propagates automatically into Soft Facilities Hygiene Audits
-              </span>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="relative min-w-[200px] flex-1 max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+              <input
+                type="text"
+                placeholder="Search checkpoints..."
+                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
-
-            <button
-              onClick={() => handleOpenSanitationModal()}
-              className="btn btn-primary inline-flex items-center gap-2 text-xs py-2 px-3.5 shadow-sm active:scale-95 whitespace-nowrap bg-emerald-600 hover:bg-emerald-500 text-white"
-            >
-              <Plus size={14} /> Add Sanitation Checkpoint
-            </button>
+            <span className="text-xs text-slate-400 px-1">{filteredSanitationCheckpoints.length} checkpoints</span>
           </div>
 
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
@@ -3444,7 +3185,7 @@ export default function FacilitiesSetupPage() {
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {filteredSanitationCheckpoints.map((cp) => (
                     <tr key={cp.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                      <td className="px-4 py-3 font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-white flex items-center gap-2">
                         <Sparkles size={14} className="text-emerald-500 flex-shrink-0" />
                         {cp.name}
                       </td>
@@ -3458,7 +3199,7 @@ export default function FacilitiesSetupPage() {
                       </td>
                       <td className="px-4 py-3 text-center">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
                             cp.is_active !== 0
                               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                               : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
@@ -3507,33 +3248,19 @@ export default function FacilitiesSetupPage() {
       {/* TAB 8: WASTE STREAMS & TYPES */}
       {/* ========================================================================= */}
       {activeTab === "waste-streams" && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2.5 flex-1">
-              <div className="relative min-w-[220px] flex-1 max-w-md">
-                <Search className="absolute left-3 top-2.5 text-slate-400" size={15} />
-                <input
-                  type="text"
-                  placeholder="Search waste streams by name, code, hazard level, unit..."
-                  className="w-full pl-9 pr-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              <span className="text-xs text-slate-500 font-medium px-2">
-                Total: <strong>{filteredWasteStreams.length}</strong> streams
-              </span>
-              <span className="text-[11px] text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-800 font-medium hidden md:inline-block">
-                🗑️ Populates disposal manifests and carrier logging in Soft Services
-              </span>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="relative min-w-[200px] flex-1 max-w-md">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+              <input
+                type="text"
+                placeholder="Search waste streams..."
+                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
-
-            <button
-              onClick={() => handleOpenWasteStreamModal()}
-              className="btn btn-primary inline-flex items-center gap-2 text-xs py-2 px-3.5 shadow-sm active:scale-95 whitespace-nowrap bg-rose-600 hover:bg-rose-500 text-white"
-            >
-              <Plus size={14} /> Add Waste Stream / Type
-            </button>
+            <span className="text-xs text-slate-400 px-1">{filteredWasteStreams.length} streams</span>
           </div>
 
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
@@ -3553,7 +3280,7 @@ export default function FacilitiesSetupPage() {
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {filteredWasteStreams.map((ws) => (
                     <tr key={ws.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                      <td className="px-4 py-3 font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-white flex items-center gap-2">
                         <Trash2 size={14} className="text-rose-500 flex-shrink-0" />
                         {ws.name}
                       </td>
@@ -3563,13 +3290,13 @@ export default function FacilitiesSetupPage() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="font-mono font-bold text-[10px] px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                        <span className="font-mono font-medium text-[10px] px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                           {ws.default_unit || "BINS"}
                         </span>
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
                             ws.hazard_level === "HIGH"
                               ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
                               : ws.hazard_level === "LOW"
@@ -3585,7 +3312,7 @@ export default function FacilitiesSetupPage() {
                       </td>
                       <td className="px-4 py-3 text-center">
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
                             ws.is_active !== 0
                               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
                               : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
@@ -3634,13 +3361,13 @@ export default function FacilitiesSetupPage() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden my-auto sm:my-8">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-850">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-medium text-slate-900 dark:text-white flex items-center gap-2">
                 <Users size={18} className="text-emerald-600" />
                 {editingPersonnel ? "Edit Service Personnel" : "Register / Link Service Personnel"}
               </h3>
               <button
                 onClick={() => setShowPersonnelModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1"
+                className="text-slate-400 hover:text-slate-600 text-sm font-medium p-1"
               >
                 ✕
               </button>
@@ -3808,7 +3535,7 @@ export default function FacilitiesSetupPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-bold shadow-sm transition-all"
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-medium shadow-sm transition-all"
                 >
                   {saving ? "Saving..." : editingPersonnel ? "Update Personnel" : "Save & Register Personnel"}
                 </button>
@@ -3828,13 +3555,13 @@ export default function FacilitiesSetupPage() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden my-auto sm:my-8">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-850">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-medium text-slate-900 dark:text-white flex items-center gap-2">
                 <UserCheck size={18} className="text-purple-600" />
                 {editingSupervisor ? "Edit Supervisor" : "Link & Assign Supervisor"}
               </h3>
               <button
                 onClick={() => setShowSupervisorModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1"
+                className="text-slate-400 hover:text-slate-600 text-sm font-medium p-1"
               >
                 ✕
               </button>
@@ -3956,7 +3683,7 @@ export default function FacilitiesSetupPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-sm font-bold shadow-sm transition-all"
+                  className="px-5 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-sm font-medium shadow-sm transition-all"
                 >
                   {saving ? "Saving..." : editingSupervisor ? "Update Supervisor" : "Save Supervisor"}
                 </button>
@@ -3976,13 +3703,13 @@ export default function FacilitiesSetupPage() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto sm:my-8">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-850">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-medium text-slate-900 dark:text-white flex items-center gap-2">
                 <Clock size={18} className="text-blue-600" />
                 {editingShift ? "Edit Operational Shift" : "Create Operational Shift"}
               </h3>
               <button
                 onClick={() => setShowShiftModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1"
+                className="text-slate-400 hover:text-slate-600 text-sm font-medium p-1"
               >
                 ✕
               </button>
@@ -4019,7 +3746,7 @@ export default function FacilitiesSetupPage() {
                   <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
                     Start Time <span className="text-red-500">*</span>
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="time"
                     value={shiftForm.start_time}
                     onChange={(e) => setShiftForm({ ...shiftForm, start_time: e.target.value })}
@@ -4032,7 +3759,7 @@ export default function FacilitiesSetupPage() {
                   <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
                     End Time <span className="text-red-500">*</span>
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="time"
                     value={shiftForm.end_time}
                     onChange={(e) => setShiftForm({ ...shiftForm, end_time: e.target.value })}
@@ -4077,7 +3804,7 @@ export default function FacilitiesSetupPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-sm font-bold shadow-sm transition-all"
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-sm font-medium shadow-sm transition-all"
                 >
                   {saving ? "Saving..." : editingShift ? "Update Shift" : "Save Shift"}
                 </button>
@@ -4095,13 +3822,13 @@ export default function FacilitiesSetupPage() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden my-auto sm:my-8">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-850">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-medium text-slate-900 dark:text-white flex items-center gap-2">
                 <ClipboardList size={18} className="text-emerald-600" />
-                {editingTemplate ? "Edit Inspection Checklist Template" : "Create Inspection Checklist Template"}
+                {editingTemplate ? "Edit Inspection Checklist" : "Create Inspection Checklist"}
               </h3>
               <button
                 onClick={() => setShowChecklistModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1"
+                className="text-slate-400 hover:text-slate-600 text-sm font-medium p-1"
               >
                 ✕
               </button>
@@ -4109,28 +3836,17 @@ export default function FacilitiesSetupPage() {
 
             <form onSubmit={handleSaveChecklist} className="p-6 space-y-5 text-xs">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                <div className="lg:col-span-2">
+                <div className="md:col-span-2 lg:col-span-3">
                   <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
-                    Template Name <span className="text-red-500">*</span>
+                    Checklist Name <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
                     placeholder="e.g. Daily Restroom & Common Area Janitorial Audit"
                     value={checklistForm.template_name}
                     onChange={(e) => setChecklistForm({ ...checklistForm, template_name: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-200"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs font-normal text-slate-800 dark:text-slate-200"
                     required
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">Template Code</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. TPL-JAN-01"
-                    value={checklistForm.template_code}
-                    onChange={(e) => setChecklistForm({ ...checklistForm, template_code: e.target.value.toUpperCase() })}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-200 font-mono"
                   />
                 </div>
 
@@ -4141,11 +3857,11 @@ export default function FacilitiesSetupPage() {
                   <select
                     value={checklistForm.service_line}
                     onChange={(e) => setChecklistForm({ ...checklistForm, service_line: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-200 font-semibold"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs font-normal text-slate-800 dark:text-slate-200"
                   >
                     {CHECKLIST_SERVICE_LINES.map((sl) => (
                       <option key={sl.value} value={sl.value}>
-                        {sl.icon} {sl.label}
+                        {sl.label}
                       </option>
                     ))}
                   </select>
@@ -4158,120 +3874,104 @@ export default function FacilitiesSetupPage() {
                     placeholder="e.g. Standard morning shift quality verification checklist for operatives"
                     value={checklistForm.description}
                     onChange={(e) => setChecklistForm({ ...checklistForm, description: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-200"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs font-normal text-slate-800 dark:text-slate-200"
                   />
                 </div>
               </div>
 
               {/* Dynamic Criteria Items Builder */}
-              <div className="border border-slate-200 dark:border-slate-800 rounded-2xl p-4 bg-white dark:bg-slate-900 space-y-3">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-xl p-3 bg-white dark:bg-slate-900 space-y-2.5">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
                   <div>
-                    <h4 className="font-bold text-slate-900 dark:text-white text-xs flex items-center gap-1.5">
+                    <h4 className="font-medium text-slate-800 dark:text-white text-xs flex items-center gap-1.5">
                       <CheckSquare size={14} className="text-emerald-500" />
-                      Inspection Criteria & Checklist Items ({checklistForm.items.length})
+                      Checklist Items ({checklistForm.items.length})
                     </h4>
-                    <p className="text-xs text-slate-500">
-                      Specify the inspection checks, verification type, and critical pass/fail criteria.
-                    </p>
                   </div>
                   <button
                     type="button"
                     onClick={handleAddChecklistItem}
-                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-semibold flex items-center gap-1 shadow-sm"
+                    className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-medium flex items-center gap-1 shadow-sm"
                   >
-                    <Plus size={13} /> Add Check Item
+                    <Plus size={12} /> Add Item
                   </button>
                 </div>
 
-                <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1">
+                <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[340px] overflow-y-auto pr-1">
                   {checklistForm.items.map((item, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3 bg-white dark:bg-slate-850 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5"
-                    >
-                      <div className="flex items-start gap-2">
-                        <span className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold flex items-center justify-center text-xs mt-2 flex-shrink-0">
-                          {idx + 1}
-                        </span>
-                        <div className="flex-1">
+                    <div key={idx} className="py-2 flex flex-wrap items-center gap-2">
+                      <span className="w-5 text-center font-mono text-[11px] text-slate-400 flex-shrink-0">
+                        {idx + 1}.
+                      </span>
+                      <input
+                        type="text"
+                        placeholder="Check item description..."
+                        value={item.item_text}
+                        onChange={(e) => handleUpdateChecklistItem(idx, "item_text", e.target.value)}
+                        className="flex-1 min-w-[200px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200"
+                        required
+                      />
+                      <select
+                        value={item.field_type}
+                        onChange={(e) => handleUpdateChecklistItem(idx, "field_type", e.target.value)}
+                        className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-700 dark:text-slate-200"
+                      >
+                        <option value="PASS_FAIL">Pass / Fail</option>
+                        <option value="YES_NO_NA">Yes / No / N/A</option>
+                        <option value="NUMERIC_READING">Numeric</option>
+                        <option value="RATING_1_5">Rating 1–5</option>
+                        <option value="TEXT_NOTE">Text Note</option>
+                        <option value="PHOTO_REQUIRED">Photo</option>
+                      </select>
+
+                      {item.field_type === "NUMERIC_READING" && (
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="number"
+                            placeholder="Min"
+                            value={item.min_reading ?? ""}
+                            onChange={(e) => handleUpdateChecklistItem(idx, "min_reading", e.target.value)}
+                            className="w-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-1.5 py-1 text-xs"
+                          />
+                          <input
+                            type="number"
+                            placeholder="Max"
+                            value={item.max_reading ?? ""}
+                            onChange={(e) => handleUpdateChecklistItem(idx, "max_reading", e.target.value)}
+                            className="w-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-1.5 py-1 text-xs"
+                          />
                           <input
                             type="text"
-                            placeholder="Inspection check description (e.g. Check water flow, soap dispensers, odor levels)"
-                            value={item.item_text}
-                            onChange={(e) => handleUpdateChecklistItem(idx, "item_text", e.target.value)}
-                            className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2 text-xs text-slate-800 dark:text-slate-200"
-                            required
+                            placeholder="Unit"
+                            value={item.unit_of_measure ?? ""}
+                            onChange={(e) => handleUpdateChecklistItem(idx, "unit_of_measure", e.target.value)}
+                            className="w-14 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-1.5 py-1 text-xs"
                           />
                         </div>
-                        {checklistForm.items.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveChecklistItem(idx)}
-                            className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg transition-colors mt-1"
-                            title="Remove check item"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        )}
-                      </div>
+                      )}
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pl-7 items-center">
-                        <div>
-                          <label className="text-sm text-slate-400 block mb-0.5">Verification Type</label>
-                          <select
-                            value={item.field_type}
-                            onChange={(e) => handleUpdateChecklistItem(idx, "field_type", e.target.value)}
-                            className="w-full bg-slate-50 dark:bg-slate-800 border rounded-lg p-1.5 text-xs text-slate-800 dark:text-slate-200"
-                          >
-                            <option value="PASS_FAIL">Pass / Fail</option>
-                            <option value="NUMERIC_READING">Numeric Reading (Min/Max)</option>
-                            <option value="TEXT_NOTE">Text / Observation Note</option>
-                            <option value="PHOTO_EVIDENCE">Photo Evidence Only</option>
-                          </select>
-                        </div>
+                      <label className="flex items-center gap-1 cursor-pointer text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(item.is_critical)}
+                          onChange={(e) => handleUpdateChecklistItem(idx, "is_critical", e.target.checked)}
+                          className="w-3.5 h-3.5 text-red-600 rounded"
+                        />
+                        <span className={item.is_critical ? "text-red-600 dark:text-red-400 font-medium" : ""}>
+                          Critical
+                        </span>
+                      </label>
 
-                        {item.field_type === "NUMERIC_READING" ? (
-                          <div className="sm:col-span-2 flex items-center gap-1.5">
-                            <input
-                              type="number"
-                              placeholder="Min"
-                              value={item.min_reading ?? ""}
-                              onChange={(e) => handleUpdateChecklistItem(idx, "min_reading", e.target.value)}
-                              className="w-16 bg-slate-50 dark:bg-slate-800 border rounded-lg p-1.5 text-xs text-slate-800 dark:text-slate-200"
-                            />
-                            <span className="text-slate-400 text-xs">to</span>
-                            <input
-                              type="number"
-                              placeholder="Max"
-                              value={item.max_reading ?? ""}
-                              onChange={(e) => handleUpdateChecklistItem(idx, "max_reading", e.target.value)}
-                              className="w-16 bg-slate-50 dark:bg-slate-800 border rounded-lg p-1.5 text-xs text-slate-800 dark:text-slate-200"
-                            />
-                            <input
-                              type="text"
-                              placeholder="Unit (V, °C, bar)"
-                              value={item.unit_of_measure ?? ""}
-                              onChange={(e) => handleUpdateChecklistItem(idx, "unit_of_measure", e.target.value)}
-                              className="flex-1 bg-slate-50 dark:bg-slate-800 border rounded-lg p-1.5 text-xs text-slate-800 dark:text-slate-200"
-                            />
-                          </div>
-                        ) : (
-                          <div className="sm:col-span-2 flex items-center gap-2 pt-3">
-                            <label className="flex items-center gap-1.5 cursor-pointer text-sm font-semibold text-slate-700 dark:text-slate-300">
-                              <input
-                                type="checkbox"
-                                checked={Boolean(item.is_critical)}
-                                onChange={(e) => handleUpdateChecklistItem(idx, "is_critical", e.target.checked)}
-                                className="w-3.5 h-3.5 text-red-600 rounded"
-                              />
-                              <span className={item.is_critical ? "text-red-600 dark:text-red-400 font-semibold" : ""}>
-                                Critical Check (Triggers Corrective Work Order if Failed)
-                              </span>
-                            </label>
-                          </div>
-                        )}
-                      </div>
+                      {checklistForm.items.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveChecklistItem(idx)}
+                          className="p-1 text-slate-400 hover:text-red-600 rounded"
+                          title="Remove item"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -4288,9 +3988,9 @@ export default function FacilitiesSetupPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-bold shadow-sm transition-all"
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-medium shadow-sm transition-all"
                 >
-                  {saving ? "Saving..." : editingTemplate ? "Update Template" : "Save Checklist Template"}
+                  {saving ? "Saving..." : editingTemplate ? "Update Checklist" : "Save Checklist"}
                 </button>
               </div>
             </form>
@@ -4305,13 +4005,13 @@ export default function FacilitiesSetupPage() {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-fadeIn">
             <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-800/50">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-sm font-medium text-slate-900 dark:text-white flex items-center gap-2">
                 <CheckSquare size={16} className="text-emerald-500" />
                 Dispatch Inspection Task to Personnel
               </h3>
               <button
                 onClick={() => setShowDispatchModal(false)}
-                className="text-slate-400 hover:text-slate-600 font-bold"
+                className="text-slate-400 hover:text-slate-600 font-medium"
               >
                 ✕
               </button>
@@ -4319,10 +4019,10 @@ export default function FacilitiesSetupPage() {
 
             <form onSubmit={handleDispatchTask} className="p-5 space-y-4 text-xs">
               <div className="bg-emerald-50 dark:bg-emerald-950/50 p-3 rounded-xl border border-emerald-200 dark:border-emerald-900/50">
-                <span className="text-[10px] text-emerald-700 dark:text-emerald-300 uppercase font-bold block">
+                <span className="text-[10px] text-emerald-700 dark:text-emerald-300 uppercase font-medium block">
                   Selected Checklist Template
                 </span>
-                <span className="font-bold text-slate-900 dark:text-white text-sm block mt-0.5">
+                <span className="font-medium text-slate-900 dark:text-white text-sm block mt-0.5">
                   {dispatchTemplate.template_name}
                 </span>
                 <span className="text-slate-500 text-[11px] block">
@@ -4423,7 +4123,7 @@ export default function FacilitiesSetupPage() {
               <div className="grid grid-cols-3 gap-3">
                 <div className="col-span-1">
                   <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">Scheduled Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={dispatchForm.scheduled_date}
                     onChange={(e) => setDispatchForm({ ...dispatchForm, scheduled_date: e.target.value })}
@@ -4496,13 +4196,13 @@ export default function FacilitiesSetupPage() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden my-auto sm:my-8 transition-all">
             <div className="sticky top-0 z-10 px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white/95 dark:bg-slate-850/95 backdrop-blur-md">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-medium text-slate-900 dark:text-white flex items-center gap-2">
                 <Building2 size={18} className="text-emerald-600" />
                 {editingContractor ? "Edit Service Contractor" : "Register New Service Contractor / Vendor"}
               </h3>
               <button
                 onClick={() => setShowContractorModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1"
+                className="text-slate-400 hover:text-slate-600 text-sm font-medium p-1"
               >
                 ✕
               </button>
@@ -4635,13 +4335,13 @@ export default function FacilitiesSetupPage() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden my-auto sm:my-8 transition-all">
             <div className="sticky top-0 z-10 px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white/95 dark:bg-slate-850/95 backdrop-blur-md">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-medium text-slate-900 dark:text-white flex items-center gap-2">
                 <DoorOpen size={18} className="text-indigo-600" />
                 {editingSpace ? "Edit Room / Space" : "Configure New Room or Space"}
               </h3>
               <button
                 onClick={() => setShowSpaceModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1"
+                className="text-slate-400 hover:text-slate-600 text-sm font-medium p-1"
               >
                 ✕
               </button>
@@ -4797,13 +4497,13 @@ export default function FacilitiesSetupPage() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden my-auto sm:my-8">
             <div className="sticky top-0 z-10 px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white/95 dark:bg-slate-850/95 backdrop-blur-md">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-medium text-slate-900 dark:text-white flex items-center gap-2">
                 <Layers size={18} className="text-teal-600" />
                 {editingCategory ? "Edit Service Category" : "Add Service Category"}
               </h3>
               <button
                 onClick={() => setShowCategoryModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="text-slate-400 hover:text-slate-600 text-sm font-medium p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 ✕
               </button>
@@ -4900,13 +4600,13 @@ export default function FacilitiesSetupPage() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto sm:my-8">
             <div className="sticky top-0 z-10 px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white/95 dark:bg-slate-850/95 backdrop-blur-md">
-              <h3 className="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
+              <h3 className="font-medium text-slate-900 dark:text-white text-base flex items-center gap-2">
                 <Building2 size={18} className="text-emerald-600" />
                 {editingClient ? "Edit Client" : "Register New Client"}
               </h3>
               <button
                 onClick={() => setShowClientModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="text-slate-400 hover:text-slate-600 text-sm font-medium p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 ✕
               </button>
@@ -5062,7 +4762,7 @@ export default function FacilitiesSetupPage() {
               {/* Tenant Occupancy & Lease Allocation (Synchronized with Tenant Occupancy Register) */}
               <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-3 mt-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-xs text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                  <h4 className="font-medium text-xs text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                     <Building2 size={14} className="text-emerald-600" />
                     Tenant Occupancy &amp; Lease Allocation (Optional)
                   </h4>
@@ -5134,7 +4834,7 @@ export default function FacilitiesSetupPage() {
                     <label className="block text-slate-600 dark:text-slate-400 font-medium mb-1">
                       Lease Start Date
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       value={clientForm.lease_start_date}
                       onChange={(e) => setClientForm((p) => ({ ...p, lease_start_date: e.target.value }))}
@@ -5146,7 +4846,7 @@ export default function FacilitiesSetupPage() {
                     <label className="block text-slate-600 dark:text-slate-400 font-medium mb-1">
                       Lease End Date
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       value={clientForm.lease_end_date}
                       onChange={(e) => setClientForm((p) => ({ ...p, lease_end_date: e.target.value }))}
@@ -5156,7 +4856,7 @@ export default function FacilitiesSetupPage() {
 
                   <div>
                     <label className="block text-slate-600 dark:text-slate-400 font-medium mb-1">
-                      Monthly Charge ($)
+                      Monthly Charge
                     </label>
                     <input
                       type="number"
@@ -5212,7 +4912,7 @@ export default function FacilitiesSetupPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="btn btn-primary px-5 py-2 text-sm font-bold flex items-center gap-2"
+                  className="btn btn-primary px-5 py-2 text-sm font-medium flex items-center gap-2"
                 >
                   {saving && <Loader2 size={14} className="animate-spin" />}
                   {editingClient ? "Update Client" : "Register Client"}
@@ -5224,112 +4924,248 @@ export default function FacilitiesSetupPage() {
       )}
 
 
-      {previewTemplate && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto sm:my-8">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-850">
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Eye size={18} className="text-emerald-600" />
-                  {previewTemplate.template_name}
-                </h3>
-                <span className="text-xs font-mono text-slate-500">
-                  {previewTemplate.template_code} • {previewTemplate.service_line?.replace(/_/g, " ")}
-                </span>
-              </div>
-              <button
-                onClick={() => setPreviewTemplate(null)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1"
-              >
-                ✕
-              </button>
-            </div>
+      {previewTemplate && (() => {
+        const items = Array.isArray(previewTemplate.items) ? previewTemplate.items : [];
+        const grouped = items.reduce((acc, item, idx) => {
+          const sec = item.section_header || "General Inspection";
+          if (!acc[sec]) acc[sec] = [];
+          acc[sec].push({ ...item, _idx: idx });
+          return acc;
+        }, {});
+        const answeredCount = items.filter((_, idx) => {
+          const val = previewResponses[idx];
+          return val !== undefined && val !== "";
+        }).length;
 
-            <div className="p-6 space-y-4 text-xs">
-              <p className="text-slate-600 dark:text-slate-300 italic">
-                {previewTemplate.description || "Digital inspection checklist criteria"}
-              </p>
-
-              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-                <table className="w-full text-left">
-                  <thead className="bg-slate-50 dark:bg-slate-800/60 font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
-                    <tr>
-                      <th className="px-3 py-2 w-8">#</th>
-                      <th className="px-3 py-2">Check Criteria</th>
-                      <th className="px-3 py-2">Verification Type</th>
-                      <th className="px-3 py-2 text-right">Critical</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-700 dark:text-slate-300">
-                    {(previewTemplate.items || []).map((it, idx) => (
-                      <tr key={idx} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                        <td className="px-3 py-2 font-mono text-slate-400">{idx + 1}</td>
-                        <td className="px-3 py-2 font-medium">{it.item_text}</td>
-                        <td className="px-3 py-2">
-                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-xs">
-                            {it.field_type}
-                            {it.unit_of_measure ? ` (${it.unit_of_measure})` : ""}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 text-right">
-                          {it.is_critical ? (
-                            <span className="text-red-600 dark:text-red-400 font-bold text-xs uppercase">
-                              Critical
-                            </span>
-                          ) : (
-                            <span className="text-slate-400 text-xs">Normal</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                    {(!previewTemplate.items || previewTemplate.items.length === 0) && (
-                      <tr>
-                        <td colSpan="4" className="text-center py-6 text-slate-400">
-                          No criteria items found in this template.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+        return (
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 animate-fadeIn">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-3xl shadow-2xl overflow-hidden my-auto sm:my-6">
+              <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-850">
+                <div>
+                  <h3 className="text-sm font-medium text-slate-900 dark:text-white flex items-center gap-2">
+                    <ClipboardList size={16} className="text-emerald-600" />
+                    {previewTemplate.template_name}
+                  </h3>
+                  <span className="text-[11px] font-mono text-slate-500">
+                    {previewTemplate.service_line?.replace(/_/g, " ")} • {answeredCount}/{items.length} checked
+                  </span>
+                </div>
                 <button
-                  type="button"
-                  onClick={() => {
-                    const tpl = previewTemplate;
-                    setPreviewTemplate(null);
-                    handleOpenChecklistModal(tpl);
-                  }}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5"
-                >
-                  <Edit2 size={13} /> Edit Template
-                </button>
-                <button
-                  type="button"
                   onClick={() => setPreviewTemplate(null)}
-                  className="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100"
+                  className="text-slate-400 hover:text-slate-600 text-sm font-medium p-1"
                 >
-                  Close
+                  ✕
                 </button>
+              </div>
+
+              <div className="p-5 space-y-4 text-xs max-h-[72vh] overflow-y-auto">
+                {previewTemplate.description && (
+                  <p className="text-slate-500 dark:text-slate-400">{previewTemplate.description}</p>
+                )}
+
+                {items.length === 0 ? (
+                  <div className="text-center py-8 text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+                    No checklist items configured yet. Click Edit to add inspection checks.
+                  </div>
+                ) : (
+                  Object.entries(grouped).map(([sectionName, sectionItems]) => (
+                    <div key={sectionName} className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                      <div className="px-3.5 py-2 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 font-medium text-slate-700 dark:text-slate-200 text-xs flex items-center justify-between">
+                        <span>{sectionName}</span>
+                        <span className="text-[11px] font-normal text-slate-400">{sectionItems.length} checks</span>
+                      </div>
+                      <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {sectionItems.map((it) => {
+                          const resp = previewResponses[it._idx];
+                          const numVal = parseFloat(resp);
+                          const hasRange = it.min_reading != null || it.max_reading != null;
+                          const outOfRange =
+                            it.field_type === "NUMERIC_READING" &&
+                            resp !== undefined &&
+                            resp !== "" &&
+                            !Number.isNaN(numVal) &&
+                            ((it.min_reading != null && numVal < Number(it.min_reading)) ||
+                              (it.max_reading != null && numVal > Number(it.max_reading)));
+
+                          return (
+                            <div key={it._idx} className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                              <div className="flex items-start gap-2.5 flex-1">
+                                <span className="font-mono text-[11px] text-slate-400 mt-0.5 w-5">{it._idx + 1}.</span>
+                                <div>
+                                  <div className="font-medium text-slate-800 dark:text-slate-200 flex items-center gap-1.5 flex-wrap">
+                                    <span>{it.item_text}</span>
+                                    {Boolean(it.is_critical) && (
+                                      <span className="px-1.5 py-0.5 rounded bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 font-medium text-[10px] uppercase">
+                                        Critical
+                                      </span>
+                                    )}
+                                  </div>
+                                  {it.field_type === "NUMERIC_READING" && hasRange && (
+                                    <span className="text-[11px] text-slate-400">
+                                      Range: {it.min_reading ?? "—"} to {it.max_reading ?? "—"} {it.unit_of_measure || ""}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 pl-7 sm:pl-0 flex-shrink-0">
+                                {(it.field_type === "PASS_FAIL" || !it.field_type) && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => setPreviewResponses((p) => ({ ...p, [it._idx]: "PASS" }))}
+                                      className={`px-2.5 py-1 rounded-lg font-semibold border transition-colors ${
+                                        resp === "PASS"
+                                          ? "bg-emerald-600 text-white border-emerald-600"
+                                          : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-emerald-50"
+                                      }`}
+                                    >
+                                      Pass
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setPreviewResponses((p) => ({ ...p, [it._idx]: "FAIL" }))}
+                                      className={`px-2.5 py-1 rounded-lg font-semibold border transition-colors ${
+                                        resp === "FAIL"
+                                          ? "bg-red-600 text-white border-red-600"
+                                          : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-red-50"
+                                      }`}
+                                    >
+                                      Fail
+                                    </button>
+                                  </>
+                                )}
+                                {it.field_type === "YES_NO_NA" && (
+                                  <>
+                                    {["YES", "NO", "N/A"].map((opt) => (
+                                      <button
+                                        key={opt}
+                                        type="button"
+                                        onClick={() => setPreviewResponses((p) => ({ ...p, [it._idx]: opt }))}
+                                        className={`px-2 py-1 rounded-lg font-semibold border transition-colors ${
+                                          resp === opt
+                                            ? "bg-emerald-600 text-white border-emerald-600"
+                                            : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                                        }`}
+                                      >
+                                        {opt}
+                                      </button>
+                                    ))}
+                                  </>
+                                )}
+                                {it.field_type === "NUMERIC_READING" && (
+                                  <div className="flex items-center gap-1.5">
+                                    <input
+                                      type="number"
+                                      step="any"
+                                      placeholder="Reading"
+                                      value={resp ?? ""}
+                                      onChange={(e) => setPreviewResponses((p) => ({ ...p, [it._idx]: e.target.value }))}
+                                      className={`w-24 px-2 py-1 rounded-lg border bg-slate-50 dark:bg-slate-800 text-xs ${
+                                        outOfRange
+                                          ? "border-red-500 text-red-600 font-medium"
+                                          : "border-slate-200 dark:border-slate-700"
+                                      }`}
+                                    />
+                                    {it.unit_of_measure && (
+                                      <span className="text-[11px] font-mono text-slate-400">{it.unit_of_measure}</span>
+                                    )}
+                                  </div>
+                                )}
+                                {it.field_type === "RATING_1_5" && (
+                                  <div className="flex items-center gap-1">
+                                    {[1, 2, 3, 4, 5].map((n) => (
+                                      <button
+                                        key={n}
+                                        type="button"
+                                        onClick={() => setPreviewResponses((p) => ({ ...p, [it._idx]: String(n) }))}
+                                        className={`w-6 h-6 rounded-md font-medium border ${
+                                          Number(resp) === n
+                                            ? "bg-amber-500 text-white border-amber-500"
+                                            : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+                                        }`}
+                                      >
+                                        {n}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                                {(it.field_type === "TEXT_NOTE" || it.field_type === "PHOTO_REQUIRED" || it.field_type === "PHOTO_EVIDENCE") && (
+                                  <input
+                                    type="text"
+                                    placeholder={it.field_type === "TEXT_NOTE" ? "Observation note..." : "Photo / evidence note..."}
+                                    value={resp ?? ""}
+                                    onChange={(e) => setPreviewResponses((p) => ({ ...p, [it._idx]: e.target.value }))}
+                                    className="w-44 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+                                  />
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))
+                )}
+
+                <div className="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewResponses({})}
+                    className="px-3 py-1.5 text-slate-500 hover:text-slate-700 text-xs font-semibold"
+                  >
+                    Reset Checks
+                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const tpl = previewTemplate;
+                        setPreviewTemplate(null);
+                        handleOpenDispatch(tpl);
+                      }}
+                      className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5"
+                    >
+                      <CheckSquare size={13} /> Dispatch Run
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const tpl = previewTemplate;
+                        setPreviewTemplate(null);
+                        handleOpenChecklistModal(tpl);
+                      }}
+                      className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5"
+                    >
+                      <Edit2 size={13} /> Edit Checklist
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewTemplate(null)}
+                      className="px-3.5 py-1.5 border rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* MODAL: SANITATION CHECKPOINT */}
       {showSanitationModal && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden my-auto sm:my-8">
             <div className="sticky top-0 z-10 px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white/95 dark:bg-slate-850/95 backdrop-blur-md">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-medium text-slate-900 dark:text-white flex items-center gap-2">
                 <Sparkles size={18} className="text-emerald-600" />
                 {editingSanitation ? "Edit Sanitation Checkpoint" : "Add Sanitation Checkpoint"}
               </h3>
               <button
                 onClick={() => setShowSanitationModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="text-slate-400 hover:text-slate-600 text-sm font-medium p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 ✕
               </button>
@@ -5409,7 +5245,7 @@ export default function FacilitiesSetupPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="btn btn-primary text-sm px-5 py-2 font-bold shadow-sm bg-emerald-600 hover:bg-emerald-500 text-white"
+                  className="btn btn-primary text-sm px-5 py-2 font-medium shadow-sm bg-emerald-600 hover:bg-emerald-500 text-white"
                 >
                   {saving ? "Saving..." : editingSanitation ? "Update Checkpoint" : "Save Checkpoint"}
                 </button>
@@ -5424,13 +5260,13 @@ export default function FacilitiesSetupPage() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden my-auto sm:my-8">
             <div className="sticky top-0 z-10 px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white/95 dark:bg-slate-850/95 backdrop-blur-md">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-medium text-slate-900 dark:text-white flex items-center gap-2">
                 <Trash2 size={18} className="text-rose-600" />
                 {editingWasteStream ? "Edit Waste Stream / Type" : "Add Waste Stream / Type"}
               </h3>
               <button
                 onClick={() => setShowWasteStreamModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="text-slate-400 hover:text-slate-600 text-sm font-medium p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 ✕
               </button>
@@ -5542,7 +5378,7 @@ export default function FacilitiesSetupPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="btn btn-primary text-sm px-5 py-2 font-bold shadow-sm bg-rose-600 hover:bg-rose-500 text-white"
+                  className="btn btn-primary text-sm px-5 py-2 font-medium shadow-sm bg-rose-600 hover:bg-rose-500 text-white"
                 >
                   {saving ? "Saving..." : editingWasteStream ? "Update Stream" : "Save Stream"}
                 </button>
@@ -5562,14 +5398,14 @@ export default function FacilitiesSetupPage() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto sm:my-8 transition-all">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50 dark:bg-slate-850">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-medium text-slate-900 dark:text-white flex items-center gap-2">
                 <Briefcase size={18} className="text-blue-600" />
                 {editingPosition ? "Edit Position / Job Role" : "Create New Operational Position"}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowPositionModal(false)}
-                className="text-slate-400 hover:text-slate-600 text-sm font-bold p-1"
+                className="text-slate-400 hover:text-slate-600 text-sm font-medium p-1"
               >
                 ✕
               </button>
@@ -5671,7 +5507,7 @@ export default function FacilitiesSetupPage() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
           <div className="bg-white dark:bg-slate-850 rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden my-auto sm:my-8 transition-all">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-850/95 backdrop-blur-md">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-medium text-slate-900 dark:text-white flex items-center gap-2">
                 <Users size={18} className="text-emerald-600" />
                 {editingTenant ? "Edit Tenant Occupancy" : "Register New Tenant"}
               </h3>
@@ -5832,7 +5668,7 @@ export default function FacilitiesSetupPage() {
                   <label className="block text-slate-600 dark:text-slate-400 font-medium mb-1">
                     Lease Start Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={tenantForm.lease_start_date}
                     onChange={(e) => setTenantForm((f) => ({ ...f, lease_start_date: e.target.value }))}
@@ -5844,7 +5680,7 @@ export default function FacilitiesSetupPage() {
                   <label className="block text-slate-600 dark:text-slate-400 font-medium mb-1">
                     Lease End Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={tenantForm.lease_end_date}
                     onChange={(e) => setTenantForm((f) => ({ ...f, lease_end_date: e.target.value }))}
@@ -5854,7 +5690,7 @@ export default function FacilitiesSetupPage() {
 
                 <div>
                   <label className="block text-slate-600 dark:text-slate-400 font-medium mb-1">
-                    Monthly Charge ($)
+                    Monthly Charge
                   </label>
                   <input
                     type="number"
@@ -5909,7 +5745,7 @@ export default function FacilitiesSetupPage() {
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
           <div className="bg-white dark:bg-slate-850 rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden my-auto sm:my-8 transition-all">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-850/95 backdrop-blur-md">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-medium text-slate-900 dark:text-white flex items-center gap-2">
                 <Users size={18} className="text-emerald-600" />
                 Tenant Lease Details
               </h3>
@@ -5924,7 +5760,7 @@ export default function FacilitiesSetupPage() {
             <div className="p-6 space-y-4 text-xs">
               <div>
                 <span className="text-[11px] text-slate-400 uppercase tracking-wider block font-semibold">Tenant / Company</span>
-                <p className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">{viewingTenant.tenant_name}</p>
+                <p className="text-sm font-medium text-slate-900 dark:text-white mt-0.5">{viewingTenant.tenant_name}</p>
                 {(viewingTenant.client_id || viewingTenant.client_name) && (
                   <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
                     Linked Client: {viewingTenant.client_name || `#${viewingTenant.client_id}`}
@@ -5955,12 +5791,12 @@ export default function FacilitiesSetupPage() {
                 <div>
                   <span className="text-slate-400 block">Monthly Charge</span>
                   <span className="font-semibold text-emerald-600 font-mono">
-                    {viewingTenant.monthly_service_charge ? `$${Number(viewingTenant.monthly_service_charge).toLocaleString()}` : "-"}
+                    {viewingTenant.monthly_service_charge ? Number(viewingTenant.monthly_service_charge).toLocaleString() : "-"}
                   </span>
                 </div>
                 <div>
                   <span className="text-slate-400 block">Status</span>
-                  <span className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${tenantStatusBadge(viewingTenant.occupancy_status)}`}>
+                  <span className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-medium ${tenantStatusBadge(viewingTenant.occupancy_status)}`}>
                     {(viewingTenant.occupancy_status || "ACTIVE_OCCUPIED").replace(/_/g, " ")}
                   </span>
                 </div>

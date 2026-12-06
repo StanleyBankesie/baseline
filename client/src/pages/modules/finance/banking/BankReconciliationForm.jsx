@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
 import { api } from "api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -171,7 +172,7 @@ export default function BankReconciliationForm() {
               <label className="label text-xs font-semibold text-slate-500 uppercase">
                 Statement From
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className={`input input-bordered w-full ${isComplete ? "bg-blue-50 border-blue-200" : ""}`}
                 value={
@@ -191,7 +192,7 @@ export default function BankReconciliationForm() {
               <label className="label text-xs font-semibold text-slate-500 uppercase">
                 Statement To
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className={`input input-bordered w-full ${isComplete ? "bg-blue-50 border-blue-200" : ""}`}
                 value={

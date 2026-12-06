@@ -75,7 +75,7 @@ export async function listFMServiceBills(req, res) {
     sql += " ORDER BY b.bill_date DESC, b.id DESC LIMIT 200";
 
     const rows = await query(sql, params);
-    res.json({ success: true, data: rows });
+    res.json({ success: true, data: rows, items: rows });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -105,7 +105,7 @@ export async function getFMServiceBillById(req, res) {
     );
 
     bill.items = details;
-    res.json({ success: true, data: bill });
+    res.json({ success: true, data: bill, item: bill, details });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

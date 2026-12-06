@@ -10,6 +10,7 @@ import { Link } from "react-router-dom";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import stannessLogo from "../../../../assets/logo_stanness.png";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -705,11 +706,11 @@ export default function ProfitAndLossReportPage() {
 
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-slate-600 dark:text-slate-400">From:</span>
-            <input className="input input-bordered input-sm" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <AntDateTimeInput className="input input-bordered input-sm" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           </div>
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-slate-600 dark:text-slate-400">To:</span>
-            <input className="input input-bordered input-sm" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            <AntDateTimeInput className="input input-bordered input-sm" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
           <div className="flex items-center gap-4 border-l pl-4 border-slate-200 dark:border-slate-700">
             <span className="text-sm font-bold text-slate-600 dark:text-slate-400 whitespace-nowrap">Level:</span>

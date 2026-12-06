@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function UtilitiesEnergyPage() {
   const navigate = useNavigate();
@@ -285,56 +286,42 @@ export default function UtilitiesEnergyPage() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800 space-x-2">
-        <button
-          onClick={() => setActiveTab("meters")}
-          className={`flex items-center gap-2 pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
-            activeTab === "meters"
-              ? "border-amber-500 text-amber-600 dark:text-amber-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <Zap size={14} />
-          Meters &amp; Readings
-        </button>
-
-        <button
-          onClick={() => setActiveTab("generator")}
-          className={`flex items-center gap-2 pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
-            activeTab === "generator"
-              ? "border-amber-500 text-amber-600 dark:text-amber-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <Fuel size={14} />
-          Generator &amp; Fuel
-        </button>
-
-        <button
-          onClick={() => setActiveTab("bills")}
-          className={`flex items-center gap-2 pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
-            activeTab === "bills"
-              ? "border-amber-500 text-amber-600 dark:text-amber-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <BarChart3 size={14} />
-          Utility Bills
-        </button>
+      {/* Section Switcher */}
+      <div className="flex items-center justify-start overflow-x-auto">
+        <div className="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">
+          {[
+            { key: "meters", label: "Meters & Readings", icon: <Zap size={14} /> },
+            { key: "generator", label: "Generator & Fuel", icon: <Fuel size={14} /> },
+            { key: "bills", label: "Utility Bills", icon: <BarChart3 size={14} /> },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`px-3 py-1 rounded-lg text-xs font-normal transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
+                activeTab === tab.key
+                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* TAB 1: METERS */}
       {activeTab === "meters" && (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+            <h3 className="text-xs font-normal uppercase tracking-wider text-slate-700 dark:text-slate-300">
               Active Utility Submeters
             </h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 font-semibold text-slate-600 dark:text-slate-300">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 font-normal text-slate-600 dark:text-slate-300">
                 <tr>
                   <th className="px-4 py-3">Meter Code</th>
                   <th className="px-3 py-3">Property</th>
@@ -538,7 +525,7 @@ export default function UtilitiesEnergyPage() {
                 </div>
                 <div>
                   <label className="block font-semibold mb-1">Reading Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={readingForm.reading_date}
                     onChange={(e) => setReadingForm({ ...readingForm, reading_date: e.target.value })}
@@ -620,20 +607,18 @@ export default function UtilitiesEnergyPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold mb-1">Start Run Hours</label>
-                  <input
-                    type="number"
-                    step="0.1"
+                  <label className="block font-semibold mb-1">Start Run Time</label>
+                  <AntDateTimeInput
+                    type="time"
                     value={genForm.start_run_hours}
                     onChange={(e) => setGenForm({ ...genForm, start_run_hours: e.target.value })}
                     className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2 text-xs font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold mb-1">End Run Hours</label>
-                  <input
-                    type="number"
-                    step="0.1"
+                  <label className="block font-semibold mb-1">End Run Time</label>
+                  <AntDateTimeInput
+                    type="time"
                     value={genForm.end_run_hours}
                     onChange={(e) => setGenForm({ ...genForm, end_run_hours: e.target.value })}
                     className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2 text-xs font-mono"
@@ -744,14 +729,14 @@ export default function UtilitiesEnergyPage() {
                   <select
                     value={meterForm.utility_type}
                     onChange={(e) => setMeterForm({ ...meterForm, utility_type: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-200 font-semibold"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs font-normal text-slate-800 dark:text-slate-200"
                   >
-                    <option value="ELECTRICITY_GRID">⚡ Electricity Grid</option>
-                    <option value="WATER_MUNICIPAL">💧 Municipal Water</option>
-                    <option value="BOREHOLE_WATER">🌊 Borehole Water</option>
-                    <option value="DIESEL_GENERATOR">⛽ Diesel Generator Fuel</option>
-                    <option value="SOLAR_PV">☀️ Solar PV Inverter</option>
-                    <option value="LPG_GAS">🔥 LPG Gas Tank</option>
+                    <option value="ELECTRICITY_GRID">Electricity Grid</option>
+                    <option value="WATER_MUNICIPAL">Municipal Water</option>
+                    <option value="BOREHOLE_WATER">Borehole Water</option>
+                    <option value="DIESEL_GENERATOR">Diesel Generator Fuel</option>
+                    <option value="SOLAR_PV">Solar PV Inverter</option>
+                    <option value="LPG_GAS">LPG Gas Tank</option>
                   </select>
                 </div>
 
@@ -868,13 +853,13 @@ export default function UtilitiesEnergyPage() {
                   <select
                     value={billForm.utility_type}
                     onChange={(e) => setBillForm({ ...billForm, utility_type: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-200 font-semibold"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-200"
                   >
-                    <option value="ELECTRICITY">⚡ Electricity (ECG)</option>
-                    <option value="WATER">💧 Water (GWCL)</option>
-                    <option value="FUEL_DIESEL">⛽ Diesel / Fuel</option>
-                    <option value="WASTE_SEWAGE">🗑️ Waste & Sewage</option>
-                    <option value="GAS">🔥 Gas Supply</option>
+                    <option value="ELECTRICITY">Electricity (ECG)</option>
+                    <option value="WATER">Water (GWCL)</option>
+                    <option value="FUEL_DIESEL">Diesel / Fuel</option>
+                    <option value="WASTE_SEWAGE">Waste & Sewage</option>
+                    <option value="GAS">Gas Supply</option>
                   </select>
                 </div>
 
@@ -905,7 +890,7 @@ export default function UtilitiesEnergyPage() {
 
                 <div>
                   <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">Billing Month</label>
-                  <input
+                  <AntDateTimeInput
                     type="month"
                     value={billForm.billing_month}
                     onChange={(e) => setBillForm({ ...billForm, billing_month: e.target.value })}
@@ -923,7 +908,7 @@ export default function UtilitiesEnergyPage() {
                     placeholder="e.g. 18450.00"
                     value={billForm.bill_amount}
                     onChange={(e) => setBillForm({ ...billForm, bill_amount: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-200 font-semibold font-mono"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-200 font-mono"
                     required
                   />
                 </div>
@@ -945,7 +930,7 @@ export default function UtilitiesEnergyPage() {
                   <select
                     value={billForm.payment_status}
                     onChange={(e) => setBillForm({ ...billForm, payment_status: e.target.value })}
-                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-200 font-semibold"
+                    className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-200"
                   >
                     <option value="PENDING">Pending Approval</option>
                     <option value="PAID">Paid</option>

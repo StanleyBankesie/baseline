@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const getSoftServicesInspectionScope = (category, title) => {
   const t = (title || "").toLowerCase();
@@ -100,9 +101,11 @@ export default function SoftServicesPage() {
   const [viewingTask, setViewingTask] = useState(null);
   const [activeTask, setActiveTask] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [approvedTickets, setApprovedTickets] = useState([]);
 
   // Blank un-prefilled task form
   const getInitialTaskForm = () => ({
+    source_ticket_id: "",
     property_id: "",
     equipment_id: "",
     equipment_name: "",
@@ -335,6 +338,10 @@ export default function SoftServicesPage() {
       if (filterDate) url += `&date=${filterDate}`;
       const res = await api.get(url);
       setTasks(res.data?.data || []);
+
+      api.get("/facilities/helpdesk/tickets?status=APPROVED")
+        .then((tRes) => setApprovedTickets(tRes.data?.data || []))
+        .catch(() => {});
 
       if (activeTab === "janitorial") {
         const res = await api.get("/facilities/janitorial-logs");
@@ -583,7 +590,7 @@ export default function SoftServicesPage() {
               },
             ];
 
-      await api.post("/facilities/soft-tasks", {
+      const taskRes = await api.post("/facilities/soft-tasks", {
         ...taskForm,
         description: finalDescription,
         assignees: assigneesToSend,
@@ -594,6 +601,16 @@ export default function SoftServicesPage() {
         scheduled_date: targetDates[0],
         checklist_data,
       });
+
+      if (taskForm.source_ticket_id) {
+        const createdId = taskRes.data?.data?.id || taskRes.data?.id || null;
+        await api.put(`/facilities/helpdesk/tickets/${taskForm.source_ticket_id}`, {
+          status: "ASSIGNED",
+          assigned_to_name: assigneesToSend.map((a) => a.name).join(", "),
+          assigned_to_user_id: assigneesToSend[0]?.user_id || taskForm.assigned_to_user_id || null,
+          ...(createdId ? { work_order_id: createdId } : {}),
+        }).catch(() => {});
+      }
 
       const totalAssignedTasks = targetDates.length * assigneesToSend.length;
       toast.success(
@@ -1038,72 +1055,41 @@ export default function SoftServicesPage() {
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800 space-x-2 overflow-x-auto">
-        <button
-          onClick={() => setActiveTab("daily-tasks")}
-          className={`flex items-center gap-2 pb-3 px-4 text-xs font-semibold border-b-2 transition-all whitespace-nowrap ${
-            activeTab === "daily-tasks"
-              ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <Calendar size={14} />
-          Daily Task Assignments & Verification
-          {taskCounts.assigned > 0 && (
-            <span className="bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] px-1.5 py-0.5 rounded-full font-bold">
-              {taskCounts.assigned}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveTab("janitorial")}
-          className={`flex items-center gap-2 pb-3 px-3 text-xs font-medium border-b-2 transition-all whitespace-nowrap ${
-            activeTab === "janitorial"
-              ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <Sparkles size={14} />
-          Janitorial Audits
-        </button>
-
-        <button
-          onClick={() => setActiveTab("security")}
-          className={`flex items-center gap-2 pb-3 px-3 text-xs font-medium border-b-2 transition-all whitespace-nowrap ${
-            activeTab === "security"
-              ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <Shield size={14} />
-          Security Patrol Rounds
-        </button>
-
-        <button
-          onClick={() => setActiveTab("pest")}
-          className={`flex items-center gap-2 pb-3 px-3 text-xs font-medium border-b-2 transition-all whitespace-nowrap ${
-            activeTab === "pest"
-              ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <Bug size={14} />
-          Pest Control Treatments
-        </button>
-
-        <button
-          onClick={() => setActiveTab("waste")}
-          className={`flex items-center gap-2 pb-3 px-3 text-xs font-medium border-b-2 transition-all whitespace-nowrap ${
-            activeTab === "waste"
-              ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <Trash2 size={14} />
-          Waste Manifests
-        </button>
+      {/* Section Switcher */}
+      <div className="flex items-center justify-start overflow-x-auto">
+        <div className="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">
+          {[
+            {
+              key: "daily-tasks",
+              label: "Daily Task Assignments & Verification",
+              icon: <Calendar size={14} />,
+              badge: taskCounts.assigned > 0 ? taskCounts.assigned : null,
+            },
+            { key: "janitorial", label: "Janitorial Audits", icon: <Sparkles size={14} /> },
+            { key: "security", label: "Security Patrol Rounds", icon: <Shield size={14} /> },
+            { key: "pest", label: "Pest Control Treatments", icon: <Bug size={14} /> },
+            { key: "waste", label: "Waste Manifests", icon: <Trash2 size={14} /> },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
+                activeTab === tab.key
+                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              {tab.icon}
+              {tab.label}
+              {tab.badge != null && (
+                <span className="bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] px-1.5 py-0.5 rounded-full font-bold">
+                  {tab.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* DAILY TASK ASSIGNMENTS TAB */}
@@ -1115,7 +1101,7 @@ export default function SoftServicesPage() {
               <span className="font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1">
                 <Filter size={13} /> Filters:
               </span>
-              <input
+              <AntDateTimeInput
                 type="date"
                 value={filterDate}
                 onChange={(e) => setFilterDate(e.target.value)}
@@ -1605,7 +1591,7 @@ export default function SoftServicesPage() {
                     <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
                       Log Date <span className="text-red-500">*</span>
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       value={janForm.log_date}
                       onChange={(e) => setJanForm({ ...janForm, log_date: e.target.value })}
@@ -1619,7 +1605,7 @@ export default function SoftServicesPage() {
                     <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
                       Treatment Date <span className="text-red-500">*</span>
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       value={pestForm.treatment_date}
                       onChange={(e) => setPestForm({ ...pestForm, treatment_date: e.target.value })}
@@ -1633,7 +1619,7 @@ export default function SoftServicesPage() {
                     <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">
                       Collection Date <span className="text-red-500">*</span>
                     </label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       value={wasteForm.collection_date}
                       onChange={(e) => setWasteForm({ ...wasteForm, collection_date: e.target.value })}
@@ -2194,6 +2180,41 @@ export default function SoftServicesPage() {
             </div>
 
             <form onSubmit={handleAssignTask} className="p-6 space-y-5 text-xs">
+              {approvedTickets.length > 0 && (
+                <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+                  <label className="block text-emerald-900 dark:text-emerald-200 font-bold mb-1">
+                    Link Approved Helpdesk Ticket (Optional)
+                  </label>
+                  <select
+                    value={taskForm.source_ticket_id || ""}
+                    onChange={(e) => {
+                      const tId = e.target.value;
+                      const t = approvedTickets.find((x) => String(x.id) === String(tId));
+                      if (!t) {
+                        setTaskForm((prev) => ({ ...prev, source_ticket_id: "" }));
+                        return;
+                      }
+                      setTaskForm((prev) => ({
+                        ...prev,
+                        source_ticket_id: String(t.id),
+                        property_id: t.property_id ? String(t.property_id) : prev.property_id,
+                        task_category: t.service_line || prev.task_category,
+                        priority: t.priority ? String(t.priority).toUpperCase() : prev.priority,
+                        description: `[Ticket #${t.ticket_no}] ${t.subject || ""}${t.description ? ` — ${t.description}` : ""}`.trim(),
+                      }));
+                    }}
+                    className="w-full bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-700 rounded-xl p-2 text-xs font-medium"
+                  >
+                    <option value="">-- Select Approved Ticket to Auto-Fill &amp; Link --</option>
+                    {approvedTickets.map((t) => (
+                      <option key={t.id} value={String(t.id)}>
+                        #{t.ticket_no} • {t.subject || t.description} {t.property_name ? `(${t.property_name})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               {/* Multi-Column Form Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {/* 1. Property (code removed) */}
@@ -2756,7 +2777,7 @@ export default function SoftServicesPage() {
                       <label className="block text-slate-600 dark:text-slate-400 text-[11px] font-medium mb-1">
                         Scheduled Assignment Date <span className="text-red-500">*</span>
                       </label>
-                      <input
+                      <AntDateTimeInput
                         type="date"
                         value={taskForm.scheduled_date}
                         onChange={(e) => setTaskForm({ ...taskForm, scheduled_date: e.target.value })}
@@ -2770,7 +2791,7 @@ export default function SoftServicesPage() {
                   {taskForm.schedule_mode === "MULTIPLE" && (
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 max-w-md">
-                        <input
+                        <AntDateTimeInput
                           type="date"
                           value={taskForm.custom_date_input}
                           onChange={(e) => setTaskForm({ ...taskForm, custom_date_input: e.target.value })}
@@ -2834,7 +2855,7 @@ export default function SoftServicesPage() {
                           <label className="block text-slate-600 dark:text-slate-400 text-[11px] font-medium mb-1">
                             Start Date <span className="text-red-500">*</span>
                           </label>
-                          <input
+                          <AntDateTimeInput
                             type="date"
                             value={taskForm.range_start_date}
                             onChange={(e) => setTaskForm({ ...taskForm, range_start_date: e.target.value })}
@@ -2846,7 +2867,7 @@ export default function SoftServicesPage() {
                           <label className="block text-slate-600 dark:text-slate-400 text-[11px] font-medium mb-1">
                             End Date <span className="text-red-500">*</span>
                           </label>
-                          <input
+                          <AntDateTimeInput
                             type="date"
                             value={taskForm.range_end_date}
                             onChange={(e) => setTaskForm({ ...taskForm, range_end_date: e.target.value })}

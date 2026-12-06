@@ -11,6 +11,7 @@ import {
   buildExcelHeaderRows,
 } from "../../../../utils/pdfUtils.js";
 import { filterAndSort } from "../../../../utils/searchUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const fmt = (n) => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString() : "—";
@@ -348,7 +349,7 @@ export default function CustomerOutstandingReportPage({ backPath = "/finance", b
 
           <div className="flex items-center gap-2">
             <span className="text-sm font-semibold text-slate-600 dark:text-slate-400">As of Date:</span>
-            <input className="input input-bordered input-sm" type="date" value={asOf}
+            <AntDateTimeInput className="input input-bordered input-sm" type="date" value={asOf}
               onChange={(e) => setAsOf(e.target.value)} />
           </div>
           <input className="input input-bordered input-sm w-52" placeholder="🔍 Search customer..."

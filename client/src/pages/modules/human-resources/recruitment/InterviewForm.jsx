@@ -7,6 +7,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -141,7 +142,7 @@ export default function InterviewForm() {
           </div>
           <div>
             <label className="label">Scheduled At *</label>
-            <input
+            <AntDateTimeInput
               type="datetime-local"
               className="input"
               value={form.scheduled_at}

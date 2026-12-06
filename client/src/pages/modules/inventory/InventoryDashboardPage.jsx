@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { api } from "../../../api/client.js";
 import ChartPie from "@/components/charts/ChartPie.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function fmtShort(n) {
   const v = Number(n || 0);
@@ -251,14 +252,14 @@ export default function InventoryDashboardPage() {
         <div className="card-header bg-brand text-white rounded-t-lg flex items-center justify-between">
           <div className="font-bold text-lg">Inventory Dashboard</div>
           <div className="flex gap-2 items-center">
-            <input
+            <AntDateTimeInput
               type="date"
               className="input input-sm w-36"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
               title="From"
             />
-            <input
+            <AntDateTimeInput
               type="date"
               className="input input-sm w-36"
               value={to}

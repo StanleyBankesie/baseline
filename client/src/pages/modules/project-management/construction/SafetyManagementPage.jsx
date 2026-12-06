@@ -59,6 +59,7 @@ import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 
 import ProjectModal from "../components/ProjectModal.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
 
@@ -776,7 +777,7 @@ export default function SafetyManagementPage() {
 
               </label>
 
-              <input
+              <AntDateTimeInput
 
                 type="date"
 
@@ -1064,7 +1065,7 @@ export default function SafetyManagementPage() {
 
               </label>
 
-              <input
+              <AntDateTimeInput
 
                 type="date"
 

@@ -13,6 +13,7 @@ import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -359,7 +360,7 @@ export default function RequestForQuotationForm() {
                 <label className="text-sm font-semibold text-[#0E3646] after:content-['*'] after:text-red-500">
                   RFQ Date
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   id="rfq_date"
                   value={formData.rfq_date}
@@ -374,7 +375,7 @@ export default function RequestForQuotationForm() {
                 <label className="text-sm font-semibold text-[#0E3646]">
                   Expiry Date
                 </label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   id="expiry_date"
                   value={formData.expiry_date}
@@ -675,7 +676,7 @@ export default function RequestForQuotationForm() {
                           </select>
                         </td>
                         <td className="p-3">
-                          <input
+                          <AntDateTimeInput
                             type="date"
                             value={item.required_date || ""}
                             onChange={(e) =>

@@ -24,6 +24,7 @@ import { useUoms } from "@/hooks/useUoms";
 import UnitConversionModal from "@/components/UnitConversionModal";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function toISODate(v) {
   if (!v) return "";
@@ -1051,7 +1052,7 @@ export default function GRNImportForm() {
                 </div>
                 <div>
                   <label className="label">GRN Date *</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input"
                     value={formData.grn_date}
@@ -1170,7 +1171,7 @@ export default function GRNImportForm() {
                     </div>
                     <div>
                       <label className="label">Invoice Date *</label>
-                      <input
+                      <AntDateTimeInput
                         type="date"
                         className="input"
                         value={formData.invoice_date}
@@ -1187,7 +1188,7 @@ export default function GRNImportForm() {
                     </div>
                     <div>
                       <label className="label">Due Date</label>
-                      <input
+                      <AntDateTimeInput
                         type="date"
                         className="input"
                         value={formData.invoice_due_date}
@@ -1217,7 +1218,7 @@ export default function GRNImportForm() {
                     </div>
                     <div>
                       <label className="label">Delivery Date</label>
-                      <input
+                      <AntDateTimeInput
                         type="date"
                         className="input"
                         value={formData.delivery_date}
@@ -1669,7 +1670,7 @@ export default function GRNImportForm() {
                                 />
                               </td>
                               <td>
-                                <input
+                                <AntDateTimeInput
                                   type="date"
                                   className="input min-w-[160px]"
                                   value={d.mfg_date}
@@ -1683,7 +1684,7 @@ export default function GRNImportForm() {
                                 />
                               </td>
                               <td>
-                                <input
+                                <AntDateTimeInput
                                   type="date"
                                   className="input min-w-[160px]"
                                   value={d.expiry_date}

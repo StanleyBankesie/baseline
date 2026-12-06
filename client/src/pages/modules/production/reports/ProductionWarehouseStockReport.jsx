@@ -14,6 +14,7 @@ import { Boxes } from "lucide-react";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { formatPackagingBreakdown } from "@/utils/uomConversion.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function ProductionWarehouseStockReport() {
   const navigate = useNavigate();
@@ -171,7 +172,7 @@ export default function ProductionWarehouseStockReport() {
 
             <div className="w-full sm:w-40 space-y-1.5">
               <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block">From Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input w-full"
                 value={from}
@@ -181,7 +182,7 @@ export default function ProductionWarehouseStockReport() {
 
             <div className="w-full sm:w-40 space-y-1.5">
               <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 block">To Date</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input w-full"
                 value={to}

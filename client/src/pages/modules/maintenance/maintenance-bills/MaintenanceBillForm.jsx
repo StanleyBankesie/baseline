@@ -11,6 +11,7 @@ import { api } from "../../../../api/client";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import TaxPricingModal, { TaxModeRadioSelector } from "@/components/common/TaxPricingModal.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
 /**
@@ -346,10 +347,10 @@ export default function MaintenanceBillForm() {
         <div className="card">
           <div className="card-header bg-brand text-white rounded-t-lg font-semibold">Bill Details</div>
           <div className="card-body grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div><label className="label">Bill Date</label><input className="input w-56" type="date" value={form.bill_date} onChange={e => update("bill_date", e.target.value)} 
+            <div><label className="label">Bill Date</label><AntDateTimeInput className="input w-56" type="date" value={form.bill_date} onChange={e => update("bill_date", e.target.value)} 
               disabled={readOnly || (isEdit && !hasExceptional("DOCUMENT.EDIT_DATE"))}
             /></div>
-            <div><label className="label">Due Date</label><input className="input w-56" type="date" value={form.due_date} onChange={e => update("due_date", e.target.value)} 
+            <div><label className="label">Due Date</label><AntDateTimeInput className="input w-56" type="date" value={form.due_date} onChange={e => update("due_date", e.target.value)} 
               disabled={readOnly || (isEdit && !hasExceptional("DOCUMENT.EDIT_DATE"))}
             /></div>
             <div>

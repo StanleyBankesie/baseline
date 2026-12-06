@@ -7,6 +7,7 @@ import { MODULES_REGISTRY, getModuleSections } from "../../data/modulesRegistry.
 import { DASHBOARD_CARDS } from "../../data/dashboardCards.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import { useNavigate, useLocation } from "react-router-dom";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function LicenseManagement() {
   const { user } = useAuth();
@@ -695,7 +696,7 @@ export default function LicenseManagement() {
 
                 <div>
                   <label className="block text-sm font-medium mb-1">Start Date</label>
-                  <input 
+                  <AntDateTimeInput 
                     type="date" 
                     className="w-full border rounded p-2 dark:bg-slate-700 dark:border-slate-600 dark:text-white"
                     value={formData.startDate}
@@ -705,7 +706,7 @@ export default function LicenseManagement() {
 
                 <div>
                   <label className="block text-sm font-medium mb-1">Expiry Date</label>
-                  <input 
+                  <AntDateTimeInput 
                     type="date" 
                     className="w-full border rounded p-2 dark:bg-slate-700 dark:border-slate-600 dark:text-white"
                     value={formData.expiryDate}

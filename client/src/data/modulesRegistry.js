@@ -314,7 +314,7 @@ export const MODULES_REGISTRY = {
       { key: "hard-services", label: "Hard Services & Technical", type: "feature" },
       { key: "field-service", label: "Field Technician Workspace", type: "feature" },
       { key: "tasks", label: "FM Task Assignment", type: "feature" },
-      { key: "tasks-execution", label: "FM Task Execution", type: "feature" },
+      { key: "tasks-execution", label: "Assigned Task Progress", type: "feature" },
       { key: "purchase-requisitions", label: "FM Purchase Requisitions", type: "feature" },
       { key: "material-requisitions", label: "FM Material Requisitions", type: "feature" },
       { key: "material-receipts", label: "FM Materials Receipt", type: "feature" },
@@ -327,6 +327,7 @@ export const MODULES_REGISTRY = {
       { key: "space-bookings", label: "Room & Space Bookings", type: "feature" },
       { key: "contractors-vendors", label: "Contractors & Supplier Contracts", type: "feature" },
       { key: "budgeting-finance", label: "Budgeting & Financial Management", type: "feature" },
+      { key: "work-order-expenses", label: "Work Order Expenses", type: "feature" },
       { key: "reports", label: "Facilities Reports", type: "feature" },
     ],
     dashboards: [

@@ -11,6 +11,7 @@ import DataTable from "../../../hr/components/DataTable.jsx";
 import FormModal from "../../../hr/components/FormModal.jsx";
 import StatusBadge from "../../../hr/components/StatusBadge.jsx";
 import { hrService } from "../../../hr/services/hrService.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  * EmployeeList component
@@ -126,7 +127,7 @@ export default function EmployeeList() {
             value={form.last_name}
             onChange={(e) => setForm((s) => ({ ...s, last_name: e.target.value }))}
           />
-          <input
+          <AntDateTimeInput
             className="input"
             type="date"
             placeholder="Joining Date"

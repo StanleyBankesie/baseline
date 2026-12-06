@@ -9,6 +9,7 @@ import { Building2, Plus, ArrowLeft, CheckCircle, Clock, ClipboardList, ChevronD
 import { api } from "../../../../api/client.js";
 
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
 
@@ -842,7 +843,7 @@ export default function PropertyOnboardingPage() {
 
                   <label className="block font-semibold mb-1">Target Handover Date</label>
 
-                  <input
+                  <AntDateTimeInput
 
                     type="date"
 

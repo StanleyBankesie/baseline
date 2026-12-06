@@ -11,6 +11,7 @@ import { usePermission } from "../../../../auth/PermissionContext";
 import { useUoms } from "@/hooks/useUoms";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import { ArrowLeft, ShoppingCart, Save } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -650,7 +651,7 @@ export default function ProjectOrderForm() {
             </div>
             <div>
               <label className="label">Order Date *</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input"
                 value={formData.orderDate}

@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function HealthSafetyCompliancePage() {
   const navigate = useNavigate();
@@ -639,7 +640,7 @@ export default function HealthSafetyCompliancePage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">Start Validity</label>
-                  <input
+                  <AntDateTimeInput
                     type="datetime-local"
                     value={permitForm.start_validity}
                     onChange={(e) => setPermitForm({ ...permitForm, start_validity: e.target.value })}
@@ -648,7 +649,7 @@ export default function HealthSafetyCompliancePage() {
                 </div>
                 <div>
                   <label className="block font-semibold mb-1">End Validity</label>
-                  <input
+                  <AntDateTimeInput
                     type="datetime-local"
                     value={permitForm.end_validity}
                     onChange={(e) => setPermitForm({ ...permitForm, end_validity: e.target.value })}
@@ -750,7 +751,7 @@ export default function HealthSafetyCompliancePage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold mb-1">Issue Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={certForm.issue_date}
                     onChange={(e) => setCertForm({ ...certForm, issue_date: e.target.value })}
@@ -759,7 +760,7 @@ export default function HealthSafetyCompliancePage() {
                 </div>
                 <div>
                   <label className="block font-semibold mb-1">Expiry Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={certForm.expiry_date}
                     onChange={(e) => setCertForm({ ...certForm, expiry_date: e.target.value })}

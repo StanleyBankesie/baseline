@@ -8,6 +8,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { Guard } from "../../../../hooks/usePermissions.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -190,7 +191,7 @@ export default function BulkAttendance() {
                 </option>
               ))}
             </select>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input w-40 text-sm"
               value={attendanceDate}

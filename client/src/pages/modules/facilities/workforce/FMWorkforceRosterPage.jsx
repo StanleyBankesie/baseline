@@ -28,7 +28,8 @@ import * as XLSX from "xlsx";
 
 import jsPDF from "jspdf";
 
-import "jspdf-autotable";
+import autoTable from "jspdf-autotable";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
 
@@ -964,7 +965,7 @@ export default function FMWorkforceRosterPage() {
 
         "Hours": r.hours,
 
-        "Est. Cost ($)": r.estimated_cost,
+        "Est. Cost": r.estimated_cost,
 
         "Status": r.status,
 
@@ -1098,7 +1099,7 @@ export default function FMWorkforceRosterPage() {
 
 
 
-      doc.autoTable({
+      autoTable(doc, {
 
         startY: 85,
 
@@ -1168,7 +1169,7 @@ export default function FMWorkforceRosterPage() {
 
 
 
-      doc.autoTable({
+      autoTable(doc, {
 
         startY: 75,
 
@@ -1384,94 +1385,28 @@ export default function FMWorkforceRosterPage() {
 
 
 
-      {/* ── Summary Stats ── */}
-
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Total Deployments</p>
-
-          <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">{totalAssignments}</p>
-
+      {/* Section Switcher */}
+      <div className="flex items-center justify-start overflow-x-auto">
+        <div className="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">
+          {[
+            { key: "schedules", label: `Work Schedule & Property Assignments (${rosters.length})`, icon: <Users size={14} /> },
+            { key: "autoRoster", label: "schedule roster", icon: <Calendar size={14} /> },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
+                activeTab === tab.key
+                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
         </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Active Staff</p>
-
-          <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{activeToday}</p>
-
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Absent Today</p>
-
-          <p className="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">{absentToday}</p>
-
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Logged Overtime</p>
-
-          <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{totalOvertime.toFixed(1)} hrs</p>
-
-        </div>
-
-      </div>
-
-
-
-      {/* ── Main Navigation Tabs ── */}
-
-      <div className="flex border-b border-slate-200 dark:border-slate-800 space-x-2">
-
-        <button
-
-          onClick={() => setActiveTab("schedules")}
-
-          className={`flex items-center gap-2 pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
-
-            activeTab === "schedules"
-
-              ? "border-emerald-600 text-emerald-600 dark:text-emerald-400"
-
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-
-          }`}
-
-        >
-
-          <Users size={14} />
-
-          Work Schedule &amp; Property Assignments ({rosters.length})
-
-        </button>
-
-        <button
-
-          onClick={() => setActiveTab("autoRoster")}
-
-          className={`flex items-center gap-2 pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
-
-            activeTab === "autoRoster"
-
-              ? "border-emerald-600 text-emerald-600 dark:text-emerald-400"
-
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-
-          }`}
-
-        >
-
-          <Calendar size={14} />
-
-          schedule roster
-
-        </button>
-
       </div>
 
 
@@ -1778,7 +1713,7 @@ export default function FMWorkforceRosterPage() {
 
                         <td className="px-3 py-3 font-mono text-center">{r.hours_per_shift ?? "8"}</td>
 
-                        <td className="px-3 py-3 font-mono text-center">${r.hourly_rate ?? "25"}</td>
+                        <td className="px-3 py-3 font-mono text-center">{r.hourly_rate ?? "25"}</td>
 
                         <td className="px-3 py-3">
 
@@ -2030,7 +1965,7 @@ export default function FMWorkforceRosterPage() {
 
                 </label>
 
-                <input
+                <AntDateTimeInput
 
                   type="date"
 
@@ -2054,7 +1989,7 @@ export default function FMWorkforceRosterPage() {
 
                 </label>
 
-                <input
+                <AntDateTimeInput
 
                   type="date"
 
@@ -2140,7 +2075,7 @@ export default function FMWorkforceRosterPage() {
 
               <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 uppercase tracking-wider block">Est. Labor Cost</span>
 
-              <span className="text-xl font-bold text-amber-950 dark:text-amber-100">${autoGenMetrics.totalCost.toFixed(2)}</span>
+              <span className="text-xl font-bold text-amber-950 dark:text-amber-100">{autoGenMetrics.totalCost.toFixed(2)}</span>
 
             </div>
 
@@ -2340,7 +2275,7 @@ export default function FMWorkforceRosterPage() {
 
                         <td className="px-3 py-2.5 font-mono text-right text-slate-600 dark:text-slate-300">
 
-                          ${item.estimated_cost.toFixed(2)}
+                          {item.estimated_cost.toFixed(2)}
 
                         </td>
 
@@ -2650,7 +2585,7 @@ export default function FMWorkforceRosterPage() {
 
                     <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-300">
 
-                      Hourly Rate ($)
+                      Hourly Rate
 
                     </label>
 
@@ -2690,7 +2625,7 @@ export default function FMWorkforceRosterPage() {
 
                   </label>
 
-                  <input
+                  <AntDateTimeInput
 
                     type="date"
 
@@ -2714,7 +2649,7 @@ export default function FMWorkforceRosterPage() {
 
                   </label>
 
-                  <input
+                  <AntDateTimeInput
 
                     type="date"
 
@@ -3098,7 +3033,7 @@ export default function FMWorkforceRosterPage() {
 
                   <span className="text-slate-400 block text-xs">Hourly Rate</span>
 
-                  <span className="font-mono text-slate-800 dark:text-slate-200">${viewingRoster.hourly_rate ?? 25} / hr</span>
+                  <span className="font-mono text-slate-800 dark:text-slate-200">{viewingRoster.hourly_rate ?? 25} / hr</span>
 
                 </div>
 

@@ -50,6 +50,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 // General-Purpose Change Categories
 export const CHANGE_CATEGORIES = [
@@ -990,7 +991,7 @@ export default function VariationRegister() {
                       <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
                         Date Raised
                       </label>
-                      <input
+                      <AntDateTimeInput
                         type="date"
                         value={formData.date_raised}
                         onChange={(e) => setFormData({ ...formData, date_raised: e.target.value })}
@@ -1088,7 +1089,7 @@ export default function VariationRegister() {
                         <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
                           Revised Project Completion Date
                         </label>
-                        <input
+                        <AntDateTimeInput
                           type="date"
                           value={formData.revised_completion_date}
                           onChange={(e) => setFormData({ ...formData, revised_completion_date: e.target.value })}

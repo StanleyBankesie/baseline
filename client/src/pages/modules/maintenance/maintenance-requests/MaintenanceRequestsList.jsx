@@ -11,6 +11,7 @@ import { api } from "../../../../api/client";
 import { Guard } from "../../../../hooks/usePermissions";
 import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import ReverseApprovalButton from "../../../../components/ReverseApprovalButton";
+import ForwardForApprovalModal from "@/components/common/ForwardForApprovalModal.jsx";
 import {
   ListPrintIconButton,
   ListPdfIconButton,
@@ -627,155 +628,54 @@ export default function MaintenanceRequestsList() {
           docId={activeDocId}
         />
       )}
-      {showForwardModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 z-50 animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto sm:my-8 transition-all">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-900 dark:text-brand-400 flex items-center justify-center font-bold flex-shrink-0 border border-brand-200/50 dark:border-brand-800/50">
-                  <Send size={20} />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Forward for Approval</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Submit document into the approval workflow</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <div className="p-4 space-y-3">
-              <div className="text-sm text-slate-700">
-                Document No:{" "}
-                <span className="font-semibold">
-                  {selectedRequest?.request_no || ""}
-                </span>
-              </div>
-              <div className="text-sm text-slate-700">
-                Workflow:{" "}
-                <span className="font-semibold">
-                  {candidateWorkflow
-                    ? `${candidateWorkflow.workflow_name} (${candidateWorkflow.workflow_code})`
-                    : "None (inactive)"}
-                </span>
-              </div>
-              {wfLoading && (
-                <div className="text-sm text-slate-500">
-                  Loading workflow...
-                </div>
-              )}
-              {wfError && <div className="text-sm text-red-600">{wfError}</div>}
-              <div className="text-sm">
-                <div className="font-medium">Target Approver</div>
-                {(() => {
-                  const hasSteps =
-                    Array.isArray(workflowSteps) && workflowSteps.length > 0;
-                  const first = hasSteps ? workflowSteps[0] : null;
-                  const opts = first
-                    ? Array.isArray(first.approvers) && first.approvers.length
-                      ? first.approvers.map((u) => ({
-                          id: u.id,
-                          name: u.username,
-                        }))
-                      : first.approver_user_id
-                        ? [
-                            {
-                              id: first.approver_user_id,
-                              name:
-                                first.approver_name ||
-                                String(first.approver_user_id),
-                            },
-                          ]
-                        : []
-                    : [];
-                  return opts.length > 0 ? (
-                    <div className="mt-1">
-                      <select
-                        className="input w-full"
-                        value={targetApproverId || ""}
-                        onChange={(e) =>
-                          setTargetApproverId(
-                            e.target.value ? Number(e.target.value) : null,
-                          )
-                        }
-                      >
-                        <option value="">Select target approver</option>
-                        {opts.map((u) => (
-                          <option key={u.id} value={u.id}>
-                            {u.name}
-                          </option>
-                        ))}
-                      </select>
-                      {firstApprover && (
-                        <div className="text-xs text-slate-600 mt-1">
-                          Step {firstApprover.stepOrder} &bull;{" "}
-                          {firstApprover.stepName}
-                          {firstApprover.approvalLimit != null &&
-                            ` \u2022 Limit: ${Number(firstApprover.approvalLimit).toLocaleString()}`}
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="text-slate-600 mt-1">
-                      {candidateWorkflow
-                        ? "No approver found in workflow definition"
-                        : "No active workflow; default behavior will apply"}
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
-            
-                <div className="mt-4 p-4 border-t border-slate-200">
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Comments (Optional)</label>
-                  <textarea
-                    value={forwardComments}
-                    onChange={(e) => setForwardComments(e.target.value)}
-                    className="w-full border-slate-300 rounded-md focus:ring-brand focus:border-brand sm:text-sm"
-                    rows={3}
-                    placeholder="Add any comments for the approver..."
-                  />
-                </div>
-              <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-3 bg-white dark:bg-slate-900">
-              <button
-                type="button"
-                className="btn btn-secondary px-4 py-2 text-sm font-medium"
-                onClick={() => {
-                  setShowForwardModal(false);
-                  setSelectedRequest(null);
-                  setCandidateWorkflow(null);
-                  setFirstApprover(null);
-                  setTargetApproverId(null);
-                  setWorkflowSteps([]);
-                  setWfError("");
-                    setForwardComments("");
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary px-5 py-2 text-sm font-medium"
-                onClick={forwardForApproval}
-                disabled={
-                  submittingForward ||
-                  !selectedRequest ||
-                  (Array.isArray(workflowSteps) &&
-                    workflowSteps.length > 0 &&
-                    candidateWorkflow &&
-                    !targetApproverId)
-                }
-              >
-                {submittingForward ? "Forwarding..." : "Forward"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ForwardForApprovalModal
+        open={showForwardModal}
+        onClose={() => {
+          setShowForwardModal(false);
+          setSelectedRequest(null);
+          setCandidateWorkflow(null);
+          setFirstApprover(null);
+          setTargetApproverId(null);
+          setWorkflowSteps([]);
+          setWfError("");
+          setForwardComments("");
+        }}
+        onSubmit={forwardForApproval}
+        title="Forward for Approval"
+        subtitle="Submit maintenance request into the approval workflow"
+        documentLabel="Request"
+        documentNo={selectedRequest?.request_no || ""}
+        summaryItems={[
+          selectedRequest?.priority ? { label: "Priority", value: selectedRequest.priority } : null,
+          selectedRequest?.property_name ? { label: "Property", value: selectedRequest.property_name } : null,
+        ].filter(Boolean)}
+        candidateWorkflow={candidateWorkflow}
+        workflowSteps={workflowSteps}
+        firstApprover={firstApprover}
+        approverOptions={(() => {
+          const first = Array.isArray(workflowSteps) && workflowSteps.length ? workflowSteps[0] : null;
+          if (!first) return [];
+          if (Array.isArray(first.approvers) && first.approvers.length) {
+            return first.approvers.map((u) => ({ id: u.id, name: u.username, fullName: u.full_name || "", email: u.email || "" }));
+          }
+          if (first.approver_user_id) {
+            return [{ id: first.approver_user_id, name: first.approver_name || String(first.approver_user_id) }];
+          }
+          return [];
+        })()}
+        targetApproverId={targetApproverId}
+        onChangeTargetApprover={setTargetApproverId}
+        comments={forwardComments}
+        onChangeComments={setForwardComments}
+        wfLoading={wfLoading}
+        wfError={wfError}
+        submitting={submittingForward}
+        fallbackMessage={
+          candidateWorkflow
+            ? "No approver found in workflow definition."
+            : "No active workflow; default supervisor approval behavior will apply."
+        }
+      />
     </Guard>
   );
 }

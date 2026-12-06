@@ -48,6 +48,7 @@ import autoTable from "jspdf-autotable";
 import { toast } from "react-toastify";
 import { api } from "../../../../api/client.js";
 import DocumentAttachmentsModal from "../../../../components/attachments/DocumentAttachmentsModal.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 // Standard Status and Type Configurations
 const SETTLEMENT_STATUSES = [
@@ -800,7 +801,7 @@ export default function FinalAccountPage() {
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
               Statement / Agreement Date
             </label>
-            <input
+            <AntDateTimeInput
               type="date"
               className="input text-sm w-full"
               value={faForm.final_account_date}
@@ -1147,7 +1148,7 @@ export default function FinalAccountPage() {
                       <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                         Client Agreement Date
                       </label>
-                      <input
+                      <AntDateTimeInput
                         type="date"
                         className="input text-sm w-full"
                         value={faForm.agreed_client_date}
@@ -1173,7 +1174,7 @@ export default function FinalAccountPage() {
                       <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                         Reconciliation Date
                       </label>
-                      <input
+                      <AntDateTimeInput
                         type="date"
                         className="input text-sm w-full"
                         value={faForm.reconciled_date}
@@ -1791,7 +1792,7 @@ export default function FinalAccountPage() {
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Expected Release Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input text-sm w-full"
                     value={releaseForm.expected_release_date}
@@ -1802,7 +1803,7 @@ export default function FinalAccountPage() {
                   <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Actual Release Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     className="input text-sm w-full"
                     value={releaseForm.actual_release_date}

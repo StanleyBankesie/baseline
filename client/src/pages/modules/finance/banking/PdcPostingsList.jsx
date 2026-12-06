@@ -10,7 +10,9 @@ import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import { api } from "api/client";
 import { useViewMode } from "@/hooks/useViewMode";
-import ViewToggle from "@/components/ViewToggle";
+import ViewToggle from "@/components/ViewToggle";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+
 
 /**
  *  component
@@ -264,7 +266,7 @@ export default function PdcPostingsList() {
                   <label className="label text-xs font-semibold text-slate-500 uppercase pb-1">
                     Cheque Date <span className="text-error">*</span>
                   </label>
-                  <input
+                  <AntDateTimeInput
                     className="input input-bordered w-full"
                     type="date"
                     value={instrumentDate}
@@ -303,7 +305,7 @@ export default function PdcPostingsList() {
                     <span className="text-[10px] font-semibold text-slate-500 uppercase">
                       From:
                     </span>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       className="input input-bordered input-xs dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700"
                       value={fltFrom}
@@ -314,7 +316,7 @@ export default function PdcPostingsList() {
                     <span className="text-[10px] font-semibold text-slate-500 uppercase">
                       To:
                     </span>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       className="input input-bordered input-xs dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700"
                       value={fltTo}

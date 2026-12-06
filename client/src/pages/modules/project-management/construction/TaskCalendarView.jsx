@@ -38,6 +38,7 @@ import {
 import { api } from "../../../../api/client.js";
 import { useAuth } from "../../../../auth/AuthContext.jsx";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function TaskCalendarView() {
   const navigate = useNavigate();
@@ -1075,7 +1076,7 @@ export default function TaskCalendarView() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] text-slate-500 mb-1">Start Date</label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       className="input text-sm h-9 w-full rounded-xl font-mono"
                       value={quickReschedule.startDate}
@@ -1084,7 +1085,7 @@ export default function TaskCalendarView() {
                   </div>
                   <div>
                     <label className="block text-[11px] text-slate-500 mb-1">End Date</label>
-                    <input
+                    <AntDateTimeInput
                       type="date"
                       className="input text-sm h-9 w-full rounded-xl font-mono"
                       value={quickReschedule.endDate}
@@ -1190,7 +1191,7 @@ export default function TaskCalendarView() {
                   <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
                     Start Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     required
                     className="input text-sm h-10 w-full rounded-xl font-mono"
@@ -1202,7 +1203,7 @@ export default function TaskCalendarView() {
                   <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">
                     End Date
                   </label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     required
                     className="input text-sm h-10 w-full rounded-xl font-mono"

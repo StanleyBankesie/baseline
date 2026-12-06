@@ -9,6 +9,7 @@ import { ArrowLeft } from "lucide-react";
 import { toast } from "react-toastify";
 import { api } from "../../../../api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const STATUSES = ["DRAFT", "SENT", "RESPONDED", "CLOSED"];
 
@@ -146,7 +147,7 @@ export default function MaintenanceRFQForm() {
           <div className="card-body grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
               <label className="label">RFQ Date</label>
-              <input
+              <AntDateTimeInput
                 className="input w-56"
                 type="date"
                 value={form.rfq_date}
@@ -172,7 +173,7 @@ export default function MaintenanceRFQForm() {
             </div>
             <div>
               <label className="label">Response Deadline</label>
-              <input
+              <AntDateTimeInput
                 className="input w-56"
                 type="date"
                 value={form.response_deadline}

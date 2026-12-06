@@ -11,6 +11,7 @@ import {
   Eye,
   AlertTriangle,
 } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const STATUS_BADGE = {
   PENDING_SALES_ORDER: "bg-amber-500 text-slate-950 border-amber-600",
@@ -205,13 +206,13 @@ export default function PendingSalesDocumentationPage() {
           <option value="4-7">4 - 7 Days</option>
           <option value="7+">Over 7 Days</option>
         </select>
-        <input
+        <AntDateTimeInput
           type="date"
           value={filters.from}
           onChange={(e) => setFilters({ ...filters, from: e.target.value })}
           className="input input-bordered input-sm w-full"
         />
-        <input
+        <AntDateTimeInput
           type="date"
           value={filters.to}
           onChange={(e) => setFilters({ ...filters, to: e.target.value })}

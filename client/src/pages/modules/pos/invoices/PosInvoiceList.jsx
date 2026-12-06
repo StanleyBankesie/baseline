@@ -15,6 +15,7 @@ import { filterAndSort } from "@/utils/searchUtils.js";
 import QRCode from "qrcode";
 import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 // POS receipt settings are loaded from the database (company/branch scoped)
 
@@ -939,7 +940,7 @@ export default function PosInvoiceList() {
             </div>
             <div className="md:col-span-2">
               <label className="label">From</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input w-full"
                 value={fromDate}
@@ -948,7 +949,7 @@ export default function PosInvoiceList() {
             </div>
             <div className="md:col-span-2">
               <label className="label">To</label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 className="input w-full"
                 value={toDate}

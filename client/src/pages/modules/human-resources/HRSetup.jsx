@@ -9,6 +9,7 @@ import { api } from "../../../api/client.js";
 import { toast } from "react-toastify";
 import { Guard } from "../../../hooks/usePermissions.jsx";
 import { Mail, FileText, CheckCircle2, Sparkles, RefreshCw, Copy, Send } from "lucide-react";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -666,7 +667,7 @@ export default function HRSetup() {
                           <label className="block text-sm mb-1">
                             Start Time
                           </label>
-                          <input
+                          <AntDateTimeInput
                             className="input"
                             type="time"
                             value={form.start_time || ""}
@@ -678,7 +679,7 @@ export default function HRSetup() {
                         </div>
                         <div>
                           <label className="block text-sm mb-1">End Time</label>
-                          <input
+                          <AntDateTimeInput
                             className="input"
                             type="time"
                             value={form.end_time || ""}
@@ -905,7 +906,7 @@ export default function HRSetup() {
                       </div>
                       <div>
                         <label className="block text-sm mb-1">Start Date</label>
-                        <input
+                        <AntDateTimeInput
                           className="input"
                           type="date"
                           value={form.start_date || ""}
@@ -917,7 +918,7 @@ export default function HRSetup() {
                       </div>
                       <div>
                         <label className="block text-sm mb-1">End Date</label>
-                        <input
+                        <AntDateTimeInput
                           className="input"
                           type="date"
                           value={form.end_date || ""}
@@ -1135,7 +1136,7 @@ export default function HRSetup() {
                         <label className="block text-sm mb-1">
                           Start Time *
                         </label>
-                        <input
+                        <AntDateTimeInput
                           className="input"
                           type="time"
                           value={form.start_time || "08:00"}
@@ -1147,7 +1148,7 @@ export default function HRSetup() {
                       </div>
                       <div>
                         <label className="block text-sm mb-1">End Time *</label>
-                        <input
+                        <AntDateTimeInput
                           className="input"
                           type="time"
                           value={form.end_time || "17:00"}

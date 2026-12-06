@@ -13,6 +13,7 @@ import { DollarSign, SkipForward, History } from "lucide-react";
 import ManualRepaymentModal from "./ManualRepaymentModal";
 import LoanSkipModal from "./LoanSkipModal";
 import LoanRepaymentsModal from "./LoanRepaymentsModal";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  * LoanForm component
@@ -325,7 +326,7 @@ export default function LoanForm() {
             </div>
             <div>
               <label className="label">End Date (Calculated)</label>
-              <input
+              <AntDateTimeInput
                 className="input bg-slate-50 dark:bg-slate-900 font-mono"
                 type="date"
                 value={form.end_date}
@@ -335,7 +336,7 @@ export default function LoanForm() {
             </div>
             <div>
               <label className="label">Start Date</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={form.start_date}

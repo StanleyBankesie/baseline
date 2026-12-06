@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../../../../api/client.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function InspectionForm() {
   const { hasExceptional } = usePermission();
@@ -95,7 +96,7 @@ export default function InspectionForm() {
               <label className="label">
                 <span className="label-text">Date <span className="text-red-500">*</span></span>
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 name="inspection_date"
                 value={formData.inspection_date}

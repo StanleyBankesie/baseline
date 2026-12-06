@@ -9,6 +9,7 @@ import api from "../../../../api/client.js";
 import ChartPie from "@/components/charts/ChartPie.jsx";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function shade(c, pct) {
   const n = c.replace("#", "");
@@ -718,14 +719,14 @@ export default function PosDashboard() {
           <p className="text-sm mt-1">{dateLabel} sales analytics</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <input
+          <AntDateTimeInput
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
             className="input text-xs py-1 px-2 w-36"
           />
           <span className="text-xs text-slate-500">to</span>
-          <input
+          <AntDateTimeInput
             type="date"
             value={endDate}
             onChange={(e) => setEndDate(e.target.value)}

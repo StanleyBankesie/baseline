@@ -4,6 +4,8 @@ import { api } from "../../../../api/client";
 import { Trash2, ArrowLeft, Star, FileText, CheckCircle2, XCircle } from "lucide-react";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import { toast } from "react-toastify";
+import LiveDateTimeDisplay from "../../../../components/common/LiveDateTimeDisplay.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 function toISODate(v) {
   if (!v) return "";
@@ -473,19 +475,7 @@ export default function ServiceConfirmationForm() {
                     </p>
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="text-sm">
-                    {now.toLocaleDateString(undefined, {
-                      weekday: "long",
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    })}
-                  </div>
-                  <div className="text-sm font-semibold">
-                    {now.toLocaleTimeString()}
-                  </div>
-                </div>
+                <LiveDateTimeDisplay variant="card" tone="dark" externalNow={now} />
               </div>
             </div>
 
@@ -521,7 +511,7 @@ export default function ServiceConfirmationForm() {
                         <label className="label font-semibold text-xs uppercase tracking-wider text-slate-600">
                           DATE *
                         </label>
-                        <input
+                        <AntDateTimeInput
                           type="date"
                           className={readonlyClass}
                           value={formData.sc_date}
@@ -606,7 +596,7 @@ export default function ServiceConfirmationForm() {
                         <label className="label font-semibold text-xs uppercase tracking-wider text-slate-600">
                           TIME
                         </label>
-                        <input
+                        <AntDateTimeInput
                           type="time"
                           className={readonlyClass}
                           value={appointmentTime}

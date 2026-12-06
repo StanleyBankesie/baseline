@@ -8,6 +8,7 @@ import {
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import ViewToggle from "../../../../components/ViewToggle.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 const STAGE_COLORS = {
   DRAFT: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
@@ -323,28 +324,28 @@ export default function PropertiesList() {
         </button>
       </div>
 
-      {/* Tab Navigation */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-700">
-        <button
-          onClick={() => setActiveTab("properties")}
-          className={`pb-3 px-4 text-sm font-bold flex items-center gap-2 border-b-2 transition-colors ${
-            activeTab === "properties"
-              ? "border-emerald-500 text-emerald-600 dark:text-emerald-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <Building2 size={15} /> Properties & Estates Register ({properties.length})
-        </button>
-        <button
-          onClick={() => setActiveTab("onboarding")}
-          className={`pb-3 px-4 text-sm font-bold flex items-center gap-2 border-b-2 transition-colors ${
-            activeTab === "onboarding"
-              ? "border-blue-500 text-blue-600 dark:text-blue-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-          }`}
-        >
-          <ClipboardList size={15} /> Property Onboarding & Handover ({onboardings.length})
-        </button>
+      {/* Section Switcher */}
+      <div className="flex items-center justify-start overflow-x-auto">
+        <div className="inline-flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0">
+          {[
+            { key: "properties", label: `Properties & Estates Register (${properties.length})`, icon: <Building2 size={14} /> },
+            { key: "onboarding", label: `Property Onboarding & Handover (${onboardings.length})`, icon: <ClipboardList size={14} /> },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key)}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap ${
+                activeTab === tab.key
+                  ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* ======================= TAB 1: PROPERTIES ======================= */}
@@ -989,7 +990,7 @@ export default function PropertiesList() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="label mb-1 text-xs font-semibold text-slate-700 dark:text-slate-200">Target Handover Date</label>
-                  <input type="date" className="input w-full text-xs" value={onboardingForm.target_handover_date}
+                  <AntDateTimeInput type="date" className="input w-full text-xs" value={onboardingForm.target_handover_date}
                     onChange={(e) => setOnboardingForm({ ...onboardingForm, target_handover_date: e.target.value })} />
                 </div>
                 <div>

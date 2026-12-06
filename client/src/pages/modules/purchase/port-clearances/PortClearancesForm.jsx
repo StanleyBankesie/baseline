@@ -7,6 +7,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -322,7 +323,7 @@ export default function PortClearancesForm() {
               </div>
               <div>
                 <label className="label">Clearance Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   name="clearance_date"
@@ -366,7 +367,7 @@ export default function PortClearancesForm() {
               </div>
               <div>
                 <label className="label">Target Clearance Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   name="target_clearance_date"
@@ -398,7 +399,7 @@ export default function PortClearancesForm() {
               </div>
               <div>
                 <label className="label">Arrival Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   name="arrival_date"
@@ -440,7 +441,7 @@ export default function PortClearancesForm() {
               </div>
               <div>
                 <label className="label">Declaration Date</label>
-                <input
+                <AntDateTimeInput
                   type="date"
                   className="input"
                   name="declaration_date"

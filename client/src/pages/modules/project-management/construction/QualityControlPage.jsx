@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function QualityControlPage() {
   const navigate = useNavigate();
@@ -1405,7 +1406,7 @@ export default function QualityControlPage() {
                 </div>
                 <div>
                   <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">Inspection Date *</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={inspectionForm.inspection_date}
                     onChange={(e) => setInspectionForm({ ...inspectionForm, inspection_date: e.target.value })}
@@ -1656,7 +1657,7 @@ export default function QualityControlPage() {
                 </div>
                 <div>
                   <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">Date Identified</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={defectForm.date_identified}
                     onChange={(e) => setDefectForm({ ...defectForm, date_identified: e.target.value })}
@@ -1665,7 +1666,7 @@ export default function QualityControlPage() {
                 </div>
                 <div>
                   <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">Target Resolution Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={defectForm.target_resolution_date}
                     onChange={(e) => setDefectForm({ ...defectForm, target_resolution_date: e.target.value })}
@@ -1788,7 +1789,7 @@ export default function QualityControlPage() {
                 </div>
                 <div>
                   <label className="block text-slate-600 dark:text-slate-400 mb-1 font-medium">Target Completion Date</label>
-                  <input
+                  <AntDateTimeInput
                     type="date"
                     value={capaForm.target_completion_date}
                     onChange={(e) => setCapaForm({ ...capaForm, target_completion_date: e.target.value })}

@@ -459,6 +459,11 @@ export default function Sidebar() {
           path: "/facilities/budgeting-finance",
         },
         {
+          key: "work-order-expenses",
+          label: "Work Order Expenses",
+          path: "/facilities/work-order-expenses",
+        },
+        {
           key: "space-occupancy",
           label: "Space & Occupancy",
           path: "/facilities/space-occupancy",

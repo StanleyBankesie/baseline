@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { api } from "../../../api/client.js";
 import { toast } from "react-toastify";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 export default function AssetRegisterForm() {
   const { id } = useParams();
@@ -346,7 +347,7 @@ export default function AssetRegisterForm() {
               <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Capitalization Date *
               </label>
-              <input
+              <AntDateTimeInput
                 type="date"
                 required
                 value={form.capitalization_date}

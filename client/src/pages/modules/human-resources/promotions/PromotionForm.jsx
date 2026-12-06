@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { usePermission } from "@/auth/PermissionContext.jsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -181,7 +182,7 @@ export default function PromotionForm() {
             </div>
             <div>
               <label className="label font-semibold">Effective Date *</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={form.promotion_date}

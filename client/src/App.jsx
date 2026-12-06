@@ -7,11 +7,11 @@ import React from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { ConfigProvider } from "antd";
+import { ConfigProvider, theme as antdTheme } from "antd";
 
 import { AuthProvider } from "./auth/AuthContext.jsx";
 import { PermissionProvider } from "./auth/PermissionContext.jsx";
-import { ThemeProvider } from "./theme/ThemeContext.jsx";
+import { ThemeProvider, useTheme } from "./theme/ThemeContext.jsx";
 import { GpsTrackingProvider } from "./context/GpsTrackingContext.jsx";
 import ProtectedRoute from "./auth/ProtectedRoute.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
@@ -28,6 +28,22 @@ import { clearPosCache } from "./offline/db.js";
 import ScrollToTop from "./components/ScrollToTop.jsx";
 
 const AppShell = React.lazy(() => import("./layout/AppShell.jsx"));
+
+function AntdThemeConfig({ children }) {
+  const { theme } = useTheme();
+  return (
+    <ConfigProvider
+      theme={{
+        algorithm: theme === "dark" ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+        token: {
+          fontFamily: '"Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+        },
+      }}
+    >
+      {children}
+    </ConfigProvider>
+  );
+}
 
 const LoadingScreen = () => null;
 
@@ -83,14 +99,8 @@ export default function App() {
     >
       <ScrollToTop />
       <Provider store={store}>
-        <ConfigProvider
-          theme={{
-            token: {
-              fontFamily: '"Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-            },
-          }}
-        >
-          <ThemeProvider>
+        <ThemeProvider>
+          <AntdThemeConfig>
             <AuthProvider>
 
               <PermissionProvider>
@@ -130,8 +140,8 @@ export default function App() {
                 </GpsTrackingProvider>
               </PermissionProvider>
             </AuthProvider>
-          </ThemeProvider>
-        </ConfigProvider>
+          </AntdThemeConfig>
+        </ThemeProvider>
       </Provider>
     </BrowserRouter>
   );

@@ -9,6 +9,7 @@ import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { Guard } from "../../../../hooks/usePermissions.jsx";
 import * as XLSX from "xlsx";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -693,7 +694,7 @@ export default function BaseSalariesPage() {
                           )}
                           <label className="md:col-span-3 text-xs font-medium">
                             Effective from
-                            <input
+                            <AntDateTimeInput
                               className="input mt-1 w-full"
                               type="date"
                               value={component.effective_from}
@@ -714,7 +715,7 @@ export default function BaseSalariesPage() {
                           </label>
                           <label className="md:col-span-3 text-xs font-medium">
                             Effective to (optional)
-                            <input
+                            <AntDateTimeInput
                               className="input mt-1 w-full"
                               type="date"
                               value={component.effective_to || ""}

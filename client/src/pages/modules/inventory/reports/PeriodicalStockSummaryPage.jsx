@@ -18,6 +18,7 @@ import {
   applyPdfFooter,
   buildExcelHeaderRows,
 } from "../../../../utils/pdfUtils.js";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
  *  component
@@ -252,7 +253,7 @@ export default function PeriodicalStockSummaryPage() {
           <div className="flex flex-wrap gap-4 items-end mb-6">
             <div>
               <label className="label">From</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={from}
@@ -261,7 +262,7 @@ export default function PeriodicalStockSummaryPage() {
             </div>
             <div>
               <label className="label">To</label>
-              <input
+              <AntDateTimeInput
                 className="input"
                 type="date"
                 value={to}
