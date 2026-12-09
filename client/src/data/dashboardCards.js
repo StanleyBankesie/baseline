@@ -116,6 +116,12 @@ export const DASHBOARD_CARDS = {
     { key: "sys-memory-usage", label: "System Memory Usage" },
     { key: "sys-active-sessions", label: "Active User Sessions" },
   ],
+  "property-management": [
+    { key: "pm-properties", label: "Managed Properties" },
+    { key: "pm-spaces", label: "Occupied Spaces" },
+    { key: "pm-contracts", label: "Active Client Contracts" },
+    { key: "pm-billing", label: "Recurring Service Billing" },
+  ],
   facilities: [
     { key: "total-properties", label: "Managed Properties" },
     { key: "active-contracts", label: "Active FM Contracts" },
@@ -143,6 +149,7 @@ const modulePrefixMap = {
   service: "service",
   "service-management": "service",
   transport: "transport",
+  "property-management": "property-management",
   facilities: "facilities",
   admin: "admin",
   administration: "admin",

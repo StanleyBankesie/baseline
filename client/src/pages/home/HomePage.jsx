@@ -490,32 +490,60 @@ export default function HomePage() {
       });
 
     setMyFmTasksLoading(true);
-    client
-      .get("/facilities/tasks")
-      .then((res) => {
+    Promise.all([
+      client.get("/facilities/tasks").catch(() => ({ data: { items: [] } })),
+      client.get("/projects/tasks").catch(() => ({ data: { items: [] } })),
+    ])
+      .then(([fmRes, pmRes]) => {
         if (cancelled) return;
-        const items = res.data?.items || res.data?.data || [];
+        const fmItems = fmRes.data?.items || fmRes.data?.data || [];
+        const pmItems = pmRes.data?.items || pmRes.data?.data || [];
         const currentUserId = user?.id || user?.sub;
         const currentUsername = String(user?.username || "").toLowerCase().trim();
         const currentFullName = String(user?.full_name || user?.name || "").toLowerCase().trim();
         const currentEmail = String(user?.email || "").toLowerCase().trim();
         const currentEmpId = user?.employee_id || user?.employeeId;
 
-        const assigned = (Array.isArray(items) ? items : []).filter((t) => {
+        const isAssignedToCurrentUser = (t) => {
           const st = String(t.status || "").toUpperCase();
-          if (st === "COMPLETED" || st === "CANCELLED" || t.is_active === "N") return false;
+          if (
+            st === "COMPLETED" ||
+            st === "CANCELLED" ||
+            Number(t.completion_percent || 0) >= 100 ||
+            t.is_active === "N" ||
+            t.is_active === 0
+          ) {
+            return false;
+          }
           const taskAssignedId = t.assigned_to_id != null ? String(t.assigned_to_id).trim() : "";
-          const taskAssignedName = String(t.assigned_to_name || "").toLowerCase().trim();
+          const taskAssignedName = String(t.assigned_to_name || t.assigned_user_name || "").toLowerCase().trim();
           const idTokens = taskAssignedId ? taskAssignedId.split(",").map((s) => s.trim()) : [];
 
           if (currentUserId && (taskAssignedId === String(currentUserId) || idTokens.includes(String(currentUserId)))) return true;
           if (currentEmpId && (taskAssignedId === String(currentEmpId) || idTokens.includes(String(currentEmpId)))) return true;
           if (currentUsername && (taskAssignedName === currentUsername || taskAssignedName.includes(currentUsername))) return true;
-          if (currentFullName && (taskAssignedName === currentFullName || taskAssignedName.includes(currentFullName) || currentFullName.includes(taskAssignedName))) return true;
+          if (currentFullName && taskAssignedName && (taskAssignedName === currentFullName || taskAssignedName.includes(currentFullName) || currentFullName.includes(taskAssignedName))) return true;
           if (currentEmail && taskAssignedName.includes(currentEmail.split("@")[0])) return true;
           return false;
-        });
-        setMyFmTasks(assigned);
+        };
+
+        const fmAssigned = (Array.isArray(fmItems) ? fmItems : [])
+          .filter(isAssignedToCurrentUser)
+          .map((t) => ({
+            ...t,
+            _source: "fm",
+            _execPath: "/facilities/tasks/execution",
+          }));
+
+        const pmAssigned = (Array.isArray(pmItems) ? pmItems : [])
+          .filter(isAssignedToCurrentUser)
+          .map((t) => ({
+            ...t,
+            _source: "pm",
+            _execPath: `/project-management/tasks/execution?taskId=${t.id}`,
+          }));
+
+        setMyFmTasks([...pmAssigned, ...fmAssigned]);
       })
       .catch(() => {
         if (cancelled) return;
@@ -984,7 +1012,7 @@ export default function HomePage() {
     };
     const defaultPaths = {
       sales: "/sales", purchase: "/purchase", inventory: "/inventory", finance: "/finance", hr: "/human-resources",
-      maintenance: "/maintenance", facilities: "/facilities", "environmental-health-safety": "/environmental-health-safety", production: "/production", projects: "/project-management", pos: "/pos",
+      maintenance: "/maintenance", "property-management": "/property-management", facilities: "/facilities", "environmental-health-safety": "/environmental-health-safety", production: "/production", projects: "/project-management", pos: "/pos",
       bi: "/reports", executive: "/reports", service: "/service-management", transport: "/transport", admin: "/administration", system: "/system-configuration"
     };
     const modAlias = {
@@ -1017,7 +1045,7 @@ export default function HomePage() {
           return;
         }
 
-        if (!modAllowed && !cardAllowedForHome) {
+        if (!modAllowed) {
           return;
         }
 
@@ -1256,6 +1284,7 @@ export default function HomePage() {
       { key: "finance", label: "Finance & Accounts", path: "/finance", icon: "🏦", color: "from-emerald-700 to-green-700", lightBg: "bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300 border-green-200/60 dark:border-green-800/60", badge: "Accounting" },
       { key: "human-resources", label: "Human Resources", path: "/human-resources", icon: "👔", color: "from-sky-600 to-blue-600", lightBg: "bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300 border-sky-200/60 dark:border-sky-800/60", badge: "People" },
       { key: "maintenance", label: "Maintenance", path: "/maintenance", icon: "🛠️", color: "from-orange-600 to-amber-600", lightBg: "bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300 border-orange-200/60 dark:border-orange-800/60", badge: "Assets" },
+      { key: "property-management", label: "Property Management", path: "/property-management", icon: "🏛️", color: "from-cyan-600 to-teal-700", lightBg: "bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300 border-cyan-200/60 dark:border-cyan-800/60", badge: "Properties" },
       { key: "facilities", label: "Facilities Management", path: "/facilities", icon: "🏢", color: "from-emerald-600 to-teal-700", lightBg: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-800/60", badge: "Facilities" },
       { key: "asset-management", label: "Asset Management", path: "/asset-management", icon: "📦", color: "from-blue-600 to-cyan-600", lightBg: "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 border-blue-200/60 dark:border-blue-800/60", badge: "Assets" },
       { key: "production", label: "Production", path: "/production", icon: "🏭", color: "from-violet-600 to-purple-600", lightBg: "bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300 border-violet-200/60 dark:border-violet-800/60", badge: "Factory" },
@@ -1271,7 +1300,7 @@ export default function HomePage() {
 
     const allowed = candidateModules.filter((m) => {
       if (m.key === "system-configuration") {
-        return Number(user?.id) === 1 || Number(user?.id) === 2;
+        return Number(user?.id) === 1 || (Number(user?.id) === 2 && canViewModule(m.key));
       }
       if (typeof canViewModule === "function") {
         return canViewModule(m.key);
@@ -2056,22 +2085,22 @@ export default function HomePage() {
 
               {/* Right Column: Action Center & My Assigned Tasks */}
               <div className="flex flex-col gap-6">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-smoky p-6 border border-slate-200/90 dark:border-slate-800 flex flex-col">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-smoky p-6 border border-brand-200/70 dark:border-slate-800 flex flex-col">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-3.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-brand-100 dark:border-slate-800/80 mb-3.5">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0 border border-slate-200/80 dark:border-slate-700/80 shadow-2xs">
+                    <div className="w-8 h-8 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-[#0E3646] dark:text-brand-200 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-800/60 shadow-2xs">
                       <ClipboardCheck size={16} />
                     </div>
                     <div>
-                      <h2 className="text-base font-bold text-slate-900 dark:text-white leading-none">
+                      <h2 className="text-base font-bold text-[#0E3646] dark:text-white leading-none">
                         Action Center
                       </h2>
                     </div>
                   </div>
 
                   {/* Tabs: Pending vs Approved vs Sent */}
-                  <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800/80 rounded-full border border-slate-200/60 dark:border-slate-700/60 shadow-smoky-card self-start sm:self-center">
+                  <div className="flex items-center p-1 bg-brand-50/80 dark:bg-slate-800/80 rounded-full border border-brand-200/70 dark:border-slate-700/60 shadow-smoky-card self-start sm:self-center">
                     <button
                       type="button"
                       onClick={() => {
@@ -2080,16 +2109,16 @@ export default function HomePage() {
                       }}
                       className={`px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
                         actionTab === "pending"
-                          ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm"
-                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                          ? "bg-[#0E3646] dark:bg-[#F9B514] text-white dark:text-slate-950 shadow-sm"
+                          : "text-[#0E3646]/75 dark:text-slate-400 hover:text-[#0E3646] dark:hover:text-white"
                       }`}
                     >
                       <span>Pending</span>
                       <span
                         className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                           actionTab === "pending"
-                            ? "bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900"
-                            : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                            ? "bg-[#173d50] dark:bg-slate-950/15 text-[#F9B514] dark:text-slate-950"
+                            : "bg-brand-100 dark:bg-slate-700 text-[#0E3646] dark:text-slate-300"
                         }`}
                       >
                         {filteredPending.length}
@@ -2103,16 +2132,16 @@ export default function HomePage() {
                       }}
                       className={`px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
                         actionTab === "approved"
-                          ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm"
-                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                          ? "bg-[#0E3646] dark:bg-[#F9B514] text-white dark:text-slate-950 shadow-sm"
+                          : "text-[#0E3646]/75 dark:text-slate-400 hover:text-[#0E3646] dark:hover:text-white"
                       }`}
                     >
                       <span>Approved</span>
                       <span
                         className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                           actionTab === "approved"
-                            ? "bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900"
-                            : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                            ? "bg-[#173d50] dark:bg-slate-950/15 text-[#F9B514] dark:text-slate-950"
+                            : "bg-brand-100 dark:bg-slate-700 text-[#0E3646] dark:text-slate-300"
                         }`}
                       >
                         {approvedList.length}
@@ -2126,16 +2155,16 @@ export default function HomePage() {
                       }}
                       className={`px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
                         actionTab === "sent"
-                          ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm"
-                          : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                          ? "bg-[#0E3646] dark:bg-[#F9B514] text-white dark:text-slate-950 shadow-sm"
+                          : "text-[#0E3646]/75 dark:text-slate-400 hover:text-[#0E3646] dark:hover:text-white"
                       }`}
                     >
                       <span>Sent</span>
                       <span
                         className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                           actionTab === "sent"
-                            ? "bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900"
-                            : "bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
+                            ? "bg-[#173d50] dark:bg-slate-950/15 text-[#F9B514] dark:text-slate-950"
+                            : "bg-brand-100 dark:bg-slate-700 text-[#0E3646] dark:text-slate-300"
                         }`}
                       >
                         {sentDocuments.length}
@@ -2146,14 +2175,14 @@ export default function HomePage() {
 
                 {/* Filter Badges for Pending tab */}
                 {actionTab === "pending" && (
-                  <div className="flex flex-wrap items-center gap-1.5 mb-4 p-1 rounded-xl bg-slate-50/60 dark:bg-slate-800/40 border border-slate-200/50 dark:border-slate-700/50 shadow-smoky-card">
+                  <div className="flex flex-wrap items-center gap-1.5 mb-4 p-1 rounded-xl bg-brand-50/50 dark:bg-slate-800/40 border border-brand-200/60 dark:border-slate-700/50 shadow-smoky-card">
                     <button
                       type="button"
                       onClick={() => setSelectedCategory("ALL")}
                       className={`px-2.5 py-1 rounded-full text-xs transition-all shadow-smoky-card ${
                         selectedCategory === "ALL"
-                          ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold"
-                          : "border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium"
+                          ? "bg-[#0E3646] text-white dark:bg-[#F9B514] dark:text-slate-950 font-semibold"
+                          : "border border-brand-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 text-[#0E3646] dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-700 font-medium"
                       }`}
                     >
                       All ({filteredPending.length})
@@ -2169,8 +2198,8 @@ export default function HomePage() {
                           onClick={() => setSelectedCategory(key)}
                           className={`px-2.5 py-1 rounded-full text-xs transition-all shadow-smoky-card ${
                             isSel
-                              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 font-semibold"
-                              : "border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 font-medium"
+                              ? "bg-[#0E3646] text-white dark:bg-[#F9B514] dark:text-slate-950 font-semibold"
+                              : "border border-brand-200/80 dark:border-slate-700 bg-white dark:bg-slate-800 text-[#0E3646] dark:text-slate-300 hover:bg-brand-50 dark:hover:bg-slate-700 font-medium"
                           }`}
                         >
                           {label} ({count})
@@ -2189,11 +2218,11 @@ export default function HomePage() {
                           <div
                             key={item.workflow_instance_id || item.id}
                             onClick={() => handleOpenDocHistory(item, "pending")}
-                            className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-smoky-card hover:shadow-smoky transition-all flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
+                            className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-brand-200/70 dark:border-slate-700/80 hover:border-[#0E3646]/40 dark:hover:border-brand-500/40 shadow-smoky-card hover:shadow-smoky transition-all flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
                             title="Click to view document history and user actions"
                           >
                             <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-semibold text-slate-700 dark:text-slate-300 shrink-0 shadow-2xs">
+                              <div className="w-9 h-9 rounded-full bg-brand-50 dark:bg-brand-900/50 border border-brand-200 dark:border-brand-700 flex items-center justify-center text-xs font-semibold text-[#0E3646] dark:text-brand-200 shrink-0 shadow-2xs">
                                 {item.initiator ? item.initiator.charAt(0).toUpperCase() : "U"}
                               </div>
                               <div className="min-w-0">
@@ -2231,7 +2260,7 @@ export default function HomePage() {
                                       : `/administration/workflows/approvals`
                                   )
                                 }
-                                className="px-4 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl transition shadow-smoky-card cursor-pointer"
+                                className="px-4 py-1.5 text-xs font-medium text-[#0E3646] dark:text-brand-200 bg-brand-50/60 dark:bg-slate-800 border border-brand-200 dark:border-slate-700 hover:bg-brand-100/80 dark:hover:bg-slate-700 rounded-xl transition shadow-smoky-card cursor-pointer"
                               >
                                 Review
                               </button>
@@ -2359,17 +2388,10 @@ export default function HomePage() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+                  <div className="flex items-center">
+                    <span className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60">
                       {myFmTasks.length}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => navigate("/facilities/tasks/execution")}
-                      className="px-3 py-1.5 rounded-full text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition shadow-smoky-card cursor-pointer"
-                    >
-                      Open All
-                    </button>
                   </div>
                 </div>
 
@@ -2393,27 +2415,33 @@ export default function HomePage() {
                         checks = [];
                       }
                       const doneChecks = checks.filter((c) => Boolean(c?.completed || c?.checked)).length;
-                      const dueDate = task.end_date || task.start_date;
+                      const dueDate = task.end_date || task.start_date || task.due_date;
+                      const isPm = task._source === "pm";
+                      const badgeCode = task.task_no || task.task_code || (isPm ? `PM-${task.id}` : null);
+                      const targetPath = task._execPath || "/facilities/tasks/execution";
                       return (
                         <div
-                          key={task.id}
-                          onClick={() => navigate("/facilities/tasks/execution")}
+                          key={`${task._source || "fm"}-${task.id}`}
+                          onClick={() => navigate(targetPath)}
                           className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-smoky-card hover:shadow-smoky transition-all flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                              {task.task_no && (
+                              {badgeCode && (
                                 <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 shrink-0">
-                                  {task.task_no}
+                                  {badgeCode}
                                 </span>
                               )}
                               <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                                {task.task_title || "Assigned Task"}
+                                {task.task_title || task.title || task.task_name || "Assigned Task"}
                               </p>
                             </div>
                             <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-1">
-                              {task.property_name || "General Facility"}
-                              {task.service_category ? ` • ${String(task.service_category).replace(/_/g, " ")}` : ""}
+                              {isPm
+                                ? task.project_name || "Project Task"
+                                : task.property_name || "General Facility"}
+                              {isPm && task.wbs_code ? ` • WBS ${task.wbs_code}` : ""}
+                              {!isPm && task.service_category ? ` • ${String(task.service_category).replace(/_/g, " ")}` : ""}
                               {checks.length > 0 ? ` • ${doneChecks}/${checks.length} checklist items` : ""}
                               {dueDate ? ` • Due ${String(dueDate).slice(0, 10)}` : ""}
                             </p>
@@ -2432,7 +2460,7 @@ export default function HomePage() {
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                navigate("/facilities/tasks/execution");
+                                navigate(targetPath);
                               }}
                               className="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition shadow-smoky-card cursor-pointer"
                             >

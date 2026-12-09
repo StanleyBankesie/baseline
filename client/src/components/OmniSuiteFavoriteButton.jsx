@@ -28,6 +28,7 @@ export const MODULE_HOME_ROOTS = new Set([
   "/human-resources",
   "/hr",
   "/maintenance",
+  "/property-management",
   "/facilities",
   "/environmental-health-safety",
   "/ehs",

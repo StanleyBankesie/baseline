@@ -59,6 +59,11 @@ const ALL_MODULE_VARIANTS_MAP = {
   maintenance: ["maint", "maintenance"],
   prod: ["prod", "production"],
   production: ["prod", "production"],
+  assets: ["assets", "asset-management"],
+  "asset-management": ["assets", "asset-management"],
+  ehs: ["ehs", "hse", "environmental-health-safety"],
+  hse: ["ehs", "hse", "environmental-health-safety"],
+  "environmental-health-safety": ["ehs", "hse", "environmental-health-safety"],
 };
 
 function getModuleKeyVariants(modKey) {
@@ -965,9 +970,119 @@ export const PermissionProvider = ({ children }) => {
     );
   }, [modules, permByFeatureKey, user]);
 
+  const isUser1 = useMemo(
+    () => Number(user?.id || user?.sub || 0) === 1,
+    [user?.id, user?.sub],
+  );
+
+  const isModuleLicensed = (moduleKey) => {
+    if (isUser1) return true;
+    const mk = String(moduleKey || "").trim();
+    if (!mk) return false;
+    if (licensedModules.has("*")) return true;
+    if (licensedModules.size === 0) return false;
+
+    const variants = getModuleKeyVariants(mk);
+    for (const v of variants) {
+      if (licensedModules.has(v)) return true;
+      const pagePrefix = `page:${v}:`;
+      for (const tok of licensedModules) {
+        if (String(tok).toLowerCase().startsWith(pagePrefix)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  const hasGranularLicensedPages = (moduleKey) => {
+    const variants = getModuleKeyVariants(moduleKey);
+    for (const v of variants) {
+      const pagePrefix = `page:${v}:`;
+      for (const tok of licensedModules) {
+        if (String(tok).toLowerCase().startsWith(pagePrefix)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  const isFeatureLicensed = (moduleKey, featureKey) => {
+    if (isUser1) return true;
+    if (!isModuleLicensed(moduleKey)) return false;
+    if (licensedModules.has("*")) return true;
+    if (!hasGranularLicensedPages(moduleKey)) return true;
+
+    const variants = getModuleKeyVariants(moduleKey);
+    const fkNorm = String(featureKey || "").toLowerCase().trim();
+    for (const v of variants) {
+      if (licensedModules.has(`page:${v}:${fkNorm}`)) return true;
+    }
+    return false;
+  };
+
+  const isDashboardElementLicensed = (moduleKey, type, key) => {
+    if (isUser1) return true;
+    if (licensedModules.has("*")) return true;
+    if (licensedModules.size === 0) return false;
+
+    const mk = String(moduleKey || "").trim();
+    const t = String(type || "").trim();
+    const rawKey = String(key || "").trim();
+    const normKey = rawKey
+      .toLowerCase()
+      .replace(/\s+/g, "-")
+      .replace(/[^a-z0-9-]/g, "");
+
+    const mkVariants = getModuleKeyVariants(mk);
+    const candidates = new Set([normKey, rawKey.toLowerCase()]);
+    for (const modVar of mkVariants) {
+      if (normKey.startsWith(`${modVar}-`)) {
+        candidates.add(normKey.slice(modVar.length + 1));
+      } else if (normKey) {
+        candidates.add(`${modVar}-${normKey}`);
+      }
+    }
+    getAllCardAliases(rawKey).forEach((a) => {
+      candidates.add(a);
+      for (const modVar of mkVariants) {
+        if (a.startsWith(`${modVar}-`)) candidates.add(a.slice(modVar.length + 1));
+        else candidates.add(`${modVar}-${a}`);
+      }
+    });
+
+    if (t === "card") {
+      for (const c of candidates) {
+        if (licensedModules.has(`card:${c}`)) return true;
+      }
+      return false;
+    }
+
+    if (!mk || mk === "home") return true;
+    if (!isModuleLicensed(mk)) return false;
+    if (!hasGranularLicensedPages(mk)) return true;
+
+    for (const modVar of mkVariants) {
+      for (const c of candidates) {
+        if (licensedModules.has(`page:${modVar}:${c}`)) return true;
+      }
+      if (candidates.has("dashboard") || candidates.has("dashboards")) {
+        if (
+          licensedModules.has(`page:${modVar}:dashboard`) ||
+          licensedModules.has(`page:${modVar}:dashboards`)
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
   const isModuleEnabled = (moduleKey) => {
     const mk = String(moduleKey || "");
     if (!mk) return false;
+    if (!isModuleLicensed(mk)) return false;
     if (isSuper) return true;
     return modules.has(mk);
   };
@@ -982,6 +1097,7 @@ export const PermissionProvider = ({ children }) => {
   const canViewModule = (moduleKey) => {
     const mk = String(moduleKey || "");
     if (!mk) return false;
+    if (!isModuleLicensed(mk)) return false;
     if (isSuper) return true;
     if (mk === "system-configuration" || mk === "system") {
       return Number(user?.id) === 1 || Number(user?.id) === 2;
@@ -1012,11 +1128,11 @@ export const PermissionProvider = ({ children }) => {
   const hasExplicitRoleConfig = roleFeatures.size > 0 || permissions.length > 0;
 
   const isFeatureEnabled = (moduleKey, featureKey) => {
-    if (isSuper) return true;
     if (!isModuleEnabled(moduleKey)) return false;
+    if (!isFeatureLicensed(moduleKey, featureKey)) return false;
+    if (isSuper) return true;
     const fk = `${moduleKey}:${featureKey}`;
     if (hasExplicitRoleConfig) return permByFeatureKey.has(fk);
-    if (isSuper) return true;
     return permByFeatureKey.has(fk);
   };
 
@@ -1024,11 +1140,13 @@ export const PermissionProvider = ({ children }) => {
    * Check if dashboard is enabled
    */
   const isDashboardEnabled = (moduleKey, dashboardKey) => {
-    if (isSuper) return true;
     if (!isModuleEnabled(moduleKey)) return false;
+    if (!isDashboardElementLicensed(moduleKey, "dashboard", dashboardKey)) {
+      return false;
+    }
+    if (isSuper) return true;
     const fk = `${moduleKey}:${dashboardKey}`;
     if (hasExplicitRoleConfig) return permByFeatureKey.has(fk);
-    if (isSuper) return true;
     return permByFeatureKey.has(fk);
   };
 
@@ -1039,8 +1157,9 @@ export const PermissionProvider = ({ children }) => {
     const mk = String(moduleKey || "");
     const seg = String(featureKey || "");
     if (!mk || !seg) return false;
-    if (isSuper) return true;
     if (!isModuleEnabled(mk)) return false;
+    if (!isFeatureLicensed(mk, seg)) return false;
+    if (isSuper) return true;
 
     let isExclusive = false;
     const moduleInfo = MODULES_REGISTRY[mk];
@@ -1177,6 +1296,10 @@ export const PermissionProvider = ({ children }) => {
     // User ID = 1 is the Master Super Admin with unconditional access, EXCEPT for curated cards (Home or module cards)
     // which must strictly respect the user's specific selection (up to 4 cards)
     if (uid === 1 && t !== "card") return true;
+    if (uid !== 1) {
+      if (mk && mk !== "home" && !isModuleLicensed(mk)) return false;
+      if (!isDashboardElementLicensed(mk, t, key)) return false;
+    }
     const rawKey = String(key || "");
     const normKey = rawKey
       .toLowerCase()
@@ -1316,12 +1439,21 @@ export const PermissionProvider = ({ children }) => {
     // If accessing a module dashboard route (e.g. /sales/dashboard or /purchase/dashboard or /project-management/dashboard)
     if (mk && (seg === "dashboard" || seg === "dashboards")) {
       if (uid === 1) return true;
-      return canViewDashboardElement(mk, "dashboard", "dashboard") !== false &&
+      return isModuleLicensed(mk) &&
+             canViewDashboardElement(mk, "dashboard", "dashboard") !== false &&
              canViewDashboardElement(mk, "dashboard", "dashboards") !== false;
     }
 
+    if (uid === 1) return true;
+    if (p === "/" || p === "/dashboard" || parts[0] === "social-feed") return true;
+    if (
+      mk &&
+      !["home", "dashboard", "social-feed", "profile", "notifications", "chat", "select-branch"].includes(mk) &&
+      !isModuleLicensed(mk)
+    ) {
+      return false;
+    }
     if (isSuper) return true;
-    if (p === "/" || p === "/dashboard") return true;
 
     const moduleInfo = MODULES_REGISTRY[mk] || {};
 

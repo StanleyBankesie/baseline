@@ -51,7 +51,12 @@ export default function TaxPricingModal({
       if (p.includes('/project-management/project-invoices') || p.includes('/project-invoices')) {
         resolvedForm = 'PROJECT_INVOICE';
         resolvedPageId = 26;
-      } else if (p.includes('/facilities/servicebilling') || p.includes('/facilities')) {
+      } else if (
+        p.includes('/facilities/servicebilling') ||
+        p.includes('/facilities') ||
+        p.includes('/property-management/servicebilling') ||
+        p.includes('/property-management')
+      ) {
         resolvedForm = 'FACILITIES_SERVICE_BILLING';
         resolvedPageId = 25;
       } else if (p.includes('/assets') || p.includes('/asset-management')) {

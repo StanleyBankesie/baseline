@@ -60,6 +60,7 @@ import visitorsRoutes from "./routes/visitors.routes.js";
 import biometricRoutes from "./routes/biometric.routes.js";
 import licenseRoutes from "./routes/license.routes.js";
 import paymentPackageRoutes from "./routes/paymentPackages.js";
+import userNotesRoutes from "./routes/user-notes.routes.js";
 import { requireLicense } from "./middleware/license.middleware.js";
 import { initializeSocket } from "./utils/socket.js";
 import {
@@ -89,6 +90,7 @@ import { ensureIndexes } from "./utils/ensureIndexes.js";
 import { ensureConstructionTables } from "./utils/constructionTables.js";
 import { ensureFinanceBudgetTables } from "./utils/financeBudgetTables.js";
 import { ensureFacilitiesManagementTables } from "./utils/facilitiesManagementTables.js";
+import { ensurePropertyManagementTables } from "./utils/propertyManagementTables.js";
 import { ensureAssetManagementTables } from "./utils/assetManagementTables.js";
 import { initCronJobs } from "./utils/cronJobs.js";
 
@@ -866,6 +868,7 @@ app.get("/api/ping", (_req, res) => res.json({ ok: true }));
     // Facilities Management Tables & Schema
     try {
       await ensureFacilitiesManagementTables();
+      await ensurePropertyManagementTables();
     } catch (e) {
       console.warn("Could not ensure facilities management tables:", e.message);
     }
@@ -1096,6 +1099,7 @@ const apiPaths = [
   { path: "/visitors", router: visitorsRoutes },
   { path: "/biometrics", router: biometricRoutes },
   { path: "/hr/biometrics", router: biometricRoutes },
+  { path: "/user-notes", router: userNotesRoutes },
 ];
 
 // Debug Endpoint to view production crash reports directly from the browser

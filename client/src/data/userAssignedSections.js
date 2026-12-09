@@ -459,14 +459,45 @@ export const MODULE_SECTIONS = {
     },
   ],
 
+  "property-management": [
+    {
+      title: "Portfolio & Space",
+      icon: "🏛️",
+      features: [
+        { key: "dashboard", label: "Property Portfolio Dashboard", path: "/property-management/dashboard" },
+        { key: "properties", label: "Properties & Estates", path: "/property-management/properties" },
+        { key: "owners", label: "Owners & Distributions", path: "/property-management/owners" },
+        { key: "onboarding", label: "Onboarding & Handover", path: "/property-management/onboarding" },
+        { key: "space-occupancy", label: "Space & Occupancy", path: "/property-management/space-occupancy" },
+        { key: "spaces", label: "Spaces & Units Directory", path: "/property-management/spaces" },
+        { key: "tenants", label: "Tenant & Lease Occupancy", path: "/property-management/tenants" },
+        { key: "rent-roll", label: "Lease Renewals & Rent Roll", path: "/property-management/rent-roll" },
+        { key: "bookings", label: "Room & Space Bookings", path: "/property-management/bookings" },
+      ],
+    },
+    {
+      title: "Contracts, SLAs & Billing",
+      icon: "📜",
+      features: [
+        { key: "contracts", label: "Client FM Service Contracts", path: "/property-management/contracts" },
+        { key: "sla-policies", label: "SLA Policies & Targets", path: "/property-management/sla-policies" },
+        { key: "servicebilling", label: "Property Service Billing", path: "/property-management/servicebilling" },
+        { key: "collections", label: "Tenant Arrears & Collections", path: "/property-management/collections" },
+        { key: "reports", label: "Occupancy & Vacancy Report", path: "/property-management/reports/occupancy-vacancy" },
+        { key: "pm-properties", label: "Managed Properties", type: "dashboard" },
+        { key: "pm-contracts", label: "Active Client Contracts", type: "dashboard" },
+      ],
+    },
+  ],
+
   facilities: [
     {
       title: "Facilities Operations",
       icon: "🏢",
       features: [
         { key: "dashboard", label: "Facilities Command Center", path: "/facilities/dashboard" },
-        { key: "properties", label: "Properties & Estates", path: "/facilities/properties" },
-        { key: "contracts", label: "FM Service Contracts", path: "/facilities/contracts" },
+        { key: "equipment", label: "Equipment & Assets", path: "/facilities/equipment" },
+        { key: "helpdesk", label: "Helpdesk & Service Requests", path: "/facilities/helpdesk" },
         { key: "field-service", label: "Field Technician Workspace", path: "/facilities/field-service" },
         { key: "checklists", label: "Inspection Checklists", path: "/facilities/checklists" },
         { key: "soft-services", label: "Soft Facilities Services", path: "/facilities/soft-services" },

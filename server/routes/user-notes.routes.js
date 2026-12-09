@@ -9,6 +9,47 @@ import { requireAuth } from "../middleware/auth.js";
 
 const router = express.Router();
 
+let _userNotesTablesReady = null;
+async function ensureUserNotesTables() {
+  if (_userNotesTablesReady) return _userNotesTablesReady;
+  _userNotesTablesReady = (async () => {
+    await query(`
+      CREATE TABLE IF NOT EXISTS adm_user_notes (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        user_id BIGINT UNSIGNED NOT NULL,
+        title VARCHAR(255) NOT NULL DEFAULT 'Untitled Note',
+        content MEDIUMTEXT,
+        canvas_data LONGTEXT,
+        bytes_size INT UNSIGNED NOT NULL DEFAULT 0,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_user_notes_user_id (user_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await query(`
+      CREATE TABLE IF NOT EXISTS adm_user_note_quotas (
+        user_id BIGINT UNSIGNED PRIMARY KEY,
+        max_bytes BIGINT UNSIGNED NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+  })().catch((err) => {
+    _userNotesTablesReady = null;
+    throw err;
+  });
+  return _userNotesTablesReady;
+}
+
+router.use(async (_req, _res, next) => {
+  try {
+    await ensureUserNotesTables();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 /**
  * Format bytes helper for human-readable error messages
  */

@@ -106,7 +106,8 @@ export default function PropertiesList() {
       const res = await api.get("/facilities/properties", { params });
       setProperties(res.data?.data || []);
     } catch (err) {
-      toast.error("Failed to load properties");
+      console.error("Failed to load properties:", err);
+      toast.error(err?.response?.data?.message || err?.response?.data?.error || err?.message || "Failed to load properties");
     } finally {
       setLoading(false);
     }

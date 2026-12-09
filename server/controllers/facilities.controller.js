@@ -240,7 +240,19 @@ export async function createProperty(req, res, next) {
       property_manager_id,
       property_manager_name,
       status = 'ACTIVE',
-      notes
+      notes,
+      ownership_mode = 'OWNER_MANAGED',
+      portfolio_group,
+      has_hierarchy = 1,
+      acquisition_date,
+      acquisition_cost = 0,
+      book_value = 0,
+      market_valuation = 0,
+      valuation_date,
+      insurance_provider,
+      insurance_policy_no,
+      insurance_expiry,
+      is_listed_for_letting = 0,
     } = req.body;
 
     if (!property_name?.trim()) {
@@ -260,8 +272,8 @@ export async function createProperty(req, res, next) {
 
     const [result] = await pool.query(
       `INSERT INTO fm_properties 
-       (company_id, branch_id, client_id, property_code, property_name, property_type, address, city, state, country, postal_code, gps_lat, gps_lng, total_area_sqm, contact_person_name, contact_person_phone, contact_person_email, property_manager_id, property_manager_name, status, notes, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (company_id, branch_id, client_id, property_code, property_name, property_type, address, city, state, country, postal_code, gps_lat, gps_lng, total_area_sqm, contact_person_name, contact_person_phone, contact_person_email, property_manager_id, property_manager_name, status, notes, ownership_mode, portfolio_group, has_hierarchy, acquisition_date, acquisition_cost, book_value, market_valuation, valuation_date, insurance_provider, insurance_policy_no, insurance_expiry, is_listed_for_letting, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         companyId,
         branchId || null,
@@ -284,6 +296,18 @@ export async function createProperty(req, res, next) {
         property_manager_name || null,
         status,
         notes || null,
+        ownership_mode || 'OWNER_MANAGED',
+        portfolio_group || null,
+        has_hierarchy ? 1 : 0,
+        acquisition_date || null,
+        toNum(acquisition_cost),
+        toNum(book_value),
+        toNum(market_valuation),
+        valuation_date || null,
+        insurance_provider || null,
+        insurance_policy_no || null,
+        insurance_expiry || null,
+        is_listed_for_letting ? 1 : 0,
         req.user?.id || null
       ]
     );
@@ -327,7 +351,10 @@ export async function updateProperty(req, res, next) {
       'city', 'state', 'country', 'postal_code', 'gps_lat', 'gps_lng',
       'total_area_sqm', 'contact_person_name', 'contact_person_phone',
       'contact_person_email', 'property_manager_id', 'property_manager_name',
-      'status', 'notes'
+      'status', 'notes', 'ownership_mode', 'portfolio_group', 'has_hierarchy',
+      'acquisition_date', 'acquisition_cost', 'book_value', 'market_valuation',
+      'valuation_date', 'insurance_provider', 'insurance_policy_no',
+      'insurance_expiry', 'is_listed_for_letting', 'disposal_date', 'disposal_amount'
     ];
 
     const setClauses = [];
@@ -504,16 +531,27 @@ export async function listSpaces(req, res, next) {
 export async function createSpace(req, res, next) {
   try {
     const { companyId } = getScope(req);
-    const { property_id, building_id, zone_id, space_code, space_name, space_type = 'OFFICE_SUITE', occupant_tenant_name, area_sqm, status = 'ACTIVE' } = req.body;
+    const {
+      property_id, building_id, zone_id, space_code, space_name, space_type = 'OFFICE_SUITE',
+      occupant_tenant_name, area_sqm, capacity, floor_zone, status, occupancy_status,
+      block_name, floor_number, unit_category = 'OFFICE', bedrooms = 0, bathrooms = 0,
+      monthly_rent = 0, security_deposit_amount = 0, is_listed = 0, parking_slots = 0,
+    } = req.body;
+    const resolvedStatus = status || occupancy_status || 'VACANT';
     if (!property_id || !space_name) {
       return res.status(400).json({ success: false, message: "property_id and space_name are required" });
     }
 
     const code = space_code || `SPC-${Date.now().toString().slice(-4)}`;
     const [result] = await pool.query(
-      `INSERT INTO fm_spaces (company_id, property_id, building_id, zone_id, space_code, space_name, space_type, occupant_tenant_name, area_sqm, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [companyId, property_id, building_id || null, zone_id || null, code, space_name, space_type, occupant_tenant_name || null, toNum(area_sqm) || null, status]
+      `INSERT INTO fm_spaces (company_id, property_id, building_id, zone_id, space_code, space_name, space_type, occupant_tenant_name, area_sqm, capacity, floor_zone, status, block_name, floor_number, unit_category, bedrooms, bathrooms, monthly_rent, security_deposit_amount, is_listed, parking_slots)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        companyId, property_id, building_id || null, zone_id || null, code, space_name, space_type,
+        occupant_tenant_name || null, toNum(area_sqm) || null, toNum(capacity) || 0, floor_zone || null, resolvedStatus,
+        block_name || null, floor_number || null, unit_category || 'OFFICE', toNum(bedrooms) || 0, toNum(bathrooms) || 0,
+        toNum(monthly_rent) || 0, toNum(security_deposit_amount) || 0, is_listed ? 1 : 0, toNum(parking_slots) || 0,
+      ]
     );
 
     res.status(201).json({ success: true, spaceId: result.insertId });
@@ -525,10 +563,35 @@ export async function createSpace(req, res, next) {
 export async function updateSpace(req, res, next) {
   try {
     const { id } = req.params;
-    const { space_name, space_code, space_type, occupant_tenant_name, area_sqm, status } = req.body;
+    const {
+      space_name, space_code, space_type, occupant_tenant_name, area_sqm, capacity, floor_zone, status,
+      block_name, floor_number, unit_category, bedrooms, bathrooms, monthly_rent, security_deposit_amount, is_listed, parking_slots,
+    } = req.body;
     await pool.query(
-      `UPDATE fm_spaces SET space_name = COALESCE(?, space_name), space_code = COALESCE(?, space_code), space_type = COALESCE(?, space_type), occupant_tenant_name = COALESCE(?, occupant_tenant_name), area_sqm = COALESCE(?, area_sqm), status = COALESCE(?, status) WHERE id = ?`,
-      [space_name, space_code, space_type, occupant_tenant_name, area_sqm, status, id]
+      `UPDATE fm_spaces SET
+        space_name = COALESCE(?, space_name),
+        space_code = COALESCE(?, space_code),
+        space_type = COALESCE(?, space_type),
+        occupant_tenant_name = COALESCE(?, occupant_tenant_name),
+        area_sqm = COALESCE(?, area_sqm),
+        capacity = COALESCE(?, capacity),
+        floor_zone = COALESCE(?, floor_zone),
+        status = COALESCE(?, status),
+        block_name = COALESCE(?, block_name),
+        floor_number = COALESCE(?, floor_number),
+        unit_category = COALESCE(?, unit_category),
+        bedrooms = COALESCE(?, bedrooms),
+        bathrooms = COALESCE(?, bathrooms),
+        monthly_rent = COALESCE(?, monthly_rent),
+        security_deposit_amount = COALESCE(?, security_deposit_amount),
+        is_listed = COALESCE(?, is_listed),
+        parking_slots = COALESCE(?, parking_slots)
+       WHERE id = ?`,
+      [
+        space_name, space_code, space_type, occupant_tenant_name, area_sqm, capacity, floor_zone, status,
+        block_name, floor_number, unit_category, bedrooms, bathrooms, monthly_rent, security_deposit_amount,
+        is_listed !== undefined ? (is_listed ? 1 : 0) : null, parking_slots, id,
+      ]
     );
     res.json({ success: true, message: "Space updated" });
   } catch (err) {
@@ -2245,124 +2308,545 @@ export async function createWasteDisposalLog(req, res, next) {
 export async function getFacilitiesDashboardKPIs(req, res, next) {
   try {
     const { companyId } = getScope(req);
+    const today = new Date().toISOString().slice(0, 10);
 
-    // 1. Property and Building counts
-    const [propStats] = await pool.query(
-      `SELECT 
-        COUNT(DISTINCT p.id) AS total_properties,
-        COUNT(DISTINCT b.id) AS total_buildings,
-        COUNT(DISTINCT s.id) AS total_spaces
-       FROM fm_properties p
-       LEFT JOIN fm_buildings b ON b.property_id = p.id
-       LEFT JOIN fm_spaces s ON s.property_id = p.id
-       WHERE p.company_id = ? AND p.status = 'ACTIVE'`,
-      [companyId]
-    );
+    const [
+      [propStats],
+      [contractStats],
+      [ticketStats],
+      [woStats],
+      [assetStats],
+      [pmStats],
+      [softStats],
+      [urgentRows],
+      [serviceLineRows],
+      [woStatusRows],
+      [priorityRows],
+      [reqTrendRows],
+      [woTrendRows],
+      [heatmapRows],
+      [complianceRows],
+      [billingStats],
+      [propertyLoadRows],
+      [equipmentStats],
+      [contractorStats],
+      [inspectionStats],
+      [utilityMeterRows],
+      [utilityBillStats],
+      [generatorStats],
+      [rosterStats],
+      [helpdeskCategoryRows],
+      [helpdeskPriorityRows],
+      [serviceContractListRows],
+      [contractorContractListRows],
+    ] = await Promise.all([
+      pool.query(
+        `SELECT 
+          (SELECT COUNT(*) FROM fm_properties WHERE company_id = ? AND status = 'ACTIVE') AS total_properties,
+          (SELECT COUNT(*) FROM fm_buildings WHERE company_id = ?) AS total_buildings,
+          (SELECT COUNT(*) FROM fm_spaces WHERE company_id = ?) AS total_spaces`,
+        [companyId, companyId, companyId]
+      ).catch(() => [[{ total_properties: 0, total_buildings: 0, total_spaces: 0 }]]),
 
-    // 2. Contracts and recurring ACV
-    const [contractStats] = await pool.query(
-      `SELECT 
-        COUNT(*) AS active_contracts,
-        COALESCE(SUM(contract_value), 0) AS total_acv,
-        COALESCE(SUM(billing_amount), 0) AS monthly_recurring_billing
-       FROM fm_service_contracts
-       WHERE company_id = ? AND contract_status = 'ACTIVE'`,
-      [companyId]
-    );
+      pool.query(
+        `SELECT 
+          COUNT(*) AS active_contracts,
+          COALESCE(SUM(contract_value), 0) AS total_acv,
+          COALESCE(SUM(billing_amount), 0) AS monthly_recurring_billing
+         FROM fm_service_contracts
+         WHERE company_id = ? AND contract_status = 'ACTIVE'`,
+        [companyId]
+      ).catch(() => [[{ active_contracts: 0, total_acv: 0, monthly_recurring_billing: 0 }]]),
 
-    // 3. Ticket and SLA metrics
-    const [ticketStats] = await pool.query(
-      `SELECT 
-        COUNT(*) AS total_tickets,
-        SUM(CASE WHEN status IN ('NEW', 'PENDING', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_PARTS') THEN 1 ELSE 0 END) AS open_tickets,
-        SUM(CASE WHEN priority IN ('EMERGENCY', 'CRITICAL') AND status NOT IN ('COMPLETED', 'CLOSED') THEN 1 ELSE 0 END) AS critical_open,
-        SUM(CASE WHEN sla_resolution_breached = 1 THEN 1 ELSE 0 END) AS breached_slas,
-        SUM(CASE WHEN status IN ('COMPLETED', 'CLOSED') AND sla_resolution_breached = 0 THEN 1 ELSE 0 END) AS met_slas
-       FROM maint_requests
-       WHERE company_id = ?`,
-      [companyId]
-    );
+      pool.query(
+        `SELECT 
+          COUNT(*) AS total_tickets,
+          SUM(CASE WHEN status IN ('NEW', 'PENDING', 'ASSIGNED', 'IN_PROGRESS', 'AWAITING_PARTS') THEN 1 ELSE 0 END) AS open_tickets,
+          SUM(CASE WHEN priority IN ('EMERGENCY', 'CRITICAL') AND status NOT IN ('COMPLETED', 'CLOSED') THEN 1 ELSE 0 END) AS critical_open,
+          SUM(CASE WHEN sla_resolution_breached = 1 OR (status NOT IN ('COMPLETED', 'CLOSED') AND sla_resolution_due IS NOT NULL AND sla_resolution_due < NOW()) THEN 1 ELSE 0 END) AS breached_slas,
+          SUM(CASE WHEN status IN ('COMPLETED', 'CLOSED') AND COALESCE(sla_resolution_breached, 0) = 0 THEN 1 ELSE 0 END) AS met_slas
+         FROM maint_requests
+         WHERE company_id = ?`,
+        [companyId]
+      ).catch(() => [[{ total_tickets: 0, open_tickets: 0, critical_open: 0, breached_slas: 0, met_slas: 0 }]]),
 
-    const closedCount = (ticketStats[0]?.breached_slas || 0) + (ticketStats[0]?.met_slas || 0);
+      pool.query(
+        `SELECT 
+          COUNT(*) AS total_work_orders,
+          SUM(CASE WHEN status IN ('IN_PROGRESS', 'TRAVELING', 'ON_SITE') THEN 1 ELSE 0 END) AS active_in_field,
+          SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) AS completed_work_orders
+         FROM maint_job_orders
+         WHERE company_id = ?`,
+        [companyId]
+      ).catch(() => [[{ total_work_orders: 0, active_in_field: 0, completed_work_orders: 0 }]]),
+
+      pool.query(
+        `SELECT 
+          COUNT(*) AS total_assets,
+          SUM(CASE WHEN status = 'DOWN' OR status = 'NEEDS_REPAIR' THEN 1 ELSE 0 END) AS assets_down,
+          SUM(CASE WHEN criticality = 'CRITICAL' THEN 1 ELSE 0 END) AS critical_assets
+         FROM maint_assets
+         WHERE company_id = ?`,
+        [companyId]
+      ).catch(() => [[{ total_assets: 0, assets_down: 0, critical_assets: 0 }]]),
+
+      pool.query(
+        `SELECT COUNT(*) AS overdue_pms FROM maint_schedules WHERE company_id = ? AND status = 'OVERDUE'`,
+        [companyId]
+      ).catch(() => [[{ overdue_pms: 0 }]]),
+
+      pool.query(
+        `SELECT 
+          (SELECT COUNT(*) FROM fm_janitorial_logs WHERE company_id = ? AND log_date = ?) AS janitorial_logs_today,
+          (SELECT COUNT(*) FROM fm_janitorial_logs WHERE company_id = ?) AS janitorial_logs_total,
+          (SELECT COUNT(*) FROM fm_security_patrol_logs WHERE company_id = ? AND DATE(patrol_time) = ?) AS patrols_today,
+          (SELECT COUNT(*) FROM fm_security_patrol_logs WHERE company_id = ?) AS patrols_total,
+          (SELECT COUNT(*) FROM fm_pest_control_logs WHERE company_id = ? AND treatment_date = ?) AS pest_checks_today,
+          (SELECT COUNT(*) FROM fm_pest_control_logs WHERE company_id = ?) AS pest_checks_total`,
+        [companyId, today, companyId, companyId, today, companyId, companyId, today, companyId]
+      ).catch(() => [[{ janitorial_logs_today: 0, janitorial_logs_total: 0, patrols_today: 0, patrols_total: 0, pest_checks_today: 0, pest_checks_total: 0 }]]),
+
+      pool.query(
+        `SELECT 
+          r.id, r.request_no, r.description, r.priority, r.status, r.service_line,
+          r.sla_resolution_due, r.sla_resolution_breached, r.sla_paused_at,
+          p.property_name, s.space_name
+         FROM maint_requests r
+         LEFT JOIN fm_properties p ON p.id = r.property_id
+         LEFT JOIN fm_spaces s ON s.id = r.space_id
+         WHERE r.company_id = ?
+           AND r.status NOT IN ('COMPLETED', 'CLOSED')
+           AND (
+             r.priority IN ('CRITICAL', 'EMERGENCY')
+             OR r.sla_resolution_breached = 1
+             OR (r.sla_resolution_due IS NOT NULL AND r.sla_resolution_due <= DATE_ADD(NOW(), INTERVAL 2 HOUR))
+           )
+         ORDER BY FIELD(r.priority, 'EMERGENCY', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'), r.id DESC
+         LIMIT 20`,
+        [companyId]
+      ).catch(() => [[]]),
+
+      pool.query(
+        `SELECT COALESCE(NULLIF(TRIM(service_line), ''), 'GENERAL') AS service_line,
+                SUM(CASE WHEN status NOT IN ('COMPLETED', 'CLOSED') THEN 1 ELSE 0 END) AS open_count,
+                SUM(CASE WHEN status IN ('COMPLETED', 'CLOSED') THEN 1 ELSE 0 END) AS completed_count
+         FROM maint_requests
+         WHERE company_id = ?
+         GROUP BY COALESCE(NULLIF(TRIM(service_line), ''), 'GENERAL')
+         ORDER BY COUNT(*) DESC
+         LIMIT 6`,
+        [companyId]
+      ).catch(() => [[]]),
+
+      pool.query(
+        `SELECT COALESCE(status, 'UNKNOWN') AS label, COUNT(*) AS value
+         FROM maint_job_orders
+         WHERE company_id = ?
+         GROUP BY status`,
+        [companyId]
+      ).catch(() => [[]]),
+
+      pool.query(
+        `SELECT COALESCE(priority, 'MEDIUM') AS label, COUNT(*) AS value
+         FROM maint_requests
+         WHERE company_id = ?
+         GROUP BY priority`,
+        [companyId]
+      ).catch(() => [[]]),
+
+      pool.query(
+        `SELECT DATE_FORMAT(created_at, '%Y-%m') AS ym, COUNT(*) AS total
+         FROM maint_requests
+         WHERE company_id = ? AND created_at >= DATE_SUB(CURDATE(), INTERVAL 5 MONTH)
+         GROUP BY ym
+         ORDER BY ym ASC`,
+        [companyId]
+      ).catch(() => [[]]),
+
+      pool.query(
+        `SELECT DATE_FORMAT(created_at, '%Y-%m') AS ym,
+                SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) AS completed
+         FROM maint_job_orders
+         WHERE company_id = ? AND created_at >= DATE_SUB(CURDATE(), INTERVAL 5 MONTH)
+         GROUP BY ym
+         ORDER BY ym ASC`,
+        [companyId]
+      ).catch(() => [[]]),
+
+      pool.query(
+        `SELECT DAYOFWEEK(created_at) AS dow, FLOOR(HOUR(created_at) / 6) AS slot, COUNT(*) AS cnt
+         FROM maint_requests
+         WHERE company_id = ? AND created_at >= DATE_SUB(CURDATE(), INTERVAL 90 DAY)
+         GROUP BY dow, slot`,
+        [companyId]
+      ).catch(() => [[]]),
+
+      pool.query(
+        `SELECT status, COUNT(*) AS cnt
+         FROM fm_compliance_obligations
+         WHERE company_id = ?
+         GROUP BY status`,
+        [companyId]
+      ).catch(() => [[]]),
+
+      pool.query(
+        `SELECT 
+          COALESCE(SUM(total_amount), 0) AS total_billed,
+          COALESCE(SUM(paid_amount), 0) AS total_paid,
+          COALESCE(SUM(balance_due), 0) AS total_outstanding,
+          SUM(CASE WHEN payment_status = 'UNPAID' THEN 1 ELSE 0 END) AS unpaid_count
+         FROM fm_service_bills
+         WHERE company_id = ? AND status != 'CANCELLED'`,
+        [companyId]
+      ).catch(() => [[{ total_billed: 0, total_paid: 0, total_outstanding: 0, unpaid_count: 0 }]]),
+
+      pool.query(
+        `SELECT p.property_name,
+                SUM(CASE WHEN r.status NOT IN ('COMPLETED', 'CLOSED', 'CANCELLED') THEN 1 ELSE 0 END)
+                  + COALESCE((SELECT COUNT(*) FROM fm_helpdesk_tickets ht WHERE ht.property_id = p.id AND ht.company_id = p.company_id AND ht.status NOT IN ('COMPLETED', 'CLOSED', 'RESOLVED', 'CANCELLED')), 0) AS open_tickets,
+                COUNT(r.id)
+                  + COALESCE((SELECT COUNT(*) FROM fm_helpdesk_tickets ht WHERE ht.property_id = p.id AND ht.company_id = p.company_id), 0) AS total_tickets
+         FROM fm_properties p
+         LEFT JOIN maint_requests r ON r.property_id = p.id AND r.company_id = p.company_id
+         WHERE p.company_id = ? AND p.status = 'ACTIVE'
+         GROUP BY p.id, p.property_name
+         ORDER BY open_tickets DESC, total_tickets DESC
+         LIMIT 6`,
+        [companyId]
+      ).catch(() => [[]]),
+
+      // 1. Equipment under maintenance
+      pool.query(
+        `SELECT
+          COUNT(*) AS total_equipment,
+          SUM(CASE WHEN UPPER(COALESCE(status, '')) IN ('UNDER_MAINTENANCE', 'MAINTENANCE', 'DOWN', 'REPAIR', 'OUT_OF_SERVICE') THEN 1 ELSE 0 END) AS equipment_in_maintenance
+         FROM maint_equipment
+         WHERE company_id = ?`,
+        [companyId]
+      ).catch(() => [[{ total_equipment: 0, equipment_in_maintenance: 0 }]]),
+
+      // 3. Contractor contracts & suppliers
+      pool.query(
+        `SELECT
+          COUNT(*) AS total_contractor_contracts,
+          SUM(CASE WHEN UPPER(COALESCE(status, '')) = 'ACTIVE' THEN 1 ELSE 0 END) AS active_contractor_contracts,
+          SUM(CASE WHEN UPPER(COALESCE(status, '')) = 'ACTIVE' AND end_date IS NOT NULL AND DATEDIFF(end_date, CURDATE()) BETWEEN 0 AND COALESCE(renewal_alert_days, 30) THEN 1 ELSE 0 END) AS expiring_contractor_contracts,
+          COUNT(DISTINCT COALESCE(supplier_id, supplier_name)) AS distinct_contractors
+         FROM maint_contracts
+         WHERE company_id = ?`,
+        [companyId]
+      ).catch(() => [[{ total_contractor_contracts: 0, active_contractor_contracts: 0, expiring_contractor_contracts: 0, distinct_contractors: 0 }]]),
+
+      // 4. Scheduled, Completed & Daily Inspections
+      pool.query(
+        `SELECT
+          COUNT(*) AS total_inspections,
+          SUM(CASE WHEN UPPER(COALESCE(status, '')) IN ('SCHEDULED', 'PENDING', 'IN_PROGRESS') THEN 1 ELSE 0 END) AS scheduled_inspections,
+          SUM(CASE WHEN UPPER(COALESCE(status, '')) = 'COMPLETED' THEN 1 ELSE 0 END) AS completed_inspections,
+          SUM(CASE WHEN UPPER(COALESCE(inspection_type, '')) = 'DAILY' OR DATE(COALESCE(executed_date, scheduled_date)) = CURDATE() THEN 1 ELSE 0 END) AS daily_inspections,
+          COALESCE(ROUND(AVG(overall_score_pct), 1), 0) AS avg_score_pct,
+          COALESCE(SUM(defects_count), 0) AS total_defects
+         FROM fm_inspection_runs
+         WHERE company_id = ?`,
+        [companyId]
+      ).catch(() => [[{ total_inspections: 0, scheduled_inspections: 0, completed_inspections: 0, daily_inspections: 0, avg_score_pct: 0, total_defects: 0 }]]),
+
+      // 5a. Utility Meters by type
+      pool.query(
+        `SELECT COALESCE(utility_type, 'OTHER') AS utility_type,
+                COUNT(*) AS meter_count,
+                SUM(CASE WHEN UPPER(COALESCE(status, 'ACTIVE')) = 'ACTIVE' THEN 1 ELSE 0 END) AS active_count
+         FROM fm_utility_meters
+         WHERE company_id = ?
+         GROUP BY utility_type`,
+        [companyId]
+      ).catch(() => [[]]),
+
+      // 5b. Utility Bills summary
+      pool.query(
+        `SELECT
+          COUNT(*) AS total_bills,
+          COALESCE(SUM(total_consumption), 0) AS total_consumption,
+          COALESCE(SUM(bill_amount), 0) AS total_utility_spend
+         FROM fm_utility_bills
+         WHERE company_id = ?`,
+        [companyId]
+      ).catch(() => [[{ total_bills: 0, total_consumption: 0, total_utility_spend: 0 }]]),
+
+      // 5c. Generator energy logs
+      pool.query(
+        `SELECT
+          COALESCE(SUM(kwh_generated), 0) AS total_kwh_generated,
+          COALESCE(SUM(fuel_consumed_liters), 0) AS total_fuel_liters,
+          COALESCE(SUM(total_hours_run), 0) AS total_hours_run
+         FROM fm_generator_logs`,
+        []
+      ).catch(() => [[{ total_kwh_generated: 0, total_fuel_liters: 0, total_hours_run: 0 }]]),
+
+      // 6. Assign Employee to Property Roster (Assigned vs Unassigned)
+      pool.query(
+        `SELECT
+          (SELECT COUNT(*) FROM fm_personnel WHERE company_id = ? AND is_active = 1) AS total_employees,
+          (SELECT COUNT(DISTINCT COALESCE(CAST(employee_id AS CHAR), employee_name)) FROM fm_workforce_rosters WHERE company_id = ? AND UPPER(COALESCE(status, 'ACTIVE')) NOT IN ('CANCELLED', 'INACTIVE')) AS assigned_employees,
+          (SELECT COUNT(*) FROM fm_workforce_rosters WHERE company_id = ?) AS total_roster_shifts`,
+        [companyId, companyId, companyId]
+      ).catch(() => [[{ total_employees: 0, assigned_employees: 0, total_roster_shifts: 0 }]]),
+
+      // 2a. Service categories & helpdesk tickets
+      pool.query(
+        `SELECT COALESCE(NULLIF(TRIM(service_category), ''), 'GENERAL') AS category,
+                SUM(CASE WHEN status NOT IN ('COMPLETED', 'CLOSED', 'RESOLVED', 'CANCELLED') THEN 1 ELSE 0 END) AS open_count,
+                SUM(CASE WHEN status IN ('COMPLETED', 'CLOSED', 'RESOLVED') THEN 1 ELSE 0 END) AS completed_count
+         FROM fm_helpdesk_tickets
+         WHERE company_id = ?
+         GROUP BY COALESCE(NULLIF(TRIM(service_category), ''), 'GENERAL')
+         ORDER BY COUNT(*) DESC
+         LIMIT 6`,
+        [companyId]
+      ).catch(() => [[]]),
+
+      // 2b. Helpdesk ticket priorities
+      pool.query(
+        `SELECT COALESCE(priority, 'MEDIUM') AS label, COUNT(*) AS value
+         FROM fm_helpdesk_tickets
+         WHERE company_id = ?
+         GROUP BY priority`,
+        [companyId]
+      ).catch(() => [[]]),
+
+      // 3a. Live Service Contracts list
+      pool.query(
+        `SELECT sc.id, sc.contract_no, sc.contract_title, c.customer_name AS party_name,
+                sc.contract_value, sc.billing_amount, sc.billing_frequency,
+                sc.start_date, sc.end_date, sc.contract_status AS status, 'SERVICE' AS contract_kind
+         FROM fm_service_contracts sc
+         LEFT JOIN sal_customers c ON c.id = sc.client_id
+         WHERE sc.company_id = ?
+         ORDER BY sc.id DESC
+         LIMIT 20`,
+        [companyId]
+      ).catch(() => [[]]),
+
+      // 3b. Live Contractor / Supplier Contracts list
+      pool.query(
+        `SELECT mc.id, mc.contract_no, mc.contract_title, mc.supplier_name AS party_name,
+                mc.contract_value, 0 AS billing_amount, mc.payment_terms AS billing_frequency,
+                mc.start_date, mc.end_date, mc.renewal_alert_days, mc.status, 'CONTRACTOR' AS contract_kind
+         FROM maint_contracts mc
+         WHERE mc.company_id = ?
+         ORDER BY mc.id DESC
+         LIMIT 20`,
+        [companyId]
+      ).catch(() => [[]]),
+    ]);
+
+    const now = new Date();
+    const urgentTickets = (urgentRows || []).map((t) => {
+      let computed_sla_status = "ON_TRACK";
+      if (t.sla_paused_at) {
+        computed_sla_status = "PAUSED";
+      } else if (t.sla_resolution_breached || (t.sla_resolution_due && new Date(t.sla_resolution_due) < now)) {
+        computed_sla_status = "BREACHED";
+      } else if (t.sla_resolution_due && new Date(t.sla_resolution_due).getTime() - now.getTime() < 2 * 60 * 60 * 1000) {
+        computed_sla_status = "AT_RISK";
+      }
+      return { ...t, computed_sla_status };
+    });
+
+    const closedCount = Number(ticketStats[0]?.breached_slas || 0) + Number(ticketStats[0]?.met_slas || 0);
     const slaComplianceRate = closedCount > 0 
-      ? Math.round(((ticketStats[0]?.met_slas || 0) / closedCount) * 100)
+      ? Math.round((Number(ticketStats[0]?.met_slas || 0) / closedCount) * 100)
       : 100;
 
-    // 4. Work Orders in Progress
-    const [woStats] = await pool.query(
-      `SELECT 
-        COUNT(*) AS total_work_orders,
-        SUM(CASE WHEN status IN ('IN_PROGRESS', 'TRAVELING', 'ON_SITE') THEN 1 ELSE 0 END) AS active_in_field,
-        SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) AS completed_work_orders
-       FROM maint_job_orders
-       WHERE company_id = ?`,
-      [companyId]
-    );
+    // Build 6-month trend series
+    const monthKeys = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      monthKeys.push({
+        ym: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
+        label: d.toLocaleDateString("en-US", { month: "short", year: "2-digit" }),
+      });
+    }
+    const reqMap = new Map((reqTrendRows || []).map((r) => [r.ym, Number(r.total || 0)]));
+    const woMap = new Map((woTrendRows || []).map((r) => [r.ym, Number(r.completed || 0)]));
+    const monthlyTrend = monthKeys.map((m) => ({
+      label: m.label,
+      requests: reqMap.get(m.ym) || 0,
+      completed: woMap.get(m.ym) || 0,
+    }));
 
-    // 5. Critical Assets Down
-    const [assetStats] = await pool.query(
-      `SELECT 
-        COUNT(*) AS total_assets,
-        SUM(CASE WHEN status = 'DOWN' OR status = 'NEEDS_REPAIR' THEN 1 ELSE 0 END) AS assets_down,
-        SUM(CASE WHEN criticality = 'CRITICAL' THEN 1 ELSE 0 END) AS critical_assets
-       FROM maint_assets
-       WHERE company_id = ?`,
-      [companyId]
-    );
+    const compMap = new Map((complianceRows || []).map((r) => [String(r.status || "").toUpperCase(), Number(r.cnt || 0)]));
+    const compValid = compMap.get("VALID") || 0;
+    const compExpiring = compMap.get("EXPIRING_SOON") || 0;
+    const compExpired = compMap.get("EXPIRED") || 0;
+    const compTotal = Array.from(compMap.values()).reduce((a, b) => a + b, 0);
 
-    // 6. Overdue PM tasks
-    const [pmStats] = await pool.query(
-      `SELECT COUNT(*) AS overdue_pms FROM maint_schedules WHERE company_id = ? AND status = 'OVERDUE'`,
-      [companyId]
-    ).catch(() => [[{ overdue_pms: 0 }]]);
+    const billedTotal = Number(billingStats[0]?.total_billed || 0);
+    const paidTotal = Number(billingStats[0]?.total_paid || 0);
+    const outstandingTotal = Number(billingStats[0]?.total_outstanding || 0);
 
-    // 7. Recent Soft Services Activity Today
-    const today = new Date().toISOString().slice(0, 10);
-    const [softStats] = await pool.query(
-      `SELECT 
-        (SELECT COUNT(*) FROM fm_janitorial_logs WHERE company_id = ? AND log_date = ?) AS janitorial_logs_today,
-        (SELECT COUNT(*) FROM fm_security_patrol_logs WHERE company_id = ? AND DATE(patrol_time) = ?) AS patrols_today,
-        (SELECT COUNT(*) FROM fm_pest_control_logs WHERE company_id = ? AND treatment_date = ?) AS pest_checks_today`,
-      [companyId, today, companyId, today, companyId, today]
-    );
+    const totalEmployees = Number(rosterStats[0]?.total_employees || 0);
+    const assignedEmployees = Math.min(totalEmployees, Number(rosterStats[0]?.assigned_employees || 0));
+    const unassignedEmployees = Math.max(0, totalEmployees - assignedEmployees);
+
+    // Combine service categories from maint_requests and fm_helpdesk_tickets
+    const catMap = new Map();
+    for (const r of serviceLineRows || []) {
+      const k = String(r.service_line || "GENERAL");
+      const cur = catMap.get(k) || { service_line: k, open_count: 0, completed_count: 0 };
+      cur.open_count += Number(r.open_count || 0);
+      cur.completed_count += Number(r.completed_count || 0);
+      catMap.set(k, cur);
+    }
+    for (const r of helpdeskCategoryRows || []) {
+      const k = String(r.category || "GENERAL");
+      const cur = catMap.get(k) || { service_line: k, open_count: 0, completed_count: 0 };
+      cur.open_count += Number(r.open_count || 0);
+      cur.completed_count += Number(r.completed_count || 0);
+      catMap.set(k, cur);
+    }
+    const mergedServiceCategories = Array.from(catMap.values())
+      .sort((a, b) => (b.open_count + b.completed_count) - (a.open_count + a.completed_count))
+      .slice(0, 6);
+
+    // Combine priority counts from maint_requests and fm_helpdesk_tickets
+    const priMap = new Map();
+    for (const r of [...(priorityRows || []), ...(helpdeskPriorityRows || [])]) {
+      const k = String(r.label || "MEDIUM").toUpperCase();
+      priMap.set(k, (priMap.get(k) || 0) + Number(r.value || 0));
+    }
+    const mergedPriorities = Array.from(priMap.entries()).map(([label, value]) => ({ label, value }));
+
+    const totalUtilityMeters = (utilityMeterRows || []).reduce((s, r) => s + Number(r.meter_count || 0), 0);
+    const activeUtilityMeters = (utilityMeterRows || []).reduce((s, r) => s + Number(r.active_count || 0), 0);
 
     res.json({
       success: true,
       data: {
         portfolio: {
-          properties: propStats[0]?.total_properties || 0,
-          buildings: propStats[0]?.total_buildings || 0,
-          spaces: propStats[0]?.total_spaces || 0
+          properties: Number(propStats[0]?.total_properties || 0),
+          buildings: Number(propStats[0]?.total_buildings || 0),
+          spaces: Number(propStats[0]?.total_spaces || 0)
         },
         contracts: {
-          active: contractStats[0]?.active_contracts || 0,
+          active: Number(contractStats[0]?.active_contracts || 0),
           total_acv: Number(contractStats[0]?.total_acv || 0),
-          monthly_billing: Number(contractStats[0]?.monthly_recurring_billing || 0)
+          monthly_billing: Number(contractStats[0]?.monthly_recurring_billing || 0),
+          contractor_total: Number(contractorStats[0]?.total_contractor_contracts || 0),
+          contractor_active: Number(contractorStats[0]?.active_contractor_contracts || 0),
+          contractor_expiring: Number(contractorStats[0]?.expiring_contractor_contracts || 0),
+          distinct_contractors: Number(contractorStats[0]?.distinct_contractors || 0),
+        },
+        billing: {
+          total_billed: billedTotal,
+          total_paid: paidTotal,
+          total_outstanding: outstandingTotal,
+          unpaid_count: Number(billingStats[0]?.unpaid_count || 0),
+          collection_rate: billedTotal > 0 ? Math.round((paidTotal / billedTotal) * 100) : 100,
+        },
+        compliance: {
+          total: compTotal,
+          valid: compValid,
+          expiring_soon: compExpiring,
+          expired: compExpired,
+          validity_rate: compTotal > 0 ? Math.round((compValid / compTotal) * 100) : 100,
         },
         helpdesk_tickets: {
-          total: ticketStats[0]?.total_tickets || 0,
-          open: ticketStats[0]?.open_tickets || 0,
-          critical_open: ticketStats[0]?.critical_open || 0,
-          breached_count: ticketStats[0]?.breached_slas || 0,
+          total: Number(ticketStats[0]?.total_tickets || 0),
+          open: Number(ticketStats[0]?.open_tickets || 0),
+          critical_open: Number(ticketStats[0]?.critical_open || 0),
+          breached_count: Number(ticketStats[0]?.breached_slas || 0),
           sla_compliance_rate: slaComplianceRate
         },
         work_orders: {
-          total: woStats[0]?.total_work_orders || 0,
-          active_in_field: woStats[0]?.active_in_field || 0,
-          completed: woStats[0]?.completed_work_orders || 0
+          total: Number(woStats[0]?.total_work_orders || 0),
+          active_in_field: Number(woStats[0]?.active_in_field || 0),
+          completed: Number(woStats[0]?.completed_work_orders || 0)
         },
         assets: {
-          total: assetStats[0]?.total_assets || 0,
-          assets_down: assetStats[0]?.assets_down || 0,
-          critical_assets: assetStats[0]?.critical_assets || 0
+          total: Number(assetStats[0]?.total_assets || 0),
+          assets_down: Number(assetStats[0]?.assets_down || 0),
+          critical_assets: Number(assetStats[0]?.critical_assets || 0),
+          total_equipment: Number(equipmentStats[0]?.total_equipment || 0),
+          equipment_in_maintenance: Number(equipmentStats[0]?.equipment_in_maintenance || 0),
         },
         ppm: {
-          overdue: pmStats[0]?.overdue_pms || 0
+          overdue: Number(pmStats[0]?.overdue_pms || 0)
+        },
+        inspections: {
+          total: Number(inspectionStats[0]?.total_inspections || 0),
+          scheduled: Number(inspectionStats[0]?.scheduled_inspections || 0),
+          completed: Number(inspectionStats[0]?.completed_inspections || 0),
+          daily: Number(inspectionStats[0]?.daily_inspections || 0),
+          avg_score_pct: Number(inspectionStats[0]?.avg_score_pct || 0),
+          total_defects: Number(inspectionStats[0]?.total_defects || 0),
+        },
+        utilities: {
+          total_meters: totalUtilityMeters,
+          active_meters: activeUtilityMeters,
+          total_bills: Number(utilityBillStats[0]?.total_bills || 0),
+          total_consumption: Number(utilityBillStats[0]?.total_consumption || 0),
+          total_spend: Number(utilityBillStats[0]?.total_utility_spend || 0),
+          kwh_generated: Number(generatorStats[0]?.total_kwh_generated || 0),
+          fuel_liters: Number(generatorStats[0]?.total_fuel_liters || 0),
+          generator_hours: Number(generatorStats[0]?.total_hours_run || 0),
+        },
+        workforce_roster: {
+          total_employees: totalEmployees,
+          assigned_employees: assignedEmployees,
+          unassigned_employees: unassignedEmployees,
+          total_shifts: Number(rosterStats[0]?.total_roster_shifts || 0),
         },
         soft_services_today: {
-          cleaning: softStats[0]?.janitorial_logs_today || 0,
-          security_patrols: softStats[0]?.patrols_today || 0,
-          pest_treatments: softStats[0]?.pest_checks_today || 0
+          cleaning: Number(softStats[0]?.janitorial_logs_today || 0),
+          cleaning_total: Number(softStats[0]?.janitorial_logs_total || 0),
+          security_patrols: Number(softStats[0]?.patrols_today || 0),
+          security_patrols_total: Number(softStats[0]?.patrols_total || 0),
+          pest_treatments: Number(softStats[0]?.pest_checks_today || 0),
+          pest_treatments_total: Number(softStats[0]?.pest_checks_total || 0)
+        },
+        urgent_tickets: urgentTickets,
+        service_lines: mergedServiceCategories,
+        contracts_list: [
+          ...(serviceContractListRows || []),
+          ...(contractorContractListRows || []),
+        ],
+        charts: {
+          wo_status: (woStatusRows || []).map((r) => ({ label: r.label, value: Number(r.value || 0) })),
+          ticket_priority: mergedPriorities,
+          monthly_trend: monthlyTrend,
+          activity_heatmap: (heatmapRows || []).map((r) => ({
+            dow: Number(r.dow),
+            slot: Number(r.slot),
+            cnt: Number(r.cnt || 0),
+          })),
+          property_load: (propertyLoadRows || []).map((r) => ({
+            property_name: r.property_name || "Property",
+            open_tickets: Number(r.open_tickets || 0),
+            total_tickets: Number(r.total_tickets || 0),
+          })),
+          compliance_status: (complianceRows || []).map((r) => ({
+            label: r.status || "VALID",
+            value: Number(r.cnt || 0),
+          })),
+          utility_meters: (utilityMeterRows || []).map((r) => ({
+            label: String(r.utility_type || "OTHER").replace(/_/g, " "),
+            value: Number(r.meter_count || 0),
+          })),
+          contracts_overview: [
+            { label: "Service Contracts", value: Number(contractStats[0]?.active_contracts || 0) },
+            { label: "Contractor SLAs", value: Number(contractorStats[0]?.active_contractor_contracts || 0) },
+            { label: "Expiring Soon", value: Number(contractorStats[0]?.expiring_contractor_contracts || 0) },
+          ].filter((x) => x.value > 0),
+          inspections_overview: [
+            { label: "Scheduled", value: Number(inspectionStats[0]?.scheduled_inspections || 0) },
+            { label: "Completed", value: Number(inspectionStats[0]?.completed_inspections || 0) },
+            { label: "Daily", value: Number(inspectionStats[0]?.daily_inspections || 0) },
+          ],
+          roster_assignment: [
+            { label: "Assigned", value: assignedEmployees },
+            { label: "Unassigned", value: unassignedEmployees },
+          ],
         }
       }
     });

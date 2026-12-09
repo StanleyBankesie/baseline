@@ -1,0 +1,292 @@
+/**
+ * @file propertyManagementTables.js
+ * @description Idempotent schema extensions and missing PMS tables for OmniSuite Property Management.
+ * Reuses existing fm_* tables and extends them safely without destructive migrations.
+ */
+
+import { query } from "../db/pool.js";
+
+async function addColumnIfMissing(tableName, columnName, columnDef) {
+  const rows = await query(
+    `SELECT 1 FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? LIMIT 1`,
+    [tableName, columnName]
+  );
+  if (!rows || rows.length === 0) {
+    await query(`ALTER TABLE \`${tableName}\` ADD COLUMN \`${columnName}\` ${columnDef}`);
+  }
+}
+
+let _pmTablesPromise = null;
+
+export async function ensurePropertyManagementTables() {
+  if (_pmTablesPromise) return _pmTablesPromise;
+  _pmTablesPromise = (async () => {
+    // 1. Extend fm_properties
+    await addColumnIfMissing("fm_properties", "ownership_mode", "VARCHAR(30) DEFAULT 'OWNER_MANAGED'");
+    await addColumnIfMissing("fm_properties", "portfolio_group", "VARCHAR(100) NULL");
+    await addColumnIfMissing("fm_properties", "has_hierarchy", "TINYINT(1) DEFAULT 1");
+    await addColumnIfMissing("fm_properties", "acquisition_date", "DATE NULL");
+    await addColumnIfMissing("fm_properties", "acquisition_cost", "DECIMAL(16,2) DEFAULT 0");
+    await addColumnIfMissing("fm_properties", "book_value", "DECIMAL(16,2) DEFAULT 0");
+    await addColumnIfMissing("fm_properties", "market_valuation", "DECIMAL(16,2) DEFAULT 0");
+    await addColumnIfMissing("fm_properties", "valuation_date", "DATE NULL");
+    await addColumnIfMissing("fm_properties", "insurance_provider", "VARCHAR(150) NULL");
+    await addColumnIfMissing("fm_properties", "insurance_policy_no", "VARCHAR(100) NULL");
+    await addColumnIfMissing("fm_properties", "insurance_expiry", "DATE NULL");
+    await addColumnIfMissing("fm_properties", "is_listed_for_letting", "TINYINT(1) DEFAULT 0");
+    await addColumnIfMissing("fm_properties", "disposal_date", "DATE NULL");
+    await addColumnIfMissing("fm_properties", "disposal_amount", "DECIMAL(16,2) NULL");
+
+    // 2. Extend fm_spaces
+    await addColumnIfMissing("fm_spaces", "block_name", "VARCHAR(100) NULL");
+    await addColumnIfMissing("fm_spaces", "floor_number", "VARCHAR(30) NULL");
+    await addColumnIfMissing("fm_spaces", "unit_category", "VARCHAR(50) DEFAULT 'OFFICE'");
+    await addColumnIfMissing("fm_spaces", "bedrooms", "INT DEFAULT 0");
+    await addColumnIfMissing("fm_spaces", "bathrooms", "INT DEFAULT 0");
+    await addColumnIfMissing("fm_spaces", "monthly_rent", "DECIMAL(14,2) DEFAULT 0");
+    await addColumnIfMissing("fm_spaces", "security_deposit_amount", "DECIMAL(14,2) DEFAULT 0");
+    await addColumnIfMissing("fm_spaces", "is_listed", "TINYINT(1) DEFAULT 0");
+    await addColumnIfMissing("fm_spaces", "amenities_json", "TEXT NULL");
+    await addColumnIfMissing("fm_spaces", "parking_slots", "INT DEFAULT 0");
+
+    // 3. Extend fm_tenant_records
+    await addColumnIfMissing("fm_tenant_records", "tenant_type", "VARCHAR(30) DEFAULT 'INDIVIDUAL'");
+    await addColumnIfMissing("fm_tenant_records", "id_number", "VARCHAR(100) NULL");
+    await addColumnIfMissing("fm_tenant_records", "tax_id", "VARCHAR(100) NULL");
+    await addColumnIfMissing("fm_tenant_records", "emergency_contact_name", "VARCHAR(150) NULL");
+    await addColumnIfMissing("fm_tenant_records", "emergency_contact_phone", "VARCHAR(50) NULL");
+    await addColumnIfMissing("fm_tenant_records", "guarantor_name", "VARCHAR(150) NULL");
+    await addColumnIfMissing("fm_tenant_records", "guarantor_phone", "VARCHAR(50) NULL");
+    await addColumnIfMissing("fm_tenant_records", "guarantor_email", "VARCHAR(150) NULL");
+    await addColumnIfMissing("fm_tenant_records", "space_id", "INT NULL");
+    await addColumnIfMissing("fm_tenant_records", "lease_ref", "VARCHAR(60) NULL");
+    await addColumnIfMissing("fm_tenant_records", "lease_type", "VARCHAR(40) DEFAULT 'COMMERCIAL'");
+    await addColumnIfMissing("fm_tenant_records", "billing_frequency", "VARCHAR(30) DEFAULT 'MONTHLY'");
+    await addColumnIfMissing("fm_tenant_records", "monthly_rent", "DECIMAL(14,2) DEFAULT 0");
+    await addColumnIfMissing("fm_tenant_records", "security_deposit", "DECIMAL(14,2) DEFAULT 0");
+    await addColumnIfMissing("fm_tenant_records", "advance_rent_months", "INT DEFAULT 0");
+    await addColumnIfMissing("fm_tenant_records", "rent_free_days", "INT DEFAULT 0");
+    await addColumnIfMissing("fm_tenant_records", "escalation_pct", "DECIMAL(6,2) DEFAULT 0");
+    await addColumnIfMissing("fm_tenant_records", "payment_due_day", "INT DEFAULT 5");
+    await addColumnIfMissing("fm_tenant_records", "notice_period_days", "INT DEFAULT 30");
+    await addColumnIfMissing("fm_tenant_records", "termination_date", "DATE NULL");
+    await addColumnIfMissing("fm_tenant_records", "termination_reason", "TEXT NULL");
+    await addColumnIfMissing("fm_tenant_records", "exit_status", "VARCHAR(30) NULL");
+    await addColumnIfMissing("fm_tenant_records", "portal_enabled", "TINYINT(1) DEFAULT 0");
+
+    // 4. Extend fm_service_bills
+    await addColumnIfMissing("fm_service_bills", "tenant_id", "INT NULL");
+    await addColumnIfMissing("fm_service_bills", "owner_id", "INT NULL");
+    await addColumnIfMissing("fm_service_bills", "space_id", "INT NULL");
+    await addColumnIfMissing("fm_service_bills", "bill_category", "VARCHAR(40) DEFAULT 'SERVICE_CHARGE'");
+    await addColumnIfMissing("fm_service_bills", "billing_period", "VARCHAR(20) NULL");
+    await addColumnIfMissing("fm_service_bills", "late_fee_amount", "DECIMAL(14,2) DEFAULT 0");
+    await addColumnIfMissing("fm_service_bills", "gl_posted", "TINYINT(1) DEFAULT 0");
+    await addColumnIfMissing("fm_service_bills", "journal_entry_id", "INT NULL");
+
+    // 5. Create genuinely missing PMS tables
+    await query(`
+      CREATE TABLE IF NOT EXISTS pm_property_owners (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        company_id INT NOT NULL DEFAULT 1,
+        branch_id INT NULL,
+        owner_code VARCHAR(50) NULL,
+        owner_type ENUM('INDIVIDUAL','CORPORATE') DEFAULT 'INDIVIDUAL',
+        owner_name VARCHAR(200) NOT NULL,
+        email VARCHAR(150) NULL,
+        phone VARCHAR(50) NULL,
+        id_or_reg_no VARCHAR(100) NULL,
+        tax_id VARCHAR(100) NULL,
+        address TEXT NULL,
+        bank_name VARCHAR(150) NULL,
+        bank_account_no VARCHAR(100) NULL,
+        portal_enabled TINYINT(1) DEFAULT 0,
+        status ENUM('ACTIVE','INACTIVE') DEFAULT 'ACTIVE',
+        notes TEXT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_pm_owners_company (company_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS pm_property_ownerships (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        company_id INT NOT NULL DEFAULT 1,
+        property_id INT NOT NULL,
+        owner_id INT NOT NULL,
+        ownership_pct DECIMAL(6,2) NOT NULL DEFAULT 100.00,
+        management_fee_type ENUM('PERCENTAGE','FIXED') DEFAULT 'PERCENTAGE',
+        management_fee_value DECIMAL(12,2) DEFAULT 0,
+        agreement_ref VARCHAR(100) NULL,
+        start_date DATE NULL,
+        end_date DATE NULL,
+        is_primary TINYINT(1) DEFAULT 0,
+        status ENUM('ACTIVE','ENDED') DEFAULT 'ACTIVE',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_pm_own_prop (company_id, property_id),
+        INDEX idx_pm_own_owner (company_id, owner_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS pm_property_valuations (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        company_id INT NOT NULL DEFAULT 1,
+        property_id INT NOT NULL,
+        valuation_date DATE NOT NULL,
+        market_value DECIMAL(16,2) NOT NULL DEFAULT 0,
+        book_value DECIMAL(16,2) NULL,
+        valuer_name VARCHAR(150) NULL,
+        valuation_method VARCHAR(100) NULL,
+        notes TEXT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_pm_val_prop (company_id, property_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS pm_property_documents (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        company_id INT NOT NULL DEFAULT 1,
+        entity_type ENUM('PROPERTY','SPACE','TENANT','LEASE','OWNER','INSPECTION') NOT NULL DEFAULT 'PROPERTY',
+        entity_id INT NOT NULL,
+        category VARCHAR(80) DEFAULT 'GENERAL',
+        title VARCHAR(200) NOT NULL,
+        file_url TEXT NOT NULL,
+        expiry_date DATE NULL,
+        uploaded_by VARCHAR(150) NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_pm_docs_entity (company_id, entity_type, entity_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS pm_letting_applications (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        company_id INT NOT NULL DEFAULT 1,
+        branch_id INT NULL,
+        application_no VARCHAR(50) NULL,
+        property_id INT NOT NULL,
+        space_id INT NULL,
+        applicant_type ENUM('INDIVIDUAL','CORPORATE') DEFAULT 'INDIVIDUAL',
+        applicant_name VARCHAR(200) NOT NULL,
+        applicant_email VARCHAR(150) NULL,
+        applicant_phone VARCHAR(50) NULL,
+        stage ENUM('ENQUIRY','VIEWING','APPLICATION','SCREENING','OFFER','ACCEPTED','CONVERTED','REJECTED') DEFAULT 'ENQUIRY',
+        viewing_date DATETIME NULL,
+        desired_move_in DATE NULL,
+        offered_rent DECIMAL(14,2) DEFAULT 0,
+        screening_status ENUM('PENDING','PASSED','FAILED','WAIVED') DEFAULT 'PENDING',
+        screening_notes TEXT NULL,
+        guarantor_name VARCHAR(150) NULL,
+        guarantor_phone VARCHAR(50) NULL,
+        converted_tenant_id INT NULL,
+        notes TEXT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_pm_let_comp (company_id, property_id, stage)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS pm_security_deposits (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        company_id INT NOT NULL DEFAULT 1,
+        branch_id INT NULL,
+        property_id INT NOT NULL,
+        tenant_id INT NOT NULL,
+        space_id INT NULL,
+        txn_type ENUM('RECEIVED','DEDUCTION','REFUND','TRANSFER') NOT NULL DEFAULT 'RECEIVED',
+        amount DECIMAL(14,2) NOT NULL DEFAULT 0,
+        reason VARCHAR(255) NULL,
+        txn_date DATE NOT NULL,
+        reference_no VARCHAR(100) NULL,
+        gl_posted TINYINT(1) DEFAULT 0,
+        created_by VARCHAR(100) NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_pm_dep_tenant (company_id, tenant_id),
+        INDEX idx_pm_dep_prop (company_id, property_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS pm_lease_amendments (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        company_id INT NOT NULL DEFAULT 1,
+        tenant_id INT NOT NULL,
+        property_id INT NOT NULL,
+        amendment_type ENUM('RENEWAL','ESCALATION','AMENDMENT','TERMINATION') NOT NULL DEFAULT 'RENEWAL',
+        previous_end_date DATE NULL,
+        new_end_date DATE NULL,
+        previous_rent DECIMAL(14,2) DEFAULT 0,
+        new_rent DECIMAL(14,2) DEFAULT 0,
+        escalation_pct DECIMAL(6,2) DEFAULT 0,
+        notes TEXT NULL,
+        created_by VARCHAR(100) NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_pm_lease_amend (company_id, tenant_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS pm_tenant_communications (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        company_id INT NOT NULL DEFAULT 1,
+        tenant_id INT NOT NULL,
+        property_id INT NULL,
+        comm_type ENUM('NOTICE','COMPLAINT','DISPUTE','REMINDER','GENERAL') DEFAULT 'GENERAL',
+        subject VARCHAR(255) NOT NULL,
+        message TEXT NULL,
+        status ENUM('OPEN','IN_PROGRESS','RESOLVED','SENT') DEFAULT 'OPEN',
+        created_by VARCHAR(100) NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_pm_comm_tenant (company_id, tenant_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS pm_owner_distributions (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        company_id INT NOT NULL DEFAULT 1,
+        property_id INT NOT NULL,
+        owner_id INT NOT NULL,
+        period_month VARCHAR(20) NOT NULL,
+        gross_income DECIMAL(16,2) DEFAULT 0,
+        total_expenses DECIMAL(16,2) DEFAULT 0,
+        management_fee DECIMAL(16,2) DEFAULT 0,
+        ownership_pct DECIMAL(6,2) DEFAULT 100,
+        net_distribution DECIMAL(16,2) DEFAULT 0,
+        status ENUM('DRAFT','APPROVED','PAID') DEFAULT 'DRAFT',
+        paid_date DATE NULL,
+        reference_no VARCHAR(100) NULL,
+        notes TEXT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_pm_dist_owner (company_id, owner_id, period_month)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
+    await query(`
+      CREATE TABLE IF NOT EXISTS pm_settings (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        company_id INT NOT NULL DEFAULT 1,
+        branch_id INT NULL,
+        setting_key VARCHAR(100) NOT NULL,
+        setting_value TEXT NULL,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_pm_setting (company_id, setting_key)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await addColumnIfMissing("pm_property_owners", "fin_account_id", "INT NULL");
+    await addColumnIfMissing("pm_property_owners", "fin_account_code", "VARCHAR(50) NULL");
+    await addColumnIfMissing("pm_owner_distributions", "fin_voucher_id", "INT NULL");
+    await addColumnIfMissing("pm_owner_distributions", "fin_voucher_no", "VARCHAR(60) NULL");
+    await addColumnIfMissing("pm_owner_distributions", "gl_posted", "TINYINT(1) DEFAULT 0");
+  })().catch((err) => {
+    _pmTablesPromise = null;
+    throw err;
+  });
+
+  return _pmTablesPromise;
+}

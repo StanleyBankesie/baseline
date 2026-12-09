@@ -78,6 +78,9 @@ const EnvironmentalHealthSafetyHome = React.lazy(
   () =>
     import("../pages/modules/environmental-health-safety/EnvironmentalHealthSafetyHome.jsx"),
 );
+const PropertyManagementHome = React.lazy(
+  () => import("../pages/modules/property-management/PropertyManagementHome.jsx"),
+);
 const FacilitiesHome = React.lazy(
   () => import("../pages/modules/facilities/FacilitiesHome.jsx"),
 );
@@ -318,6 +321,7 @@ const AppRoutes = React.memo(function AppRoutes({ user }) {
         <Route path="/finance/*" element={<FinanceRoutes />} />
         <Route path="/human-resources/*" element={<HumanResourcesHome />} />
         <Route path="/maintenance/*" element={<MaintenanceHome />} />
+        <Route path="/property-management/*" element={<PropertyManagementHome />} />
         <Route path="/facilities/*" element={<FacilitiesHome />} />
         <Route
           path="/environmental-health-safety/*"
@@ -444,6 +448,13 @@ const modules = [
     shortLabel: "Maintenance",
     path: "/maintenance",
     icon: <Wrench />,
+  },
+  {
+    key: "property-management",
+    label: "Property Management",
+    shortLabel: "Properties",
+    path: "/property-management",
+    icon: <Building2 />,
   },
   {
     key: "facilities",
@@ -831,7 +842,7 @@ export default function AppShell() {
     // 1. Filter modules assigned / viewable to this user
     const assigned = modules.filter((m) => {
       if (m.key === "system-configuration") {
-        return Number(user?.id) === 1 || Number(user?.id) === 2;
+        return Number(user?.id) === 1 || (Number(user?.id) === 2 && canViewModule(m.key));
       }
       return canViewModule(m.key);
     });
@@ -957,7 +968,7 @@ export default function AppShell() {
     const list = [];
     MODULE_HOME_SECTIONS.filter((mod) => {
       if (mod.moduleKey === "system-configuration") {
-        return Number(user?.id) === 1 || Number(user?.id) === 2;
+        return Number(user?.id) === 1 || (Number(user?.id) === 2 && canViewModule(mod.moduleKey));
       }
       return canViewModule(mod.moduleKey);
     }).forEach((mod) => {
@@ -981,20 +992,19 @@ export default function AppShell() {
   const allMobilePages = useMemo(() => {
     const list = [];
     const seen = new Set();
-    const isUid1 = Number(user?.id) === 1 || Number(user?.id) === 2;
+    const isUid1 = Number(user?.id) === 1;
 
     MODULE_HOME_SECTIONS.filter((mod) => {
       if (mod.moduleKey === "system-configuration") {
-        return isUid1;
+        return isUid1 || (Number(user?.id) === 2 && canViewModule(mod.moduleKey));
       }
-      return isUid1 || isSuper || canViewModule(mod.moduleKey);
+      return isUid1 || canViewModule(mod.moduleKey);
     }).forEach((mod) => {
       (mod.sections || []).forEach((sec) => {
         (sec.items || []).forEach((item) => {
           if (item.path && !seen.has(item.path)) {
             const hasPerm =
               isUid1 ||
-              isSuper ||
               (canAccessPath && canAccessPath(item.path)) ||
               (item.feature_key && canAccessFeatureKey(mod.moduleKey, item.feature_key));
             if (hasPerm) {

@@ -10,6 +10,7 @@ import * as fmb from "../controllers/facilities.servicebilling.controller.js";
 import * as exp from "../controllers/facilities.expansion.controller.js";
 import * as tm from "../controllers/facilities.tasks_materials.controller.js";
 import * as mc from "../controllers/maintenance.controller.js";
+import * as pm from "../controllers/propertyManagement.controller.js";
 
 const router = express.Router();
 const auth = [requireAuth, requireCompanyScope, requireBranchScope];
@@ -346,5 +347,56 @@ router.get("/material-utilizations", ...auth, tm.listFMMaterialUtilizations);
 router.get("/material-utilizations/:id", ...auth, tm.getFMMaterialUtilizationById);
 router.post("/material-utilizations", ...auth, tm.createFMMaterialUtilization);
 router.post("/material-utilizations/:id/confirm", ...auth, tm.confirmFMMaterialUtilization);
+
+// ===== ENTERPRISE PROPERTY MANAGEMENT (PMS) ROUTES =====
+router.get("/pm/owners", ...auth, pm.listOwners);
+router.post("/pm/owners", ...auth, pm.createOwner);
+router.put("/pm/owners/:id", ...auth, pm.updateOwner);
+router.delete("/pm/owners/:id", ...auth, pm.deleteOwner);
+router.get("/pm/ownerships", ...auth, pm.listAllOwnerships);
+router.get("/pm/owners/:ownerId/ledger", ...auth, pm.getOwnerFullLedger);
+router.post("/pm/owners/:ownerId/link-bill", ...auth, pm.linkBillToOwner);
+router.post("/pm/owner-distributions/:id/post-finance", ...auth, pm.postDistributionToFinance);
+router.get("/pm/properties/:propertyId/ownerships", ...auth, pm.getPropertyOwnerships);
+router.post("/pm/properties/:propertyId/ownerships", ...auth, pm.savePropertyOwnership);
+router.delete("/pm/ownerships/:id", ...auth, pm.deletePropertyOwnership);
+
+router.get("/pm/properties/:propertyId/valuations", ...auth, pm.listValuations);
+router.post("/pm/properties/:propertyId/valuations", ...auth, pm.createValuation);
+router.get("/pm/documents", ...auth, pm.listDocuments);
+router.post("/pm/documents", ...auth, pm.createDocument);
+router.delete("/pm/documents/:id", ...auth, pm.deleteDocument);
+
+router.get("/pm/letting-applications", ...auth, pm.listLettingApplications);
+router.post("/pm/letting-applications", ...auth, pm.createLettingApplication);
+router.put("/pm/letting-applications/:id", ...auth, pm.updateLettingApplication);
+router.post("/pm/letting-applications/:id/convert", ...auth, pm.convertApplicationToTenant);
+
+router.get("/pm/security-deposits", ...auth, pm.listSecurityDeposits);
+router.post("/pm/security-deposits", ...auth, pm.recordSecurityDeposit);
+
+router.get("/pm/lease-amendments", ...auth, pm.listLeaseAmendments);
+router.post("/pm/tenants/:tenantId/amend-lease", ...auth, pm.renewOrAmendLease);
+router.post("/pm/rent-invoices/generate", ...auth, pm.generateRentInvoices);
+router.post("/pm/tenants/:tenantId/close-lease", ...auth, pm.closeTenantLease);
+
+router.get("/pm/communications", ...auth, pm.listTenantCommunications);
+router.post("/pm/communications", ...auth, pm.createTenantCommunication);
+
+router.get("/pm/owner-distributions", ...auth, pm.listOwnerDistributions);
+router.post("/pm/owner-distributions/calculate", ...auth, pm.calculateOwnerDistribution);
+router.put("/pm/owner-distributions/:id/pay", ...auth, pm.markDistributionPaid);
+
+router.get("/pm/settings", ...auth, pm.getPmSettings);
+router.post("/pm/settings", ...auth, pm.savePmSettings);
+router.get("/pm/analytics", ...auth, pm.getPmPortfolioAnalytics);
+
+router.post("/pm/bills/:billId/record-payment", ...auth, pm.recordBillPayment);
+router.post("/pm/bills/:billId/apply-late-fee", ...auth, pm.applyLateFee);
+router.get("/pm/tenants/:tenantId/statement", ...auth, pm.getTenantStatement);
+router.get("/pm/owners/:ownerId/statement", ...auth, pm.getLandlordStatement);
+router.post("/pm/maintenance-requests", ...auth, pm.createPmMaintenanceRequest);
+router.post("/pm/notifications/run-checks", ...auth, pm.runPmNotificationChecks);
+router.get("/pm/reports/:reportType", ...auth, pm.getPmReportsData);
 
 export default router;

@@ -189,65 +189,6 @@ export default function UserNotesQuotaSection() {
 
   return (
     <div className="space-y-6">
-      {/* ── KPI Summary Cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-smoky flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20">
-            <HardDrive size={18} />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block truncate">
-              Default User Cap
-            </span>
-            <div className="text-base font-extrabold text-slate-900 dark:text-white leading-tight mt-0.5">
-              {formatBytes(data.default_max_bytes)}
-            </div>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-smoky flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
-            <Database size={18} />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block truncate">
-              DB Space Used
-            </span>
-            <div className="text-base font-extrabold text-slate-900 dark:text-white leading-tight mt-0.5">
-              {formatBytes(data.total_system_storage_bytes)}
-            </div>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-smoky flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0 border border-brand-500/20">
-            <FileText size={18} />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block truncate">
-              Total Notes Stored
-            </span>
-            <div className="text-base font-extrabold text-slate-900 dark:text-white leading-tight mt-0.5">
-              {data.total_system_notes} Notes
-            </div>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-smoky flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20">
-            <Users size={18} />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block truncate">
-              Active Users
-            </span>
-            <div className="text-base font-extrabold text-slate-900 dark:text-white leading-tight mt-0.5">
-              {(data.users || []).length} Accounts
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* ── User Notes Storage Quota & Capacity Management Section ── */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl shadow-smoky p-5 sm:p-6 space-y-5">
         {/* Top Header */}
@@ -299,6 +240,95 @@ export default function UserNotesQuotaSection() {
               )}
             </button>
           </div>
+        </div>
+
+        {/* ── KPI Summary Cards ── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-500/20">
+              <HardDrive size={18} />
+            </div>
+            <div className="min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block truncate">
+                Default User Cap
+              </span>
+              <div className="text-base font-extrabold text-slate-900 dark:text-white leading-tight mt-0.5">
+                {formatBytes(data.default_max_bytes)}
+              </div>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20">
+              <Database size={18} />
+            </div>
+            <div className="min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block truncate">
+                DB Space Used
+              </span>
+              <div className="text-base font-extrabold text-slate-900 dark:text-white leading-tight mt-0.5">
+                {formatBytes(data.total_system_storage_bytes)}
+              </div>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0 border border-brand-500/20">
+              <FileText size={18} />
+            </div>
+            <div className="min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block truncate">
+                Total Notes Stored
+              </span>
+              <div className="text-base font-extrabold text-slate-900 dark:text-white leading-tight mt-0.5">
+                {data.total_system_notes} Notes
+              </div>
+            </div>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0 border border-purple-500/20">
+              <Users size={18} />
+            </div>
+            <div className="min-w-0">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block truncate">
+                Active Users
+              </span>
+              <div className="text-base font-extrabold text-slate-900 dark:text-white leading-tight mt-0.5">
+                {(data.users || []).length} Accounts
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Search Field below KPI Cards */}
+        <div className="relative w-full sm:w-80">
+          <Search
+            size={14}
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+          />
+          <input
+            type="text"
+            placeholder="Search user, name or email..."
+            value={searchTerm}
+            onChange={(e) => {
+              const val = e.target.value;
+              setSearchTerm(val);
+              if (val.trim() && !showUserTable) {
+                setShowUserTable(true);
+              }
+            }}
+            className="w-full pl-9 pr-8 text-xs h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-1 focus:ring-brand-500"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+            >
+              <X size={13} />
+            </button>
+          )}
         </div>
 
         {/* Preset Chips + Custom Input */}
@@ -400,39 +430,13 @@ export default function UserNotesQuotaSection() {
         {/* ── Auto-hidden Collapsible Per-User Quota Management Table ── */}
         {showUserTable && (
           <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800 space-y-4 animate-in fade-in duration-200">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3.5 border-b border-slate-100 dark:border-slate-800/80 gap-3">
-              <div>
-                <h4 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
-                  User Storage Consumption &amp; Custom Caps
-                </h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Inspect each user account&apos;s current notes database space and set custom overrides.
-                </p>
-              </div>
-
-              {/* Search Box */}
-              <div className="relative w-full sm:w-64">
-                <Search
-                  size={13}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
-                />
-                <input
-                  type="text"
-                  placeholder="Search user, name or email..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-8 pr-7 text-xs h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:ring-1 focus:ring-brand-500"
-                />
-                {searchTerm && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchTerm("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                  >
-                    <X size={12} />
-                  </button>
-                )}
-              </div>
+            <div className="pb-3.5 border-b border-slate-100 dark:border-slate-800/80">
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
+                User Storage Consumption &amp; Custom Caps
+              </h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Inspect each user account&apos;s current notes database space and set custom overrides.
+              </p>
             </div>
 
             {/* Users Table */}

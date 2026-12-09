@@ -398,6 +398,89 @@ export default function Sidebar() {
       ],
     },
     {
+      key: "property-management",
+      label: "Property Management",
+      icon: "🏛️",
+      path: "/property-management",
+      children: [
+        {
+          key: "dashboard",
+          label: "Portfolio Dashboard",
+          path: "/property-management/dashboard",
+        },
+        {
+          key: "properties",
+          label: "Properties & Estates",
+          path: "/property-management/properties",
+        },
+        {
+          key: "owners",
+          label: "Owners & Distributions",
+          path: "/property-management/owners",
+        },
+        {
+          key: "property-onboarding",
+          label: "Onboarding & Handover",
+          path: "/property-management/onboarding",
+        },
+        {
+          key: "space-occupancy",
+          label: "Space & Occupancy",
+          path: "/property-management/space-occupancy",
+        },
+        {
+          key: "spaces-directory",
+          label: "Spaces & Units Directory",
+          path: "/property-management/spaces",
+        },
+        {
+          key: "tenant-occupancy",
+          label: "Tenant & Lease Occupancy",
+          path: "/property-management/tenants",
+        },
+        {
+          key: "rent-roll",
+          label: "Lease Renewals & Rent Roll",
+          path: "/property-management/rent-roll",
+        },
+        {
+          key: "space-bookings",
+          label: "Room & Space Bookings",
+          path: "/property-management/bookings",
+        },
+        {
+          key: "fm-contracts",
+          label: "Client FM Service Contracts",
+          path: "/property-management/contracts",
+        },
+        {
+          key: "sla-policies",
+          label: "SLA Policies & Targets",
+          path: "/property-management/sla-policies",
+        },
+        {
+          key: "property-servicebilling",
+          label: "Property Service Billing",
+          path: "/property-management/servicebilling",
+        },
+        {
+          key: "collections",
+          label: "Tenant Arrears & Collections",
+          path: "/property-management/collections",
+        },
+        {
+          key: "occupancy-vacancy-report",
+          label: "Occupancy & Vacancy Report",
+          path: "/property-management/reports/occupancy-vacancy",
+        },
+        {
+          key: "contract-profitability",
+          label: "Contract Margin Report",
+          path: "/property-management/reports/contract-profitability",
+        },
+      ],
+    },
+    {
       key: "facilities",
       label: "Facilities Management",
       icon: "🏢",
@@ -409,11 +492,6 @@ export default function Sidebar() {
           path: "/facilities/dashboard",
         },
         {
-          key: "properties",
-          label: "Properties & Estates",
-          path: "/facilities/properties",
-        },
-        {
           key: "facilities-equipment",
           label: "Equipment & Assets",
           path: "/facilities/equipment",
@@ -422,16 +500,6 @@ export default function Sidebar() {
           key: "facilities-setup",
           label: "Operations Setup",
           path: "/facilities/setup",
-        },
-        {
-          key: "fm-contracts",
-          label: "FM Service Contracts",
-          path: "/facilities/contracts",
-        },
-        {
-          key: "facilities-servicebilling",
-          label: "Service Billing",
-          path: "/facilities/servicebilling",
         },
         {
           key: "checklists",
@@ -462,11 +530,6 @@ export default function Sidebar() {
           key: "work-order-expenses",
           label: "Work Order Expenses",
           path: "/facilities/work-order-expenses",
-        },
-        {
-          key: "space-occupancy",
-          label: "Space & Occupancy",
-          path: "/facilities/space-occupancy",
         },
         {
           key: "sustainability",

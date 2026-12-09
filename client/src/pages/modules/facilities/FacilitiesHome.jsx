@@ -15,16 +15,13 @@ import { usePermission } from "../../../auth/PermissionContext.jsx";
 
 // ─────── Core FM pages (under maintenance/ because they were built there) ───────
 import FacilitiesOperationsDashboard from "../maintenance/operations-dashboard/FacilitiesOperationsDashboard.jsx";
-import PropertiesList from "../maintenance/properties/PropertiesList.jsx";
 import EquipmentList from "../maintenance/equipment/EquipmentList.jsx";
 import EquipmentForm from "../maintenance/equipment/EquipmentForm.jsx";
-import FMContractsList from "../maintenance/fm-contracts/FMContractsList.jsx";
 import FieldTechnicianJobCard from "../maintenance/field-service/FieldTechnicianJobCard.jsx";
 import ChecklistTemplatesList from "../maintenance/checklists/ChecklistTemplatesList.jsx";
 import SoftServicesPage from "../maintenance/soft-services/SoftServicesPage.jsx";
 import FMSLAComplianceReport from "../maintenance/reports/FMSLAComplianceReport.jsx";
 import FMPropertyCostReport from "../maintenance/reports/FMPropertyCostReport.jsx";
-import FMContractsReport from "../maintenance/reports/FMContractsReport.jsx";
 import FMSoftServicesReport from "../maintenance/reports/FMSoftServicesReport.jsx";
 import FMInspectionChecklistReport from "../maintenance/reports/FMInspectionChecklistReport.jsx";
 import FMDailyAssignedRunsReport from "./reports/FMDailyAssignedRunsReport.jsx";
@@ -32,17 +29,9 @@ import UtilitiesEnergyPage from "../maintenance/utilities-energy/UtilitiesEnergy
 import ContractorVendorManagementPage from "../maintenance/contractors-vendors/ContractorVendorManagementPage.jsx";
 import FacilitiesBudgetingFinancePage from "../maintenance/budgeting-finance/FacilitiesBudgetingFinancePage.jsx";
 import WorkOrderExpensesPage from "../maintenance/expenses/WorkOrderExpensesPage.jsx";
-import SpaceOccupancyPage from "../maintenance/space-occupancy/SpaceOccupancyPage.jsx";
-import RoomBookingsPage from "./space-occupancy/RoomBookingsPage.jsx";
-import TenantOccupancyPage from "./space-occupancy/TenantOccupancyPage.jsx";
-import SpacesDirectoryPage from "./space-occupancy/SpacesDirectoryPage.jsx";
 
 // ─────── Setup ───────
 import FacilitiesSetupPage from "./FacilitiesSetupPage.jsx";
-
-// ─────── Service Billing ───────
-import ServiceBillingList from "./servicebilling/ServiceBillingList.jsx";
-import ServiceBillingForm from "./servicebilling/ServiceBillingForm.jsx";
 
 // ─────── NEW EXPANSION PAGES ───────
 import FMHelpdeskPage from "./helpdesk/FMHelpdeskPage.jsx";
@@ -51,8 +40,6 @@ import HardServicesPage from "./hard-services/HardServicesPage.jsx";
 import SecurityAccessPage from "./security/SecurityAccessPage.jsx";
 import FMInspectionsPage from "./inspections/FMInspectionsPage.jsx";
 import FMWorkforceRosterPage from "./workforce/FMWorkforceRosterPage.jsx";
-import PropertyOnboardingPage from "./onboarding/PropertyOnboardingPage.jsx";
-import SLAPoliciesPage from "./sla/SLAPoliciesPage.jsx";
 
 // ─────── TASKS & MATERIALS ───────
 import FMTaskList from "./tasks/FMTaskList.jsx";
@@ -92,21 +79,11 @@ const buildFeature = (title, path, description, icon) => {
 
 export const facilitiesSections = [
   {
-    title: "Portfolio & Sites Register",
+    title: "Assets & Operations Setup",
     icon: "🏢",
     items: [
-      buildFeature("Properties & Estates", "/facilities/properties", "Multi-tier property register: Buildings, Zones, Spaces & Handover", "🏛️"),
       buildFeature("Equipment & Assets", "/facilities/equipment", "Register and manage enterprise equipment, assets, telemetry meters, and specifications", "🚜"),
       buildFeature("Operations Setup", "/facilities/setup", "Configure shifts, supervisors, service personnel, categories", "⚙️"),
-    ],
-  },
-  {
-    title: "Contracts, SLA & Billing",
-    icon: "📜",
-    items: [
-      buildFeature("FM Service Contracts", "/facilities/contracts", "Client service contracts, SLA rules, renewal management", "📜"),
-      buildFeature("SLA Policies & Performance", "/facilities/sla-policies", "Configure SLA targets and monitor performance", "🛡️"),
-      buildFeature("Service Billing", "/facilities/servicebilling", "Facilities service bills, recurring contract billing", "🧾"),
     ],
   },
   {
@@ -146,12 +123,11 @@ export const facilitiesSections = [
     ],
   },
   {
-    title: "Security, Workforce & Space",
+    title: "Security & Workforce",
     icon: "🔐",
     items: [
       buildFeature("Security & Access Management", "/facilities/security", "Visitor log, key register, access zone management", "🔐"),
       buildFeature("Workforce Roster & Deployment", "/facilities/workforce", "Employee site assignments, shift roster, attendance tracking", "👥"),
-      buildFeature("Room & Space Bookings", "/facilities/space-occupancy/bookings", "Meeting rooms, conference halls, and facility reservations", "📅"),
     ],
   },
   {
@@ -163,7 +139,6 @@ export const facilitiesSections = [
       buildFeature("Work Order Expenses", "/facilities/work-order-expenses", "Link expenses, contractor charges, and direct costs to work orders", "🧾"),
       buildFeature("FM SLA Compliance Report", "/facilities/reports/sla-compliance", "Response & resolution SLA benchmarks", "🛡️"),
       buildFeature("Property Maintenance Costs", "/facilities/reports/property-costs", "Portfolio maintenance cost and expense allocation", "💵"),
-      buildFeature("Contract Margin Report", "/facilities/reports/contract-profitability", "FM contract profitability & renewals", "📜"),
       buildFeature("Soft Services Audit Report", "/facilities/reports/soft-services", "Janitorial, security, pest, and waste audits", "✨"),
       buildFeature("Inspection Audit Report", "/facilities/reports/checklist-inspections", "PPM inspection checklist compliance", "📋"),
     ],
@@ -172,10 +147,10 @@ export const facilitiesSections = [
 
 function FacilitiesLanding() {
   const [stats, setStats] = React.useState([
-    { rbac_key: "total-properties", value: "—", label: "Managed Properties", change: "Loading…", changeType: "neutral", path: "/facilities/properties", actions: [{ label: "View", path: "/facilities/properties", type: "outline" }] },
-    { rbac_key: "active-contracts", value: "—", label: "Active FM Contracts", change: "Loading…", changeType: "neutral", path: "/facilities/contracts", actions: [{ label: "View", path: "/facilities/contracts", type: "outline" }] },
+    { rbac_key: "total-properties", value: "—", label: "Managed Properties", change: "Loading…", changeType: "neutral", path: "/property-management/properties", actions: [{ label: "View", path: "/property-management/properties", type: "outline" }] },
+    { rbac_key: "active-contracts", value: "—", label: "Active FM Contracts", change: "Loading…", changeType: "neutral", path: "/property-management/contracts", actions: [{ label: "View", path: "/property-management/contracts", type: "outline" }] },
     { rbac_key: "open-tickets", value: "—", label: "Open Helpdesk Tickets", change: "Loading…", changeType: "neutral", path: "/facilities/helpdesk", actions: [{ label: "View", path: "/facilities/helpdesk", type: "outline" }] },
-    { rbac_key: "sla-compliance", value: "—", label: "SLA Compliance", change: "Loading…", changeType: "neutral", path: "/facilities/sla-policies", actions: [{ label: "View", path: "/facilities/sla-policies", type: "outline" }] },
+    { rbac_key: "sla-compliance", value: "—", label: "SLA Compliance", change: "Loading…", changeType: "neutral", path: "/property-management/sla-policies", actions: [{ label: "View", path: "/property-management/sla-policies", type: "outline" }] },
   ]);
 
   React.useEffect(() => {
@@ -203,8 +178,8 @@ function FacilitiesLanding() {
           label: "Managed Properties",
           change: "Portfolio Sites",
           changeType: "positive",
-          path: "/facilities/properties",
-          actions: [{ label: "View", path: "/facilities/properties", type: "outline" }],
+          path: "/property-management/properties",
+          actions: [{ label: "View", path: "/property-management/properties", type: "outline" }],
         },
         {
           rbac_key: "active-contracts",
@@ -212,8 +187,8 @@ function FacilitiesLanding() {
           label: "Active FM Contracts",
           change: "Under SLA",
           changeType: "positive",
-          path: "/facilities/contracts",
-          actions: [{ label: "View", path: "/facilities/contracts", type: "outline" }],
+          path: "/property-management/contracts",
+          actions: [{ label: "View", path: "/property-management/contracts", type: "outline" }],
         },
         {
           rbac_key: "open-tickets",
@@ -230,8 +205,8 @@ function FacilitiesLanding() {
           label: "SLA Compliance",
           change: "Target: ≥95%",
           changeType: "positive",
-          path: "/facilities/sla-policies",
-          actions: [{ label: "View", path: "/facilities/sla-policies", type: "outline" }],
+          path: "/property-management/sla-policies",
+          actions: [{ label: "View", path: "/property-management/sla-policies", type: "outline" }],
         },
       ]);
     });
@@ -242,7 +217,7 @@ function FacilitiesLanding() {
     <ModuleDashboard
       moduleKey="facilities"
       title="Facilities Management"
-      description="End-to-end facilities management: properties, contracts, helpdesk, soft/hard services, inspections, utilities, security, workforce, compliance, billing, and reporting."
+      description="End-to-end facilities operations: equipment, helpdesk, soft/hard services, inspections, utilities, security, workforce, contractors, budgeting, and reporting."
       stats={stats}
       headerActions={[
         {
@@ -274,9 +249,9 @@ export default function FacilitiesHome() {
         {/* ─── Dashboard ─── */}
         <Route path="/dashboard" element={<FacilitiesOperationsDashboard />} />
 
-        {/* ─── Properties & Onboarding ─── */}
-        <Route path="/properties" element={<PropertiesList />} />
-        <Route path="/onboarding" element={<PropertyOnboardingPage />} />
+        {/* ─── Properties & Onboarding (moved to Property Management) ─── */}
+        <Route path="/properties" element={<Navigate to="/property-management/properties" replace />} />
+        <Route path="/onboarding" element={<Navigate to="/property-management/onboarding" replace />} />
         <Route path="/setup" element={<FacilitiesSetupPage />} />
 
         {/* ─── Equipment & Assets ─── */}
@@ -287,18 +262,14 @@ export default function FacilitiesHome() {
         <Route path="/equipment/new" element={<EquipmentForm />} />
         <Route path="/equipment/:id" element={<EquipmentForm />} />
 
-        {/* ─── Contracts & SLA ─── */}
-        <Route path="/contracts" element={<FMContractsList />} />
-        <Route path="/fm-contracts" element={<FMContractsList />} />
-        <Route path="/sla-policies" element={<SLAPoliciesPage />} />
+        {/* ─── Contracts & SLA (moved to Property Management) ─── */}
+        <Route path="/contracts" element={<Navigate to="/property-management/contracts" replace />} />
+        <Route path="/fm-contracts" element={<Navigate to="/property-management/fm-contracts" replace />} />
+        <Route path="/sla-policies" element={<Navigate to="/property-management/sla-policies" replace />} />
 
-        {/* ─── Service Billing ─── */}
-        <Route path="/servicebilling" element={<ServiceBillingList />} />
-        <Route path="/servicebilling/new" element={<ServiceBillingForm />} />
-        <Route path="/servicebilling/:id" element={<ServiceBillingForm />} />
-        <Route path="/service-billing" element={<ServiceBillingList />} />
-        <Route path="/service-billing/new" element={<ServiceBillingForm />} />
-        <Route path="/service-billing/:id" element={<ServiceBillingForm />} />
+        {/* ─── Service Billing (moved to Property Management) ─── */}
+        <Route path="/servicebilling/*" element={<Navigate to="/property-management/servicebilling" replace />} />
+        <Route path="/service-billing/*" element={<Navigate to="/property-management/service-billing" replace />} />
 
         {/* ─── Helpdesk & Operations ─── */}
         <Route path="/helpdesk" element={<FMHelpdeskPage />} />
@@ -340,16 +311,16 @@ export default function FacilitiesHome() {
         <Route path="/utilities-energy" element={<UtilitiesEnergyPage />} />
         <Route path="/sustainability" element={<Navigate to="/environmental-health-safety/sustainability" replace />} />
 
-        {/* ─── Security, Workforce & Space ─── */}
+        {/* ─── Security, Workforce & Space (Space moved to Property Management) ─── */}
         <Route path="/security" element={<SecurityAccessPage />} />
         <Route path="/workforce" element={<FMWorkforceRosterPage />} />
-        <Route path="/space-occupancy" element={<SpaceOccupancyPage />} />
-        <Route path="/space-occupancy/bookings" element={<RoomBookingsPage />} />
-        <Route path="/space-occupancy/tenants" element={<Navigate to="/facilities/setup?tab=tenants" replace />} />
-        <Route path="/space-occupancy/spaces" element={<Navigate to="/facilities/setup?tab=spaces" replace />} />
-        <Route path="/space-bookings" element={<RoomBookingsPage />} />
-        <Route path="/tenant-occupancy" element={<Navigate to="/facilities/setup?tab=tenants" replace />} />
-        <Route path="/spaces" element={<Navigate to="/facilities/setup?tab=spaces" replace />} />
+        <Route path="/space-occupancy" element={<Navigate to="/property-management/space-occupancy" replace />} />
+        <Route path="/space-occupancy/bookings" element={<Navigate to="/property-management/space-occupancy/bookings" replace />} />
+        <Route path="/space-occupancy/tenants" element={<Navigate to="/property-management/tenants" replace />} />
+        <Route path="/space-occupancy/spaces" element={<Navigate to="/property-management/spaces" replace />} />
+        <Route path="/space-bookings" element={<Navigate to="/property-management/bookings" replace />} />
+        <Route path="/tenant-occupancy" element={<Navigate to="/property-management/tenants" replace />} />
+        <Route path="/spaces" element={<Navigate to="/property-management/spaces" replace />} />
 
         {/* ─── Vendors, Finance ─── */}
         <Route path="/contractors-vendors" element={<ContractorVendorManagementPage />} />
@@ -359,7 +330,7 @@ export default function FacilitiesHome() {
         {/* ─── Reports ─── */}
         <Route path="/reports/sla-compliance" element={<FMSLAComplianceReport />} />
         <Route path="/reports/property-costs" element={<FMPropertyCostReport />} />
-        <Route path="/reports/contract-profitability" element={<FMContractsReport />} />
+        <Route path="/reports/contract-profitability" element={<Navigate to="/property-management/reports/contract-profitability" replace />} />
         <Route path="/reports/soft-services" element={<FMSoftServicesReport />} />
         <Route path="/reports/checklist-inspections" element={<FMInspectionChecklistReport />} />
         <Route path="/reports/daily-assigned-runs" element={<Navigate to="/facilities/inspections?tab=daily_runs" replace />} />

@@ -474,28 +474,53 @@ export const MODULE_HOME_SECTIONS = [
     ],
   },
   {
+    moduleKey: "property-management",
+    moduleLabel: "Property Management",
+    modulePath: "/property-management",
+    sections: [
+      {
+        key: "pm-portfolio-spaces",
+        title: "Portfolio & Space Management",
+        icon: "🏛️",
+        items: [
+          { title: "Property Portfolio Dashboard", path: "/property-management/dashboard", feature_key: "dashboard", icon: "📊" },
+          { title: "Properties & Estates", path: "/property-management/properties", feature_key: "properties", icon: "🏛️" },
+          { title: "Owners & Distributions", path: "/property-management/owners", feature_key: "owners", icon: "👤" },
+          { title: "Onboarding & Handover", path: "/property-management/onboarding", feature_key: "onboarding", icon: "🔑" },
+          { title: "Space & Occupancy Overview", path: "/property-management/space-occupancy", feature_key: "space-occupancy", icon: "🏢" },
+          { title: "Spaces & Units Directory", path: "/property-management/spaces", feature_key: "spaces", icon: "📐" },
+          { title: "Tenant & Lease Occupancy", path: "/property-management/tenants", feature_key: "tenants", icon: "👥" },
+          { title: "Lease Renewals & Rent Roll", path: "/property-management/rent-roll", feature_key: "rent-roll", icon: "🔄" },
+          { title: "Room & Space Bookings", path: "/property-management/bookings", feature_key: "bookings", icon: "📅" },
+        ],
+      },
+      {
+        key: "pm-contracts-billing",
+        title: "Contracts, SLAs & Billing",
+        icon: "📜",
+        items: [
+          { title: "Client FM Service Contracts", path: "/property-management/contracts", feature_key: "contracts", icon: "📜" },
+          { title: "SLA Policies & Targets", path: "/property-management/sla-policies", feature_key: "sla-policies", icon: "🛡️" },
+          { title: "Property Service Billing", path: "/property-management/servicebilling", feature_key: "servicebilling", icon: "🧾" },
+          { title: "Tenant Arrears & Collections", path: "/property-management/collections", feature_key: "collections", icon: "💳" },
+          { title: "Occupancy & Vacancy Report", path: "/property-management/reports/occupancy-vacancy", feature_key: "reports", icon: "📈" },
+          { title: "Contract Margin Report", path: "/property-management/reports/contract-profitability", feature_key: "reports", icon: "📊" },
+        ],
+      },
+    ],
+  },
+  {
     moduleKey: "facilities",
     moduleLabel: "Facilities Management",
     modulePath: "/facilities",
     sections: [
       {
         key: "facilities-portfolio-sites",
-        title: "Portfolio & Sites Register",
+        title: "Assets & Operations Setup",
         icon: "🏢",
         items: [
-          { title: "Properties & Estates", path: "/facilities/properties", feature_key: "properties", icon: "🏛️" },
           { title: "Equipment & Assets", path: "/facilities/equipment", feature_key: "equipment", icon: "🚜" },
           { title: "Operations Setup", path: "/facilities/setup", feature_key: "setup", icon: "⚙️" },
-        ],
-      },
-      {
-        key: "facilities-contracts-sla",
-        title: "Contracts, SLA & Billing",
-        icon: "📜",
-        items: [
-          { title: "FM Service Contracts", path: "/facilities/contracts", feature_key: "contracts", icon: "📜" },
-          { title: "SLA Policies & Performance", path: "/facilities/sla-policies", feature_key: "sla-policies", icon: "🛡️" },
-          { title: "Service Billing", path: "/facilities/servicebilling", feature_key: "servicebilling", icon: "🧾" },
         ],
       },
       {

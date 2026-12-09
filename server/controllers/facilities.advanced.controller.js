@@ -1023,31 +1023,92 @@ export async function createTenant(req, res) {
   try {
     const { companyId } = getScope(req);
     const b = req.body;
+    const status = b.occupancy_status || "ACTIVE_OCCUPIED";
+    const spaceId = b.space_id ? Number(b.space_id) : null;
+
+    if (spaceId && ["ACTIVE_OCCUPIED", "RENEWAL_PENDING"].includes(status)) {
+      const conflict = await query(
+        `SELECT id, tenant_name FROM fm_tenant_records
+         WHERE company_id = ? AND space_id = ? AND occupancy_status IN ('ACTIVE_OCCUPIED', 'RENEWAL_PENDING')
+         LIMIT 1`,
+        [companyId, spaceId]
+      );
+      if (conflict && conflict.length > 0) {
+        return res.status(409).json({
+          success: false,
+          message: `Unit is already occupied by ${conflict[0].tenant_name}`,
+        });
+      }
+    }
+
+    const leaseRef = b.lease_ref || `LSE-${Date.now().toString().slice(-6)}`;
+    const rentVal = parseFloat(b.monthly_rent ?? b.monthly_service_charge) || 0;
+    const depositVal = parseFloat(b.security_deposit) || 0;
 
     const result = await query(
       `INSERT INTO fm_tenant_records (
-        company_id, property_id, client_id, tenant_name, contact_person, contact_email, contact_phone,
-        allocated_space_sqm, occupied_rooms_or_units, headcount, lease_start_date, lease_end_date,
-        monthly_service_charge, occupancy_status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        company_id, property_id, client_id, space_id, tenant_type, tenant_name,
+        id_number, tax_id, contact_person, contact_email, contact_phone,
+        emergency_contact_name, emergency_contact_phone, guarantor_name, guarantor_phone, guarantor_email,
+        allocated_space_sqm, occupied_rooms_or_units, headcount,
+        lease_ref, lease_type, billing_frequency, lease_start_date, lease_end_date,
+        monthly_rent, monthly_service_charge, security_deposit, advance_rent_months,
+        rent_free_days, escalation_pct, payment_due_day, notice_period_days, portal_enabled, occupancy_status
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         companyId,
         b.property_id || null,
         b.client_id || null,
+        spaceId,
+        b.tenant_type || "INDIVIDUAL",
         b.tenant_name,
+        b.id_number || null,
+        b.tax_id || null,
         b.contact_person || "",
         b.contact_email || "",
         b.contact_phone || "",
+        b.emergency_contact_name || null,
+        b.emergency_contact_phone || null,
+        b.guarantor_name || null,
+        b.guarantor_phone || null,
+        b.guarantor_email || null,
         parseFloat(b.allocated_space_sqm) || 0,
         b.occupied_rooms_or_units || "",
         parseInt(b.headcount) || 1,
+        leaseRef,
+        b.lease_type || "COMMERCIAL",
+        b.billing_frequency || "MONTHLY",
         b.lease_start_date || null,
         b.lease_end_date || null,
-        parseFloat(b.monthly_service_charge) || 0,
-        b.occupancy_status || "ACTIVE_OCCUPIED",
+        rentVal,
+        rentVal,
+        depositVal,
+        parseInt(b.advance_rent_months) || 0,
+        parseInt(b.rent_free_days) || 0,
+        parseFloat(b.escalation_pct) || 0,
+        parseInt(b.payment_due_day) || 5,
+        parseInt(b.notice_period_days) || 30,
+        b.portal_enabled ? 1 : 0,
+        status,
       ]
     );
-    res.status(201).json({ success: true, message: "Tenant record registered", id: result.insertId });
+
+    if (spaceId && ["ACTIVE_OCCUPIED", "RENEWAL_PENDING"].includes(status)) {
+      await query(
+        `UPDATE fm_spaces SET status = 'OCCUPIED', occupant_tenant_name = ? WHERE id = ? AND company_id = ?`,
+        [b.tenant_name, spaceId, companyId]
+      ).catch(() => {});
+    }
+
+    if (depositVal > 0 && b.property_id) {
+      await query(
+        `INSERT INTO pm_security_deposits (company_id, property_id, tenant_id, space_id, txn_type, amount, reason, txn_date, reference_no)
+         VALUES (?, ?, ?, ?, 'RECEIVED', ?, 'Initial lease security deposit', ?, ?)`,
+        [companyId, b.property_id, result.insertId, spaceId, depositVal, b.lease_start_date || new Date().toISOString().slice(0, 10), leaseRef]
+      ).catch(() => {});
+    }
+
+    res.status(201).json({ success: true, message: "Tenant record registered", id: result.insertId, lease_ref: leaseRef });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -1058,37 +1119,72 @@ export async function updateTenant(req, res) {
     const { companyId } = getScope(req);
     const { id } = req.params;
     const b = req.body;
+    const spaceId = b.space_id ? Number(b.space_id) : null;
+    const status = b.occupancy_status || "ACTIVE_OCCUPIED";
+    const rentVal = parseFloat(b.monthly_rent ?? b.monthly_service_charge) || 0;
 
     await query(
       `UPDATE fm_tenant_records SET
         property_id = ?,
         client_id = ?,
+        space_id = COALESCE(?, space_id),
+        tenant_type = COALESCE(?, tenant_type),
         tenant_name = ?,
+        id_number = COALESCE(?, id_number),
+        tax_id = COALESCE(?, tax_id),
         contact_person = ?,
         contact_email = ?,
         contact_phone = ?,
+        emergency_contact_name = COALESCE(?, emergency_contact_name),
+        emergency_contact_phone = COALESCE(?, emergency_contact_phone),
+        guarantor_name = COALESCE(?, guarantor_name),
+        guarantor_phone = COALESCE(?, guarantor_phone),
+        guarantor_email = COALESCE(?, guarantor_email),
         allocated_space_sqm = ?,
         occupied_rooms_or_units = ?,
         headcount = ?,
+        lease_type = COALESCE(?, lease_type),
+        billing_frequency = COALESCE(?, billing_frequency),
         lease_start_date = ?,
         lease_end_date = ?,
+        monthly_rent = ?,
         monthly_service_charge = ?,
+        security_deposit = COALESCE(?, security_deposit),
+        escalation_pct = COALESCE(?, escalation_pct),
+        notice_period_days = COALESCE(?, notice_period_days),
+        portal_enabled = COALESCE(?, portal_enabled),
         occupancy_status = ?
        WHERE id = ? AND company_id = ?`,
       [
         b.property_id || null,
         b.client_id || null,
+        spaceId,
+        b.tenant_type || null,
         b.tenant_name,
+        b.id_number || null,
+        b.tax_id || null,
         b.contact_person || "",
         b.contact_email || "",
         b.contact_phone || "",
+        b.emergency_contact_name || null,
+        b.emergency_contact_phone || null,
+        b.guarantor_name || null,
+        b.guarantor_phone || null,
+        b.guarantor_email || null,
         parseFloat(b.allocated_space_sqm) || 0,
         b.occupied_rooms_or_units || "",
         parseInt(b.headcount) || 1,
+        b.lease_type || null,
+        b.billing_frequency || null,
         b.lease_start_date || null,
         b.lease_end_date || null,
-        parseFloat(b.monthly_service_charge) || 0,
-        b.occupancy_status || "ACTIVE_OCCUPIED",
+        rentVal,
+        rentVal,
+        b.security_deposit != null ? parseFloat(b.security_deposit) : null,
+        b.escalation_pct != null ? parseFloat(b.escalation_pct) : null,
+        b.notice_period_days != null ? parseInt(b.notice_period_days) : null,
+        b.portal_enabled !== undefined ? (b.portal_enabled ? 1 : 0) : null,
+        status,
         id,
         companyId
       ]

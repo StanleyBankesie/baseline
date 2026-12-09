@@ -45,10 +45,14 @@ export default function RoleSetup() {
     if (!cId) return;
     try {
       const res = await api.get(`/licenses/company/${cId}`);
-      if (res.data?.modules) {
+      if (Array.isArray(res.data?.modules)) {
         setCompanyLicensedModules(new Set(res.data.modules));
+      } else {
+        setCompanyLicensedModules(new Set());
       }
-    } catch {}
+    } catch {
+      setCompanyLicensedModules(new Set());
+    }
   };
 
   useEffect(() => {
@@ -67,41 +71,45 @@ export default function RoleSetup() {
   }, [selectedRole]);
 
   const effectiveLicensedModules = React.useMemo(() => {
-    if (companyLicensedModules && companyLicensedModules.size > 0) {
+    if (companyLicensedModules !== null) {
       return companyLicensedModules;
     }
     return allowedModules || new Set();
   }, [companyLicensedModules, allowedModules]);
 
   const isModuleAllowed = (moduleKey) => {
-    if (moduleKey === "administration") return true;
-    if (!effectiveLicensedModules || effectiveLicensedModules.size === 0) return true;
+    if (!effectiveLicensedModules || effectiveLicensedModules.size === 0) return false;
     if (effectiveLicensedModules.has("*")) return true;
-    if (effectiveLicensedModules.has(moduleKey)) return true;
-    for (const token of effectiveLicensedModules) {
-      if (token.startsWith(`page:${moduleKey}:`)) return true;
-    }
-    return false;
+    const prefix = `page:${moduleKey}:`;
+    const hasPageTokens = Array.from(effectiveLicensedModules).some((token) =>
+      String(token).startsWith(prefix)
+    );
+    if (hasPageTokens) return true;
+    return effectiveLicensedModules.has(moduleKey);
   };
 
   const getVisibleSectionsForModule = (moduleKey, moduleInfo) => {
+    if (!isModuleAllowed(moduleKey)) return [];
     const rawSections = getModuleSections(moduleKey, moduleInfo);
+    const hasWildcard = effectiveLicensedModules.has("*");
 
     const licensedTokens = Array.from(effectiveLicensedModules || []).filter((x) =>
-      x.startsWith(`page:${moduleKey}:`)
+      String(x).startsWith(`page:${moduleKey}:`)
     );
     const licensedKeys = new Set(
-      licensedTokens.map((x) => x.slice(`page:${moduleKey}:`.length).toLowerCase().trim())
+      licensedTokens.map((x) => String(x).slice(`page:${moduleKey}:`.length).toLowerCase().trim())
     );
+    const hasWholeModuleOnly = effectiveLicensedModules.has(moduleKey) && licensedKeys.size === 0;
 
     return rawSections
       .map((sec) => {
         const visibleFeatures = (sec.features || []).filter((f) => {
           if (f.isExclusive) return false;
+          if (hasWildcard || hasWholeModuleOnly) return true;
           if (licensedKeys.size > 0) {
             return licensedKeys.has(String(f.key).toLowerCase().trim());
           }
-          return true;
+          return false;
         });
 
         return {
@@ -594,7 +602,7 @@ export default function RoleSetup() {
                   const isAllSelected =
                     allVisibleKeys.length > 0 && selectedCount === allVisibleKeys.length;
 
-                  if (!isModuleSelected && allVisibleFeatures.length === 0) {
+                  if (allVisibleFeatures.length === 0) {
                     return null;
                   }
 
@@ -710,32 +718,43 @@ export default function RoleSetup() {
               })}
             </div>
 
-            <div className="border rounded-lg">
-              <div className="px-4 py-3 bg-slate-50 border-b">
-                <div className="font-semibold text-lg">Homepage Dashboards</div>
-              </div>
-              <div className="p-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-                  {HOME_DASHBOARDS.map((d) => {
-                    const allowKey = `home:${d.key}`;
-                    const checked = selectedHomeDashboards.has(allowKey);
-                    return (
-                      <label key={d.key} className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          className="checkbox checkbox-sm"
-                          checked={checked}
-                          onChange={(e) =>
-                            handleHomeDashboardToggle(d.key, e.target.checked)
-                          }
-                        />
-                        <span className="text-sm">{d.label}</span>
-                      </label>
-                    );
-                  })}
+            {(() => {
+              const visibleHomeDashboards = HOME_DASHBOARDS.filter(
+                (d) =>
+                  effectiveLicensedModules.has("*") ||
+                  effectiveLicensedModules.has(`card:${d.key}`) ||
+                  (d.key === "total-customers" && effectiveLicensedModules.has("card:sales-active-customers"))
+              );
+              if (visibleHomeDashboards.length === 0) return null;
+              return (
+                <div className="border rounded-lg">
+                  <div className="px-4 py-3 bg-slate-50 border-b">
+                    <div className="font-semibold text-lg">Homepage Dashboards</div>
+                  </div>
+                  <div className="p-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {visibleHomeDashboards.map((d) => {
+                        const allowKey = `home:${d.key}`;
+                        const checked = selectedHomeDashboards.has(allowKey);
+                        return (
+                          <label key={d.key} className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              className="checkbox checkbox-sm"
+                              checked={checked}
+                              onChange={(e) =>
+                                handleHomeDashboardToggle(d.key, e.target.checked)
+                              }
+                            />
+                            <span className="text-sm">{d.label}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
+              );
+            })()}
           </div>
         </div>
       )}

@@ -2342,28 +2342,39 @@ export default function HomeProjectBasicDashboard({
     return true;
   };
 
-  const [loading, setLoading] = useState(true);
+  const initialCache = useMemo(() => {
+    try {
+      const raw = sessionStorage.getItem("omnisuite.home_project_basic_cache");
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const [loading, setLoading] = useState(!initialCache);
   const [internalScope, setInternalScope] = useState("ALL");
   const selectedScope = propScope !== undefined ? propScope : internalScope;
   const setSelectedScope = onScopeChange || setInternalScope;
-  const [projects, setProjects] = useState([]);
-  const [tasks, setTasks] = useState([]);
-  const [budgetRows, setBudgetRows] = useState([]);
-  const [subcontracts, setSubcontracts] = useState([]);
-  const [valuations, setValuations] = useState([]);
-  const [financialReports, setFinancialReports] = useState(null);
-  const [invoices, setInvoices] = useState([]);
-  const [milestones, setMilestones] = useState([]);
+  const [projects, setProjects] = useState(() => initialCache?.projects || []);
+  const [tasks, setTasks] = useState(() => initialCache?.tasks || []);
+  const [budgetRows, setBudgetRows] = useState(() => initialCache?.budgetRows || []);
+  const [subcontracts, setSubcontracts] = useState(() => initialCache?.subcontracts || []);
+  const [valuations, setValuations] = useState(() => initialCache?.valuations || []);
+  const [financialReports, setFinancialReports] = useState(() => initialCache?.financialReports || null);
+  const [invoices, setInvoices] = useState(() => initialCache?.invoices || []);
+  const [milestones, setMilestones] = useState(() => initialCache?.milestones || []);
 
   useEffect(() => {
     let active = true;
     const fetchInitial = async () => {
-      setLoading(true);
+      if (!initialCache) setLoading(true);
       try {
-        const [pRes, tRes, bRes, scRes, valRes, repRes, invRes, mRes] = await Promise.allSettled([
+        const corePromise = Promise.allSettled([
           api.get("/projects/projects?active=all"),
           api.get("/projects/tasks"),
           api.get("/projects/budget-vs-actual"),
+        ]);
+        const secondaryPromise = Promise.allSettled([
           api.get("/construction/subcontracts"),
           api.get("/construction/subcontract-valuations"),
           api.get("/projects/reports/project-expense-income"),
@@ -2371,25 +2382,48 @@ export default function HomeProjectBasicDashboard({
           api.get("/projects/milestones"),
         ]);
 
+        const [pRes, tRes, bRes] = await corePromise;
         if (!active) return;
 
         const prjList = pRes.status === "fulfilled" ? pRes.value.data?.items || pRes.value.data || [] : [];
         const taskList = tRes.status === "fulfilled" ? tRes.value.data?.items || tRes.value.data || [] : [];
         const bList = bRes.status === "fulfilled" ? bRes.value.data?.items || [] : [];
+
+        setProjects(prjList);
+        setTasks(taskList);
+        setBudgetRows(bList);
+        setLoading(false);
+
+        const [scRes, valRes, repRes, invRes, mRes] = await secondaryPromise;
+        if (!active) return;
+
         const scList = scRes.status === "fulfilled" ? scRes.value.data?.items || [] : [];
         const valList = valRes.status === "fulfilled" ? valRes.value.data?.items || [] : [];
         const repData = repRes.status === "fulfilled" ? repRes.value.data || null : null;
         const invList = invRes.status === "fulfilled" ? invRes.value.data?.items || invRes.value.data || [] : [];
         const mList = mRes.status === "fulfilled" ? mRes.value.data?.items || [] : [];
 
-        setProjects(prjList);
-        setTasks(taskList);
-        setBudgetRows(bList);
         setSubcontracts(scList);
         setValuations(valList);
         setFinancialReports(repData);
         setInvoices(invList);
         setMilestones(mList);
+
+        try {
+          sessionStorage.setItem(
+            "omnisuite.home_project_basic_cache",
+            JSON.stringify({
+              projects: prjList,
+              tasks: taskList,
+              budgetRows: bList,
+              subcontracts: scList,
+              valuations: valList,
+              financialReports: repData,
+              invoices: invList,
+              milestones: mList,
+            })
+          );
+        } catch {}
       } catch (err) {
         console.error("Failed to load portfolio metrics:", err);
       } finally {

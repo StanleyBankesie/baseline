@@ -550,11 +550,11 @@ export default function LoginPage() {
               <div className="bg-white/95 backdrop-blur-md px-4 sm:px-5 py-1.5 sm:py-2 rounded-full shadow-sm flex items-center gap-2.5 border border-slate-200">
                 <img
                   src="/OMNISUITE_ICON_CLEAR.png"
-                  alt="Omnisuite PMP"
+                  alt="OmniSuite ERP"
                   className="h-6 sm:h-7 w-auto object-contain"
                 />
                 <span className="font-bold text-slate-900 text-base sm:text-lg tracking-tight">
-                  Omnisuite PMP
+                  OmniSuite ERP
                 </span>
               </div>
             </div>

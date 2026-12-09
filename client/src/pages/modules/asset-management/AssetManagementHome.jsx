@@ -140,8 +140,8 @@ function AssetLanding() {
   return (
     <ModuleDashboard
       moduleKey="assets"
-      moduleTitle="Fixed Asset Management"
-      moduleDescription="Manage fixed asset registers, capitalization, straight-line & reducing balance depreciation, automated GL journal vouchers, transfers, and disposals."
+      title="Fixed Asset Management"
+      description="Manage fixed asset registers, capitalization, straight-line & reducing balance depreciation, automated GL journal vouchers, transfers, and disposals."
       stats={stats}
       headerActions={[]}
       sections={assetSections}
