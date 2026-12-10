@@ -47,7 +47,8 @@ export default function PropertiesList() {
   const [editingProperty, setEditingProperty] = useState(null);
   const [selectedHierarchyProperty, setSelectedHierarchyProperty] = useState(null);
   const [profileProperty, setProfileProperty] = useState(null);
-  const [hierarchyNodes, setHierarchyNodes] = useState([]);
+  const [hierarchyNodes, setHierarchyNodes] = useState({ buildings: [], floors: [], units: [] });
+  const [defaultCurrency, setDefaultCurrency] = useState("");
   const [hierarchyData, setHierarchyData] = useState(null);
   const [hierarchyLoading, setHierarchyLoading] = useState(false);
 
@@ -100,6 +101,18 @@ export default function PropertiesList() {
   useEffect(() => {
     fetchProperties();
     fetchClients();
+    api
+      .get("/finance/currencies")
+      .then((res) => {
+        const list = res.data?.items || res.data?.data || [];
+        const base =
+          list.find((c) => Number(c.is_base) === 1 || c.is_base === true) ||
+          list[0];
+        if (base) {
+          setDefaultCurrency(base.code || base.symbol || "");
+        }
+      })
+      .catch(() => {});
   }, [typeFilter, statusFilter]);
 
   useEffect(() => {
@@ -218,8 +231,12 @@ export default function PropertiesList() {
         toast.success("Property created successfully");
       }
 
-      if (formData.has_hierarchy && savedPropertyId && hierarchyNodes.length > 0) {
-        for (const bld of hierarchyNodes) {
+      if (formData.has_hierarchy && savedPropertyId) {
+        const buildings = hierarchyNodes?.buildings || [];
+        const directFloors = hierarchyNodes?.floors || [];
+        const directUnits = hierarchyNodes?.units || [];
+
+        for (const bld of buildings) {
           const bRes = await api.post("/facilities/buildings", {
             property_id: savedPropertyId,
             building_name: bld.building_name,
@@ -247,13 +264,56 @@ export default function PropertiesList() {
               });
             }
           }
+          for (const unit of bld.units || []) {
+            await api.post("/facilities/spaces", {
+              property_id: savedPropertyId,
+              building_id: buildingId,
+              space_name: unit.space_name,
+              status: "VACANT",
+            });
+          }
         }
-        toast.success("Property hierarchy (Buildings, Floors & Units) linked");
+
+        for (const flr of directFloors) {
+          const zRes = await api.post("/facilities/zones", {
+            property_id: savedPropertyId,
+            building_id: null,
+            zone_name: flr.zone_name,
+            floor_number: flr.floor_number || 1,
+            zone_type: "FLOOR",
+          });
+          const zoneId = zRes.data?.zoneId;
+          for (const unit of flr.units || []) {
+            await api.post("/facilities/spaces", {
+              property_id: savedPropertyId,
+              building_id: null,
+              zone_id: zoneId,
+              space_name: unit.space_name,
+              floor_zone: flr.zone_name,
+              floor_number: String(flr.floor_number || 1),
+              status: "VACANT",
+            });
+          }
+        }
+
+        for (const unit of directUnits) {
+          await api.post("/facilities/spaces", {
+            property_id: savedPropertyId,
+            building_id: null,
+            zone_id: null,
+            space_name: unit.space_name,
+            status: "VACANT",
+          });
+        }
+
+        if (buildings.length || directFloors.length || directUnits.length) {
+          toast.success("Property hierarchy (Buildings, Floors & Units) linked");
+        }
       }
 
       setShowCreateModal(false);
       setEditingProperty(null);
-      setHierarchyNodes([]);
+      setHierarchyNodes({ buildings: [], floors: [], units: [] });
       setFormData(getInitialFormData());
       fetchProperties();
     } catch (err) {
@@ -1031,11 +1091,15 @@ export default function PropertiesList() {
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="label mb-1 text-xs font-semibold">Acquisition Cost</label>
+                    <label className="label mb-1 text-xs font-semibold">
+                      Acquisition Cost {defaultCurrency ? `(${defaultCurrency})` : ""}
+                    </label>
                     <input type="number" className="input w-full text-xs" value={formData.acquisition_cost} onChange={(e) => setFormData({ ...formData, acquisition_cost: e.target.value })} />
                   </div>
                   <div>
-                    <label className="label mb-1 text-xs font-semibold">Market Valuation</label>
+                    <label className="label mb-1 text-xs font-semibold">
+                      Market Valuation {defaultCurrency ? `(${defaultCurrency})` : ""}
+                    </label>
                     <input type="number" className="input w-full text-xs" value={formData.market_valuation} onChange={(e) => setFormData({ ...formData, market_valuation: e.target.value })} />
                   </div>
                   <div>
@@ -1102,7 +1166,7 @@ export default function PropertiesList() {
                   {formData.has_hierarchy && (
                     <PropertyHierarchyBuilder
                       propertyName={formData.property_name}
-                      nodes={hierarchyNodes}
+                      hierarchy={hierarchyNodes}
                       onChange={setHierarchyNodes}
                     />
                   )}

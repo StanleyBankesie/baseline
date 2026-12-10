@@ -3,14 +3,15 @@ import {
   Building2,
   CheckCircle2,
   DollarSign,
-  FileText,
+  Edit2,
+  Eye,
   Landmark,
   Link2,
   Plus,
   Receipt,
-  Trash2,
   UserCheck,
   Users,
+  X,
 } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
@@ -18,7 +19,12 @@ import { toast } from "react-toastify";
 const fmtNum = (n) =>
   Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
-export default function PropertyOwnersTab({ properties = [] }) {
+export default function PropertyOwnersTab({
+  properties = [],
+  hideRegisterButton = false,
+  registerTrigger = 0,
+  onOwnerSaved,
+}) {
   const [subTab, setSubTab] = useState("owners");
   const [owners, setOwners] = useState([]);
   const [ownerships, setOwnerships] = useState([]);
@@ -31,8 +37,10 @@ export default function PropertyOwnersTab({ properties = [] }) {
   const [ownerLedger, setOwnerLedger] = useState(null);
   const [linkBillId, setLinkBillId] = useState("");
 
-  // Register Owner Modal
+  // Register / Edit / View Owner Modal
   const [showOwnerModal, setShowOwnerModal] = useState(false);
+  const [editingOwner, setEditingOwner] = useState(null);
+  const [viewingOwner, setViewingOwner] = useState(null);
   const [ownerForm, setOwnerForm] = useState({
     owner_type: "INDIVIDUAL",
     owner_name: "",
@@ -94,6 +102,30 @@ export default function PropertyOwnersTab({ properties = [] }) {
     fetchAll();
   }, [fetchAll]);
 
+  useEffect(() => {
+    if (registerTrigger > 0) {
+      setEditingOwner(null);
+      setOwnerForm({
+        owner_type: "INDIVIDUAL",
+        owner_name: "",
+        email: "",
+        phone: "",
+        id_or_reg_no: "",
+        tax_id: "",
+        address: "",
+        bank_name: "",
+        bank_account_no: "",
+        portal_enabled: false,
+        notes: "",
+        property_id: "",
+        ownership_pct: "100",
+        management_fee_type: "PERCENTAGE",
+        management_fee_value: "10",
+      });
+      setShowOwnerModal(true);
+    }
+  }, [registerTrigger]);
+
   const fetchOwnerLedger = useCallback(async (oid) => {
     if (!oid) {
       setOwnerLedger(null);
@@ -113,21 +145,27 @@ export default function PropertyOwnersTab({ properties = [] }) {
     }
   }, [subTab, selectedOwnerId, fetchOwnerLedger]);
 
-  const handleCreateOwner = async (e) => {
+  const handleSaveOwner = async (e) => {
     e.preventDefault();
     if (!ownerForm.owner_name.trim()) {
       toast.warn("Owner name is required");
       return;
     }
     try {
-      const res = await api.post("/facilities/pm/owners", ownerForm);
-      const finCode = res.data?.fin_account_code;
-      toast.success(
-        finCode
-          ? `Owner registered & Finance GL Account ${finCode} created`
-          : "Property owner registered"
-      );
+      if (editingOwner) {
+        await api.put(`/facilities/pm/owners/${editingOwner.id}`, ownerForm);
+        toast.success("Property owner updated");
+      } else {
+        const res = await api.post("/facilities/pm/owners", ownerForm);
+        const finCode = res.data?.fin_account_code;
+        toast.success(
+          finCode
+            ? `Owner registered & Finance GL Account ${finCode} created`
+            : "Property owner registered"
+        );
+      }
       setShowOwnerModal(false);
+      setEditingOwner(null);
       setOwnerForm({
         owner_type: "INDIVIDUAL",
         owner_name: "",
@@ -146,20 +184,32 @@ export default function PropertyOwnersTab({ properties = [] }) {
         management_fee_value: "10",
       });
       fetchAll();
+      onOwnerSaved?.();
     } catch (err) {
-      toast.error(err?.response?.data?.message || "Failed to register owner");
+      toast.error(err?.response?.data?.message || "Failed to save owner");
     }
   };
 
-  const handleDeleteOwner = async (id) => {
-    if (!window.confirm("Remove this owner record?")) return;
-    try {
-      await api.delete(`/facilities/pm/owners/${id}`);
-      toast.success("Owner removed");
-      fetchAll();
-    } catch {
-      toast.error("Failed to remove owner");
-    }
+  const handleOpenEditOwner = (owner) => {
+    setEditingOwner(owner);
+    setOwnerForm({
+      owner_type: owner.owner_type || "INDIVIDUAL",
+      owner_name: owner.owner_name || "",
+      email: owner.email || "",
+      phone: owner.phone || "",
+      id_or_reg_no: owner.id_or_reg_no || "",
+      tax_id: owner.tax_id || "",
+      address: owner.address || "",
+      bank_name: owner.bank_name || "",
+      bank_account_no: owner.bank_account_no || "",
+      portal_enabled: Boolean(owner.portal_enabled),
+      notes: owner.notes || "",
+      property_id: "",
+      ownership_pct: "100",
+      management_fee_type: "PERCENTAGE",
+      management_fee_value: "10",
+    });
+    setShowOwnerModal(true);
   };
 
   const handleLinkProperty = async (e) => {
@@ -270,13 +320,18 @@ export default function PropertyOwnersTab({ properties = [] }) {
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowOwnerModal(true)}
-          className="btn btn-primary btn-sm gap-1.5"
-        >
-          <Plus size={14} /> Register Owner
-        </button>
+        {!hideRegisterButton && (
+          <button
+            type="button"
+            onClick={() => {
+              setEditingOwner(null);
+              setShowOwnerModal(true);
+            }}
+            className="btn btn-primary btn-sm gap-1.5"
+          >
+            <Plus size={14} /> Register Owner
+          </button>
+        )}
       </div>
 
       {/* TAB 1: OWNERS & AUTO-CREATED FINANCE GL ACCOUNTS */}
@@ -341,36 +396,22 @@ export default function PropertyOwnersTab({ properties = [] }) {
                           )}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <div className="inline-flex items-center gap-1">
+                          <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => {
-                                setSelectedOwnerId(String(o.id));
-                                setSubTab("ledger");
-                              }}
+                              onClick={() => setViewingOwner(o)}
                               className="btn btn-xs btn-outline gap-1"
-                              title="View Properties, Bills & Finance Account"
+                              title="View Owner Details"
                             >
-                              <FileText size={11} /> Ledger
+                              <Eye size={12} /> View
                             </button>
                             <button
                               type="button"
-                              onClick={() => {
-                                setLinkForm((f) => ({ ...f, owner_id: String(o.id) }));
-                                setSubTab("links");
-                              }}
+                              onClick={() => handleOpenEditOwner(o)}
                               className="btn btn-xs btn-secondary gap-1"
-                              title="Link Owner to Property"
+                              title="Edit Owner"
                             >
-                              <Link2 size={11} /> Link
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteOwner(o.id)}
-                              className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg"
-                              title="Delete Owner"
-                            >
-                              <Trash2 size={14} />
+                              <Edit2 size={12} /> Edit
                             </button>
                           </div>
                         </td>
@@ -446,12 +487,11 @@ export default function PropertyOwnersTab({ properties = [] }) {
                     <th className="px-4 py-3">Owner GL</th>
                     <th className="px-4 py-3 text-right">Share %</th>
                     <th className="px-4 py-3 text-right">Mgmt Fee</th>
-                    <th className="px-4 py-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {ownerships.length === 0 ? (
-                    <tr><td colSpan={6} className="text-center py-8 text-xs text-slate-400">No property-owner links created yet.</td></tr>
+                    <tr><td colSpan={5} className="text-center py-8 text-xs text-slate-400">No property-owner links created yet.</td></tr>
                   ) : (
                     ownerships.map((po) => (
                       <tr key={po.id}>
@@ -460,11 +500,6 @@ export default function PropertyOwnersTab({ properties = [] }) {
                         <td className="px-4 py-3 font-mono text-xs">{po.fin_account_code || po.owner_code || "—"}</td>
                         <td className="px-4 py-3 text-right font-mono">{po.ownership_pct}%</td>
                         <td className="px-4 py-3 text-right font-mono">{po.management_fee_value}% ({po.management_fee_type})</td>
-                        <td className="px-4 py-3 text-right">
-                          <button type="button" onClick={() => handleUnlinkProperty(po.id)} className="text-rose-500">
-                            <Trash2 size={14} />
-                          </button>
-                        </td>
                       </tr>
                     ))
                   )}
@@ -697,17 +732,73 @@ export default function PropertyOwnersTab({ properties = [] }) {
         </div>
       )}
 
-      {/* REGISTER OWNER MODAL (Auto-creates Finance Account + Optional Property Link) */}
+      {/* VIEW OWNER MODAL */}
+      {viewingOwner && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-700 p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">{viewingOwner.owner_name}</h3>
+                <p className="text-xs text-slate-500 font-mono">{viewingOwner.owner_code} • {viewingOwner.owner_type}</p>
+              </div>
+              <button type="button" onClick={() => setViewingOwner(null)} className="p-1 text-slate-400 hover:text-slate-700">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div><strong className="text-slate-500 block">Finance GL Account</strong><span className="font-mono font-bold text-emerald-600">{viewingOwner.resolved_fin_account_code || viewingOwner.fin_account_code || "Pending Sync"}</span></div>
+              <div><strong className="text-slate-500 block">Portal Access</strong>{viewingOwner.portal_enabled ? "Enabled" : "Disabled"}</div>
+              <div><strong className="text-slate-500 block">Email</strong>{viewingOwner.email || "—"}</div>
+              <div><strong className="text-slate-500 block">Phone</strong>{viewingOwner.phone || "—"}</div>
+              <div><strong className="text-slate-500 block">Bank Name</strong>{viewingOwner.bank_name || "—"}</div>
+              <div><strong className="text-slate-500 block">Bank Account No</strong>{viewingOwner.bank_account_no || "—"}</div>
+              <div><strong className="text-slate-500 block">Linked Properties</strong>{viewingOwner.property_count || 0}</div>
+              <div><strong className="text-slate-500 block">Linked Bills</strong>{viewingOwner.bills_count || 0}</div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  const o = viewingOwner;
+                  setViewingOwner(null);
+                  setSelectedOwnerId(String(o.id));
+                  setSubTab("ledger");
+                }}
+                className="btn btn-outline btn-xs"
+              >
+                Open Bills &amp; Finance Ledger
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const o = viewingOwner;
+                  setViewingOwner(null);
+                  handleOpenEditOwner(o);
+                }}
+                className="btn btn-primary btn-xs"
+              >
+                Edit Owner
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* REGISTER / EDIT OWNER MODAL (Auto-creates Finance Account + Optional Property Link) */}
       {showOwnerModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full border border-slate-200 dark:border-slate-700 p-6 space-y-4">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Register Property Owner</h3>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                {editingOwner ? `Edit Property Owner: ${editingOwner.owner_name}` : "Register Property Owner"}
+              </h3>
               <p className="text-xs text-slate-500">
-                Automatically creates a dedicated Finance GL Account for the owner and optionally links them to a property.
+                {editingOwner
+                  ? "Update owner contact, bank payout, and portal access settings."
+                  : "Automatically creates a dedicated Finance GL Account for the owner and optionally links them to a property."}
               </p>
             </div>
-            <form onSubmit={handleCreateOwner} className="space-y-3 text-sm">
+            <form onSubmit={handleSaveOwner} className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold mb-1">Owner Type</label>

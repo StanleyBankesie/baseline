@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Building2, DollarSign, UserCheck, Users } from "lucide-react";
+import { ArrowLeft, Building2, DollarSign, Plus, UserCheck, Users } from "lucide-react";
 import { api } from "../../../api/client.js";
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
 import PropertyOwnersTab from "./components/PropertyOwnersTab.jsx";
@@ -12,6 +12,7 @@ export default function PropertyOwnersPage() {
   const [properties, setProperties] = useState([]);
   const [owners, setOwners] = useState([]);
   const [distributions, setDistributions] = useState([]);
+  const [registerTrigger, setRegisterTrigger] = useState(0);
 
   const loadSummary = useCallback(async () => {
     const [pRes, oRes, dRes] = await Promise.all([
@@ -66,6 +67,13 @@ export default function PropertyOwnersPage() {
             </p>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={() => setRegisterTrigger((n) => n + 1)}
+          className="btn btn-primary btn-sm gap-1.5"
+        >
+          <Plus size={14} /> Register Owner
+        </button>
       </div>
 
       {/* Application Default Page Cards */}
@@ -115,7 +123,12 @@ export default function PropertyOwnersPage() {
         ))}
       </MobileMovingCarousel>
 
-      <PropertyOwnersTab properties={properties} />
+      <PropertyOwnersTab
+        properties={properties}
+        hideRegisterButton={true}
+        registerTrigger={registerTrigger}
+        onOwnerSaved={loadSummary}
+      />
     </div>
   );
 }

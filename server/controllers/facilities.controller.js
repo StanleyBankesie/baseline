@@ -459,15 +459,15 @@ export async function createZone(req, res, next) {
   try {
     const { companyId } = getScope(req);
     const { property_id, building_id, zone_code, zone_name, floor_number = 0, zone_type = 'FLOOR', status = 'ACTIVE' } = req.body;
-    if (!property_id || !building_id || !zone_name) {
-      return res.status(400).json({ success: false, message: "property_id, building_id, and zone_name are required" });
+    if (!property_id || !zone_name) {
+      return res.status(400).json({ success: false, message: "property_id and zone_name are required" });
     }
 
     const code = zone_code || `ZN-${Date.now().toString().slice(-4)}`;
     const [result] = await pool.query(
       `INSERT INTO fm_zones (company_id, property_id, building_id, zone_code, zone_name, floor_number, zone_type, status)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [companyId, property_id, building_id, code, zone_name, toNum(floor_number, 0), zone_type, status]
+      [companyId, property_id, building_id || null, code, zone_name, toNum(floor_number, 0), zone_type, status]
     );
 
     res.status(201).json({ success: true, zoneId: result.insertId });
