@@ -54,6 +54,7 @@ router.get("/service-bills", ...auth, fmb.listFMServiceBills);
 router.get("/service-bills/next-no", ...auth, fmb.getNextFMBillNo);
 router.get("/service-bills/:id", ...auth, fmb.getFMServiceBillById);
 router.post("/service-bills", ...auth, fmb.createFMServiceBill);
+router.post("/pm/tenant-service-bills", ...auth, fmb.createTenantServiceBill);
 router.put("/service-bills/:id", ...auth, fmb.updateFMServiceBill);
 router.delete("/service-bills/:id", ...auth, fmb.deleteFMServiceBill);
 
@@ -382,6 +383,8 @@ router.post("/pm/tenants/:tenantId/close-lease", ...auth, pm.closeTenantLease);
 
 router.get("/pm/communications", ...auth, pm.listTenantCommunications);
 router.post("/pm/communications", ...auth, pm.createTenantCommunication);
+router.put("/pm/communications/:id", ...auth, pm.updateTenantCommunication);
+router.delete("/pm/communications/:id", ...auth, pm.deleteTenantCommunication);
 
 router.get("/pm/owner-distributions", ...auth, pm.listOwnerDistributions);
 router.post("/pm/owner-distributions/calculate", ...auth, pm.calculateOwnerDistribution);
@@ -395,7 +398,23 @@ router.post("/pm/bills/:billId/record-payment", ...auth, pm.recordBillPayment);
 router.post("/pm/bills/:billId/apply-late-fee", ...auth, pm.applyLateFee);
 router.get("/pm/tenants/:tenantId/statement", ...auth, pm.getTenantStatement);
 router.get("/pm/owners/:ownerId/statement", ...auth, pm.getLandlordStatement);
+router.get("/pm/maintenance-requests", ...auth, pm.listPmMaintenanceRequests);
 router.post("/pm/maintenance-requests", ...auth, pm.createPmMaintenanceRequest);
+router.put("/pm/maintenance-requests/:id", ...auth, pm.updatePmMaintenanceRequest);
+router.delete("/pm/maintenance-requests/:id", ...auth, pm.deletePmMaintenanceRequest);
+
+router.get("/pm/inspections", ...auth, pm.listInspections);
+router.post("/pm/inspections", ...auth, pm.createInspection);
+router.put("/pm/inspections/:id", ...auth, pm.updateInspection);
+router.post("/pm/inspections/:id/complete", ...auth, pm.completeInspection);
+router.delete("/pm/inspections/:id", ...auth, pm.deleteInspection);
+
+router.get("/pm/expenses", ...auth, pm.listPropertyExpenses);
+router.post("/pm/expenses", ...auth, pm.createPropertyExpense);
+router.put("/pm/expenses/:id", ...auth, pm.updatePropertyExpense);
+router.post("/pm/expenses/:id/recover", ...auth, pm.recoverExpenseToTenants);
+router.delete("/pm/expenses/:id", ...auth, pm.deletePropertyExpense);
+
 router.post("/pm/notifications/run-checks", ...auth, pm.runPmNotificationChecks);
 router.get("/pm/reports/:reportType", ...auth, pm.getPmReportsData);
 

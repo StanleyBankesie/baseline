@@ -50242,3 +50242,1000 @@ status: 404
 Technical details:
 (no stack)
 --------------------------------------------------------------------------------
+
+[2026-12-11T08:42:35.401Z] CLIENT_ERROR
+Summary: read ECONNRESET
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 53521
+Technical details:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+--------------------------------------------------------------------------------
+
+[2026-12-11T09:41:24.795Z] CLIENT_ERROR
+Summary: read ECONNRESET
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 61869
+Technical details:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+--------------------------------------------------------------------------------
+
+[2026-12-11T09:41:26.316Z] CLIENT_ERROR
+Summary: read ECONNRESET
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 61868
+Technical details:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:03:35.581Z] HTTP_401
+Summary: Invalid username or password.
+Request: POST /api/tenant/auth/login (status 401)
+Context:
+status: 401
+code: INVALID_CREDENTIALS
+method: POST
+url: /api/tenant/auth/login
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5175
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+body: {"username":"Atanda","password":"[REDACTED]","rememberMe":false}
+query: {}
+Technical details:
+Error: Invalid username or password.
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at tenantPortalLogin (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:315:13)
+    at runNextTicks (node:internal/process/task_queues:65:5)
+    at process.processImmediate (node:internal/timers:459:9)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:03:52.049Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:485:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:03:52.077Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:03:52.119Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:485:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:03:52.135Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:04:26.802Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:04:26.837Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:04:29.512Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:485:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:04:29.527Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:04:29.583Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:04:29.592Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:485:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:31:55.548Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:485:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:31:55.645Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:31:55.759Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:485:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:31:55.815Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:32:02.969Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:32:03.031Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:32:08.995Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:32:09.039Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:485:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:32:09.304Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:32:09.331Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:485:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:32:40.744Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:32:40.974Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:32:42.457Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:32:42.475Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:485:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:32:42.738Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:485:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T03:32:42.749Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:525:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T06:26:11.606Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:490:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T06:26:11.622Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:530:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T06:26:11.855Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:490:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T06:26:11.916Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:530:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T06:26:21.222Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:530:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T06:26:21.371Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:530:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T06:26:23.281Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:490:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T06:26:23.307Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:530:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T06:26:23.420Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:490:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T06:26:23.446Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:530:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T06:43:30.779Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/company/profile (status 404)
+Context:
+requestId: mxr70uhg-3jx752ss
+durationMs: 7
+method: GET
+url: /api/company/profile
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-17T07:07:14.949Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:530:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T07:07:15.045Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:490:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T07:07:15.221Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:530:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T07:07:15.308Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/dashboard (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at getTenantPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:490:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T07:07:22.517Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:530:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-17T07:07:22.553Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:530:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------

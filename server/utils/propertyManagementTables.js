@@ -283,6 +283,71 @@ export async function ensurePropertyManagementTables() {
     await addColumnIfMissing("pm_owner_distributions", "fin_voucher_id", "INT NULL");
     await addColumnIfMissing("pm_owner_distributions", "fin_voucher_no", "VARCHAR(60) NULL");
     await addColumnIfMissing("pm_owner_distributions", "gl_posted", "TINYINT(1) DEFAULT 0");
+
+    // 6. Extend fm_helpdesk_tickets for PM maintenance chargebacks & costs
+    await addColumnIfMissing("fm_helpdesk_tickets", "tenant_id", "INT NULL");
+    await addColumnIfMissing("fm_helpdesk_tickets", "charge_to", "VARCHAR(30) DEFAULT 'OWNER'");
+    await addColumnIfMissing("fm_helpdesk_tickets", "estimated_cost", "DECIMAL(14,2) DEFAULT 0");
+    await addColumnIfMissing("fm_helpdesk_tickets", "actual_cost", "DECIMAL(14,2) DEFAULT 0");
+    await addColumnIfMissing("fm_helpdesk_tickets", "vendor_name", "VARCHAR(150) NULL");
+
+    // 7. Property & Unit Condition Inspections (Move-In / Move-Out / Routine)
+    await query(`
+      CREATE TABLE IF NOT EXISTS pm_inspections (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        company_id INT NOT NULL DEFAULT 1,
+        branch_id INT NULL,
+        inspection_no VARCHAR(50) NOT NULL,
+        property_id INT NOT NULL,
+        space_id INT NULL,
+        tenant_id INT NULL,
+        inspection_type ENUM('MOVE_IN','MOVE_OUT','ROUTINE','PRE_LEASE','HANDOVER') NOT NULL DEFAULT 'ROUTINE',
+        scheduled_date DATE NOT NULL,
+        completed_date DATE NULL,
+        inspector_name VARCHAR(150) NULL,
+        tenant_present TINYINT(1) DEFAULT 0,
+        overall_condition ENUM('EXCELLENT','GOOD','FAIR','POOR','CRITICAL') DEFAULT 'GOOD',
+        status ENUM('SCHEDULED','IN_PROGRESS','COMPLETED','SIGNED_OFF','CANCELLED') DEFAULT 'SCHEDULED',
+        checklist_items_json LONGTEXT NULL,
+        total_damage_cost DECIMAL(14,2) DEFAULT 0,
+        deposit_deduction_id INT NULL,
+        summary_notes TEXT NULL,
+        created_by VARCHAR(100) NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_pm_insp_comp (company_id, property_id, status),
+        INDEX idx_pm_insp_tenant (company_id, tenant_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+
+    // 8. Property Operating Expenses & CAM / Utility Recovery
+    await query(`
+      CREATE TABLE IF NOT EXISTS pm_property_expenses (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        company_id INT NOT NULL DEFAULT 1,
+        branch_id INT NULL,
+        expense_no VARCHAR(50) NOT NULL,
+        property_id INT NOT NULL,
+        space_id INT NULL,
+        owner_id INT NULL,
+        category VARCHAR(80) NOT NULL DEFAULT 'MAINTENANCE',
+        vendor_name VARCHAR(150) NULL,
+        description VARCHAR(255) NOT NULL,
+        expense_date DATE NOT NULL,
+        amount DECIMAL(14,2) NOT NULL DEFAULT 0,
+        recoverable_from_tenants TINYINT(1) DEFAULT 0,
+        allocation_method ENUM('EQUAL','BY_AREA','DIRECT_TENANT') DEFAULT 'EQUAL',
+        target_tenant_id INT NULL,
+        billed_to_tenants TINYINT(1) DEFAULT 0,
+        status ENUM('DRAFT','APPROVED','PAID','RECOVERED') DEFAULT 'APPROVED',
+        reference_no VARCHAR(100) NULL,
+        notes TEXT NULL,
+        created_by VARCHAR(100) NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_pm_exp_comp (company_id, property_id, expense_date)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
   })().catch((err) => {
     _pmTablesPromise = null;
     throw err;

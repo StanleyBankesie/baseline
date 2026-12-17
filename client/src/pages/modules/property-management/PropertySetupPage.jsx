@@ -67,11 +67,11 @@ const CHECKLIST_SERVICE_LINES = [
   { value: "FACADE_STRUCTURAL", label: "Building Structural & Facade", icon: "🏢" },
 ];
 
-export default function FacilitiesSetupPage() {
-  const [searchParams] = useSearchParams();
+export default function PropertySetupPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get("tab");
   const urlCreate = searchParams.get("create");
-  const [activeTab, setActiveTab] = useState(urlTab || "personnel");
+  const [activeTab, setActiveTab] = useState(urlTab || "tenants");
   const [activeDomain, setActiveDomain] = useState("all");
 
   const DOMAIN_MAP = {
@@ -100,8 +100,16 @@ export default function FacilitiesSetupPage() {
       if (urlTab === "contractors" && urlCreate === "1") {
         handleOpenContractorModal();
       }
+      if (urlTab === "tenants" && urlCreate === "1") {
+        handleOpenTenantModal();
+        setSearchParams((current) => {
+          const next = new URLSearchParams(current);
+          next.delete("create");
+          return next;
+        }, { replace: true });
+      }
     }
-  }, [urlTab, urlCreate]);
+  }, [urlTab, urlCreate, setSearchParams]);
 
   // Handle Escape key to close any active modal
   useEffect(() => {
@@ -223,7 +231,7 @@ export default function FacilitiesSetupPage() {
   const [positionForm, setPositionForm] = useState({
     title: "",
     code: "",
-    department: "Facilities",
+    department: "Property Management",
     description: "",
     is_active: true,
   });
@@ -284,7 +292,7 @@ export default function FacilitiesSetupPage() {
     state: "",
     country: "Ghana",
     payment_terms: "",
-    customer_type: "LOCAL",
+    customer_type: "Tenant",
     is_active: 1,
     // Tenant Occupancy details
     property_id: "",
@@ -838,7 +846,7 @@ export default function FacilitiesSetupPage() {
       setPositionForm({
         title: pos.title || "",
         code: pos.code || "",
-        department: pos.department || "Facilities",
+        department: pos.department || "Property Management",
         description: pos.description || "",
         is_active: pos.is_active !== undefined ? Boolean(pos.is_active) : true,
       });
@@ -847,7 +855,7 @@ export default function FacilitiesSetupPage() {
       setPositionForm({
         title: "",
         code: "",
-        department: "Facilities",
+        department: "Property Management",
         description: "",
         is_active: true,
       });
@@ -1153,7 +1161,7 @@ export default function FacilitiesSetupPage() {
         state: c.state || "",
         country: c.country || "Ghana",
         payment_terms: c.payment_terms || "",
-        customer_type: c.customer_type || "LOCAL",
+        customer_type: c.customer_type || "Tenant",
         is_active: c.is_active !== undefined ? (c.is_active ? 1 : 0) : 1,
         property_id: clientTenant?.property_id || "",
         occupied_rooms_or_units: clientTenant?.occupied_rooms_or_units || "",
@@ -1182,7 +1190,7 @@ export default function FacilitiesSetupPage() {
         state: "",
         country: "Ghana",
         payment_terms: "",
-        customer_type: "LOCAL",
+        customer_type: "Tenant",
         is_active: 1,
         property_id: "",
         occupied_rooms_or_units: "",
@@ -1404,7 +1412,7 @@ export default function FacilitiesSetupPage() {
       toast.success("Client deleted successfully");
       loadAllSetupData();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to delete client");
+      toast.error(err.response?.data?.message || "Failed to delete tenant");
     }
   };
 
@@ -1661,7 +1669,6 @@ export default function FacilitiesSetupPage() {
   ];
 
   const operationalTabs = [
-    { id: "clients", label: "Clients", icon: Building2, count: clients.length, domain: "tenants", hint: "Client organizations & properties" },
     { id: "tenants", label: "Tenants", icon: Users, count: tenants.length, domain: "tenants", hint: "Leases & unit allocations" },
     { id: "contractors", label: "Contractors", icon: Briefcase, count: contractors.length, domain: "tenants", hint: "Third-party vendors" },
     { id: "personnel", label: "Personnel", icon: Users, count: personnel.length, domain: "workforce", hint: "Technicians & janitorial crew" },
@@ -1681,8 +1688,8 @@ export default function FacilitiesSetupPage() {
 
   const getAddAction = () => {
     switch (activeTab) {
-      case "clients": return { label: "Add Client", onClick: () => handleOpenClientModal() };
-      case "tenants": return { label: "Register Tenant", onClick: () => handleOpenTenantModal() };
+      case "clients": return { label: "Add Tenant", onClick: () => handleOpenClientModal() };
+      case "tenants": return { label: "Register Tenant", onClick: () => handleOpenClientModal() };
       case "contractors": return { label: "Add Contractor", onClick: () => handleOpenContractorModal() };
       case "personnel": return { label: "Add Personnel", onClick: () => handleOpenPersonnelModal() };
       case "supervisors": return { label: "Add Supervisor", onClick: () => handleOpenSupervisorModal() };
@@ -1705,122 +1712,39 @@ export default function FacilitiesSetupPage() {
     : operationalTabs.filter((t) => t.domain === activeDomain);
 
   return (
-    <div className="p-4 sm:p-6 max-w-[1440px] mx-auto space-y-5 animate-fadeIn">
-      {/* Breadcrumb Navigation */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium">
-        <Link to="/property-management" className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors flex items-center gap-1">
-          <ArrowLeft size={13} />
-          <span>Facilities</span>
-        </Link>
-        <ChevronRight size={12} className="text-slate-400" />
-        <span className="text-slate-800 dark:text-slate-200 font-semibold">Operational Setup</span>
-      </nav>
-
-      {/* Signature Command Header (Liquid Glass) */}
-      <div className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-brand-900/10 dark:bg-brand-500/10 text-brand-900 dark:text-brand-300 ring-1 ring-brand-900/15 dark:ring-white/10">
-              <SlidersHorizontal size={18} />
-            </div>
-            <div>
-              <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-white">
-                Facilities Operations Setup
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Workforce, spaces, inspection checklists, and tenancy configuration.
-              </p>
-            </div>
-          </div>
-
-          {currentAction && (
-            <button
-              onClick={currentAction.onClick}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-brand-900 hover:bg-brand-800 text-white dark:bg-emerald-600 dark:hover:bg-emerald-500 shadow-sm active:scale-95 transition-all self-start lg:self-auto"
-            >
-              <Plus size={14} />
-              <span>{currentAction.label}</span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Modern Two-Tier Navigation */}
-      <div className="space-y-2.5">
-        {/* Tier 1: Operational Domains Segmented Selector */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100/80 dark:bg-slate-800/70 rounded-2xl backdrop-blur-md overflow-x-auto border border-slate-200/60 dark:border-slate-700/60">
-          {operationalDomains.map((dom) => {
-            const DomIcon = dom.icon;
-            const isSelected = activeDomain === dom.id;
-            return (
-              <button
-                key={dom.id}
-                onClick={() => {
-                  setActiveDomain(dom.id);
-                  if (dom.id !== "all" && !dom.tabIds.includes(activeTab)) {
-                    setActiveTab(dom.tabIds[0]);
-                  }
-                }}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-xl whitespace-nowrap transition-all ${
-                  isSelected
-                    ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs font-semibold"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                <DomIcon size={13} className={isSelected ? "text-brand-900 dark:text-brand-400" : "text-slate-400"} />
-                <span>{dom.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Tier 2: Specific Tabs Pill Bar */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-          {visibleTabs.map((tab) => {
-            const TabIcon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => {
-                  setActiveTab(tab.id);
-                  if (DOMAIN_MAP[tab.id]) {
-                    setActiveDomain(DOMAIN_MAP[tab.id]);
-                  }
-                }}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs rounded-xl whitespace-nowrap transition-all ${
-                  isActive
-                    ? "bg-brand-900 text-white dark:bg-brand-700 dark:text-white shadow-sm font-semibold"
-                    : "bg-white/80 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 border border-slate-200/70 dark:border-slate-800/70"
-                }`}
-              >
-                <TabIcon size={14} className={isActive ? "text-white" : "text-slate-400"} />
-                <span>{tab.label}</span>
-                <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
-                    isActive
-                      ? "bg-white/20 text-white"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Contextual Active Section Title & Purpose */}
-      <div className="flex items-center justify-between px-1 pt-1">
+    <div className="p-4">
+      <div className="flex items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-medium text-slate-900 dark:text-white">
-            {currentTabInfo.label}
-          </h2>
-          <span className="text-xs text-slate-400 dark:text-slate-500">
-            • {currentTabInfo.hint}
-          </span>
+          <Link to="/property-management" className="btn-secondary text-sm">Back to Menu</Link>
+          <h2 className="text-lg font-semibold">Property Operations Setup</h2>
         </div>
+        {currentAction && (
+          <button
+            type="button"
+            onClick={currentAction.onClick}
+            className="btn-primary text-xs h-9 inline-flex items-center gap-1.5"
+          >
+            <Plus size={14} />
+            <span>{currentAction.label}</span>
+          </button>
+        )}
+      </div>
+
+      <div className="flex border-b mb-6 overflow-x-auto">
+        {operationalTabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveTab(tab.id)}
+            className={`px-4 py-2 text-sm font-medium whitespace-nowrap ${
+              activeTab === tab.id
+                ? "border-b-2 border-brand text-brand"
+                : "text-slate-500 hover:text-slate-700"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {/* ========================================================================= */}
@@ -1829,27 +1753,13 @@ export default function FacilitiesSetupPage() {
       {activeTab === "pms-rules" && <PmSettingsPanel />}
       {activeTab === "clients" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="relative min-w-[220px] flex-1 max-w-md">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search clients..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200"
-              />
-            </div>
-            <span className="text-xs text-slate-400 px-1">{filteredClients.length} clients</span>
-          </div>
-
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 font-semibold text-slate-600 dark:text-slate-300">
                   <tr>
-                    <th className="px-4 py-3">Client Code</th>
-                    <th className="px-4 py-3">Client / Organization Name</th>
+                    <th className="px-4 py-3">Tenant Code</th>
+                    <th className="px-4 py-3">Tenant / Organization Name</th>
                     <th className="px-4 py-3">Property &amp; Units</th>
                     <th className="px-4 py-3">Type</th>
                     <th className="px-4 py-3">Contact Person</th>
@@ -1923,14 +1833,14 @@ export default function FacilitiesSetupPage() {
                           <button
                             onClick={() => handleOpenClientModal(c)}
                             className="p-1.5 text-slate-500 hover:text-emerald-600 rounded-lg transition-colors"
-                            title="Edit Client"
+                            title="Edit Tenant"
                           >
                             <Edit2 size={14} />
                           </button>
                           <button
                             onClick={() => handleDeleteClient(c.id)}
                             className="p-1.5 text-slate-500 hover:text-red-600 rounded-lg transition-colors"
-                            title="Delete Client"
+                            title="Delete Tenant"
                           >
                             <Trash2 size={14} />
                           </button>
@@ -1942,7 +1852,7 @@ export default function FacilitiesSetupPage() {
                   {filteredClients.length === 0 && (
                     <tr>
                       <td colSpan="8" className="text-center py-12 text-slate-400 text-sm italic">
-                        No service clients configured. Click &apos;+ Add Client&apos; above to register clients for FM service agreements.
+                        No service tenants configured. Click &apos;+ Add Tenant&apos; above to register tenants for FM service agreements.
                       </td>
                     </tr>
                   )}
@@ -1958,194 +1868,108 @@ export default function FacilitiesSetupPage() {
       {/* ========================================================================= */}
       {activeTab === "tenants" && (
         <div className="space-y-3">
-          {/* Summary KPI Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-              <span className="text-slate-400 text-[11px] font-medium block">Total Tenants</span>
-              <span className="text-lg font-medium text-slate-900 dark:text-white block">{tenants.length}</span>
-            </div>
-            <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-              <span className="text-slate-400 text-[11px] font-medium block">Active Occupied</span>
-              <span className="text-lg font-medium text-emerald-600 dark:text-emerald-400 block">
-                {tenants.filter((t) => !t.occupancy_status || t.occupancy_status === "ACTIVE_OCCUPIED").length}
-              </span>
-            </div>
-            <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-              <span className="text-slate-400 text-[11px] font-medium block">Leased Area</span>
-              <span className="text-lg font-medium text-slate-900 dark:text-white block">
-                {tenants.reduce((sum, t) => sum + (parseFloat(t.allocated_space_sqm) || 0), 0).toLocaleString()} m²
-              </span>
-            </div>
-            <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-              <span className="text-slate-400 text-[11px] font-medium block">Monthly Revenue</span>
-              <span className="text-lg font-medium text-emerald-600 dark:text-emerald-400 block">
-                {tenants.reduce((sum, t) => sum + (parseFloat(t.monthly_service_charge) || 0), 0).toLocaleString()}
-              </span>
-            </div>
-          </div>
-
-          {/* Action Bar & Filters */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2 flex-1">
-              <div className="relative min-w-[200px] flex-1 max-w-md">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-                <input
-                  type="text"
-                  placeholder="Search tenants..."
-                  className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-                  value={tenantSearchTerm}
-                  onChange={(e) => setTenantSearchTerm(e.target.value)}
-                />
-              </div>
-
-              {/* Property filter */}
-              <select
-                value={tenantFilterProperty}
-                onChange={(e) => setTenantFilterProperty(e.target.value)}
-                className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-700 dark:text-slate-300 focus:outline-none font-normal"
-              >
-                <option value="">All Properties</option>
-                {properties.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.property_name} {p.property_code ? `(${p.property_code})` : ""}
-                  </option>
-                ))}
-              </select>
-
-              {/* Status filter */}
-              <select
-                value={tenantFilterStatus}
-                onChange={(e) => setTenantFilterStatus(e.target.value)}
-                className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-700 dark:text-slate-300 focus:outline-none font-normal"
-              >
-                <option value="ALL">All Statuses</option>
-                <option value="ACTIVE_OCCUPIED">Active Occupied</option>
-                <option value="NOTICE_GIVEN">Notice Given</option>
-                <option value="RENEWAL_PENDING">Renewal Pending</option>
-                <option value="VACATED">Vacated</option>
-              </select>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("clients")}
-                className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors"
-                title="Go to Client Setup"
-              >
-                <Building2 size={13} className="text-emerald-600" /> Clients ↗
-              </button>
-            </div>
-            <span className="text-xs text-slate-400 px-1">{filteredTenants.length} tenants</span>
-          </div>
-
-          {/* Tenants Table */}
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700 font-semibold text-slate-600 dark:text-slate-300">
                   <tr>
-                    <th className="px-4 py-3">Tenant / Company Name</th>
-                    <th className="px-4 py-3">Target Property</th>
-                    <th className="px-4 py-3">Occupied Units</th>
-                    <th className="px-4 py-3 text-right">Area (m²)</th>
-                    <th className="px-4 py-3 text-center">Headcount</th>
-                    <th className="px-4 py-3 text-right">Monthly Charge</th>
-                    <th className="px-4 py-3">Contact</th>
-                    <th className="px-4 py-3">Lease Dates</th>
+                    <th className="px-4 py-3">Tenant Code</th>
+                    <th className="px-4 py-3">Tenant / Organization Name</th>
+                    <th className="px-4 py-3">Property &amp; Units</th>
+                    <th className="px-4 py-3">Type</th>
+                    <th className="px-4 py-3">Contact Person</th>
+                    <th className="px-4 py-3">Phone &amp; Email</th>
+                    <th className="px-4 py-3">Location</th>
                     <th className="px-4 py-3 text-center">Status</th>
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {filteredTenants.map((t) => (
-                    <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-slate-900 dark:text-white">
-                          {t.tenant_name}
-                        </div>
-                        {(t.client_id || t.client_name) && (
-                          <div className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100/70 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                            <Building2 size={10} /> Client: {t.client_name || `#${t.client_id}`}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
-                        <div className="font-medium">{t.property_name || "-"}</div>
-                        {t.property_code && (
-                          <span className="text-[11px] font-mono text-slate-400">
-                            {t.property_code}
+                  {filteredClients.map((c) => {
+                    const clientTenant = (tenants || []).find(
+                      (t) =>
+                        Number(t.client_id) === Number(c.id) ||
+                        (t.tenant_name && c.customer_name && t.tenant_name.trim().toLowerCase() === c.customer_name.trim().toLowerCase())
+                    );
+                    return (
+                      <tr key={c.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                        <td className="px-4 py-3">
+                          <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                            {c.customer_code || `#${c.id}`}
                           </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300 font-medium">
-                        {t.occupied_rooms_or_units || "-"}
-                      </td>
-                      <td className="px-4 py-3 text-right font-mono text-slate-700 dark:text-slate-300">
-                        {t.allocated_space_sqm ? `${Number(t.allocated_space_sqm).toLocaleString()} m²` : "-"}
-                      </td>
-                      <td className="px-4 py-3 text-center text-slate-600 dark:text-slate-400">
-                        {t.headcount ? `${t.headcount} ppl` : "-"}
-                      </td>
-                      <td className="px-4 py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400 font-mono">
-                        {t.monthly_service_charge ? `${Number(t.monthly_service_charge).toLocaleString()}` : "-"}
-                      </td>
-                      <td className="px-4 py-3 text-slate-500">
-                        <div className="font-medium text-slate-700 dark:text-slate-300">
-                          {t.contact_person || "-"}
-                        </div>
-                        {t.contact_phone && (
-                          <div className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
-                            <Phone size={10} /> {t.contact_phone}
+                        </td>
+                        <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                          {c.customer_name}
+                        </td>
+                        <td className="px-4 py-3">
+                          {clientTenant ? (
+                            <div>
+                              <span className="font-semibold text-slate-800 dark:text-slate-200 block">
+                                {clientTenant.property_name || "Assigned Property"}
+                              </span>
+                              {clientTenant.occupied_rooms_or_units && (
+                                <span className="text-[11px] text-emerald-600 dark:text-emerald-400 block font-medium">
+                                  {clientTenant.occupied_rooms_or_units}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-slate-400 italic text-[11px]">No site assigned</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-slate-500">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            {c.customer_type || "LOCAL"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-slate-700 dark:text-slate-300 font-medium">
+                          {c.contact_person || "-"}
+                        </td>
+                        <td className="px-4 py-3 text-slate-500">
+                          <div>{c.phone || "-"}</div>
+                          {c.email && <div className="text-xs text-slate-400">{c.email}</div>}
+                        </td>
+                        <td className="px-4 py-3 text-slate-500">
+                          {[c.city, c.state, c.country].filter(Boolean).join(", ") || "-"}
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                              Number(c.is_active) === 1 || c.is_active === true
+                                ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                            }`}
+                          >
+                            {Number(c.is_active) === 1 || c.is_active === true ? "ACTIVE" : "INACTIVE"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenClientModal(c)}
+                              className="p-1.5 text-slate-500 hover:text-emerald-600 rounded-lg transition-colors"
+                              title="Edit Tenant"
+                            >
+                              <Edit2 size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteClient(c.id)}
+                              className="p-1.5 text-slate-500 hover:text-red-600 rounded-lg transition-colors"
+                              title="Delete Tenant"
+                            >
+                              <Trash2 size={14} />
+                            </button>
                           </div>
-                        )}
-                        {t.contact_email && (
-                          <div className="text-[11px] text-slate-400 flex items-center gap-1 mt-0.5">
-                            <Mail size={10} /> {t.contact_email}
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-[11px] text-slate-500">
-                        <div>From: {t.lease_start_date ? String(t.lease_start_date).slice(0, 10) : "-"}</div>
-                        <div>To: {t.lease_end_date ? String(t.lease_end_date).slice(0, 10) : "-"}</div>
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${tenantStatusBadge(t.occupancy_status)}`}>
-                          {(t.occupancy_status || "ACTIVE_OCCUPIED").replace(/_/g, " ")}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setViewingTenant(t)}
-                            className="p-1.5 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 rounded-lg transition-colors"
-                            title="View Lease Details"
-                          >
-                            <Eye size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenTenantModal(t)}
-                            className="p-1.5 text-slate-500 hover:text-emerald-600 rounded-lg transition-colors"
-                            title="Edit Tenant"
-                          >
-                            <Edit2 size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteTenantRecord(t.id)}
-                            className="p-1.5 text-slate-500 hover:text-red-600 rounded-lg transition-colors"
-                            title="Delete Tenant"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                  {filteredTenants.length === 0 && (
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {filteredClients.length === 0 && (
                     <tr>
-                      <td colSpan="10" className="text-center py-12 text-slate-400 text-sm italic">
-                        No tenant occupancy records found. Click &apos;+ Register Tenant&apos; above to record a new lease or site occupancy.
+                      <td colSpan="9" className="text-center py-12 text-slate-400 text-sm italic">
+                        No tenants configured. Click &apos;+ Register Tenant&apos; above to register tenants and assign properties/units.
                       </td>
                     </tr>
                   )}
@@ -2161,20 +1985,6 @@ export default function FacilitiesSetupPage() {
       {/* ========================================================================= */}
       {activeTab === "asset-categories" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="relative min-w-[220px] flex-1 max-w-md">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search equipment categories..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200"
-              />
-            </div>
-            <span className="text-xs text-slate-400 px-1">{filteredEquipmentCategories.length} categories</span>
-          </div>
-
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -2252,20 +2062,6 @@ export default function FacilitiesSetupPage() {
       {/* ========================================================================= */}
       {activeTab === "categories" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="relative min-w-[220px] flex-1 max-w-md">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search service categories..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200"
-              />
-            </div>
-            <span className="text-xs text-slate-400 px-1">{filteredCategories.length} categories</span>
-          </div>
-
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -2342,36 +2138,6 @@ export default function FacilitiesSetupPage() {
 
       {activeTab === "personnel" && (
         <div className="space-y-3">
-          {/* Controls Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2 flex-1">
-              <div className="relative min-w-[200px] flex-1 max-w-md">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-                <input
-                  type="text"
-                  placeholder="Search personnel..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                />
-              </div>
-
-              <select
-                value={filterCategory}
-                onChange={(e) => setFilterCategory(e.target.value)}
-                className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-              >
-                <option value="ALL">All Categories</option>
-                {CATEGORIES.map((c) => (
-                  <option key={c.value} value={c.value}>
-                    {c.icon} {c.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <span className="text-xs text-slate-400 px-1">{filteredPersonnel.length} crew</span>
-          </div>
-
           {/* Personnel Table */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
@@ -2504,20 +2270,6 @@ export default function FacilitiesSetupPage() {
       {/* ========================================================================= */}
       {activeTab === "positions" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="relative min-w-[200px] flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-              <input
-                type="text"
-                placeholder="Search positions..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              />
-            </div>
-            <span className="text-xs text-slate-400 px-1">{filteredPositions.length} positions</span>
-          </div>
-
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -2553,7 +2305,7 @@ export default function FacilitiesSetupPage() {
                           {pos.code || "—"}
                         </td>
                         <td className="p-3.5 text-slate-700 dark:text-slate-300 font-medium">
-                          {pos.department || "Facilities Operations"}
+                          {pos.department || "Property Operations"}
                         </td>
                         <td className="p-3.5 text-slate-500 dark:text-slate-400 max-w-md">
                           {pos.description || "Operational facilities staff member"}
@@ -2607,20 +2359,6 @@ export default function FacilitiesSetupPage() {
       {/* ========================================================================= */}
       {activeTab === "supervisors" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="relative min-w-[200px] flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-              <input
-                type="text"
-                placeholder="Search supervisors..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-              />
-            </div>
-            <span className="text-xs text-slate-400 px-1">{filteredSupervisors.length} supervisors</span>
-          </div>
-
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {filteredSupervisors.length === 0 ? (
               <div className="col-span-full text-center py-12 text-slate-400 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
@@ -2645,7 +2383,7 @@ export default function FacilitiesSetupPage() {
                               HR: {sup.employee_code}
                             </span>
                           )}
-                          <span className="text-xs text-slate-500">{sup.department || "Facilities"}</span>
+                          <span className="text-xs text-slate-500">{sup.department || "Property Management"}</span>
                         </div>
                       </div>
                     </div>
@@ -2784,35 +2522,6 @@ export default function FacilitiesSetupPage() {
       {/* ========================================================================= */}
       {activeTab === "checklists" && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="flex flex-wrap items-center gap-2 flex-1">
-              <div className="relative min-w-[200px] flex-1 max-w-md">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-                <input
-                  type="text"
-                  placeholder="Search checklists..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full bg-slate-50 dark:bg-slate-800 pl-8 pr-3 py-1.5 rounded-lg text-xs text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                />
-              </div>
-
-              <select
-                value={filterServiceLine}
-                onChange={(e) => setFilterServiceLine(e.target.value)}
-                className="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 py-1.5 px-2.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-              >
-                <option value="ALL">All Service Lines</option>
-                {CHECKLIST_SERVICE_LINES.map((sl) => (
-                  <option key={sl.value} value={sl.value}>
-                    {sl.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <span className="text-xs text-slate-400 px-1">{checklistTemplates.length} checklists</span>
-          </div>
-
           <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -2943,20 +2652,6 @@ export default function FacilitiesSetupPage() {
       {/* ========================================================================= */}
       {activeTab === "contractors" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="relative min-w-[200px] flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-              <input
-                type="text"
-                placeholder="Search contractors..."
-                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-            <span className="text-xs text-slate-400 px-1">{filteredContractors.length} contractors</span>
-          </div>
-
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -3051,20 +2746,6 @@ export default function FacilitiesSetupPage() {
       {/* ========================================================================= */}
       {activeTab === "spaces" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="relative min-w-[200px] flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-              <input
-                type="text"
-                placeholder="Search spaces..."
-                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-            <span className="text-xs text-slate-400 px-1">{filteredSpaces.length} spaces</span>
-          </div>
-
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -3160,20 +2841,6 @@ export default function FacilitiesSetupPage() {
       {/* ========================================================================= */}
       {activeTab === "sanitation" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="relative min-w-[200px] flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-              <input
-                type="text"
-                placeholder="Search checkpoints..."
-                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-            <span className="text-xs text-slate-400 px-1">{filteredSanitationCheckpoints.length} checkpoints</span>
-          </div>
-
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -3253,20 +2920,6 @@ export default function FacilitiesSetupPage() {
       {/* ========================================================================= */}
       {activeTab === "waste-streams" && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="relative min-w-[200px] flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-              <input
-                type="text"
-                placeholder="Search waste streams..."
-                className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-            <span className="text-xs text-slate-400 px-1">{filteredWasteStreams.length} streams</span>
-          </div>
-
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -3668,7 +3321,7 @@ export default function FacilitiesSetupPage() {
                   <label className="block text-slate-700 dark:text-slate-300 font-semibold mb-1">Role / Inspection Notes</label>
                   <input
                     type="text"
-                    placeholder="e.g. Senior Facilities Officer, Health & Safety Auditor..."
+                    placeholder="e.g. Senior Property Officer, Health & Safety Auditor..."
                     value={supervisorForm.notes}
                     onChange={(e) => setSupervisorForm({ ...supervisorForm, notes: e.target.value })}
                     className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-200"
@@ -4602,11 +4255,11 @@ export default function FacilitiesSetupPage() {
       {/* MODAL: CLIENT (SERVICE CLIENT / CUSTOMER ORGANIZATION) */}
       {showClientModal && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto sm:my-8">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden my-auto sm:my-8">
             <div className="sticky top-0 z-10 px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white/95 dark:bg-slate-850/95 backdrop-blur-md">
               <h3 className="font-medium text-slate-900 dark:text-white text-base flex items-center gap-2">
                 <Building2 size={18} className="text-emerald-600" />
-                {editingClient ? "Edit Client" : "Register New Client"}
+                {editingClient ? "Edit Tenant" : "Register New Tenant"}
               </h3>
               <button
                 onClick={() => setShowClientModal(false)}
@@ -4620,7 +4273,7 @@ export default function FacilitiesSetupPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
                   <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">
-                    Client / Organization Name <span className="text-red-500">*</span>
+                    Tenant / Organization Name <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
@@ -4634,26 +4287,14 @@ export default function FacilitiesSetupPage() {
 
                 <div>
                   <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">
-                    Client Code
-                  </label>
-                  <input
-                    type="text"
-                    className="input w-full font-mono"
-                    placeholder="Auto-generated"
-                    value={clientForm.customer_code}
-                    onChange={(e) => setClientForm((p) => ({ ...p, customer_code: e.target.value }))}
-                  />
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">
-                    Client Type
+                    Tenant Type
                   </label>
                   <select
                     className="select w-full"
                     value={clientForm.customer_type}
                     onChange={(e) => setClientForm((p) => ({ ...p, customer_type: e.target.value }))}
                   >
+                    <option value="Tenant">Tenant</option>
                     <option value="LOCAL">LOCAL</option>
                     <option value="FOREIGN">FOREIGN</option>
                     <option value="Individual">Individual</option>
@@ -4764,7 +4405,7 @@ export default function FacilitiesSetupPage() {
               </div>
 
               {/* Tenant Occupancy & Lease Allocation (Synchronized with Tenant Occupancy Register) */}
-              <div className="p-4 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-3 mt-3">
+              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 space-y-3 mt-3">
                 <div className="flex items-center justify-between">
                   <h4 className="font-medium text-xs text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                     <Building2 size={14} className="text-emerald-600" />
@@ -4900,7 +4541,7 @@ export default function FacilitiesSetupPage() {
                       checked={Number(clientForm.is_active) === 1}
                       onChange={(e) => setClientForm((p) => ({ ...p, is_active: e.target.checked ? 1 : 0 }))}
                     />
-                    <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Active Client</span>
+                    <span className="text-xs font-medium text-slate-700 dark:text-slate-300">Active Tenant</span>
                   </label>
                 </div>
               </div>
@@ -4919,7 +4560,7 @@ export default function FacilitiesSetupPage() {
                   className="btn btn-primary px-5 py-2 text-sm font-medium flex items-center gap-2"
                 >
                   {saving && <Loader2 size={14} className="animate-spin" />}
-                  {editingClient ? "Update Client" : "Register Client"}
+                  {editingClient ? "Update Tenant" : "Register Tenant"}
                 </button>
               </div>
             </form>
@@ -5422,7 +5063,7 @@ export default function FacilitiesSetupPage() {
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Facilities Technician"
+                  placeholder="e.g. Property Technician"
                   value={positionForm.title}
                   onChange={(e) => setPositionForm({ ...positionForm, title: e.target.value })}
                   className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:ring-blue-500"
@@ -5450,7 +5091,7 @@ export default function FacilitiesSetupPage() {
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. Facilities Operations"
+                    placeholder="e.g. Property Operations"
                     value={positionForm.department}
                     onChange={(e) => setPositionForm({ ...positionForm, department: e.target.value })}
                     className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-xs text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:ring-blue-500"

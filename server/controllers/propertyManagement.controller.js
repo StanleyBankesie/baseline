@@ -1087,9 +1087,16 @@ export async function calculateOwnerDistribution(req, res, next) {
        WHERE company_id = ? AND property_id = ? AND DATE_FORMAT(expense_date, '%Y-%m') = ?`,
       [companyId, property_id, period]
     );
+    const [pmExpRow] = await query(
+      `SELECT COALESCE(SUM(amount), 0) AS pm_expenses
+       FROM pm_property_expenses
+       WHERE company_id = ? AND property_id = ? AND DATE_FORMAT(expense_date, '%Y-%m') = ?
+         AND status IN ('APPROVED', 'PAID') AND billed_to_tenants = 0`,
+      [companyId, property_id, period]
+    );
 
     const grossIncome = toNum(incRow?.collected);
-    const totalExpenses = toNum(expRow?.expenses);
+    const totalExpenses = toNum(expRow?.expenses) + toNum(pmExpRow?.pm_expenses);
     const netBeforeFee = Math.max(0, grossIncome - totalExpenses);
     const created = [];
 
@@ -1436,17 +1443,47 @@ export async function getLandlordStatement(req, res, next) {
    ========================================================================= */
 export async function createPmMaintenanceRequest(req, res, next) {
   try {
+    await ensurePropertyManagementTables();
     const { companyId, branchId, userName } = getScope(req);
-    const { property_id, space_id, subject, description, priority = "MEDIUM", service_category = "GENERAL_MAINTENANCE", requester_name } = req.body;
+    const {
+      property_id,
+      space_id,
+      tenant_id,
+      subject,
+      description,
+      priority = "MEDIUM",
+      service_category = "GENERAL_MAINTENANCE",
+      requester_name,
+      charge_to = "OWNER",
+      estimated_cost = 0,
+      vendor_name,
+      preferred_access_time,
+    } = req.body;
     if (!property_id || !subject?.trim()) {
       return res.status(400).json({ success: false, message: "property_id and subject are required" });
     }
     const ticketNo = `TKT-PM-${Date.now().toString().slice(-6)}`;
     const [result] = await pool.query(
       `INSERT INTO fm_helpdesk_tickets
-       (company_id, branch_id, ticket_no, source_channel, property_id, space_id, service_category, subject, description, priority, status, requester_name)
-       VALUES (?, ?, ?, 'WEB_PORTAL', ?, ?, ?, ?, ?, ?, 'OPEN', ?)`,
-      [companyId, branchId, ticketNo, property_id, space_id || null, service_category, subject.trim(), description || null, priority, requester_name || userName]
+       (company_id, branch_id, ticket_no, source_channel, property_id, space_id, tenant_id, service_category, subject, description, priority, status, requester_name, charge_to, estimated_cost, vendor_name, preferred_access_time)
+       VALUES (?, ?, ?, 'WEB_PORTAL', ?, ?, ?, ?, ?, ?, ?, 'NEW', ?, ?, ?, ?, ?)`,
+      [
+        companyId,
+        branchId,
+        ticketNo,
+        property_id,
+        space_id || null,
+        tenant_id || null,
+        service_category,
+        subject.trim(),
+        description || null,
+        priority,
+        requester_name || userName,
+        charge_to,
+        toNum(estimated_cost, 0),
+        vendor_name || null,
+        preferred_access_time || null,
+      ]
     );
     res.status(201).json({ success: true, id: result.insertId, ticket_no: ticketNo });
   } catch (err) {
@@ -1797,6 +1834,630 @@ export async function postDistributionToFinance(req, res, next) {
 
     await conn.commit();
     res.json({ success: true, fin_voucher_id: voucherId, fin_voucher_no: voucherNo, fin_account_id: ownerAccId });
+  } catch (err) {
+    await conn.rollback();
+    next(err);
+  } finally {
+    conn.release();
+  }
+}
+
+/* =========================================================================
+   11. TENANT COMMUNICATIONS UPDATE / DELETE
+   ========================================================================= */
+export async function updateTenantCommunication(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId } = getScope(req);
+    const { id } = req.params;
+    const { status, comm_type, subject, message } = req.body;
+    await pool.query(
+      `UPDATE pm_tenant_communications
+       SET status = COALESCE(?, status),
+           comm_type = COALESCE(?, comm_type),
+           subject = COALESCE(?, subject),
+           message = COALESCE(?, message)
+       WHERE id = ? AND company_id = ?`,
+      [status || null, comm_type || null, subject || null, message || null, id, companyId]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteTenantCommunication(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId } = getScope(req);
+    await pool.query(`DELETE FROM pm_tenant_communications WHERE id = ? AND company_id = ?`, [req.params.id, companyId]);
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/* =========================================================================
+   12. PROPERTY MAINTENANCE & TENANT WORK ORDERS
+   ========================================================================= */
+export async function listPmMaintenanceRequests(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId } = getScope(req);
+    const { property_id, status, priority } = req.query;
+    const conditions = ["t.company_id = ?"];
+    const params = [companyId];
+    if (property_id && property_id !== "ALL") {
+      conditions.push("t.property_id = ?");
+      params.push(property_id);
+    }
+    if (status && status !== "ALL") {
+      conditions.push("t.status = ?");
+      params.push(status);
+    }
+    if (priority && priority !== "ALL") {
+      conditions.push("t.priority = ?");
+      params.push(priority);
+    }
+    const rows = await query(
+      `SELECT t.*, p.property_name, s.space_name, tr.tenant_name
+       FROM fm_helpdesk_tickets t
+       LEFT JOIN fm_properties p ON p.id = t.property_id
+       LEFT JOIN fm_spaces s ON s.id = t.space_id
+       LEFT JOIN fm_tenant_records tr ON tr.id = t.tenant_id
+       WHERE ${conditions.join(" AND ")}
+       ORDER BY t.created_at DESC`,
+      params
+    );
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updatePmMaintenanceRequest(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId } = getScope(req);
+    const { id } = req.params;
+    const {
+      status,
+      priority,
+      assigned_to_name,
+      vendor_name,
+      charge_to,
+      estimated_cost,
+      actual_cost,
+      resolution_notes,
+    } = req.body;
+    const resolvedAt = status === "RESOLVED" || status === "CLOSED" ? new Date() : null;
+    await pool.query(
+      `UPDATE fm_helpdesk_tickets
+       SET status = COALESCE(?, status),
+           priority = COALESCE(?, priority),
+           assigned_to_name = COALESCE(?, assigned_to_name),
+           vendor_name = COALESCE(?, vendor_name),
+           charge_to = COALESCE(?, charge_to),
+           estimated_cost = COALESCE(?, estimated_cost),
+           actual_cost = COALESCE(?, actual_cost),
+           resolution_notes = COALESCE(?, resolution_notes),
+           resolved_at = COALESCE(?, resolved_at)
+       WHERE id = ? AND company_id = ?`,
+      [
+        status || null,
+        priority || null,
+        assigned_to_name !== undefined ? assigned_to_name : null,
+        vendor_name !== undefined ? vendor_name : null,
+        charge_to || null,
+        estimated_cost !== undefined ? toNum(estimated_cost) : null,
+        actual_cost !== undefined ? toNum(actual_cost) : null,
+        resolution_notes !== undefined ? resolution_notes : null,
+        resolvedAt,
+        id,
+        companyId,
+      ]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deletePmMaintenanceRequest(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId } = getScope(req);
+    await pool.query(`DELETE FROM fm_helpdesk_tickets WHERE id = ? AND company_id = ?`, [req.params.id, companyId]);
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/* =========================================================================
+   13. PROPERTY & UNIT INSPECTIONS (MOVE-IN / MOVE-OUT / ROUTINE)
+   ========================================================================= */
+export async function listInspections(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId } = getScope(req);
+    const { property_id, inspection_type, status } = req.query;
+    const conditions = ["i.company_id = ?"];
+    const params = [companyId];
+    if (property_id && property_id !== "ALL") {
+      conditions.push("i.property_id = ?");
+      params.push(property_id);
+    }
+    if (inspection_type && inspection_type !== "ALL") {
+      conditions.push("i.inspection_type = ?");
+      params.push(inspection_type);
+    }
+    if (status && status !== "ALL") {
+      conditions.push("i.status = ?");
+      params.push(status);
+    }
+    const rows = await query(
+      `SELECT i.*, p.property_name, s.space_name, t.tenant_name
+       FROM pm_inspections i
+       LEFT JOIN fm_properties p ON p.id = i.property_id
+       LEFT JOIN fm_spaces s ON s.id = i.space_id
+       LEFT JOIN fm_tenant_records t ON t.id = i.tenant_id
+       WHERE ${conditions.join(" AND ")}
+       ORDER BY i.scheduled_date DESC, i.id DESC`,
+      params
+    );
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createInspection(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId, branchId, userName } = getScope(req);
+    const {
+      property_id,
+      space_id,
+      tenant_id,
+      inspection_type = "ROUTINE",
+      scheduled_date,
+      inspector_name,
+      tenant_present = 0,
+      overall_condition = "GOOD",
+      checklist_items = [],
+      summary_notes,
+    } = req.body;
+    if (!property_id || !scheduled_date) {
+      return res.status(400).json({ success: false, message: "property_id and scheduled_date are required" });
+    }
+    const inspNo = `INSP-${Date.now().toString().slice(-6)}`;
+    const items = Array.isArray(checklist_items) ? checklist_items : [];
+    const totalDamageCost = items.reduce((s, it) => s + toNum(it.repair_cost, 0), 0);
+
+    const [result] = await pool.query(
+      `INSERT INTO pm_inspections
+       (company_id, branch_id, inspection_no, property_id, space_id, tenant_id, inspection_type, scheduled_date, inspector_name, tenant_present, overall_condition, status, checklist_items_json, total_damage_cost, summary_notes, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'SCHEDULED', ?, ?, ?, ?)`,
+      [
+        companyId,
+        branchId,
+        inspNo,
+        property_id,
+        space_id || null,
+        tenant_id || null,
+        inspection_type,
+        scheduled_date,
+        inspector_name || userName,
+        tenant_present ? 1 : 0,
+        overall_condition,
+        JSON.stringify(items),
+        totalDamageCost,
+        summary_notes || null,
+        userName,
+      ]
+    );
+    res.status(201).json({ success: true, id: result.insertId, inspection_no: inspNo });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateInspection(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId } = getScope(req);
+    const { id } = req.params;
+    const {
+      overall_condition,
+      status,
+      inspector_name,
+      tenant_present,
+      checklist_items,
+      summary_notes,
+    } = req.body;
+    const items = Array.isArray(checklist_items) ? checklist_items : null;
+    const totalDamageCost = items ? items.reduce((s, it) => s + toNum(it.repair_cost, 0), 0) : null;
+
+    await pool.query(
+      `UPDATE pm_inspections
+       SET overall_condition = COALESCE(?, overall_condition),
+           status = COALESCE(?, status),
+           inspector_name = COALESCE(?, inspector_name),
+           tenant_present = COALESCE(?, tenant_present),
+           checklist_items_json = COALESCE(?, checklist_items_json),
+           total_damage_cost = COALESCE(?, total_damage_cost),
+           summary_notes = COALESCE(?, summary_notes)
+       WHERE id = ? AND company_id = ?`,
+      [
+        overall_condition || null,
+        status || null,
+        inspector_name || null,
+        tenant_present !== undefined ? (tenant_present ? 1 : 0) : null,
+        items ? JSON.stringify(items) : null,
+        totalDamageCost,
+        summary_notes !== undefined ? summary_notes : null,
+        id,
+        companyId,
+      ]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function completeInspection(req, res, next) {
+  const conn = await pool.getConnection();
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId, branchId, userName } = getScope(req);
+    const { id } = req.params;
+    const {
+      overall_condition,
+      checklist_items,
+      summary_notes,
+      deduct_from_deposit = false,
+      create_work_order = false,
+    } = req.body;
+
+    await conn.beginTransaction();
+    const [rows] = await conn.query(
+      `SELECT * FROM pm_inspections WHERE id = ? AND company_id = ? LIMIT 1`,
+      [id, companyId]
+    );
+    const insp = rows[0];
+    if (!insp) {
+      await conn.rollback();
+      return res.status(404).json({ success: false, message: "Inspection not found" });
+    }
+
+    const items = Array.isArray(checklist_items)
+      ? checklist_items
+      : JSON.parse(insp.checklist_items_json || "[]");
+    const totalDamage = items.reduce((s, it) => s + toNum(it.repair_cost, 0), 0);
+    const tenantDamage = items
+      .filter((it) => (it.charge_to || "TENANT") === "TENANT")
+      .reduce((s, it) => s + toNum(it.repair_cost, 0), 0);
+
+    let depositDeductionId = insp.deposit_deduction_id || null;
+    if (deduct_from_deposit && insp.tenant_id && tenantDamage > 0 && !depositDeductionId) {
+      const [depRes] = await conn.query(
+        `INSERT INTO pm_security_deposits
+         (company_id, branch_id, property_id, tenant_id, space_id, txn_type, amount, reason, txn_date, reference_no, created_by)
+         VALUES (?, ?, ?, ?, ?, 'DEDUCTION', ?, ?, CURDATE(), ?, ?)`,
+        [
+          companyId,
+          branchId,
+          insp.property_id,
+          insp.tenant_id,
+          insp.space_id || null,
+          tenantDamage,
+          `Damage recovery from inspection ${insp.inspection_no}`,
+          insp.inspection_no,
+          userName,
+        ]
+      );
+      depositDeductionId = depRes.insertId;
+    }
+
+    let createdTicketNo = null;
+    if (create_work_order) {
+      const damagedItems = items.filter((it) => it.condition === "DAMAGED" || it.condition === "MISSING" || toNum(it.repair_cost) > 0);
+      if (damagedItems.length > 0) {
+        createdTicketNo = `TKT-INSP-${Date.now().toString().slice(-6)}`;
+        const desc = damagedItems
+          .map((it) => `${it.area || "Area"} - ${it.item}: ${it.condition} (${it.notes || "Repair needed"}, Est: ${toNum(it.repair_cost)})`)
+          .join("\n");
+        await conn.query(
+          `INSERT INTO fm_helpdesk_tickets
+           (company_id, branch_id, ticket_no, source_channel, property_id, space_id, tenant_id, service_category, subject, description, priority, status, requester_name, charge_to, estimated_cost)
+           VALUES (?, ?, ?, 'WEB_PORTAL', ?, ?, ?, 'INSPECTION_REPAIR', ?, ?, 'HIGH', 'NEW', ?, ?, ?)`,
+          [
+            companyId,
+            branchId,
+            createdTicketNo,
+            insp.property_id,
+            insp.space_id || null,
+            insp.tenant_id || null,
+            `Inspection Repairs (${insp.inspection_no})`,
+            desc,
+            userName,
+            tenantDamage > 0 ? "TENANT" : "OWNER",
+            totalDamage,
+          ]
+        );
+      }
+    }
+
+    await conn.query(
+      `UPDATE pm_inspections
+       SET status = 'COMPLETED',
+           completed_date = CURDATE(),
+           overall_condition = COALESCE(?, overall_condition),
+           checklist_items_json = ?,
+           total_damage_cost = ?,
+           deposit_deduction_id = ?,
+           summary_notes = COALESCE(?, summary_notes)
+       WHERE id = ? AND company_id = ?`,
+      [
+        overall_condition || null,
+        JSON.stringify(items),
+        totalDamage,
+        depositDeductionId,
+        summary_notes !== undefined ? summary_notes : null,
+        id,
+        companyId,
+      ]
+    );
+
+    await conn.commit();
+    res.json({
+      success: true,
+      total_damage_cost: totalDamage,
+      deposit_deduction_id: depositDeductionId,
+      ticket_no: createdTicketNo,
+    });
+  } catch (err) {
+    await conn.rollback();
+    next(err);
+  } finally {
+    conn.release();
+  }
+}
+
+export async function deleteInspection(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId } = getScope(req);
+    await pool.query(`DELETE FROM pm_inspections WHERE id = ? AND company_id = ?`, [req.params.id, companyId]);
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/* =========================================================================
+   14. PROPERTY OPERATING EXPENSES & CAM / UTILITY RECOVERY
+   ========================================================================= */
+export async function listPropertyExpenses(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId } = getScope(req);
+    const { property_id, category } = req.query;
+    const conditions = ["e.company_id = ?"];
+    const params = [companyId];
+    if (property_id && property_id !== "ALL") {
+      conditions.push("e.property_id = ?");
+      params.push(property_id);
+    }
+    if (category && category !== "ALL") {
+      conditions.push("e.category = ?");
+      params.push(category);
+    }
+    const rows = await query(
+      `SELECT e.*, p.property_name, s.space_name, o.owner_name, t.tenant_name AS target_tenant_name
+       FROM pm_property_expenses e
+       LEFT JOIN fm_properties p ON p.id = e.property_id
+       LEFT JOIN fm_spaces s ON s.id = e.space_id
+       LEFT JOIN pm_property_owners o ON o.id = e.owner_id
+       LEFT JOIN fm_tenant_records t ON t.id = e.target_tenant_id
+       WHERE ${conditions.join(" AND ")}
+       ORDER BY e.expense_date DESC, e.id DESC`,
+      params
+    );
+    res.json({ success: true, data: rows });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createPropertyExpense(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId, branchId, userName } = getScope(req);
+    const {
+      property_id,
+      space_id,
+      owner_id,
+      category = "MAINTENANCE",
+      vendor_name,
+      description,
+      expense_date,
+      amount,
+      recoverable_from_tenants = 0,
+      allocation_method = "EQUAL",
+      target_tenant_id,
+      status = "APPROVED",
+      reference_no,
+      notes,
+    } = req.body;
+    if (!property_id || !description?.trim() || !amount) {
+      return res.status(400).json({ success: false, message: "property_id, description, and amount are required" });
+    }
+    const expNo = `PEXP-${Date.now().toString().slice(-6)}`;
+    const [result] = await pool.query(
+      `INSERT INTO pm_property_expenses
+       (company_id, branch_id, expense_no, property_id, space_id, owner_id, category, vendor_name, description, expense_date, amount, recoverable_from_tenants, allocation_method, target_tenant_id, status, reference_no, notes, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        companyId,
+        branchId,
+        expNo,
+        property_id,
+        space_id || null,
+        owner_id || null,
+        category,
+        vendor_name || null,
+        description.trim(),
+        expense_date || new Date().toISOString().slice(0, 10),
+        toNum(amount),
+        recoverable_from_tenants ? 1 : 0,
+        allocation_method,
+        target_tenant_id || null,
+        status,
+        reference_no || null,
+        notes || null,
+        userName,
+      ]
+    );
+    res.status(201).json({ success: true, id: result.insertId, expense_no: expNo });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updatePropertyExpense(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId } = getScope(req);
+    const { id } = req.params;
+    const { status, category, description, amount, vendor_name, recoverable_from_tenants, allocation_method } = req.body;
+    await pool.query(
+      `UPDATE pm_property_expenses
+       SET status = COALESCE(?, status),
+           category = COALESCE(?, category),
+           description = COALESCE(?, description),
+           amount = COALESCE(?, amount),
+           vendor_name = COALESCE(?, vendor_name),
+           recoverable_from_tenants = COALESCE(?, recoverable_from_tenants),
+           allocation_method = COALESCE(?, allocation_method)
+       WHERE id = ? AND company_id = ?`,
+      [
+        status || null,
+        category || null,
+        description || null,
+        amount !== undefined ? toNum(amount) : null,
+        vendor_name !== undefined ? vendor_name : null,
+        recoverable_from_tenants !== undefined ? (recoverable_from_tenants ? 1 : 0) : null,
+        allocation_method || null,
+        id,
+        companyId,
+      ]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deletePropertyExpense(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId } = getScope(req);
+    await pool.query(`DELETE FROM pm_property_expenses WHERE id = ? AND company_id = ?`, [req.params.id, companyId]);
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function recoverExpenseToTenants(req, res, next) {
+  const conn = await pool.getConnection();
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId, branchId } = getScope(req);
+    const { id } = req.params;
+
+    await conn.beginTransaction();
+    const [expRows] = await conn.query(
+      `SELECT * FROM pm_property_expenses WHERE id = ? AND company_id = ? LIMIT 1`,
+      [id, companyId]
+    );
+    const exp = expRows[0];
+    if (!exp) {
+      await conn.rollback();
+      return res.status(404).json({ success: false, message: "Expense not found" });
+    }
+    if (exp.billed_to_tenants) {
+      await conn.rollback();
+      return res.status(400).json({ success: false, message: "Expense has already been recovered from tenants" });
+    }
+
+    let tenants = [];
+    if (exp.allocation_method === "DIRECT_TENANT" && exp.target_tenant_id) {
+      const [tRows] = await conn.query(
+        `SELECT t.*, s.area_sqm FROM fm_tenant_records t
+         LEFT JOIN fm_spaces s ON s.id = t.space_id
+         WHERE t.id = ? AND t.company_id = ?`,
+        [exp.target_tenant_id, companyId]
+      );
+      tenants = tRows;
+    } else {
+      const [tRows] = await conn.query(
+        `SELECT t.*, s.area_sqm FROM fm_tenant_records t
+         LEFT JOIN fm_spaces s ON s.id = t.space_id
+         WHERE t.company_id = ? AND t.property_id = ? AND t.occupancy_status IN ('ACTIVE_OCCUPIED','RENEWAL_PENDING')`,
+        [companyId, exp.property_id]
+      );
+      tenants = tRows;
+    }
+
+    if (tenants.length === 0) {
+      await conn.rollback();
+      return res.status(400).json({ success: false, message: "No active tenants found to allocate this expense" });
+    }
+
+    const totalArea = tenants.reduce((s, t) => s + Math.max(1, toNum(t.area_sqm, 1)), 0);
+    const totalAmt = toNum(exp.amount);
+    const createdBills = [];
+
+    for (const t of tenants) {
+      let share = totalAmt / tenants.length;
+      if (exp.allocation_method === "BY_AREA" && totalArea > 0) {
+        share = (totalAmt * Math.max(1, toNum(t.area_sqm, 1))) / totalArea;
+      } else if (exp.allocation_method === "DIRECT_TENANT") {
+        share = totalAmt;
+      }
+      share = Math.round(share * 100) / 100;
+      const billNo = `CAM-${Date.now().toString().slice(-5)}-${t.id}`;
+      await conn.query(
+        `INSERT INTO fm_service_bills
+         (company_id, branch_id, bill_no, property_id, tenant_id, space_id, client_name, bill_category, bill_date, due_date, subtotal, tax_amount, total_amount, paid_amount, balance_due, status, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'CAM_RECOVERY', CURDATE(), DATE_ADD(CURDATE(), INTERVAL 14 DAY), ?, 0, ?, 0, ?, 'ISSUED', ?)`,
+        [
+          companyId,
+          branchId || 1,
+          billNo,
+          exp.property_id,
+          t.id,
+          t.space_id || null,
+          t.tenant_name,
+          share,
+          share,
+          share,
+          `CAM / Expense Recovery: ${exp.description} (${exp.expense_no})`,
+        ]
+      );
+      createdBills.push(billNo);
+    }
+
+    await conn.query(
+      `UPDATE pm_property_expenses SET billed_to_tenants = 1, status = 'RECOVERED' WHERE id = ? AND company_id = ?`,
+      [id, companyId]
+    );
+    await conn.commit();
+    res.json({ success: true, bills_created: createdBills.length, bill_nos: createdBills });
   } catch (err) {
     await conn.rollback();
     next(err);

@@ -1,9 +1,27 @@
 import { pool, query } from "../db/pool.js";
+import { ensurePropertyManagementTables } from "../utils/propertyManagementTables.js";
+import { httpError } from "../utils/httpError.js";
 
 function getScope(req) {
   const companyId = req.scope?.companyId || req.user?.company_id || 1;
   const branchId = req.scope?.branchId || req.user?.branch_id || null;
   return { companyId, branchId };
+}
+
+const TENANT_SERVICE_CATEGORIES = new Set([
+  "SANITATION",
+  "WASTE",
+  "WATER",
+  "ELECTRICITY",
+  "SECURITY",
+  "CLEANING",
+  "OTHER",
+]);
+
+function isValidDateOnly(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
 /**
@@ -216,6 +234,124 @@ export async function createFMServiceBill(req, res) {
     res.status(500).json({ success: false, message: err.message });
   } finally {
     conn.release();
+  }
+}
+
+export async function createTenantServiceBill(req, res, next) {
+  let conn;
+  let transactionStarted = false;
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId, branchId } = getScope(req);
+    const body = req.body || {};
+    const tenantId = Number(body.tenant_id);
+    const serviceCategory = String(body.service_category || "").trim().toUpperCase();
+    const description = String(body.description || "").trim();
+    const amount = Number(body.amount);
+    const billDate = String(body.bill_date || new Date().toISOString().slice(0, 10));
+    const dueDate = String(body.due_date || "").trim() || null;
+    const billingPeriod = String(body.billing_period || "").trim() || null;
+    const notes = String(body.notes || "").trim() || null;
+
+    if (!Number.isSafeInteger(tenantId) || tenantId <= 0) {
+      throw httpError(400, "VALIDATION_ERROR", "Select a valid tenant.");
+    }
+    if (!TENANT_SERVICE_CATEGORIES.has(serviceCategory)) {
+      throw httpError(400, "VALIDATION_ERROR", "Select a supported service category.");
+    }
+    if (!description || description.length > 255) {
+      throw httpError(400, "VALIDATION_ERROR", "Enter a service description of 1 to 255 characters.");
+    }
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999999.99) {
+      throw httpError(400, "VALIDATION_ERROR", "Enter a valid service amount greater than zero.");
+    }
+    if (!isValidDateOnly(billDate) || (dueDate && !isValidDateOnly(dueDate))) {
+      throw httpError(400, "VALIDATION_ERROR", "Enter valid bill and due dates.");
+    }
+    if (billingPeriod && billingPeriod.length > 20) {
+      throw httpError(400, "VALIDATION_ERROR", "Billing period must be 20 characters or fewer.");
+    }
+
+    const [tenants] = await query(
+      `SELECT t.id, t.property_id, t.space_id, t.client_id, t.tenant_name
+         FROM fm_tenant_records t
+        WHERE t.id = ? AND t.company_id = ?
+          AND t.occupancy_status IN ('ACTIVE_OCCUPIED', 'RENEWAL_PENDING')
+        LIMIT 1`,
+      [tenantId, companyId]
+    );
+    const tenant = tenants[0];
+    if (!tenant) {
+      throw httpError(404, "TENANT_NOT_FOUND", "The selected tenant is not actively occupying a property.");
+    }
+    if (!tenant.client_id) {
+      throw httpError(409, "TENANT_CUSTOMER_LINK_REQUIRED", "Link this tenant to a customer account before issuing a portal bill.");
+    }
+
+    const [customers] = await query(
+      "SELECT id FROM sal_customers WHERE id = ? AND company_id = ? LIMIT 1",
+      [tenant.client_id, companyId]
+    );
+    if (!customers[0]) {
+      throw httpError(409, "TENANT_CUSTOMER_LINK_REQUIRED", "The tenant's customer account is unavailable.");
+    }
+
+    const totalAmount = Math.round(amount * 100) / 100;
+    if (totalAmount <= 0) {
+      throw httpError(400, "VALIDATION_ERROR", "The service amount must be at least GHS 0.01.");
+    }
+    const billNo = await getNextFMBillNumber(companyId);
+    conn = await pool.getConnection();
+    await conn.beginTransaction();
+    transactionStarted = true;
+
+    const [billResult] = await conn.query(
+      `INSERT INTO fm_service_bills (
+        company_id, branch_id, bill_no, bill_date, due_date, property_id,
+        client_id, client_name, tenant_id, space_id, bill_category, billing_period,
+        subtotal, tax_amount, discount_amount, total_amount, paid_amount, balance_due,
+        status, payment_status, payment_method, notes, created_by
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, 0, ?, 'POSTED', 'UNPAID', 'Online Payment', ?, ?)`,
+      [
+        companyId,
+        branchId,
+        billNo,
+        billDate,
+        dueDate,
+        tenant.property_id,
+        tenant.client_id,
+        tenant.tenant_name,
+        tenant.id,
+        tenant.space_id || null,
+        serviceCategory,
+        billingPeriod,
+        totalAmount,
+        totalAmount,
+        notes,
+        req.user?.username || req.user?.name || "Admin",
+      ]
+    );
+
+    await conn.query(
+      `INSERT INTO fm_service_bill_details (
+        bill_id, item_seq, description, quantity, uom, unit_price,
+        discount_percent, tax_amount, total_amount, notes
+      ) VALUES (?, 1, ?, 1, 'SERVICE', ?, 0, 0, ?, ?)`,
+      [billResult.insertId, description, totalAmount, totalAmount, notes]
+    );
+
+    await conn.commit();
+    transactionStarted = false;
+    res.status(201).json({
+      success: true,
+      id: billResult.insertId,
+      bill_no: billNo,
+    });
+  } catch (err) {
+    if (conn && transactionStarted) await conn.rollback();
+    next(err);
+  } finally {
+    if (conn) conn.release();
   }
 }
 

@@ -16,6 +16,8 @@ import { GpsTrackingProvider } from "./context/GpsTrackingContext.jsx";
 import ProtectedRoute from "./auth/ProtectedRoute.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 const LoginPage = React.lazy(() => import("./pages/LoginPage.jsx"));
+const TenantPortalLoginPage = React.lazy(() => import("./tenant/TenantPortalLoginPage.jsx"));
+const TenantPortalDashboardPage = React.lazy(() => import("./tenant/TenantPortalDashboardPage.jsx"));
 const ForgotPasswordRequest = React.lazy(() => import("./pages/ForgotPasswordRequest.jsx"));
 const ResetPasswordPage = React.lazy(() => import("./pages/ResetPasswordPage.jsx"));
 const PrivacyPolicy = React.lazy(() => import("./pages/PrivacyPolicy.jsx"));
@@ -109,6 +111,15 @@ export default function App() {
 
                 <React.Suspense fallback={null}>
                   <Routes>
+                    <Route
+                      path="/tenant/login"
+                      element={<ErrorBoundary><TenantPortalLoginPage /></ErrorBoundary>}
+                    />
+                    <Route
+                      path="/tenant/dashboard"
+                      element={<ErrorBoundary><TenantPortalDashboardPage /></ErrorBoundary>}
+                    />
+                    <Route path="/tenant/*" element={<Navigate to="/tenant/login" replace />} />
                     <Route path="/login" element={
                       <ErrorBoundary><LoginPage /></ErrorBoundary>
                     } />

@@ -61,6 +61,7 @@ import biometricRoutes from "./routes/biometric.routes.js";
 import licenseRoutes from "./routes/license.routes.js";
 import paymentPackageRoutes from "./routes/paymentPackages.js";
 import userNotesRoutes from "./routes/user-notes.routes.js";
+import tenantPortalRoutes from "./routes/tenantPortal.routes.js";
 import { requireLicense } from "./middleware/license.middleware.js";
 import { initializeSocket } from "./utils/socket.js";
 import {
@@ -282,14 +283,16 @@ app.use((req, res, next) => {
 app.use((req, res, next) => {
   const isProd =
     String(process.env.NODE_ENV || "").toLowerCase() === "production";
-  const connectSrc = process.env.CSP_CONNECT_SRC || "'self' wss: ws:";
-  const scriptSrc =
+  const googleIdentityOrigin = "https://accounts.google.com";
+  const connectSrc = `${process.env.CSP_CONNECT_SRC || "'self' wss: ws:"} ${googleIdentityOrigin}/gsi/`;
+  const scriptSrcBase =
     isProd && String(process.env.CSP_ALLOW_EVAL || "").trim() !== "1"
       ? "'self'"
       : "'self' 'unsafe-eval'";
+  const scriptSrc = `${scriptSrcBase} ${googleIdentityOrigin}/gsi/client`;
   res.setHeader(
     "Content-Security-Policy",
-    `default-src 'self'; script-src ${scriptSrc}; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; font-src 'self' data: https://cdn.jsdelivr.net; connect-src ${connectSrc};`,
+    `default-src 'self'; script-src ${scriptSrc}; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net ${googleIdentityOrigin}/gsi/style; img-src 'self' data: blob: https:; font-src 'self' data: https://cdn.jsdelivr.net; connect-src ${connectSrc}; frame-src 'self' ${googleIdentityOrigin}/gsi/;`,
   );
   next();
 });
@@ -1099,6 +1102,7 @@ const apiPaths = [
   { path: "/visitors", router: visitorsRoutes },
   { path: "/biometrics", router: biometricRoutes },
   { path: "/hr/biometrics", router: biometricRoutes },
+  { path: "/tenant", router: tenantPortalRoutes },
   { path: "/user-notes", router: userNotesRoutes },
 ];
 

@@ -31,34 +31,7 @@ export default function TenantCollectionsPage() {
     const intervalId = setInterval(() => loadBills({ silent: true }), 30000);
     const onFocus = () => loadBills({ silent: true });
     window.addEventListener("focus", onFocus);
-    const handleRecordPayment = async (e) => {
-    e.preventDefault();
-    if (!payTarget) return;
-    setPaying(true);
-    try {
-      await api.post(`/facilities/pm/bills/${payTarget.id}/record-payment`, payForm);
-      toast.success("Payment recorded and allocated");
-      setPayTarget(null);
-      loadBills({ silent: true });
-    } catch (err) {
-      toast.error(err?.response?.data?.message || "Failed to record payment");
-    } finally {
-      setPaying(false);
-    }
-  };
-
-  const handleApplyLateFee = async (bill) => {
-    if (!window.confirm(`Apply configured late payment fee to ${bill.bill_no}?`)) return;
-    try {
-      const res = await api.post(`/facilities/pm/bills/${bill.id}/apply-late-fee`, {});
-      toast.success(`Late fee of ${fmtNum(res.data?.late_fee_added)} applied`);
-      loadBills({ silent: true });
-    } catch (err) {
-      toast.error(err?.response?.data?.message || "Failed to apply late fee");
-    }
-  };
-
-  return () => {
+    return () => {
       clearInterval(intervalId);
       window.removeEventListener("focus", onFocus);
     };
@@ -110,34 +83,7 @@ export default function TenantCollectionsPage() {
       if (bucketFilter === "OPEN" && b.balance <= 0) return false;
       if (bucketFilter !== "ALL" && bucketFilter !== "OPEN" && b.bucket !== bucketFilter) return false;
       if (!q) return true;
-      const handleRecordPayment = async (e) => {
-    e.preventDefault();
-    if (!payTarget) return;
-    setPaying(true);
-    try {
-      await api.post(`/facilities/pm/bills/${payTarget.id}/record-payment`, payForm);
-      toast.success("Payment recorded and allocated");
-      setPayTarget(null);
-      loadBills({ silent: true });
-    } catch (err) {
-      toast.error(err?.response?.data?.message || "Failed to record payment");
-    } finally {
-      setPaying(false);
-    }
-  };
-
-  const handleApplyLateFee = async (bill) => {
-    if (!window.confirm(`Apply configured late payment fee to ${bill.bill_no}?`)) return;
-    try {
-      const res = await api.post(`/facilities/pm/bills/${bill.id}/apply-late-fee`, {});
-      toast.success(`Late fee of ${fmtNum(res.data?.late_fee_added)} applied`);
-      loadBills({ silent: true });
-    } catch (err) {
-      toast.error(err?.response?.data?.message || "Failed to apply late fee");
-    }
-  };
-
-  return (
+      return (
         String(b.bill_no || "").toLowerCase().includes(q) ||
         String(b.customer_name || b.tenant_name || b.client_name || "").toLowerCase().includes(q) ||
         String(b.property_name || "").toLowerCase().includes(q)
@@ -190,8 +136,8 @@ export default function TenantCollectionsPage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Link to="/property-management/servicebilling/new" className="btn btn-primary btn-sm">
-            New Service Bill
+          <Link to="/property-management/tenant-service-bills/new" className="btn btn-primary btn-sm">
+            Create Tenant Service Bill
           </Link>
         </div>
       </div>

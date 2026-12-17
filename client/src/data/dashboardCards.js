@@ -118,8 +118,9 @@ export const DASHBOARD_CARDS = {
   ],
   "property-management": [
     { key: "pm-properties", label: "Managed Properties" },
-    { key: "pm-spaces", label: "Occupied Spaces" },
+    { key: "pm-spaces", label: "Rented Spaces / Rooms" },
     { key: "pm-contracts", label: "Active Client Contracts" },
+    { key: "pm-unoccupied", label: "Unoccupied Rooms" },
     { key: "pm-billing", label: "Recurring Service Billing" },
   ],
   facilities: [

@@ -1,0 +1,1 @@
+let r=null;function o(){return typeof window<"u"&&window.Chart?Promise.resolve(window.Chart):r||(r=new Promise((n,t)=>{const e=document.createElement("script");e.src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js",e.async=!0,e.onload=()=>n(window.Chart),e.onerror=t,document.head.appendChild(e)}),r)}export{o as l};

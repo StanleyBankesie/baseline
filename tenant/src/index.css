@@ -1,0 +1,152 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 #f1f5f9;
+}
+
+@layer base {
+  :root {
+    --brand: 14 54 70;
+    --brand-gold: 251 190 35;
+  }
+
+  html {
+    min-width: 320px;
+  }
+
+  body {
+    @apply antialiased font-sans text-sm text-slate-900 dark:text-slate-100 bg-slate-50 dark:bg-[#0b0f19];
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+  }
+
+  label {
+    font-weight: 600;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font-family: inherit;
+    font-size: 0.875rem;
+  }
+
+  ::selection {
+    color: #061a22;
+    background: rgb(251 190 35 / 55%);
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex min-h-[42px] items-center justify-center rounded-xl bg-brand-900 px-5 py-2.5 font-medium text-white shadow-sm transition-all duration-150 hover:bg-brand-800 hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900/40 focus-visible:ring-offset-2;
+  }
+
+  .tenant-auth-submit {
+    @apply bg-gold-500 text-slate-950 hover:bg-gold-600 focus-visible:ring-gold-500/40;
+  }
+
+  .btn-outline {
+    @apply inline-flex min-h-[42px] items-center justify-center rounded-xl border border-brand-900/30 bg-white px-5 py-2.5 font-medium text-brand-900 transition-all duration-150 hover:bg-brand-50 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-900/40 focus-visible:ring-offset-2 dark:border-brand-400/40 dark:bg-slate-900 dark:text-brand-300 dark:hover:bg-brand-950/20;
+  }
+
+  .btn-ghost {
+    @apply inline-flex min-h-[40px] items-center justify-center rounded-xl px-4 py-2 text-slate-600 transition-colors hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800;
+  }
+
+  .input {
+    @apply block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 shadow-sm outline-none transition-all focus:border-brand-900 focus:ring-2 focus:ring-brand-900/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-brand-400;
+  }
+
+  .select {
+    @apply block min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition-all focus:border-brand-900 focus:ring-2 focus:ring-brand-900/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-brand-400;
+  }
+
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border;
+  }
+
+  .badge-success {
+    @apply bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800;
+  }
+
+  .badge-error {
+    @apply bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800;
+  }
+
+  .badge-info {
+    @apply bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800;
+  }
+
+  .card {
+    @apply rounded-2xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900;
+    box-shadow: 0 1px 3px 0 rgb(15 23 42 / 6%), 0 1px 2px -1px rgb(15 23 42 / 5%);
+  }
+
+  .table thead th {
+    @apply border-b border-gold-600 bg-gold-500 px-4 py-3 text-left text-xs font-semibold tracking-normal text-slate-950;
+  }
+
+  .table td {
+    @apply border-b border-slate-200 px-4 py-3 text-sm text-slate-900 dark:border-slate-700 dark:text-slate-100;
+  }
+
+  .table thead th {
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  .tenant-auth-brand-panel {
+    background-color: #061a22;
+  }
+
+  .tenant-auth-mobile-brand {
+    border-bottom: 1px solid rgb(226 232 240 / 75%);
+  }
+
+  .dark .tenant-auth-mobile-brand {
+    border-bottom-color: rgb(51 65 85 / 75%);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .table thead th {
+    border-color: #b88714;
+    background-color: #d49e1a;
+    color: #020617;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #0f172a;
+  }
+
+  * {
+    scrollbar-color: #475569 #0f172a;
+  }
+}
+
+.tenant-auth-shell {
+  box-shadow: 0 20px 25px -5px rgb(15 23 42 / 10%), 0 10px 10px -5px rgb(15 23 42 / 4%);
+}

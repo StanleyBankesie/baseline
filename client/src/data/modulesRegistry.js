@@ -314,6 +314,7 @@ export const MODULES_REGISTRY = {
       { key: "setup", label: "Property & Space Setup", type: "feature" },
       { key: "spaces", label: "Spaces & Units Directory", type: "feature" },
       { key: "tenants", label: "Tenant & Lease Occupancy", type: "feature" },
+      { key: "visitors-log", label: "Visitors Log Book", type: "feature" },
       { key: "rent-roll", label: "Lease Renewals & Rent Roll", type: "feature" },
       { key: "bookings", label: "Room & Space Bookings", type: "feature" },
       { key: "space-occupancy", label: "Space & Occupancy Overview", type: "feature" },

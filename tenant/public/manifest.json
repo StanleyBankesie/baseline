@@ -1,0 +1,25 @@
+{
+  "name": "OmniSuite Tenant Portal",
+  "short_name": "Tenant Portal",
+  "description": "Tenant portal for rent payments, bills, and property management",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0E3646",
+  "theme_color": "#0E3646",
+  "icons": [
+    {
+      "src": "/OMNISUITE_ICON_CLEAR.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/OMNISUITE_ICON_CLEAR.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -434,6 +434,11 @@ export default function Sidebar() {
           path: "/property-management/spaces",
         },
         {
+          key: "letting",
+          label: "Letting & Applications",
+          path: "/property-management/letting",
+        },
+        {
           key: "tenant-occupancy",
           label: "Tenant & Lease Occupancy",
           path: "/property-management/tenants",
@@ -442,6 +447,21 @@ export default function Sidebar() {
           key: "rent-roll",
           label: "Lease Renewals & Rent Roll",
           path: "/property-management/rent-roll",
+        },
+        {
+          key: "inspections",
+          label: "Property Inspections",
+          path: "/property-management/inspections",
+        },
+        {
+          key: "maintenance",
+          label: "Maintenance & Work Orders",
+          path: "/property-management/maintenance",
+        },
+        {
+          key: "communications",
+          label: "Notices & Communications",
+          path: "/property-management/communications",
         },
         {
           key: "space-bookings",
@@ -467,6 +487,16 @@ export default function Sidebar() {
           key: "collections",
           label: "Tenant Arrears & Collections",
           path: "/property-management/collections",
+        },
+        {
+          key: "deposits",
+          label: "Security Deposits & Escrow",
+          path: "/property-management/deposits",
+        },
+        {
+          key: "expenses",
+          label: "Property Expenses & CAM",
+          path: "/property-management/expenses",
         },
         {
           key: "occupancy-vacancy-report",

@@ -84,15 +84,15 @@ const getInitialSpaceForm = () => ({
 
   space_name: "",
 
-  floor_zone: "Ground Floor",
+  floor_zone: "",
 
-  space_type: "MEETING_ROOM",
+  space_type: "",
 
-  capacity: 10,
+  capacity: "",
 
-  area_sqm: 45,
+  area_sqm: "",
 
-  occupancy_status: "VACANT",
+  occupancy_status: "",
 
   notes: "",
 
@@ -139,12 +139,6 @@ export default function SpacesDirectoryPage() {
       const list = Array.isArray(res.data?.data) ? res.data.data : Array.isArray(res.data) ? res.data : [];
 
       setProperties(list);
-
-      if (list.length > 0) {
-
-        setForm((f) => ({ ...f, property_id: f.property_id || list[0].id }));
-
-      }
 
     } catch (e) {
 
@@ -396,157 +390,7 @@ export default function SpacesDirectoryPage() {
 
 
 
-      {/* KPI Stats */}
-
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Total Units</p>
-
-          <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{totalSpaces}</p>
-
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Usable Floor Area</p>
-
-          <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{totalArea.toLocaleString()} m²</p>
-
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Total Capacity</p>
-
-          <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{totalCapacity} Seats</p>
-
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Occupancy Rate</p>
-
-          <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
-
-            {totalSpaces > 0 ? Math.round((occupiedCount / totalSpaces) * 100) : 0}%
-
-          </p>
-
-        </div>
-
-      </div>
-
-
-
-      {/* Filters */}
-
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-        <div className="flex flex-wrap gap-3 items-end">
-
-          <div className="flex items-center gap-1.5 text-slate-400">
-
-            <Filter size={13} />
-
-            <span className="text-xs font-semibold text-slate-500">Filters</span>
-
-          </div>
-
-          <select
-
-            value={filters.propertyId}
-
-            onChange={(e) => setFilters((f) => ({ ...f, propertyId: e.target.value }))}
-
-            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
-
-          >
-
-            <option value="">All Properties</option>
-
-            {properties.map((p) => (
-
-              <option key={p.id} value={p.id}>{p.property_name}</option>
-
-            ))}
-
-          </select>
-
-          <select
-
-            value={filters.spaceType}
-
-            onChange={(e) => setFilters((f) => ({ ...f, spaceType: e.target.value }))}
-
-            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
-
-          >
-
-            <option value="">All Space Types</option>
-
-            {SPACE_TYPES.map((t) => (
-
-              <option key={t} value={t}>{t.replace(/_/g, " ")}</option>
-
-            ))}
-
-          </select>
-
-          <select
-
-            value={filters.status}
-
-            onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
-
-            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
-
-          >
-
-            <option value="">All Occupancy</option>
-
-            <option value="VACANT">Vacant</option>
-
-            <option value="OCCUPIED">Occupied</option>
-
-            <option value="RESERVED">Reserved</option>
-
-          </select>
-
-          <div className="flex-1 min-w-[200px] relative">
-
-            <Search size={12} className="absolute left-2.5 top-2.5 text-slate-400" />
-
-            <input
-
-              type="text"
-
-              placeholder="Search space name, zone, or floor..."
-
-              value={filters.search}
-
-              onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-7 pr-3 py-1.5 text-xs"
-
-            />
-
-          </div>
-
-          
-
-        </div>
-
-      </div>
-
-
-
-      {/* Spaces Table */}
-
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-
-              {/* Metric Stats Cards */}
+      {/* Metric Stats Cards */}
 
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
 
@@ -657,6 +501,112 @@ export default function SpacesDirectoryPage() {
         })}</MobileMovingCarousel>
 
 
+
+      {/* Filters */}
+
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+
+        <div className="flex flex-wrap gap-3 items-end">
+
+          <div className="flex items-center gap-1.5 text-slate-400">
+
+            <Filter size={13} />
+
+            <span className="text-xs font-semibold text-slate-500">Filters</span>
+
+          </div>
+
+          <select
+
+            value={filters.propertyId}
+
+            onChange={(e) => setFilters((f) => ({ ...f, propertyId: e.target.value }))}
+
+            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
+
+          >
+
+            <option value="">All Properties</option>
+
+            {properties.map((p) => (
+
+              <option key={p.id} value={p.id}>{p.property_name}</option>
+
+            ))}
+
+          </select>
+
+          <select
+
+            value={filters.spaceType}
+
+            onChange={(e) => setFilters((f) => ({ ...f, spaceType: e.target.value }))}
+
+            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
+
+          >
+
+            <option value="">All Space Types</option>
+
+            {SPACE_TYPES.map((t) => (
+
+              <option key={t} value={t}>{t.replace(/_/g, " ")}</option>
+
+            ))}
+
+          </select>
+
+          <select
+
+            value={filters.status}
+
+            onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}
+
+            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
+
+          >
+
+            <option value="">All Occupancy</option>
+
+            <option value="VACANT">Vacant</option>
+
+            <option value="OCCUPIED">Occupied</option>
+
+            <option value="RESERVED">Reserved</option>
+
+          </select>
+
+          <div className="flex-1 min-w-[200px] relative">
+
+            <Search size={12} className="absolute left-2.5 top-2.5 text-slate-400" />
+
+            <input
+
+              type="text"
+
+              placeholder="Search space name, zone, or floor..."
+
+              value={filters.search}
+
+              onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
+
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-7 pr-3 py-1.5 text-xs"
+
+            />
+
+          </div>
+
+          
+
+        </div>
+
+      </div>
+
+
+
+      {/* Spaces Table */}
+
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
 
       <div className="overflow-x-auto">
 
@@ -924,6 +874,8 @@ export default function SpacesDirectoryPage() {
 
                   >
 
+                    <option value="">Select Space Type...</option>
+
                     {SPACE_TYPES.map((t) => (
 
                       <option key={t} value={t}>{t.replace(/_/g, " ")}</option>
@@ -995,6 +947,8 @@ export default function SpacesDirectoryPage() {
                     className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 text-xs"
 
                   >
+
+                    <option value="">Select Status...</option>
 
                     <option value="VACANT">Vacant</option>
 

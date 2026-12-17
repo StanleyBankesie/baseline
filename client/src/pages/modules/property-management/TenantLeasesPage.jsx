@@ -247,18 +247,6 @@ export default function TenantOccupancyPage() {
 
 
 
-  const handleOpenCreateModal = () => {
-
-    setEditingTenant(null);
-
-    setForm(getInitialTenantForm());
-
-    setShowModal(true);
-
-  };
-
-
-
   const handleOpenEditModal = (t) => {
 
     setEditingTenant(t);
@@ -505,7 +493,7 @@ export default function TenantOccupancyPage() {
 
           <Link
 
-            to="/property-management/setup?tab=clients"
+            to="/property-management/setup?tab=tenants"
 
             className="btn btn-secondary text-xs py-2 px-3 inline-flex items-center gap-1.5"
 
@@ -521,7 +509,7 @@ export default function TenantOccupancyPage() {
 
             type="button"
 
-            onClick={handleOpenCreateModal}
+            onClick={() => navigate("/property-management/setup?tab=tenants&create=1")}
 
             className="btn btn-primary inline-flex items-center gap-1.5 text-sm py-2 px-3.5 shadow-sm active:scale-95 bg-emerald-600 hover:bg-emerald-500 text-white"
 
@@ -1046,7 +1034,7 @@ export default function TenantOccupancyPage() {
 
                   <Link
 
-                    to="/property-management/setup?tab=clients"
+                    to="/property-management/setup?tab=tenants"
 
                     target="_blank"
 
