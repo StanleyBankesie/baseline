@@ -14,7 +14,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 
 import { useNavigate, Link } from "react-router-dom";
 
-import { Users, Plus, ArrowLeft, Building2, Phone, Mail, Calendar, CheckCircle2, Filter, Search, RefreshCw, Eye, Trash2, Edit, Activity, Clock } from "lucide-react";
+import { Users, Plus, ArrowLeft, Building2, Phone, Mail, CheckCircle2, Filter, Search, RefreshCw, Eye, Trash2, Edit, Activity, Clock } from "lucide-react";
 
 import { api } from "../../../api/client.js";
 
@@ -95,8 +95,6 @@ export default function TenantOccupancyPage() {
   const [submitting, setSubmitting] = useState(false);
 
 
-
-  // Filters
 
   const [filters, setFilters] = useState({ propertyId: "", search: "" });
 
@@ -367,49 +365,26 @@ export default function TenantOccupancyPage() {
 
   };
 
-
-
   const filteredTenants = useMemo(() => {
+    const query = filters.search.trim().toLowerCase();
 
-    return tenants.filter((t) => {
-
-      if (filters.propertyId && String(t.property_id) !== String(filters.propertyId)) return false;
-
-      if (filters.search) {
-
-        const q = filters.search.toLowerCase();
-
-        const match =
-
-          (t.tenant_name && t.tenant_name.toLowerCase().includes(q)) ||
-
-          (t.contact_person && t.contact_person.toLowerCase().includes(q)) ||
-
-          (t.contact_email && t.contact_email.toLowerCase().includes(q)) ||
-
-          (t.occupied_rooms_or_units && t.occupied_rooms_or_units.toLowerCase().includes(q));
-
-        if (!match) return false;
-
+    return tenants.filter((tenant) => {
+      if (filters.propertyId && String(tenant.property_id) !== String(filters.propertyId)) {
+        return false;
       }
 
-      return true;
+      if (!query) {
+        return true;
+      }
 
+      return [
+        tenant.tenant_name,
+        tenant.contact_person,
+        tenant.contact_email,
+        tenant.occupied_rooms_or_units,
+      ].some((value) => String(value ?? "").toLowerCase().includes(query));
     });
-
-  }, [tenants, filters]);
-
-
-
-  // Aggregate metrics
-
-  const totalTenants = tenants.length;
-
-  const totalAllocatedSqm = tenants.reduce((sum, t) => sum + (parseFloat(t.allocated_space_sqm) || 0), 0);
-
-  const totalHeadcount = tenants.reduce((sum, t) => sum + (parseInt(t.headcount) || 0), 0);
-
-  const totalMonthlyCharge = tenants.reduce((sum, t) => sum + (parseFloat(t.monthly_service_charge) || 0), 0);
+  }, [tenants, filters.propertyId, filters.search]);
 
 
 
@@ -467,49 +442,12 @@ export default function TenantOccupancyPage() {
 
         <div className="flex items-center gap-2">
 
-          <Link
-
-            to="/property-management/space-occupancy/bookings"
-
-            className="btn btn-secondary text-xs py-2 px-3 inline-flex items-center gap-1.5"
-
-          >
-
-            <Calendar size={14} /> Room Bookings
-
-          </Link>
-
-          <Link
-
-            to="/property-management/setup?tab=spaces"
-
-            className="btn btn-secondary text-xs py-2 px-3 inline-flex items-center gap-1.5"
-
-          >
-
-            <Building2 size={14} /> Space &amp; Unit Setup
-
-          </Link>
-
-          <Link
-
-            to="/property-management/setup?tab=tenants"
-
-            className="btn btn-secondary text-xs py-2 px-3 inline-flex items-center gap-1.5"
-
-            title="Open Client Setup in Operational Setup"
-
-          >
-
-            <Building2 size={14} className="text-emerald-600" /> Client Setup in Setup Page ↗
-
-          </Link>
 
           <button
 
             type="button"
 
-            onClick={() => navigate("/property-management/setup?tab=tenants&create=1")}
+            onClick={() => navigate("/property-management/setup?tab=tenants&create=1&returnTo=tenant-occupancy")}
 
             className="btn btn-primary inline-flex items-center gap-1.5 text-sm py-2 px-3.5 shadow-sm active:scale-95 bg-emerald-600 hover:bg-emerald-500 text-white"
 
@@ -518,108 +456,6 @@ export default function TenantOccupancyPage() {
             <Plus size={15} /> Register Tenant
 
           </button>
-
-        </div>
-
-      </div>
-
-
-
-      {/* KPI Stats */}
-
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Active Tenants</p>
-
-          <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{totalTenants}</p>
-
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Leased Space</p>
-
-          <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{totalAllocatedSqm.toLocaleString()} m²</p>
-
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Tenant Headcount</p>
-
-          <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">{totalHeadcount} Staff</p>
-
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-          <p className="text-xs uppercase font-semibold text-slate-400 tracking-wider">Monthly Service Revenue</p>
-
-          <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">{totalMonthlyCharge.toLocaleString()}</p>
-
-        </div>
-
-      </div>
-
-
-
-      {/* Filters */}
-
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-        <div className="flex flex-wrap gap-3 items-end">
-
-          <div className="flex items-center gap-1.5 text-slate-400">
-
-            <Filter size={13} />
-
-            <span className="text-xs font-semibold text-slate-500">Filters</span>
-
-          </div>
-
-          <select
-
-            value={filters.propertyId}
-
-            onChange={(e) => setFilters((f) => ({ ...f, propertyId: e.target.value }))}
-
-            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
-
-          >
-
-            <option value="">All Properties</option>
-
-            {properties.map((p) => (
-
-              <option key={p.id} value={p.id}>{p.property_name}</option>
-
-            ))}
-
-          </select>
-
-          <div className="flex-1 min-w-[220px] relative">
-
-            <Search size={12} className="absolute left-2.5 top-2.5 text-slate-400" />
-
-            <input
-
-              type="text"
-
-              placeholder="Search tenant name, contact person, or unit..."
-
-              value={filters.search}
-
-              onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-7 pr-3 py-1.5 text-xs"
-
-            />
-
-          </div>
-
-          
 
         </div>
 
@@ -666,6 +502,39 @@ export default function TenantOccupancyPage() {
         />
       ) : (
         <>
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <div className="flex flex-wrap gap-3 items-end">
+          <div className="flex items-center gap-1.5 text-slate-400">
+            <Filter size={13} />
+            <span className="text-xs font-semibold text-slate-500">Filters</span>
+          </div>
+
+          <select
+            aria-label="Filter by property"
+            value={filters.propertyId}
+            onChange={(event) => setFilters((current) => ({ ...current, propertyId: event.target.value }))}
+            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
+          >
+            <option value="">All Properties</option>
+            {properties.map((property) => (
+              <option key={property.id} value={property.id}>{property.property_name}</option>
+            ))}
+          </select>
+
+          <div className="flex-1 min-w-[220px] relative">
+            <Search size={12} className="absolute left-2.5 top-2.5 text-slate-400" />
+            <input
+              aria-label="Search tenants"
+              type="search"
+              placeholder="Search tenant name, contact person, or unit..."
+              value={filters.search}
+              onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-7 pr-3 py-1.5 text-xs"
+            />
+          </div>
+        </div>
+      </div>
+
       {/* Tenants Table */}
 
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
@@ -828,7 +697,9 @@ export default function TenantOccupancyPage() {
 
                 <tr>
 
-                  <td colSpan="10" className="text-center py-10 text-slate-400 italic">No tenant records found.</td>
+                  <td colSpan="10" className="text-center py-10 text-slate-400 italic">
+                    {tenants.length === 0 ? "No tenant records found." : "No tenant records match these filters."}
+                  </td>
 
                 </tr>
 

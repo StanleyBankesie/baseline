@@ -51239,3 +51239,16 @@ TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterato
     at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:530:12)
     at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
 --------------------------------------------------------------------------------
+
+[2026-12-17T08:01:13.375Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 55161
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
