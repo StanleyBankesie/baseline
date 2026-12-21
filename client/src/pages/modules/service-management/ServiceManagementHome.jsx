@@ -4,10 +4,11 @@
  */
 
 import React from "react";
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes, Navigate } from "react-router-dom";
 import ModuleDashboard from "../../../components/ModuleDashboard.jsx";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 import { api } from "../../../api/client.js";
+import { moduleCardAnalytics } from "../../../data/moduleCardAnalytics.js";
 
 import CustomerServiceRequestsList from "./service-requests/CustomerServiceRequestsList.jsx";
 import SupplierServiceRequestsList from "./service-requests/SupplierServiceRequestsList.jsx";
@@ -26,8 +27,6 @@ import ServiceInvoiceList from "./service-invoices/ServiceInvoiceList.jsx";
 import ServiceInvoiceForm from "./service-invoices/ServiceInvoiceForm.jsx";
 import ServiceParametersPage from "./setup/ServiceParametersPage.jsx";
 import ServiceReportsPage from "./reports/ServiceReportsPage.jsx";
-import PropertiesList from "../maintenance/properties/PropertiesList.jsx";
-import FMContractsList from "../maintenance/fm-contracts/FMContractsList.jsx";
 import FieldTechnicianJobCard from "../maintenance/field-service/FieldTechnicianJobCard.jsx";
 import ChecklistTemplatesList from "../maintenance/checklists/ChecklistTemplatesList.jsx";
 import SoftServicesPage from "../maintenance/soft-services/SoftServicesPage.jsx";
@@ -258,13 +257,13 @@ function ServiceManagementLanding() {
             next[0] = {
               ...next[0],
               value: String(c.open_requests ?? "—"),
-              change: `${c.mtd_requests ?? 0} this month`,
+              change: moduleCardAnalytics['service-management']({ openRequests: c.open_requests, mtdRequests: c.mtd_requests }).requests,
               changeType: c.mtd_requests > 0 ? "positive" : "neutral",
             };
             next[1] = {
               ...next[1],
               value: String(c.open_orders ?? "—"),
-              change: `${c.mtd_orders ?? 0} this month`,
+              change: moduleCardAnalytics['service-management']({ activeOrders: c.open_orders }).orders,
               changeType: c.mtd_orders > 0 ? "positive" : "neutral",
             };
             next[2] = {
@@ -324,8 +323,8 @@ export default function ServiceManagementHome() {
       <Routes>
         <Route path="/" element={<ServiceManagementLanding />} />
         <Route path="facilities-dashboard" element={<FacilitiesOperationsDashboard />} />
-        <Route path="properties" element={<PropertiesList />} />
-        <Route path="fm-contracts" element={<FMContractsList />} />
+        <Route path="properties" element={<Navigate to="/property-management/properties" replace />} />
+        <Route path="fm-contracts" element={<Navigate to="/property-management/contracts" replace />} />
         <Route path="field-service" element={<FieldTechnicianJobCard />} />
         <Route path="checklists" element={<ChecklistTemplatesList />} />
         <Route path="soft-services" element={<SoftServicesPage />} />

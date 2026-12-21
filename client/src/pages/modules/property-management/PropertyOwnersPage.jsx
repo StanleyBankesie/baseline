@@ -16,9 +16,9 @@ export default function PropertyOwnersPage() {
 
   const loadSummary = useCallback(async () => {
     const [pRes, oRes, dRes] = await Promise.all([
-      api.get("/facilities/properties").catch(() => ({ data: { data: [] } })),
-      api.get("/facilities/pm/owners").catch(() => ({ data: { data: [] } })),
-      api.get("/facilities/pm/owner-distributions").catch(() => ({ data: { data: [] } })),
+      api.get("/property-management/properties").catch(() => ({ data: { data: [] } })),
+      api.get("/property-management/pm/owners").catch(() => ({ data: { data: [] } })),
+      api.get("/property-management/pm/owner-distributions").catch(() => ({ data: { data: [] } })),
     ]);
     setProperties(Array.isArray(pRes.data?.data) ? pRes.data.data : []);
     setOwners(Array.isArray(oRes.data?.data) ? oRes.data.data : []);

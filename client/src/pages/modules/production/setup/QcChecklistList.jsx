@@ -142,19 +142,6 @@ export default function QcChecklistList() {
       </div>
 
       {/* Search Bar */}
-      <div className="relative max-w-md">
-        <Search className="absolute left-3 top-2.5 text-slate-400" size={16} />
-        <input 
-          type="text" 
-          placeholder="Search checklists by name or category..." 
-          className="input pl-9 w-full text-xs font-medium" 
-          value={searchTerm} 
-          onChange={(e) => setSearchTerm(e.target.value)} 
-        />
-      </div>
-
-      {/* Checklists Table */}
-            {/* Metric Stats Cards */}
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
         {[
           {
@@ -208,7 +195,22 @@ export default function QcChecklistList() {
               </div>
             </div>
           );
-        })}</MobileMovingCarousel>
+        })}</MobileMovingCarousel>
+
+      <div className="relative max-w-md">
+        <Search className="absolute left-3 top-2.5 text-slate-400" size={16} />
+        <input 
+          type="text" 
+          placeholder="Search checklists by name or category..." 
+          className="input pl-9 w-full text-xs font-medium" 
+          value={searchTerm} 
+          onChange={(e) => setSearchTerm(e.target.value)} 
+        />
+      </div>
+
+      {/* Checklists Table */}
+            {/* Metric Stats Cards */}
+      
 
       <div className="card overflow-hidden shadow-sm border border-slate-200 dark:border-slate-800">
         <div className="overflow-x-auto">

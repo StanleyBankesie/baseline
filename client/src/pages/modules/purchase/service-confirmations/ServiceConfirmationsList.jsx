@@ -108,57 +108,6 @@ export default function ServiceConfirmationsList() {
       </div>
 
       {/* Tabs & Search */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        {/* Tabs without background wrapper */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab("confirmed")}
-            className={`px-4 py-2 text-sm font-semibold rounded-lg border transition-all ${
-              activeTab === "confirmed"
-                ? "bg-brand text-white border-brand shadow-sm"
-                : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
-            }`}
-          >
-            Confirmed Services ({items.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("requests")}
-            className={`px-4 py-2 text-sm font-semibold rounded-lg border transition-all ${
-              activeTab === "requests"
-                ? "bg-brand text-white border-brand shadow-sm"
-                : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
-            }`}
-          >
-            Pending Service Requests ({pendingRequests.length})
-          </button>
-        </div>
-
-        {/* Search */}
-        <div className="relative w-full md:w-80">
-          <Search
-            size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-          <input
-            type="text"
-            className="input pl-9 text-sm w-full"
-            placeholder="Search confirmations, requests, vendors..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-      </div>
-
-      {error && (
-        <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-sm">
-          {error}
-        </div>
-      )}
-
-      {/* Main Content Card */}
-            {/* Metric Stats Cards */}
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
         {[
           {
@@ -212,7 +161,60 @@ export default function ServiceConfirmationsList() {
               </div>
             </div>
           );
-        })}</MobileMovingCarousel>
+        })}</MobileMovingCarousel>
+
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        {/* Tabs without background wrapper */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab("confirmed")}
+            className={`px-4 py-2 text-sm font-semibold rounded-lg border transition-all ${
+              activeTab === "confirmed"
+                ? "bg-brand text-white border-brand shadow-sm"
+                : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
+            }`}
+          >
+            Confirmed Services ({items.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("requests")}
+            className={`px-4 py-2 text-sm font-semibold rounded-lg border transition-all ${
+              activeTab === "requests"
+                ? "bg-brand text-white border-brand shadow-sm"
+                : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800"
+            }`}
+          >
+            Pending Service Requests ({pendingRequests.length})
+          </button>
+        </div>
+
+        {/* Search */}
+        <div className="relative w-full md:w-80">
+          <Search
+            size={16}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+          />
+          <input
+            type="text"
+            className="input pl-9 text-sm w-full"
+            placeholder="Search confirmations, requests, vendors..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {error && (
+        <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-sm">
+          {error}
+        </div>
+      )}
+
+      {/* Main Content Card */}
+            {/* Metric Stats Cards */}
+      
 
       <div className="card">
         {loading ? (

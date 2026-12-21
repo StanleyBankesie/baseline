@@ -90,7 +90,7 @@ export default function SLAPoliciesPage() {
   const fetchPolicies = useCallback(async () => {
     setPolLoading(true);
     try {
-      const res = await api.get("/facilities/sla-policies");
+      const res = await api.get("/property-management/sla-policies");
       setPolicies(res.data?.data || []);
     } catch {
       toast.error("Failed to load SLA policies");
@@ -101,7 +101,7 @@ export default function SLAPoliciesPage() {
 
   const fetchProperties = useCallback(async () => {
     try {
-      const res = await api.get("/facilities/properties");
+      const res = await api.get("/property-management/properties");
       setProperties(res.data?.data || []);
     } catch {
       // optional filter list
@@ -116,7 +116,7 @@ export default function SLAPoliciesPage() {
       if (endDate) params.append("endDate", endDate);
       if (propertyFilter) params.append("propertyId", propertyFilter);
       if (priorityFilter) params.append("priority", priorityFilter);
-      const res = await api.get(`/facilities/reports/sla-compliance?${params.toString()}`);
+      const res = await api.get(`/property-management/reports/sla-compliance?${params.toString()}`);
       setSlaReport(res.data?.data || null);
     } catch {
       toast.error("Failed to load SLA performance data");
@@ -169,10 +169,10 @@ export default function SLAPoliciesPage() {
         is_active: policyForm.is_active ? 1 : 0,
       };
       if (editingPolicy) {
-        await api.put(`/facilities/sla-policies/${editingPolicy.id}`, payload);
+        await api.put(`/property-management/sla-policies/${editingPolicy.id}`, payload);
         toast.success("SLA policy updated successfully");
       } else {
-        await api.post("/facilities/sla-policies", payload);
+        await api.post("/property-management/sla-policies", payload);
         toast.success("SLA policy created successfully");
       }
       setShowPolicyModal(false);
@@ -187,7 +187,7 @@ export default function SLAPoliciesPage() {
   const handleTogglePolicyActive = async (pol) => {
     const nextActive = !(pol.is_active !== false && pol.is_active !== 0);
     try {
-      await api.put(`/facilities/sla-policies/${pol.id}`, { is_active: nextActive ? 1 : 0 });
+      await api.put(`/property-management/sla-policies/${pol.id}`, { is_active: nextActive ? 1 : 0 });
       setPolicies((prev) =>
         prev.map((p) => (p.id === pol.id ? { ...p, is_active: nextActive ? 1 : 0 } : p))
       );
@@ -199,7 +199,7 @@ export default function SLAPoliciesPage() {
 
   const handleDeletePolicy = async (id) => {
     try {
-      await api.delete(`/facilities/sla-policies/${id}`);
+      await api.delete(`/property-management/sla-policies/${id}`);
       toast.success("SLA policy deleted");
       setConfirmDeleteId(null);
       fetchPolicies();

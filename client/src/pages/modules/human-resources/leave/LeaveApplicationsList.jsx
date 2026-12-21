@@ -51,27 +51,6 @@ export default function LeaveApplicationsList() {
 
   return (
     <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <button onClick={() => window.history.back()} className="btn-secondary text-sm">
-            ← Back
-          </button>
-          <h1 className="text-xl font-semibold">My Leave Applications</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <input
-            className="input"
-            placeholder="Search"
-            value={filter.q}
-            onChange={(e) => setFilter({ q: e.target.value })}
-          />
-          <Link className="btn-primary" to="/human-resources/leave/applications/new">
-            Make Request
-          </Link>
-        </div>
-      </div>
-
-      {/* Stats Cards */}
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
         {[
           {
@@ -125,7 +104,30 @@ export default function LeaveApplicationsList() {
               </div>
             </div>
           );
-        })}</MobileMovingCarousel>
+        })}</MobileMovingCarousel>
+
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <button onClick={() => window.history.back()} className="btn-secondary text-sm">
+            ← Back
+          </button>
+          <h1 className="text-xl font-semibold">My Leave Applications</h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <input
+            className="input"
+            placeholder="Search"
+            value={filter.q}
+            onChange={(e) => setFilter({ q: e.target.value })}
+          />
+          <Link className="btn-primary" to="/human-resources/leave/applications/new">
+            Make Request
+          </Link>
+        </div>
+      </div>
+
+      {/* Stats Cards */}
+      
 
       <div className="bg-white dark:bg-slate-800 rounded shadow-sm overflow-auto">
         <div className="flex justify-end mb-4">

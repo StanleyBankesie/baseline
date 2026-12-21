@@ -68,7 +68,7 @@ export default function ServiceBillingList() {
 
     api
 
-      .get("/facilities/service-bills")
+      .get("/property-management/service-bills")
 
       .then((res) => {
 
@@ -632,7 +632,7 @@ export default function ServiceBillingList() {
 
                             if (!window.confirm("Are you sure you want to cancel this service bill?")) return;
 
-                            api.put(`/facilities/service-bills/${r.id}`, { status: "CANCELLED" })
+                            api.put(`/property-management/service-bills/${r.id}`, { status: "CANCELLED" })
 
                               .then(() => {
 

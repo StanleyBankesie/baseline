@@ -621,103 +621,7 @@ export default function SecurityAccessPage() {
 
           {/* Filters */}
 
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-
-            <div className="flex flex-wrap gap-3 items-end">
-
-              <div className="flex items-center gap-1.5 text-slate-400">
-
-                <Filter size={13} />
-
-                <span className="text-xs font-semibold text-slate-500">Filters</span>
-
-              </div>
-
-              <select
-
-                value={visitorFilters.propertyId}
-
-                onChange={(e) => setVisitorFilters((f) => ({ ...f, propertyId: e.target.value }))}
-
-                className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
-
-              >
-
-                <option value="">All Properties</option>
-
-                {properties.map((p) => <option key={p.id} value={p.id}>{p.property_name}</option>)}
-
-              </select>
-
-              <select
-
-                value={visitorFilters.status}
-
-                onChange={(e) => setVisitorFilters((f) => ({ ...f, status: e.target.value }))}
-
-                className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
-
-              >
-
-                <option value="">All Status</option>
-
-                <option value="EXPECTED">Expected</option>
-
-                <option value="CHECKED_IN">Checked In</option>
-
-                <option value="CHECKED_OUT">Checked Out</option>
-
-                <option value="DENIED">Denied</option>
-
-              </select>
-
-              <AntDateTimeInput
-
-                type="date"
-
-                value={visitorFilters.date}
-
-                onChange={(e) => setVisitorFilters((f) => ({ ...f, date: e.target.value }))}
-
-                className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
-
-              />
-
-              <div className="flex-1 min-w-[180px] relative">
-
-                <Search size={12} className="absolute left-2.5 top-2.5 text-slate-400" />
-
-                <input
-
-                  type="text"
-
-                  placeholder="Search visitor or company..."
-
-                  value={visitorFilters.search}
-
-                  onChange={(e) => setVisitorFilters((f) => ({ ...f, search: e.target.value }))}
-
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-7 pr-3 py-1.5 text-xs"
-
-                />
-
-              </div>
-
-              
-
-            </div>
-
-          </div>
-
-
-
-          {/* Table */}
-
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-
-                  {/* Metric Stats Cards */}
-
-      <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
+          <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
 
         {[
 
@@ -824,6 +728,104 @@ export default function SecurityAccessPage() {
           );
 
         })}</MobileMovingCarousel>
+
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+
+            <div className="flex flex-wrap gap-3 items-end">
+
+              <div className="flex items-center gap-1.5 text-slate-400">
+
+                <Filter size={13} />
+
+                <span className="text-xs font-semibold text-slate-500">Filters</span>
+
+              </div>
+
+              <select
+
+                value={visitorFilters.propertyId}
+
+                onChange={(e) => setVisitorFilters((f) => ({ ...f, propertyId: e.target.value }))}
+
+                className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
+
+              >
+
+                <option value="">All Properties</option>
+
+                {properties.map((p) => <option key={p.id} value={p.id}>{p.property_name}</option>)}
+
+              </select>
+
+              <select
+
+                value={visitorFilters.status}
+
+                onChange={(e) => setVisitorFilters((f) => ({ ...f, status: e.target.value }))}
+
+                className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
+
+              >
+
+                <option value="">All Status</option>
+
+                <option value="EXPECTED">Expected</option>
+
+                <option value="CHECKED_IN">Checked In</option>
+
+                <option value="CHECKED_OUT">Checked Out</option>
+
+                <option value="DENIED">Denied</option>
+
+              </select>
+
+              <AntDateTimeInput
+
+                type="date"
+
+                value={visitorFilters.date}
+
+                onChange={(e) => setVisitorFilters((f) => ({ ...f, date: e.target.value }))}
+
+                className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
+
+              />
+
+              <div className="flex-1 min-w-[180px] relative">
+
+                <Search size={12} className="absolute left-2.5 top-2.5 text-slate-400" />
+
+                <input
+
+                  type="text"
+
+                  placeholder="Search visitor or company..."
+
+                  value={visitorFilters.search}
+
+                  onChange={(e) => setVisitorFilters((f) => ({ ...f, search: e.target.value }))}
+
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-7 pr-3 py-1.5 text-xs"
+
+                />
+
+              </div>
+
+              
+
+            </div>
+
+          </div>
+
+
+
+          {/* Table */}
+
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+
+                  {/* Metric Stats Cards */}
+
+      
 
 
 

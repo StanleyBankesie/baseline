@@ -2,16 +2,30 @@ import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { 
   ArrowLeft, Download, RefreshCw, ShieldCheck, Calendar, 
-  TrendingUp, AlertCircle, Clock, Building2, User
+  TrendingUp, AlertCircle, Clock, Building2, FileSpreadsheet, FileText, User
 } from "lucide-react";
 import { api } from "../../../api/client.js";
 import { toast } from "react-toastify";
-import PmEnterpriseReportsPanel from "./components/PmEnterpriseReportsPanel.jsx";
+import { downloadReportExcel, downloadReportPdf } from "./reportExports.js";
+
+const contractExportColumns = [
+  { key: "contract_no", label: "Contract #" },
+  { key: "contract_title", label: "Title" },
+  { key: "client_name", label: "Client" },
+  { key: "start_date", label: "Start Date" },
+  { key: "end_date", label: "End Date" },
+  { key: "billing_frequency", label: "Billing Frequency" },
+  { key: "billing_amount", label: "Billing Amount" },
+  { key: "contract_value", label: "Total Value" },
+  { key: "total_operational_cost", label: "Operational Cost" },
+  { key: "gross_profit", label: "Gross Profit" },
+  { key: "gross_margin_pct", label: "Margin %" },
+  { key: "renewal_status", label: "Renewal Status" },
+];
 
 export default function FMContractsReport() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
-  const [reportTab, setReportTab] = useState("contracts");
   const [reportData, setReportData] = useState(null);
   const [clients, setClients] = useState([]);
   const [filters, setFilters] = useState({
@@ -38,7 +52,7 @@ export default function FMContractsReport() {
       Object.entries(filters).forEach(([k, v]) => {
         if (v !== "" && v !== null && v !== undefined) cleanParams[k] = v;
       });
-      const res = await api.get("/facilities/reports/contract-profitability", { params: cleanParams });
+      const res = await api.get("/property-management/reports/contract-profitability", { params: cleanParams });
       setReportData(res.data?.data || null);
     } catch {
       toast.error("Failed to load FM contract profitability report");
@@ -79,6 +93,46 @@ export default function FMContractsReport() {
     toast.success("Contract Report exported successfully");
   };
 
+  const getContractRows = () => reportData?.contracts || [];
+  const getContractReportFileName = () =>
+    `property-contract-profitability-${new Date().toISOString().slice(0, 10)}`;
+
+  const handleExportExcel = () => {
+    const contracts = getContractRows();
+    if (contracts.length === 0) {
+      toast.warn("No contracts to export");
+      return;
+    }
+    try {
+      downloadReportExcel({
+        rows: contracts,
+        columns: contractExportColumns,
+        fileName: getContractReportFileName(),
+        sheetName: "Contract Profitability",
+      });
+    } catch {
+      toast.error("Failed to export contract report to Excel");
+    }
+  };
+
+  const handleExportPdf = () => {
+    const contracts = getContractRows();
+    if (contracts.length === 0) {
+      toast.warn("No contracts to export");
+      return;
+    }
+    try {
+      downloadReportPdf({
+        rows: contracts,
+        columns: contractExportColumns,
+        fileName: getContractReportFileName(),
+        title: "Contract Profitability Report",
+      });
+    } catch {
+      toast.error("Failed to export contract report to PDF");
+    }
+  };
+
   const summary = reportData?.summary || {};
 
   return (
@@ -116,39 +170,31 @@ export default function FMContractsReport() {
             <Download size={14} />
             Export CSV
           </button>
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            disabled={loading || !reportData?.contracts?.length}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 disabled:opacity-50"
+          >
+            <FileSpreadsheet size={14} /> Excel
+          </button>
+          <button
+            type="button"
+            onClick={handleExportPdf}
+            disabled={loading || !reportData?.contracts?.length}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 disabled:opacity-50"
+          >
+            <FileText size={14} /> PDF
+          </button>
         </div>
       </div>
 
-      {/* Report Suite Switcher */}
-      <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
-        <button
-          type="button"
-          onClick={() => setReportTab("contracts")}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
-            reportTab === "contracts"
-              ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
-              : "text-slate-600 dark:text-slate-400"
-          }`}
-        >
-          FM Contract Margin
-        </button>
-        <button
-          type="button"
-          onClick={() => setReportTab("pms")}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
-            reportTab === "pms"
-              ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
-              : "text-slate-600 dark:text-slate-400"
-          }`}
-        >
-          Property, Lease, Deposit &amp; Owner Reports
-        </button>
+      <div className="flex items-center justify-end">
+        <Link to="/property-management/reports/pms" className="btn btn-outline btn-sm text-xs">
+          Open Property, Lease &amp; Owner Reports →
+        </Link>
       </div>
 
-      {reportTab === "pms" ? (
-        <PmEnterpriseReportsPanel />
-      ) : (
-        <>
       {/* Filter Toolbar */}
       <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-wrap gap-4 items-center">
         <div className="flex items-center gap-2">
@@ -325,8 +371,6 @@ export default function FMContractsReport() {
               </table>
             </div>
           </div>
-        </>
-      )}
         </>
       )}
     </div>

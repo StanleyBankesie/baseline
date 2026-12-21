@@ -11,8 +11,8 @@ export default function LettingPipelinePage() {
 
   const loadRefs = useCallback(async () => {
     const [pRes, sRes] = await Promise.all([
-      api.get("/facilities/properties").catch(() => ({ data: { data: [] } })),
-      api.get("/facilities/spaces").catch(() => ({ data: { data: [] } })),
+      api.get("/property-management/properties").catch(() => ({ data: { data: [] } })),
+      api.get("/property-management/spaces").catch(() => ({ data: { data: [] } })),
     ]);
     setProperties(pRes.data?.data || []);
     setSpaces(sRes.data?.data || []);

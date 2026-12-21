@@ -36,10 +36,10 @@ export default function TenantLifecycleModal({ tenant, onClose, onRefresh }) {
   const loadData = useCallback(async () => {
     if (!tenant?.id) return;
     const [dRes, aRes, cRes, sRes] = await Promise.all([
-      api.get(`/facilities/pm/security-deposits?tenant_id=${tenant.id}`).catch(() => ({ data: { data: [] } })),
-      api.get(`/facilities/pm/lease-amendments?tenant_id=${tenant.id}`).catch(() => ({ data: { data: [] } })),
-      api.get(`/facilities/pm/communications?tenant_id=${tenant.id}`).catch(() => ({ data: { data: [] } })),
-      api.get(`/facilities/pm/tenants/${tenant.id}/statement`).catch(() => ({ data: { data: null } })),
+      api.get(`/property-management/pm/security-deposits?tenant_id=${tenant.id}`).catch(() => ({ data: { data: [] } })),
+      api.get(`/property-management/pm/lease-amendments?tenant_id=${tenant.id}`).catch(() => ({ data: { data: [] } })),
+      api.get(`/property-management/pm/communications?tenant_id=${tenant.id}`).catch(() => ({ data: { data: [] } })),
+      api.get(`/property-management/pm/tenants/${tenant.id}/statement`).catch(() => ({ data: { data: null } })),
     ]);
     setDeposits(dRes.data?.data || []);
     setAmendments(aRes.data?.data || []);
@@ -63,7 +63,7 @@ export default function TenantLifecycleModal({ tenant, onClose, onRefresh }) {
   const handleRecordDeposit = async (e) => {
     e.preventDefault();
     try {
-      await api.post("/facilities/pm/security-deposits", {
+      await api.post("/property-management/pm/security-deposits", {
         ...depForm,
         property_id: tenant.property_id,
         tenant_id: tenant.id,
@@ -80,7 +80,7 @@ export default function TenantLifecycleModal({ tenant, onClose, onRefresh }) {
   const handleAddComm = async (e) => {
     e.preventDefault();
     try {
-      await api.post("/facilities/pm/communications", {
+      await api.post("/property-management/pm/communications", {
         ...commForm,
         tenant_id: tenant.id,
         property_id: tenant.property_id,
@@ -97,7 +97,7 @@ export default function TenantLifecycleModal({ tenant, onClose, onRefresh }) {
     e.preventDefault();
     if (!window.confirm(`Confirm tenancy exit and close lease for ${tenant.tenant_name}?`)) return;
     try {
-      await api.post(`/facilities/pm/tenants/${tenant.id}/close-lease`, exitForm);
+      await api.post(`/property-management/pm/tenants/${tenant.id}/close-lease`, exitForm);
       toast.success("Tenancy closed, deposit settled, and unit released");
       onRefresh?.();
       onClose();

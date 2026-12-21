@@ -9,6 +9,7 @@ import ModuleDashboard from "../../../components/ModuleDashboard.jsx";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 import { api } from "../../../api/client.js";
 import { usePermission } from "../../../auth/PermissionContext.jsx";
+import { moduleCardAnalytics } from "../../../data/moduleCardAnalytics.js";
 
 import AssetRegisterList from "./AssetRegisterList.jsx";
 import AssetRegisterForm from "./AssetRegisterForm.jsx";
@@ -93,12 +94,13 @@ function AssetLanding() {
     api.get("/assets/stats").then((res) => {
       if (!mounted) return;
       const s = res.data?.stats || {};
+      const a = moduleCardAnalytics["asset-management"](s);
       setStats([
         {
           rbac_key: "total-assets",
           value: String(s.active_count ?? s.total_assets ?? 0),
           label: "Active Capitalized Assets",
-          change: `${s.total_assets ?? 0} total registered`,
+          change: a.activeAssets,
           changeType: "positive",
           path: "/assets/register",
           actions: [{ label: "View", path: "/assets/register", type: "outline" }],
@@ -107,7 +109,7 @@ function AssetLanding() {
           rbac_key: "gross-cost",
           value: formatCurrency(s.total_cost ?? 0),
           label: "Gross Historical Cost",
-          change: "Capitalized Assets",
+          change: a.grossCost,
           changeType: "positive",
           path: "/assets/register",
           actions: [{ label: "View", path: "/assets/register", type: "outline" }],
@@ -116,7 +118,7 @@ function AssetLanding() {
           rbac_key: "accum-dep",
           value: formatCurrency(s.total_accum_dep ?? 0),
           label: "Accumulated Depreciation",
-          change: "Period Amortization",
+          change: a.accumDep,
           changeType: "neutral",
           path: "/assets/depreciation",
           actions: [{ label: "View", path: "/assets/depreciation", type: "outline" }],
@@ -125,7 +127,7 @@ function AssetLanding() {
           rbac_key: "total-nbv",
           value: formatCurrency(s.total_nbv ?? 0),
           label: "Portfolio Net Book Value (NBV)",
-          change: "Balance Sheet Carrying Value",
+          change: a.nbv,
           changeType: "positive",
           path: "/assets/reports/schedule",
           actions: [{ label: "View", path: "/assets/reports/schedule", type: "outline" }],

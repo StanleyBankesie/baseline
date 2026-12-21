@@ -36,7 +36,7 @@ export default function TenantServiceBillForm() {
 
   useEffect(() => {
     let active = true;
-    api.get("/facilities/space/tenants")
+    api.get("/property-management/space/tenants")
       .then((res) => {
         if (active) setTenants(Array.isArray(res.data?.data) ? res.data.data : []);
       })
@@ -71,7 +71,7 @@ export default function TenantServiceBillForm() {
     setSaving(true);
     setTenantError("");
     try {
-      const res = await api.post("/facilities/pm/tenant-service-bills", {
+      const res = await api.post("/property-management/pm/tenant-service-bills", {
         ...form,
         tenant_id: Number(form.tenant_id),
         amount: Number(form.amount),

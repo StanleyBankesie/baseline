@@ -1019,7 +1019,7 @@ const ModuleDashboard = ({
                           </div>
 
                           {(stat.change || stat.trend) && (
-                            <span className="text-xs sm:text-sm lg:text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 lg:px-2 lg:py-0.5 rounded-full bg-amber-500/25 backdrop-blur-md text-amber-200 border border-amber-400/20 shadow-xs leading-none flex items-center gap-1">
+                            <span className="text-xs sm:text-sm lg:text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 lg:px-2 lg:py-0.5 rounded-full bg-[#16384d]/80 backdrop-blur-md text-sky-100 border border-sky-300/25 shadow-xs leading-none flex items-center gap-1">
                               {stat.change || stat.trend}
                             </span>
                           )}
@@ -1313,7 +1313,7 @@ const ModuleDashboard = ({
             </div>
 
             <MobileMovingCarousel
-              gridColsClass="md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+              gridColsClass="md:grid-cols-2 lg:grid-cols-4"
               gapClass="gap-4 sm:gap-5"
               autoInterval={4000}
             >
@@ -1531,7 +1531,7 @@ const ModuleDashboard = ({
                   </div>
 
                   {/* Medium and Large Devices (>= md): Former rectangular card layout with bright circular icons */}
-                  <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-4">
                     {visibleSectionItems.map((item, itemIndex) => {
                       const itemTitle = item.title || item.name || item.label;
                       const colorClass = getItemColorClass(item, itemIndex);

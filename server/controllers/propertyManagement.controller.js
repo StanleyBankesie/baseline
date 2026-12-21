@@ -24,6 +24,25 @@ function toNum(v, fallback = 0) {
 /* =========================================================================
    1. PROPERTY OWNERS & CO-OWNERSHIP
    ========================================================================= */
+async function getNextOwnerCodeTx(conn, { companyId }) {
+  const [[row]] = await conn.query(
+    `SELECT GREATEST(
+       COALESCE((
+         SELECT MAX(CAST(SUBSTRING(owner_code, 5) AS UNSIGNED))
+         FROM pm_property_owners
+         WHERE company_id = ? AND owner_code REGEXP '^OWN-[0-9]{6}$'
+       ), 0),
+       COALESCE((
+         SELECT MAX(CAST(SUBSTRING(code, 5) AS UNSIGNED))
+         FROM fin_accounts
+         WHERE company_id = ? AND code REGEXP '^OWN-[0-9]{6}$'
+       ), 0)
+     ) AS max_code`,
+    [companyId, companyId]
+  );
+  return `OWN-${String(Number(row?.max_code || 0) + 1).padStart(6, "0")}`;
+}
+
 async function ensureOwnerFinAccountTx(conn, { companyId, ownerId }) {
   const [[owner]] = await conn.query(
     `SELECT id, owner_code, owner_name, fin_account_id, fin_account_code FROM pm_property_owners WHERE id = ? AND company_id = ? LIMIT 1`,
@@ -41,7 +60,33 @@ async function ensureOwnerFinAccountTx(conn, { companyId, ownerId }) {
     }
   }
 
-  const code = owner.owner_code || `OWN-${String(ownerId).padStart(5, "0")}`;
+  const isStrictOwnerCode = /^OWN-\d{6}$/.test(String(owner.owner_code || ""));
+  if (owner.owner_code && !isStrictOwnerCode) {
+    const [legacyAccounts] = await conn.query(
+      `SELECT id, code FROM fin_accounts WHERE company_id = ? AND code = ? LIMIT 1`,
+      [companyId, owner.owner_code]
+    );
+    if (legacyAccounts?.length) {
+      await conn.query(
+        `UPDATE pm_property_owners SET fin_account_id = ?, fin_account_code = ? WHERE id = ? AND company_id = ?`,
+        [legacyAccounts[0].id, legacyAccounts[0].code, ownerId, companyId]
+      );
+      return {
+        fin_account_id: legacyAccounts[0].id,
+        fin_account_code: legacyAccounts[0].code,
+      };
+    }
+  }
+
+  const code = isStrictOwnerCode
+    ? owner.owner_code
+    : await getNextOwnerCodeTx(conn, { companyId });
+  if (owner.owner_code !== code) {
+    await conn.query(
+      "UPDATE pm_property_owners SET owner_code = ? WHERE id = ? AND company_id = ?",
+      [code, ownerId, companyId]
+    );
+  }
   const [existingAcc] = await conn.query(
     `SELECT id, code FROM fin_accounts WHERE company_id = ? AND code = ? LIMIT 1`,
     [companyId, code]
@@ -85,7 +130,7 @@ async function ensureOwnerFinAccountTx(conn, { companyId, ownerId }) {
   const [insAcc] = await conn.query(
     `INSERT INTO fin_accounts (company_id, group_id, code, name, currency_id, is_control_account, is_postable, is_active)
      VALUES (?, ?, ?, ?, ?, 0, 1, 1)`,
-    [companyId, groupId, code, `${owner.owner_name} (Owner)`, currencyId]
+    [companyId, groupId, code, owner.owner_name, currencyId]
   );
   const accId = insAcc.insertId;
   await conn.query(
@@ -140,50 +185,193 @@ export async function createOwner(req, res, next) {
       ownership_pct = 100,
       management_fee_type = "PERCENTAGE",
       management_fee_value = 10,
+      wht_pct = 0,
+      agreement_ref = null,
+      is_primary = 1,
+      co_owners = [],
     } = req.body;
     if (!owner_name?.trim()) {
       return res.status(400).json({ success: false, message: "owner_name is required" });
     }
-
-    await conn.beginTransaction();
-    const ownerCode = `OWN-${Date.now().toString().slice(-5)}`;
-    const [result] = await conn.query(
-      `INSERT INTO pm_property_owners
-       (company_id, branch_id, owner_code, owner_type, owner_name, email, phone, id_or_reg_no, tax_id, address, bank_name, bank_account_no, portal_enabled, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        companyId,
-        branchId,
-        ownerCode,
-        owner_type,
-        owner_name.trim(),
-        email || null,
-        phone || null,
-        id_or_reg_no || null,
-        tax_id || null,
-        address || null,
-        bank_name || null,
-        bank_account_no || null,
-        portal_enabled ? 1 : 0,
-        notes || null,
-      ]
-    );
-
-    const ownerId = result.insertId;
-    let finAcc = { fin_account_id: null, fin_account_code: null };
-    try {
-      finAcc = await ensureOwnerFinAccountTx(conn, { companyId, ownerId });
-    } catch (finErr) {
-      console.warn("Failed to auto-create owner fin account:", finErr.message);
+    if (!property_id) {
+      return res.status(400).json({ success: false, message: "A property must be selected to link this owner." });
     }
 
-    if (property_id) {
+    const isPartnership = String(owner_type || "").toUpperCase() === "PARTNERSHIP";
+    const partnerList = Array.isArray(co_owners)
+      ? co_owners.filter((p) => p && String(p.owner_name || "").trim())
+      : [];
+
+    if (isPartnership && partnerList.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Please add at least one partner with a name and share percentage.",
+      });
+    }
+
+    const propId = Number(property_id);
+    const primaryPct = isPartnership ? 0 : toNum(ownership_pct, 100);
+    if (!isPartnership && (primaryPct <= 0 || primaryPct > 100)) {
+      return res.status(400).json({ success: false, message: "Primary owner ownership_pct must be between 0.01 and 100." });
+    }
+
+    let partnersPct = 0;
+    for (const p of partnerList) {
+      const pct = toNum(p.ownership_pct, 0);
+      if (pct <= 0 || pct > 100) {
+        return res.status(400).json({
+          success: false,
+          message: `Partner "${String(p.owner_name).trim()}" must have an ownership share between 0.01% and 100%.`,
+        });
+      }
+      partnersPct += pct;
+    }
+
+    await conn.beginTransaction();
+
+    // Check existing active ownership shares on this property so total never exceeds 100%
+    const [sumRows] = await conn.query(
+      `SELECT COALESCE(SUM(ownership_pct), 0) AS total_pct
+       FROM pm_property_ownerships
+       WHERE company_id = ? AND property_id = ? AND status = 'ACTIVE'`,
+      [companyId, propId]
+    );
+    const existingPct = toNum(sumRows?.[0]?.total_pct, 0);
+    const incomingTotal = primaryPct + partnersPct;
+    if (existingPct + incomingTotal > 100.01) {
+      await conn.rollback();
+      return res.status(400).json({
+        success: false,
+        message: `Total ownership percentage for this property cannot exceed 100% (existing: ${existingPct}%, adding: ${incomingTotal.toFixed(2)}%).`,
+      });
+    }
+
+    let ownerId = null;
+    let ownerCode = null;
+    let finAcc = { fin_account_id: null, fin_account_code: null };
+
+    if (!isPartnership) {
+      const [result] = await conn.query(
+        `INSERT INTO pm_property_owners
+         (company_id, branch_id, owner_code, owner_type, owner_name, email, phone, id_or_reg_no, tax_id, address, bank_name, bank_account_no, portal_enabled, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          companyId,
+          branchId,
+          null,
+          owner_type,
+          owner_name.trim(),
+          email || null,
+          phone || null,
+          id_or_reg_no || null,
+          tax_id || null,
+          address || null,
+          bank_name || null,
+          bank_account_no || null,
+          portal_enabled ? 1 : 0,
+          notes || null,
+        ]
+      );
+
+      ownerId = result.insertId;
+      ownerCode = await getNextOwnerCodeTx(conn, { companyId });
+      await conn.query(
+        "UPDATE pm_property_owners SET owner_code = ? WHERE id = ? AND company_id = ?",
+        [ownerCode, ownerId, companyId]
+      );
+      try {
+        finAcc = await ensureOwnerFinAccountTx(conn, { companyId, ownerId });
+      } catch (finErr) {
+        console.warn("Failed to auto-create owner fin account:", finErr.message);
+      }
+
       await conn.query(
         `INSERT INTO pm_property_ownerships
-         (company_id, property_id, owner_id, ownership_pct, management_fee_type, management_fee_value, is_primary)
-         VALUES (?, ?, ?, ?, ?, ?, 1)`,
-        [companyId, Number(property_id), ownerId, toNum(ownership_pct, 100), management_fee_type, toNum(management_fee_value, 10)]
+         (company_id, property_id, owner_id, ownership_pct, management_fee_type, management_fee_value, wht_pct, agreement_ref, is_primary)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          companyId,
+          propId,
+          ownerId,
+          primaryPct,
+          management_fee_type,
+          toNum(management_fee_value, 10),
+          toNum(wht_pct, 0),
+          agreement_ref || null,
+          is_primary ? 1 : 0,
+        ]
       );
+    }
+
+    // Atomically create & link all partners / co-owners specified in the form
+    const createdPartners = [];
+    for (let i = 0; i < partnerList.length; i++) {
+      const p = partnerList[i];
+      const partnerNotes = isPartnership
+        ? `Partnership: ${owner_name.trim()}${p.notes ? ` | ${p.notes}` : ""}`
+        : p.notes || null;
+      const [pResult] = await conn.query(
+        `INSERT INTO pm_property_owners
+         (company_id, branch_id, owner_code, owner_type, owner_name, email, phone, id_or_reg_no, tax_id, bank_name, bank_account_no, portal_enabled, notes)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          companyId,
+          branchId,
+          null,
+          p.owner_type || "INDIVIDUAL",
+          String(p.owner_name).trim(),
+          p.email || null,
+          p.phone || null,
+          p.id_or_reg_no || null,
+          p.tax_id || null,
+          p.bank_name || null,
+          p.bank_account_no || null,
+          p.portal_enabled ? 1 : 0,
+          partnerNotes,
+        ]
+      );
+      const partnerId = pResult.insertId;
+      const pCode = await getNextOwnerCodeTx(conn, { companyId });
+      await conn.query(
+        "UPDATE pm_property_owners SET owner_code = ? WHERE id = ? AND company_id = ?",
+        [pCode, partnerId, companyId]
+      );
+      let pFinAcc = { fin_account_id: null, fin_account_code: null };
+      try {
+        pFinAcc = await ensureOwnerFinAccountTx(conn, { companyId, ownerId: partnerId });
+      } catch (finErr) {
+        console.warn("Failed to auto-create co-owner fin account:", finErr.message);
+      }
+      const markPrimary = isPartnership && existingPct === 0 && i === 0 ? 1 : 0;
+      await conn.query(
+        `INSERT INTO pm_property_ownerships
+         (company_id, property_id, owner_id, ownership_pct, management_fee_type, management_fee_value, wht_pct, agreement_ref, is_primary)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          companyId,
+          propId,
+          partnerId,
+          toNum(p.ownership_pct, 0),
+          management_fee_type,
+          toNum(management_fee_value, 10),
+          toNum(wht_pct, 0),
+          agreement_ref || null,
+          markPrimary,
+        ]
+      );
+      createdPartners.push({
+        id: partnerId,
+        owner_code: pCode,
+        owner_name: String(p.owner_name).trim(),
+        ownership_pct: toNum(p.ownership_pct, 0),
+        fin_account_code: pFinAcc.fin_account_code,
+      });
+    }
+
+    if (isPartnership && createdPartners.length > 0) {
+      ownerId = createdPartners[0].id;
+      ownerCode = createdPartners[0].owner_code;
+      finAcc.fin_account_code = createdPartners[0].fin_account_code;
     }
 
     await conn.commit();
@@ -193,6 +381,7 @@ export async function createOwner(req, res, next) {
       owner_code: ownerCode,
       fin_account_id: finAcc.fin_account_id,
       fin_account_code: finAcc.fin_account_code,
+      co_owners: createdPartners,
     });
   } catch (err) {
     await conn.rollback();
@@ -300,6 +489,7 @@ export async function savePropertyOwnership(req, res, next) {
       ownership_pct = 100,
       management_fee_type = "PERCENTAGE",
       management_fee_value = 0,
+      wht_pct = 0,
       agreement_ref,
       start_date,
       end_date,
@@ -326,8 +516,8 @@ export async function savePropertyOwnership(req, res, next) {
     }
     const [result] = await pool.query(
       `INSERT INTO pm_property_ownerships
-       (company_id, property_id, owner_id, ownership_pct, management_fee_type, management_fee_value, agreement_ref, start_date, end_date, is_primary)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (company_id, property_id, owner_id, ownership_pct, management_fee_type, management_fee_value, wht_pct, agreement_ref, start_date, end_date, is_primary)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         companyId,
         propertyId,
@@ -335,6 +525,7 @@ export async function savePropertyOwnership(req, res, next) {
         pct,
         management_fee_type,
         toNum(management_fee_value),
+        toNum(wht_pct),
         agreement_ref || null,
         start_date || null,
         end_date || null,
@@ -430,14 +621,49 @@ export async function createDocument(req, res, next) {
   try {
     await ensurePropertyManagementTables();
     const { companyId, userName } = getScope(req);
-    const { entity_type = "PROPERTY", entity_id, category = "GENERAL", title, file_url, expiry_date } = req.body;
-    if (!entity_id || !title || !file_url) {
-      return res.status(400).json({ success: false, message: "entity_id, title, and file_url are required" });
+    const {
+      entity_type = "PROPERTY",
+      entity_id,
+      category = "GENERAL",
+      title,
+      file_url = "",
+      issue_date,
+      expiry_date,
+      insurer_company,
+      policy_type,
+      reference_no,
+      issuing_authority,
+      coverage_amount = 0,
+      premium_amount = 0,
+      reminder_days = 60,
+      notes,
+    } = req.body;
+    if (!entity_id || !title) {
+      return res.status(400).json({ success: false, message: "entity_id and title are required" });
     }
     const [result] = await pool.query(
-      `INSERT INTO pm_property_documents (company_id, entity_type, entity_id, category, title, file_url, expiry_date, uploaded_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [companyId, entity_type, entity_id, category, title, file_url, expiry_date || null, userName]
+      `INSERT INTO pm_property_documents
+       (company_id, entity_type, entity_id, category, title, file_url, issue_date, expiry_date, insurer_company, policy_type, reference_no, issuing_authority, coverage_amount, premium_amount, reminder_days, notes, uploaded_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        companyId,
+        entity_type,
+        entity_id,
+        category,
+        title,
+        file_url || "",
+        issue_date || null,
+        expiry_date || null,
+        insurer_company || null,
+        policy_type || null,
+        reference_no || null,
+        issuing_authority || null,
+        toNum(coverage_amount, 0),
+        toNum(premium_amount, 0),
+        toNum(reminder_days, 60),
+        notes || null,
+        userName,
+      ]
     );
     res.status(201).json({ success: true, id: result.insertId });
   } catch (err) {
@@ -1108,13 +1334,16 @@ export async function calculateOwnerDistribution(req, res, next) {
         own.management_fee_type === "FIXED"
           ? toNum(own.management_fee_value)
           : (ownerGross * toNum(own.management_fee_value)) / 100;
-      const netDist = Math.max(0, (netBeforeFee * pct) / 100 - fee);
+      const preTaxNet = Math.max(0, (netBeforeFee * pct) / 100 - fee);
+      const whtPct = toNum(own.wht_pct, 0);
+      const whtAmount = Math.round(((preTaxNet * whtPct) / 100) * 100) / 100;
+      const netDist = Math.max(0, preTaxNet - whtAmount);
 
       const [ins] = await pool.query(
         `INSERT INTO pm_owner_distributions
-         (company_id, property_id, owner_id, period_month, gross_income, total_expenses, management_fee, ownership_pct, net_distribution, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'DRAFT')`,
-        [companyId, property_id, own.owner_id, period, ownerGross, ownerExp, fee, pct, netDist]
+         (company_id, property_id, owner_id, period_month, gross_income, total_expenses, management_fee, wht_pct, wht_amount, ownership_pct, net_distribution, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'DRAFT')`,
+        [companyId, property_id, own.owner_id, period, ownerGross, ownerExp, fee, whtPct, whtAmount, pct, netDist]
       );
       created.push(ins.insertId);
     }
@@ -1593,7 +1822,8 @@ export async function getPmReportsData(req, res, next) {
           `SELECT p.property_name,
              COALESCE((SELECT SUM(b.paid_amount) FROM fm_service_bills b WHERE b.property_id = p.id AND b.company_id = p.company_id), 0) AS collected_income,
              COALESCE((SELECT SUM(b.balance_due) FROM fm_service_bills b WHERE b.property_id = p.id AND b.company_id = p.company_id), 0) AS outstanding_receivables,
-             COALESCE((SELECT SUM(e.amount) FROM fm_work_order_expenses e WHERE e.property_id = p.id AND e.company_id = p.company_id), 0) AS maintenance_expenses
+             COALESCE((SELECT SUM(e.amount) FROM fm_work_order_expenses e WHERE e.property_id = p.id AND e.company_id = p.company_id), 0) AS maintenance_expenses,
+             COALESCE((SELECT SUM(pe.amount) FROM pm_property_expenses pe WHERE pe.property_id = p.id AND pe.company_id = p.company_id), 0) AS operating_expenses
            FROM fm_properties p WHERE p.company_id = ? ${propFilter ? "AND p.id = ?" : ""}`,
           propFilter ? [companyId, propFilter] : [companyId]
         );

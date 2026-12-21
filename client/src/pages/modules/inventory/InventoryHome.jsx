@@ -44,6 +44,7 @@ const IssueToRequirementForm = React.lazy(() => import("./IssueToRequirementForm
 import ModuleDashboard from "../../../components/ModuleDashboard.jsx";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 import { api } from "../../../api/client.js";
+import { moduleCardAnalytics } from "../../../data/moduleCardAnalytics.js";
 const StockReorderPage = React.lazy(() => import("./StockReorderPage.jsx"));
 const StockUploadPage = React.lazy(() => import("./StockUploadPage.jsx"));
 const InventoryHealthMonitorPage = React.lazy(() => import("./reports/InventoryHealthMonitorPage.jsx"));

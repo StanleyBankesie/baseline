@@ -3,6 +3,7 @@ import { Routes, Route, Link } from "react-router-dom";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 import ModuleDashboard from "../../../components/ModuleDashboard.jsx";
 import { api } from "../../../api/client.js";
+import { moduleCardAnalytics } from "../../../data/moduleCardAnalytics.js";
 
 // Import all Environmental, Health, and Safety pages
 import SafetyManagementPage from "../project-management/construction/SafetyManagementPage.jsx";
@@ -141,13 +142,21 @@ function EHSLanding() {
 
       const openIncidents = incidents.filter((i) => i.status !== "CLOSED" && i.status !== "RESOLVED");
       const activeObligations = obligations.filter((o) => o.status === "VALID" || o.status === "EXPIRING_SOON");
+      const a = moduleCardAnalytics["environmental-health-safety"]({
+        incidents: incidents.length,
+        openIncidents: openIncidents.length,
+        talks: toolbox.length,
+        obligations: obligations.length,
+        compliantObs: activeObligations.length,
+        initiatives: initiatives.length,
+      });
 
       setStats([
         {
           rbac_key: "total-incidents",
           value: incidents.length.toString(),
           label: "Total Incidents",
-          change: openIncidents.length > 0 ? `${openIncidents.length} Open` : "All Clear",
+          change: a.incidents,
           changeType: openIncidents.length > 0 ? "negative" : "positive",
           path: "/environmental-health-safety/incidents",
           actions: [{ label: "View", path: "/environmental-health-safety/incidents", type: "outline" }],
@@ -156,7 +165,7 @@ function EHSLanding() {
           rbac_key: "toolbox-talks",
           value: toolbox.length.toString(),
           label: "Toolbox Talks Held",
-          change: "Briefings Logged",
+          change: a.talks,
           changeType: "positive",
           path: "/environmental-health-safety/toolbox-talks",
           actions: [{ label: "View", path: "/environmental-health-safety/toolbox-talks", type: "outline" }],
@@ -165,7 +174,7 @@ function EHSLanding() {
           rbac_key: "compliance-obligations",
           value: obligations.length.toString(),
           label: "Statutory Obligations",
-          change: `${activeObligations.length} Active / Valid`,
+          change: a.compliance,
           changeType: "positive",
           path: "/environmental-health-safety/compliance",
           actions: [{ label: "View", path: "/environmental-health-safety/compliance", type: "outline" }],
@@ -174,7 +183,7 @@ function EHSLanding() {
           rbac_key: "sustainability-initiatives",
           value: initiatives.length.toString(),
           label: "Green Initiatives",
-          change: "Environmental Action",
+          change: a.sustainability,
           changeType: "positive",
           path: "/environmental-health-safety/sustainability",
           actions: [{ label: "View", path: "/environmental-health-safety/sustainability", type: "outline" }],

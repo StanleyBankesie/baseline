@@ -20,7 +20,6 @@ import { api } from "../../../api/client.js";
 
 import { toast } from "react-toastify";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
-import LettingPipelineTab from "./components/LettingPipelineTab.jsx";
 import TenantLifecycleModal from "./components/TenantLifecycleModal.jsx";
 
 
@@ -87,7 +86,6 @@ export default function TenantOccupancyPage() {
 
   const [clients, setClients] = useState([]);
   const [spaces, setSpaces] = useState([]);
-  const [activeTab, setActiveTab] = useState("tenants");
   const [lifecycleTenant, setLifecycleTenant] = useState(null);
 
   const [loading, setLoading] = useState(true);
@@ -116,8 +114,8 @@ export default function TenantOccupancyPage() {
 
     try {
 
-      const res = await api.get("/facilities/properties");
-      api.get("/facilities/spaces").then((spRes) => setSpaces(Array.isArray(spRes.data?.data) ? spRes.data.data : [])).catch(() => {});
+      const res = await api.get("/property-management/properties");
+      api.get("/property-management/spaces").then((spRes) => setSpaces(Array.isArray(spRes.data?.data) ? spRes.data.data : [])).catch(() => {});
 
       const list = Array.isArray(res.data?.data) ? res.data.data : Array.isArray(res.data) ? res.data : [];
 
@@ -159,7 +157,7 @@ export default function TenantOccupancyPage() {
 
     try {
 
-      const res = await api.get("/facilities/space/tenants");
+      const res = await api.get("/property-management/space/tenants");
 
       const list = Array.isArray(res.data?.data) ? res.data.data : Array.isArray(res.data) ? res.data : [];
 
@@ -311,13 +309,13 @@ export default function TenantOccupancyPage() {
 
       if (editingTenant) {
 
-        await api.put(`/facilities/space/tenants/${editingTenant.id}`, form);
+        await api.put(`/property-management/space/tenants/${editingTenant.id}`, form);
 
         toast.success("Tenant record updated successfully!");
 
       } else {
 
-        await api.post("/facilities/space/tenants", form);
+        await api.post("/property-management/space/tenants", form);
 
         toast.success("Tenant registered successfully!");
 
@@ -351,7 +349,7 @@ export default function TenantOccupancyPage() {
 
     try {
 
-      await api.delete(`/facilities/space/tenants/${id}`);
+      await api.delete(`/property-management/space/tenants/${id}`);
 
       toast.success("Tenant record deleted successfully");
 
@@ -463,83 +461,11 @@ export default function TenantOccupancyPage() {
 
 
 
-      {/* Section Switcher */}
-      <div className="flex items-center justify-start">
-        <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
-          <button
-            type="button"
-            onClick={() => setActiveTab("tenants")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              activeTab === "tenants"
-                ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
-                : "text-slate-600 dark:text-slate-400"
-            }`}
-          >
-            Tenants &amp; Leases ({tenants.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("letting")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-              activeTab === "letting"
-                ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs"
-                : "text-slate-600 dark:text-slate-400"
-            }`}
-          >
-            Letting Pipeline &amp; Applications
-          </button>
-        </div>
+      <div className="flex items-center justify-end">
+        <Link to="/property-management/letting" className="btn btn-outline btn-sm text-xs">
+          Open Letting Pipeline &amp; Applications →
+        </Link>
       </div>
-
-      {activeTab === "letting" ? (
-        <LettingPipelineTab
-          properties={properties}
-          spaces={spaces}
-          onConverted={() => {
-            fetchTenants();
-            setActiveTab("tenants");
-          }}
-        />
-      ) : (
-        <>
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
-        <div className="flex flex-wrap gap-3 items-end">
-          <div className="flex items-center gap-1.5 text-slate-400">
-            <Filter size={13} />
-            <span className="text-xs font-semibold text-slate-500">Filters</span>
-          </div>
-
-          <select
-            aria-label="Filter by property"
-            value={filters.propertyId}
-            onChange={(event) => setFilters((current) => ({ ...current, propertyId: event.target.value }))}
-            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
-          >
-            <option value="">All Properties</option>
-            {properties.map((property) => (
-              <option key={property.id} value={property.id}>{property.property_name}</option>
-            ))}
-          </select>
-
-          <div className="flex-1 min-w-[220px] relative">
-            <Search size={12} className="absolute left-2.5 top-2.5 text-slate-400" />
-            <input
-              aria-label="Search tenants"
-              type="search"
-              placeholder="Search tenant name, contact person, or unit..."
-              value={filters.search}
-              onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
-              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-7 pr-3 py-1.5 text-xs"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Tenants Table */}
-
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-
-              {/* Metric Stats Cards */}
 
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
 
@@ -648,6 +574,47 @@ export default function TenantOccupancyPage() {
           );
 
         })}</MobileMovingCarousel>
+
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <div className="flex flex-wrap gap-3 items-end">
+          <div className="flex items-center gap-1.5 text-slate-400">
+            <Filter size={13} />
+            <span className="text-xs font-semibold text-slate-500">Filters</span>
+          </div>
+
+          <select
+            aria-label="Filter by property"
+            value={filters.propertyId}
+            onChange={(event) => setFilters((current) => ({ ...current, propertyId: event.target.value }))}
+            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 text-xs"
+          >
+            <option value="">All Properties</option>
+            {properties.map((property) => (
+              <option key={property.id} value={property.id}>{property.property_name}</option>
+            ))}
+          </select>
+
+          <div className="flex-1 min-w-[220px] relative">
+            <Search size={12} className="absolute left-2.5 top-2.5 text-slate-400" />
+            <input
+              aria-label="Search tenants"
+              type="search"
+              placeholder="Search tenant name, contact person, or unit..."
+              value={filters.search}
+              onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))}
+              className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl pl-7 pr-3 py-1.5 text-xs"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Tenants Table */}
+
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+
+              {/* Metric Stats Cards */}
+
+      
 
 
 
@@ -846,8 +813,6 @@ export default function TenantOccupancyPage() {
 
 
       {/* Modal: Register Tenant */}
-        </>
-      )}
 
       {lifecycleTenant && (
         <TenantLifecycleModal

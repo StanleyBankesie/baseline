@@ -4,7 +4,7 @@
  */
 
 import React from "react";
-import { Route, Routes, Link } from "react-router-dom";
+import { Route, Routes, Link, Navigate } from "react-router-dom";
 
 import AssetList from "./assets/AssetList.jsx";
 import AssetForm from "./assets/AssetForm.jsx";
@@ -42,18 +42,16 @@ import MaintenanceMaterialRequisitionForm from "./material-requisitions/Maintena
 import MaterialReceiptList from "./material-receipt/MaterialReceiptList.jsx";
 import MaterialReceiptForm from "./material-receipt/MaterialReceiptForm.jsx";
 import MaintenanceDashboardPage from "./MaintenanceDashboardPage.jsx";
-import PropertiesList from "./properties/PropertiesList.jsx";
-import FMContractsList from "./fm-contracts/FMContractsList.jsx";
 import FieldTechnicianJobCard from "./field-service/FieldTechnicianJobCard.jsx";
 import ChecklistTemplatesList from "./checklists/ChecklistTemplatesList.jsx";
 import SoftServicesPage from "./soft-services/SoftServicesPage.jsx";
 import FacilitiesOperationsDashboard from "./operations-dashboard/FacilitiesOperationsDashboard.jsx";
 import FMSLAComplianceReport from "./reports/FMSLAComplianceReport.jsx";
 import FMPropertyCostReport from "./reports/FMPropertyCostReport.jsx";
-import FMContractsReport from "./reports/FMContractsReport.jsx";
 import FMSoftServicesReport from "./reports/FMSoftServicesReport.jsx";
 import FMInspectionChecklistReport from "./reports/FMInspectionChecklistReport.jsx";
 import { usePermission } from "../../../auth/PermissionContext.jsx";
+import { moduleCardAnalytics } from "../../../data/moduleCardAnalytics.js";
 
 const ActionButton = ({ label, path, type, featureKey, action }) => {
   const { canPerformAction } = usePermission();
@@ -128,7 +126,6 @@ export const maintenanceSections = [
       buildFeature("Downtime Analysis", "/maintenance/reports/downtime", "Analyze MTBF, MTTR, and asset downtime", "📉"),
       buildFeature("FM SLA Compliance", "/maintenance/reports/sla-compliance", "Ticket response benchmarks, resolution times, and breach audits", "🛡️"),
       buildFeature("Property Maintenance Costs", "/maintenance/reports/property-costs", "Labor vs materials, cost per sqm, and service expenses", "💰"),
-      buildFeature("Contract Profitability", "/maintenance/reports/contract-profitability", "Contract margins and renewal pipelines", "📈"),
       buildFeature("Soft Services Audit", "/maintenance/reports/soft-services", "Janitorial hygiene, security patrols, and service standards", "✨"),
       buildFeature("PPM Checklists Audit", "/maintenance/reports/checklist-inspections", "Audit SOP checklists, pass/fail rates, and telemetry", "📋"),
     ],
@@ -166,11 +163,22 @@ function MaintenanceLanding() {
       const openReqs = reqs.filter(r => r.status === "NEW" || r.status === "OPEN" || r.status === "PENDING");
       const activeWos = wos.filter(w => w.status === "IN_PROGRESS" || w.status === "ASSIGNED" || w.status === "OPEN");
       const overduePms = pms.filter(p => p.status === "OVERDUE");
+      const operationalEq = eqs.filter(e => String(e.status || "OPERATIONAL").toUpperCase() !== "DOWN" && String(e.status || "").toUpperCase() !== "RETIRED").length;
+      const a = moduleCardAnalytics.maintenance({
+        requests: reqs.length,
+        openRequests: openReqs.length,
+        orders: wos.length,
+        activeOrders: activeWos.length,
+        overduePm: overduePms.length,
+        totalPm: pms.length,
+        equipment: eqs.length,
+        operationalEq,
+      });
       setStats([
-        { rbac_key: "open-requests", value: openReqs.length.toString(), label: "New Requests", change: "Requires Action", changeType: openReqs.length > 0 ? "negative" : "positive", path: "/maintenance/maintenance-requests", actions: [{ label: "View", path: "/maintenance/maintenance-requests", type: "outline" }] },
-        { rbac_key: "in-progress-jobs", value: activeWos.length.toString(), label: "Active Job Orders", change: "In Progress", changeType: "neutral", path: "/maintenance/job-orders", actions: [{ label: "View", path: "/maintenance/job-orders", type: "outline" }] },
-        { rbac_key: "overdue-pm", value: overduePms.length.toString(), label: "Overdue PM Tasks", change: "Action Required", changeType: overduePms.length > 0 ? "negative" : "positive", path: "/maintenance/pm-schedules", actions: [{ label: "View", path: "/maintenance/pm-schedules", type: "outline" }] },
-        { rbac_key: "total-assets", value: eqs.length.toString(), label: "Equipment & Assets", change: "Managed", changeType: "positive", path: "/maintenance/equipment", actions: [{ label: "View", path: "/maintenance/equipment", type: "outline" }] },
+        { rbac_key: "open-requests", value: openReqs.length.toString(), label: "New Requests", change: a.requests, changeType: openReqs.length > 0 ? "negative" : "positive", path: "/maintenance/maintenance-requests", actions: [{ label: "View", path: "/maintenance/maintenance-requests", type: "outline" }] },
+        { rbac_key: "in-progress-jobs", value: activeWos.length.toString(), label: "Active Job Orders", change: a.orders, changeType: "neutral", path: "/maintenance/job-orders", actions: [{ label: "View", path: "/maintenance/job-orders", type: "outline" }] },
+        { rbac_key: "overdue-pm", value: overduePms.length.toString(), label: "Overdue PM Tasks", change: a.pm, changeType: overduePms.length > 0 ? "negative" : "positive", path: "/maintenance/pm-schedules", actions: [{ label: "View", path: "/maintenance/pm-schedules", type: "outline" }] },
+        { rbac_key: "total-assets", value: eqs.length.toString(), label: "Equipment & Assets", change: a.equipment, changeType: "positive", path: "/maintenance/equipment", actions: [{ label: "View", path: "/maintenance/equipment", type: "outline" }] },
       ]);
     });
     return () => { mounted = false; };
@@ -255,12 +263,12 @@ export default function MaintenanceHome() {
         <Route path="/reports/sla-compliance" element={<FMSLAComplianceReport />} />
         <Route path="/reports/property-costs" element={<FMPropertyCostReport />} />
         <Route path="/work-order-expenses" element={<WorkOrderExpensesPage />} />
-        <Route path="/reports/contract-profitability" element={<FMContractsReport />} />
+        <Route path="/reports/contract-profitability" element={<Navigate to="/property-management/reports/contract-profitability" replace />} />
         <Route path="/reports/soft-services" element={<FMSoftServicesReport />} />
         <Route path="/reports/checklist-inspections" element={<FMInspectionChecklistReport />} />
         <Route path="/facilities-dashboard" element={<FacilitiesOperationsDashboard />} />
-        <Route path="/properties" element={<PropertiesList />} />
-        <Route path="/fm-contracts" element={<FMContractsList />} />
+        <Route path="/properties" element={<Navigate to="/property-management/properties" replace />} />
+        <Route path="/fm-contracts" element={<Navigate to="/property-management/contracts" replace />} />
         <Route path="/field-service" element={<FieldTechnicianJobCard />} />
         <Route path="/checklists" element={<ChecklistTemplatesList />} />
         <Route path="/soft-services" element={<SoftServicesPage />} />

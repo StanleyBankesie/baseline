@@ -34,9 +34,9 @@ export default function SecurityDepositsPage() {
     setLoading(true);
     try {
       const [dRes, pRes, tRes] = await Promise.all([
-        api.get("/facilities/pm/security-deposits").catch(() => ({ data: { data: [] } })),
-        api.get("/facilities/properties").catch(() => ({ data: { data: [] } })),
-        api.get("/facilities/space/tenants").catch(() => ({ data: { data: [] } })),
+        api.get("/property-management/pm/security-deposits").catch(() => ({ data: { data: [] } })),
+        api.get("/property-management/properties").catch(() => ({ data: { data: [] } })),
+        api.get("/property-management/space/tenants").catch(() => ({ data: { data: [] } })),
       ]);
       setDeposits(dRes.data?.data || []);
       setProperties(pRes.data?.data || []);
@@ -120,7 +120,7 @@ export default function SecurityDepositsPage() {
     }
     setSaving(true);
     try {
-      await api.post("/facilities/pm/security-deposits", form);
+      await api.post("/property-management/pm/security-deposits", form);
       toast.success("Deposit transaction recorded");
       setShowModal(false);
       setForm({

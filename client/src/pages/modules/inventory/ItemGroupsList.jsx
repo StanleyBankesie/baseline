@@ -537,38 +537,6 @@ const DEFAULT_PRESET_ITEM_TYPES = [
       </div>
 
       {/* Global Search and Classification Pills */}
-      <div className="card p-4 border border-slate-200 dark:border-slate-800 shadow-sm rounded-xl">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="relative w-full md:max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search across types, groups, categories, units..."
-              className="input pl-9 w-full text-sm"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 font-medium border border-indigo-200 dark:border-indigo-800">
-              {filteredTypes.length} Types
-            </span>
-            <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 font-medium border border-emerald-200 dark:border-emerald-800">
-              {filteredGroups.length} Groups
-            </span>
-            <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 font-medium border border-amber-200 dark:border-amber-800">
-              {filteredCategories.length} Categories
-            </span>
-            <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 font-medium border border-blue-200 dark:border-blue-800">
-              {filteredUoms.length} UOMs
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Metric Stats Cards Carousel */}
-      {/* Metric Stats Cards */}
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
         {[
           {
@@ -623,7 +591,41 @@ const DEFAULT_PRESET_ITEM_TYPES = [
             </div>
           );
         })}
-      </MobileMovingCarousel>
+      </MobileMovingCarousel>
+
+      <div className="card p-4 border border-slate-200 dark:border-slate-800 shadow-sm rounded-xl">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="relative w-full md:max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search across types, groups, categories, units..."
+              className="input pl-9 w-full text-sm"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 font-medium border border-indigo-200 dark:border-indigo-800">
+              {filteredTypes.length} Types
+            </span>
+            <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 font-medium border border-emerald-200 dark:border-emerald-800">
+              {filteredGroups.length} Groups
+            </span>
+            <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 font-medium border border-amber-200 dark:border-amber-800">
+              {filteredCategories.length} Categories
+            </span>
+            <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 font-medium border border-blue-200 dark:border-blue-800">
+              {filteredUoms.length} UOMs
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Metric Stats Cards Carousel */}
+      {/* Metric Stats Cards */}
+      
 
 
               

@@ -437,94 +437,6 @@ export default function SafetyManagementPage() {
 
       {/* Canonical List Page Header */}
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-
-        <div className="flex items-center gap-4">
-
-          <Link to="/environmental-health-safety" className="btn btn-secondary inline-flex items-center gap-1.5">
-
-            <ArrowLeft size={16} /> Back
-
-          </Link>
-
-          <div>
-
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-
-              <ShieldAlert size={24} className="text-brand-900 dark:text-brand-400" />
-
-              Health, Safety & Environment (HSE) Hub
-
-            </h1>
-
-            <p className="text-slate-500 text-sm mt-0.5 hidden">
-
-              Site safety compliance, accident/near-miss investigations, and workforce toolbox safety briefings
-
-            </p>
-
-          </div>
-
-        </div>
-
-
-
-        <div className="flex flex-wrap items-center gap-3">
-
-          <select
-
-            className="input text-sm py-1.5 h-auto min-w-[200px]"
-
-            value={selectedProjectId}
-
-            onChange={e => setSelectedProjectId(e.target.value)}
-
-          >
-
-            <option value="">All Projects</option>
-
-            {projects.map(p => (
-
-              <option key={p.id} value={p.id}>
-
-                {p.project_code} - {p.project_name}
-
-              </option>
-
-            ))}
-
-          </select>
-
-          <div className="relative">
-
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-
-            <input
-
-              type="text"
-
-              placeholder="Search HSE records..."
-
-              className="input pl-9 pr-3 py-1.5 text-sm h-auto w-48"
-
-              value={searchTerm}
-
-              onChange={e => setSearchTerm(e.target.value)}
-
-            />
-
-          </div>
-
-          
-
-        </div>
-
-      </div>
-
-
-
-      {/* KPI Cards */}
-
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
 
         {[
@@ -634,6 +546,96 @@ export default function SafetyManagementPage() {
         })}
 
       </MobileMovingCarousel>
+
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+
+        <div className="flex items-center gap-4">
+
+          <Link to="/environmental-health-safety" className="btn btn-secondary inline-flex items-center gap-1.5">
+
+            <ArrowLeft size={16} /> Back
+
+          </Link>
+
+          <div>
+
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+
+              <ShieldAlert size={24} className="text-brand-900 dark:text-brand-400" />
+
+              Health, Safety & Environment (HSE) Hub
+
+            </h1>
+
+            <p className="text-slate-500 text-sm mt-0.5 hidden">
+
+              Site safety compliance, accident/near-miss investigations, and workforce toolbox safety briefings
+
+            </p>
+
+          </div>
+
+        </div>
+
+
+
+        <div className="flex flex-wrap items-center gap-3">
+
+          <select
+
+            className="input text-sm py-1.5 h-auto min-w-[200px]"
+
+            value={selectedProjectId}
+
+            onChange={e => setSelectedProjectId(e.target.value)}
+
+          >
+
+            <option value="">All Projects</option>
+
+            {projects.map(p => (
+
+              <option key={p.id} value={p.id}>
+
+                {p.project_code} - {p.project_name}
+
+              </option>
+
+            ))}
+
+          </select>
+
+          <div className="relative">
+
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+
+            <input
+
+              type="text"
+
+              placeholder="Search HSE records..."
+
+              className="input pl-9 pr-3 py-1.5 text-sm h-auto w-48"
+
+              value={searchTerm}
+
+              onChange={e => setSearchTerm(e.target.value)}
+
+            />
+
+          </div>
+
+          
+
+        </div>
+
+      </div>
+
+
+
+      {/* KPI Cards */}
+
+      
 
 
 

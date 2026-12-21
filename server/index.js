@@ -24,6 +24,7 @@ import financeRoutes from "./routes/finance.routes.js";
 import hrRoutes from "./routes/hr.routes.js";
 import maintenanceRoutes from "./routes/maintenance.routes.js";
 import facilitiesRoutes from "./routes/facilities.routes.js";
+import propertyManagementRoutes from "./routes/propertyManagement.routes.js";
 import assetManagementRoutes from "./routes/asset-management.routes.js";
 import projectsRoutes from "./routes/projects.routes.js";
 import constructionRoutes from "./routes/construction.routes.js";
@@ -62,6 +63,7 @@ import licenseRoutes from "./routes/license.routes.js";
 import paymentPackageRoutes from "./routes/paymentPackages.js";
 import userNotesRoutes from "./routes/user-notes.routes.js";
 import tenantPortalRoutes from "./routes/tenantPortal.routes.js";
+import ownerPortalRoutes from "./routes/ownerPortal.routes.js";
 import { requireLicense } from "./middleware/license.middleware.js";
 import { initializeSocket } from "./utils/socket.js";
 import {
@@ -1081,6 +1083,7 @@ const apiPaths = [
   { path: "/hr", router: hrRoutes },
   { path: "/maintenance", router: maintenanceRoutes },
   { path: "/facilities", router: facilitiesRoutes },
+  { path: "/property-management", router: propertyManagementRoutes },
   { path: "/assets", router: assetManagementRoutes },
   { path: "/asset-management", router: assetManagementRoutes },
   { path: "/projects", router: projectsRoutes },
@@ -1103,6 +1106,7 @@ const apiPaths = [
   { path: "/biometrics", router: biometricRoutes },
   { path: "/hr/biometrics", router: biometricRoutes },
   { path: "/tenant", router: tenantPortalRoutes },
+  { path: "/owner", router: ownerPortalRoutes },
   { path: "/user-notes", router: userNotesRoutes },
 ];
 

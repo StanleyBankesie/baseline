@@ -166,16 +166,16 @@ export default function PropertyPortfolioDashboard() {
     try {
       const [pRes, sRes, tRes, cRes, bRes, oRes, bkRes, spRes, scRes, pmRes] =
         await Promise.all([
-          api.get("/facilities/properties").catch(() => ({ data: { data: [] } })),
-          api.get("/facilities/spaces").catch(() => ({ data: { data: [] } })),
-          api.get("/facilities/space/tenants").catch(() => ({ data: { data: [] } })),
-          api.get("/facilities/contracts").catch(() => ({ data: { data: [] } })),
-          api.get("/facilities/service-bills").catch(() => ({ data: { items: [] } })),
-          api.get("/facilities/onboarding").catch(() => ({ data: { data: [] } })),
-          api.get("/facilities/space/room-bookings").catch(() => ({ data: { data: [] } })),
-          api.get("/facilities/sla-policies").catch(() => ({ data: { data: [] } })),
-          api.get("/facilities/reports/sla-compliance").catch(() => ({ data: { data: [] } })),
-          api.get(`/facilities/pm/analytics?property_id=${encodeURIComponent(selectedPropertyId)}`).catch(() => ({ data: { data: {} } })),
+          api.get("/property-management/properties").catch(() => ({ data: { data: [] } })),
+          api.get("/property-management/spaces").catch(() => ({ data: { data: [] } })),
+          api.get("/property-management/space/tenants").catch(() => ({ data: { data: [] } })),
+          api.get("/property-management/contracts").catch(() => ({ data: { data: [] } })),
+          api.get("/property-management/service-bills").catch(() => ({ data: { items: [] } })),
+          api.get("/property-management/onboarding").catch(() => ({ data: { data: [] } })),
+          api.get("/property-management/space/room-bookings").catch(() => ({ data: { data: [] } })),
+          api.get("/property-management/sla-policies").catch(() => ({ data: { data: [] } })),
+          api.get("/property-management/reports/sla-compliance").catch(() => ({ data: { data: [] } })),
+          api.get(`/property-management/pm/analytics?property_id=${encodeURIComponent(selectedPropertyId)}`).catch(() => ({ data: { data: {} } })),
         ]);
 
       const extract = (res) =>

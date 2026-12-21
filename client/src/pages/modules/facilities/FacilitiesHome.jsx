@@ -11,6 +11,7 @@ import { Route, Routes, Link, Navigate } from "react-router-dom";
 import ModuleDashboard from "../../../components/ModuleDashboard.jsx";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 import { api } from "../../../api/client.js";
+import { moduleCardAnalytics } from "../../../data/moduleCardAnalytics.js";
 import { usePermission } from "../../../auth/PermissionContext.jsx";
 
 // ─────── Core FM pages (under maintenance/ because they were built there) ───────
@@ -170,13 +171,20 @@ function FacilitiesLanding() {
       const activeContracts = contracts.filter((c) => c.status === "ACTIVE");
       const openTickets = parseInt(helpdeskSummary.open_tickets || 0);
       const complianceRate = slaSummary.sla_compliance_pct != null ? `${slaSummary.sla_compliance_pct}%` : "—";
+      const a = moduleCardAnalytics.facilities({
+        properties: props.length,
+        activeContracts: activeContracts.length,
+        totalContracts: contracts.length,
+        openTickets,
+        slaCompliance: Number(slaSummary.sla_compliance_pct || 0),
+      });
 
       setStats([
         {
           rbac_key: "total-properties",
           value: props.length.toString(),
           label: "Managed Properties",
-          change: "Portfolio Sites",
+          change: a.properties,
           changeType: "positive",
           path: "/property-management/properties",
           actions: [{ label: "View", path: "/property-management/properties", type: "outline" }],
@@ -185,7 +193,7 @@ function FacilitiesLanding() {
           rbac_key: "active-contracts",
           value: activeContracts.length.toString(),
           label: "Active FM Contracts",
-          change: "Under SLA",
+          change: a.contracts,
           changeType: "positive",
           path: "/property-management/contracts",
           actions: [{ label: "View", path: "/property-management/contracts", type: "outline" }],
@@ -194,7 +202,7 @@ function FacilitiesLanding() {
           rbac_key: "open-tickets",
           value: openTickets.toString(),
           label: "Open Helpdesk Tickets",
-          change: openTickets > 0 ? "Requires Attention" : "All Clear",
+          change: a.tickets,
           changeType: openTickets > 0 ? "neutral" : "positive",
           path: "/facilities/helpdesk",
           actions: [{ label: "View", path: "/facilities/helpdesk", type: "outline" }],
@@ -203,7 +211,7 @@ function FacilitiesLanding() {
           rbac_key: "sla-compliance",
           value: complianceRate,
           label: "SLA Compliance",
-          change: "Target: ≥95%",
+          change: a.sla,
           changeType: "positive",
           path: "/property-management/sla-policies",
           actions: [{ label: "View", path: "/property-management/sla-policies", type: "outline" }],

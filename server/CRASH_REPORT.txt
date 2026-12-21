@@ -51252,3 +51252,802 @@ Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
     at listOnTimeout (node:internal/timers:594:17)
     at process.processTimers (node:internal/timers:529:7)
 --------------------------------------------------------------------------------
+
+[2026-12-18T06:46:11.776Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:530:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-18T06:46:12.494Z] HTTP_500
+Summary: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+Request: GET /api/tenant/bills (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/tenant/bills
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+TypeError: undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+    at listTenantPortalBills (file:///C:/Users/stanl/demo/server/controllers/tenantPortal.controller.js:530:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-18T06:50:38.151Z] HTTP_500
+Summary: Unknown column 't.customer_id' in 'field list'
+Request: GET /api/property-management/pm/portal-access (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/property-management/pm/portal-access
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 't.customer_id' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:584:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:447:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:324:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:446:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:684:20)
+    at async listPortalAccess (file:///C:/Users/stanl/demo/server/controllers/propertyManagement.extensions.controller.js:674:21)
+--------------------------------------------------------------------------------
+
+[2026-12-18T06:50:38.782Z] HTTP_500
+Summary: Unknown column 't.customer_id' in 'field list'
+Request: GET /api/property-management/pm/portal-access (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/property-management/pm/portal-access
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 't.customer_id' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:584:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:447:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:324:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:446:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:684:20)
+    at async listPortalAccess (file:///C:/Users/stanl/demo/server/controllers/propertyManagement.extensions.controller.js:674:21)
+--------------------------------------------------------------------------------
+
+[2026-12-18T06:50:39.617Z] HTTP_500
+Summary: Unknown column 't.customer_id' in 'field list'
+Request: GET /api/property-management/pm/portal-access (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/property-management/pm/portal-access
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 't.customer_id' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:584:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:447:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:324:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:446:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:684:20)
+    at async listPortalAccess (file:///C:/Users/stanl/demo/server/controllers/propertyManagement.extensions.controller.js:674:21)
+--------------------------------------------------------------------------------
+
+[2026-12-18T06:50:40.634Z] HTTP_500
+Summary: Unknown column 't.customer_id' in 'field list'
+Request: GET /api/property-management/pm/portal-access (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/property-management/pm/portal-access
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 't.customer_id' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:584:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:447:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:324:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:446:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:684:20)
+    at async listPortalAccess (file:///C:/Users/stanl/demo/server/controllers/propertyManagement.extensions.controller.js:674:21)
+--------------------------------------------------------------------------------
+
+[2026-12-18T07:53:12.707Z] HTTP_500
+Summary: Unknown column 't.customer_id' in 'field list'
+Request: GET /api/property-management/pm/portal-access (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/property-management/pm/portal-access
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 't.customer_id' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:584:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:447:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:324:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:446:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:684:20)
+    at async listPortalAccess (file:///C:/Users/stanl/demo/server/controllers/propertyManagement.extensions.controller.js:674:21)
+--------------------------------------------------------------------------------
+
+[2026-12-18T07:53:13.399Z] HTTP_500
+Summary: Unknown column 't.customer_id' in 'field list'
+Request: GET /api/property-management/pm/portal-access (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/property-management/pm/portal-access
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 't.customer_id' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:584:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:447:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:324:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:446:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:684:20)
+    at async listPortalAccess (file:///C:/Users/stanl/demo/server/controllers/propertyManagement.extensions.controller.js:674:21)
+--------------------------------------------------------------------------------
+
+[2026-12-18T07:53:14.101Z] HTTP_500
+Summary: Unknown column 't.customer_id' in 'field list'
+Request: GET /api/property-management/pm/portal-access (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/property-management/pm/portal-access
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 't.customer_id' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:584:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:447:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:324:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:446:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:684:20)
+    at async listPortalAccess (file:///C:/Users/stanl/demo/server/controllers/propertyManagement.extensions.controller.js:674:21)
+--------------------------------------------------------------------------------
+
+[2026-12-18T07:53:14.924Z] HTTP_500
+Summary: Unknown column 't.customer_id' in 'field list'
+Request: GET /api/property-management/pm/portal-access (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/property-management/pm/portal-access
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 't.customer_id' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:584:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:447:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:324:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:446:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:684:20)
+    at async listPortalAccess (file:///C:/Users/stanl/demo/server/controllers/propertyManagement.extensions.controller.js:674:21)
+--------------------------------------------------------------------------------
+
+[2026-12-18T20:12:42.294Z] CLIENT_ERROR
+Summary: read ECONNRESET
+Context:
+remoteAddress: null
+remotePort: null
+Technical details:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+--------------------------------------------------------------------------------
+
+[2026-12-18T20:34:26.883Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 52745
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
+
+[2026-12-18T20:34:56.891Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 52798
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
+
+[2026-12-18T20:34:56.893Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 52801
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
+
+[2026-12-19T09:21:06.496Z] CLIENT_ERROR
+Summary: read ECONNRESET
+Context:
+remoteAddress: null
+remotePort: null
+Technical details:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+--------------------------------------------------------------------------------
+
+[2026-12-19T22:25:14.854Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: mxuzjao7-uqpwtem8
+durationMs: 15518
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-20T18:19:28.100Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: mxw6731k-87kglq2f
+durationMs: 15035
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-20T20:14:59.613Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 63101
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
+
+[2026-12-20T20:19:29.971Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 63366
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
+
+[2026-12-20T21:56:46.634Z] HTTP_403
+Summary: Owner portal access is not enabled.
+Request: POST /api/owner/auth/verify-setup (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/owner/auth/verify-setup
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5176
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+body: {"identifier":"stanleyetornam@gmail.com","password":"[REDACTED]"}
+query: {}
+Technical details:
+Error: Owner portal access is not enabled.
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at ownerPortalVerifyAndSetup (file:///C:/Users/stanl/demo/server/controllers/ownerPortal.controller.js:74:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-20T21:57:36.234Z] HTTP_500
+Summary: Unknown column 's.occupancy_status' in 'where clause'
+Request: GET /api/owner/dashboard (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/owner/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 's.occupancy_status' in 'where clause'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async ownerPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/ownerPortal.controller.js:182:24)
+--------------------------------------------------------------------------------
+
+[2026-12-20T21:57:36.282Z] HTTP_500
+Summary: Unknown column 's.occupancy_status' in 'where clause'
+Request: GET /api/owner/dashboard (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/owner/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 's.occupancy_status' in 'where clause'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async ownerPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/ownerPortal.controller.js:182:24)
+--------------------------------------------------------------------------------
+
+[2026-12-20T21:58:00.598Z] HTTP_500
+Summary: Unknown column 's.occupancy_status' in 'where clause'
+Request: GET /api/owner/dashboard (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/owner/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 's.occupancy_status' in 'where clause'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async ownerPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/ownerPortal.controller.js:182:24)
+--------------------------------------------------------------------------------
+
+[2026-12-20T21:58:00.653Z] HTTP_500
+Summary: Unknown column 's.occupancy_status' in 'where clause'
+Request: GET /api/owner/dashboard (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/owner/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 's.occupancy_status' in 'where clause'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async ownerPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/ownerPortal.controller.js:182:24)
+--------------------------------------------------------------------------------
+
+[2026-12-20T21:58:27.528Z] HTTP_500
+Summary: Unknown column 's.occupancy_status' in 'where clause'
+Request: GET /api/owner/dashboard (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/owner/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 's.occupancy_status' in 'where clause'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async ownerPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/ownerPortal.controller.js:182:24)
+--------------------------------------------------------------------------------
+
+[2026-12-20T21:58:27.580Z] HTTP_500
+Summary: Unknown column 's.occupancy_status' in 'where clause'
+Request: GET /api/owner/dashboard (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/owner/dashboard
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 's.occupancy_status' in 'where clause'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async ownerPortalDashboard (file:///C:/Users/stanl/demo/server/controllers/ownerPortal.controller.js:182:24)
+--------------------------------------------------------------------------------
+
+[2026-12-20T23:54:07.619Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 57454
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
+
+[2026-12-21T00:03:00.117Z] HTTP_401
+Summary: Invalid email or password.
+Request: POST /api/owner/auth/login (status 401)
+Context:
+status: 401
+code: INVALID_CREDENTIALS
+method: POST
+url: /api/owner/auth/login
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5176
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+body: {"email":"stanleybankesie@gmail.com","password":"[REDACTED]","rememberMe":false}
+query: {}
+Technical details:
+Error: Invalid email or password.
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at ownerPortalLogin (file:///C:/Users/stanl/demo/server/controllers/ownerPortal.controller.js:228:13)
+--------------------------------------------------------------------------------
+
+[2026-12-21T00:04:07.759Z] HTTP_500
+Summary: Unknown column 't.customer_id' in 'field list'
+Request: GET /api/property-management/pm/portal-access (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/property-management/pm/portal-access
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 't.customer_id' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async listPortalAccess (file:///C:/Users/stanl/demo/server/controllers/propertyManagement.extensions.controller.js:808:21)
+--------------------------------------------------------------------------------
+
+[2026-12-21T00:05:18.211Z] CLIENT_ERROR
+Summary: read ECONNRESET
+Context:
+remoteAddress: null
+remotePort: null
+Technical details:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+--------------------------------------------------------------------------------
+
+[2026-12-21T00:12:08.952Z] HTTP_500
+Summary: Unknown column 't.customer_id' in 'field list'
+Request: GET /api/property-management/pm/portal-access (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/property-management/pm/portal-access
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 't.customer_id' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async listPortalAccess (file:///C:/Users/stanl/demo/server/controllers/propertyManagement.extensions.controller.js:808:21)
+--------------------------------------------------------------------------------
+
+[2026-12-21T00:25:38.858Z] HTTP_500
+Summary: Unknown column 't.customer_id' in 'field list'
+Request: GET /api/property-management/pm/portal-access (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/property-management/pm/portal-access
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 't.customer_id' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async listPortalAccess (file:///C:/Users/stanl/demo/server/controllers/propertyManagement.extensions.controller.js:808:21)
+--------------------------------------------------------------------------------
+
+[2026-12-21T01:01:38.398Z] HTTP_500
+Summary: Unknown column 't.customer_id' in 'field list'
+Request: GET /api/property-management/pm/portal-access (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/property-management/pm/portal-access
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 't.customer_id' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async listPortalAccess (file:///C:/Users/stanl/demo/server/controllers/propertyManagement.extensions.controller.js:808:21)
+--------------------------------------------------------------------------------
+
+[2026-12-21T06:30:38.244Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 64103
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
+
+[2026-12-21T06:30:38.461Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 64104
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
+
+[2026-12-21T06:34:39.228Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 64390
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
+
+[2026-12-21T06:34:39.232Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 64391
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
+
+[2026-12-21T06:34:39.233Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 64432
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
+
+[2026-12-21T06:35:09.291Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 64439
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------

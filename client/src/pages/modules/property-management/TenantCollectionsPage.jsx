@@ -19,7 +19,7 @@ export default function TenantCollectionsPage() {
   const loadBills = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
     try {
-      const res = await api.get("/facilities/service-bills").catch(() => ({ data: { items: [] } }));
+      const res = await api.get("/property-management/service-bills").catch(() => ({ data: { items: [] } }));
       setBills(Array.isArray(res.data?.items) ? res.data.items : res.data?.data || []);
     } finally {
       if (!silent) setLoading(false);
@@ -96,7 +96,7 @@ export default function TenantCollectionsPage() {
     if (!payTarget) return;
     setPaying(true);
     try {
-      await api.post(`/facilities/pm/bills/${payTarget.id}/record-payment`, payForm);
+      await api.post(`/property-management/pm/bills/${payTarget.id}/record-payment`, payForm);
       toast.success("Payment recorded and allocated");
       setPayTarget(null);
       loadBills({ silent: true });
@@ -110,7 +110,7 @@ export default function TenantCollectionsPage() {
   const handleApplyLateFee = async (bill) => {
     if (!window.confirm(`Apply configured late payment fee to ${bill.bill_no}?`)) return;
     try {
-      const res = await api.post(`/facilities/pm/bills/${bill.id}/apply-late-fee`, {});
+      const res = await api.post(`/property-management/pm/bills/${bill.id}/apply-late-fee`, {});
       toast.success(`Late fee of ${fmtNum(res.data?.late_fee_added)} applied`);
       loadBills({ silent: true });
     } catch (err) {

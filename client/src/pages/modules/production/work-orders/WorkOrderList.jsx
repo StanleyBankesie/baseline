@@ -101,38 +101,6 @@ export default function WorkOrderList() {
       </div>
 
       {/* Filter Toolbar */}
-      <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-        <div className="flex flex-col md:flex-row gap-3 w-full md:w-auto flex-1">
-          <div className="relative w-full md:w-80">
-            <Search className="absolute left-3.5 top-3 text-slate-400" size={18} />
-            <input 
-              type="text" 
-              placeholder="Search order #, product, BOM..."
-              className="input pl-10 w-full"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="input w-full md:w-48 text-xs font-semibold"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="DRAFT">Draft</option>
-            <option value="PLANNED">Planned</option>
-            <option value="RELEASED">Released</option>
-            <option value="IN_PROGRESS">In Progress</option>
-            <option value="COMPLETED">Completed</option>
-            <option value="CLOSED">Closed</option>
-            <option value="CANCELLED">Cancelled</option>
-          </select>
-        </div>
-        <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
-      </div>
-
-      {/* Orders Table */}
-            {/* Metric Stats Cards */}
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
         {[
           {
@@ -186,7 +154,41 @@ export default function WorkOrderList() {
               </div>
             </div>
           );
-        })}</MobileMovingCarousel>
+        })}</MobileMovingCarousel>
+
+      <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+        <div className="flex flex-col md:flex-row gap-3 w-full md:w-auto flex-1">
+          <div className="relative w-full md:w-80">
+            <Search className="absolute left-3.5 top-3 text-slate-400" size={18} />
+            <input 
+              type="text" 
+              placeholder="Search order #, product, BOM..."
+              className="input pl-10 w-full"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="input w-full md:w-48 text-xs font-semibold"
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="DRAFT">Draft</option>
+            <option value="PLANNED">Planned</option>
+            <option value="RELEASED">Released</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="CLOSED">Closed</option>
+            <option value="CANCELLED">Cancelled</option>
+          </select>
+        </div>
+        <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
+      </div>
+
+      {/* Orders Table */}
+            {/* Metric Stats Cards */}
+      
 
       <div className="card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">

@@ -652,54 +652,6 @@ export default function QualityControlPage() {
       </div>
 
       {/* 2. Horizontal Filter Bar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-sm">
-        <div className="flex flex-nowrap items-center gap-3 overflow-x-auto">
-          {/* Project Dropdown */}
-          <div className="w-64 shrink-0">
-            <select
-              value={selectedProjectId}
-              onChange={(e) => setSelectedProjectId(e.target.value)}
-              className="w-full text-xs font-medium rounded-lg border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 py-1.5 px-2.5 focus:ring-1 focus:ring-teal-500"
-            >
-              <option value="">All Projects (Global Scope)</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.project_code ? `[${p.project_code}] ` : ""}{p.project_name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Status Filter */}
-          <div className="w-40 shrink-0">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full text-xs font-medium rounded-lg border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 py-1.5 px-2.5 focus:ring-1 focus:ring-teal-500"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="ACTIVE">Active / Open</option>
-              <option value="PASSED">Passed / Resolved</option>
-              <option value="FAILED">Failed / Defective</option>
-              <option value="CLOSED">Closed / Verified</option>
-            </select>
-          </div>
-
-          {/* Search Box */}
-          <div className="flex-1 min-w-[200px] relative">
-            <Search size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search reference, deliverable, responsible person, standards..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-teal-500"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Metric Stats Cards Carousel */}
       <MobileMovingCarousel data-page-carousel gridColsClass="xl:grid-cols-6 md:grid-cols-3 sm:grid-cols-2" gapClass="gap-4">
         {[
           {
@@ -757,6 +709,56 @@ export default function QualityControlPage() {
           </div>
         ))}
       </MobileMovingCarousel>
+
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-sm">
+        <div className="flex flex-nowrap items-center gap-3 overflow-x-auto">
+          {/* Project Dropdown */}
+          <div className="w-64 shrink-0">
+            <select
+              value={selectedProjectId}
+              onChange={(e) => setSelectedProjectId(e.target.value)}
+              className="w-full text-xs font-medium rounded-lg border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 py-1.5 px-2.5 focus:ring-1 focus:ring-teal-500"
+            >
+              <option value="">All Projects (Global Scope)</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.project_code ? `[${p.project_code}] ` : ""}{p.project_name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Status Filter */}
+          <div className="w-40 shrink-0">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full text-xs font-medium rounded-lg border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 py-1.5 px-2.5 focus:ring-1 focus:ring-teal-500"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="ACTIVE">Active / Open</option>
+              <option value="PASSED">Passed / Resolved</option>
+              <option value="FAILED">Failed / Defective</option>
+              <option value="CLOSED">Closed / Verified</option>
+            </select>
+          </div>
+
+          {/* Search Box */}
+          <div className="flex-1 min-w-[200px] relative">
+            <Search size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search reference, deliverable, responsible person, standards..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-teal-500"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Metric Stats Cards Carousel */}
+      
 
       {/* 4. Tab Navigation (5 Concise Sections) */}
       <div className="border-b border-slate-200 dark:border-slate-800">

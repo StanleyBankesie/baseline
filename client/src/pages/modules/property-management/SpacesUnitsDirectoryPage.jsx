@@ -109,6 +109,7 @@ export default function SpacesDirectoryPage() {
   const [properties, setProperties] = useState([]);
 
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState("table");
 
   const [submitting, setSubmitting] = useState(false);
 
@@ -134,7 +135,7 @@ export default function SpacesDirectoryPage() {
 
     try {
 
-      const res = await api.get("/facilities/properties");
+      const res = await api.get("/property-management/properties");
 
       const list = Array.isArray(res.data?.data) ? res.data.data : Array.isArray(res.data) ? res.data : [];
 
@@ -156,7 +157,7 @@ export default function SpacesDirectoryPage() {
 
     try {
 
-      const res = await api.get("/facilities/spaces");
+      const res = await api.get("/property-management/spaces");
 
       const list = Array.isArray(res.data?.data) ? res.data.data : Array.isArray(res.data) ? res.data : [];
 
@@ -204,7 +205,7 @@ export default function SpacesDirectoryPage() {
 
     try {
 
-      await api.post("/facilities/spaces", { ...form, status: form.occupancy_status });
+      await api.post("/property-management/spaces", { ...form, status: form.occupancy_status });
 
       toast.success("Space / Unit added successfully!");
 
@@ -234,7 +235,7 @@ export default function SpacesDirectoryPage() {
 
     try {
 
-      await api.delete(`/facilities/spaces/${id}`);
+      await api.delete(`/property-management/spaces/${id}`);
 
       toast.success("Space deleted");
 
@@ -596,17 +597,85 @@ export default function SpacesDirectoryPage() {
 
           </div>
 
-          
+          <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 ml-auto">
+            <button
+              type="button"
+              onClick={() => setViewMode("table")}
+              className={`px-3 py-1 rounded-lg text-xs font-bold ${viewMode === "table" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-500"}`}
+            >
+              Table
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("stacking")}
+              className={`px-3 py-1 rounded-lg text-xs font-bold ${viewMode === "stacking" ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs" : "text-slate-500"}`}
+            >
+              Stacking Plan
+            </button>
+          </div>
 
         </div>
 
       </div>
 
+      {viewMode === "stacking" && (
+        <div className="space-y-4">
+          {Object.entries(
+            filteredSpaces.reduce((acc, sp) => {
+              const propKey = sp.property_name || `Property #${sp.property_id}`;
+              const floorKey = sp.floor_number || sp.floor_zone || "Unassigned Floor";
+              acc[propKey] = acc[propKey] || {};
+              acc[propKey][floorKey] = acc[propKey][floorKey] || [];
+              acc[propKey][floorKey].push(sp);
+              return acc;
+            }, {})
+          ).map(([propName, floors]) => (
+            <div key={propName} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white">{propName}</h3>
+                <div className="flex items-center gap-3 text-[11px]">
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-emerald-500" /> Vacant</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-sky-500" /> Occupied</span>
+                  <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Maintenance/Reserved</span>
+                </div>
+              </div>
+              {Object.entries(floors).map(([floorName, units]) => (
+                <div key={floorName} className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                  <div className="w-36 shrink-0 text-xs font-bold uppercase tracking-wider text-slate-500">{floorName}</div>
+                  <div className="flex flex-wrap gap-2 flex-1">
+                    {units.map((u) => {
+                      const st = String(u.occupancy_status || u.status || "VACANT").toUpperCase();
+                      const tileCls =
+                        st === "OCCUPIED"
+                          ? "bg-sky-50 border-sky-300 text-sky-900 dark:bg-sky-950/40 dark:border-sky-800 dark:text-sky-200"
+                          : st === "VACANT" || st === "AVAILABLE"
+                          ? "bg-emerald-50 border-emerald-300 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200"
+                          : "bg-amber-50 border-amber-300 text-amber-900 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-200";
+                      return (
+                        <button
+                          key={u.id}
+                          type="button"
+                          onClick={() => setViewingSpace(u)}
+                          className={`px-3 py-2 rounded-xl border text-left transition-all hover:shadow-sm min-w-[130px] ${tileCls}`}
+                        >
+                          <div className="text-xs font-bold truncate">{u.space_name}</div>
+                          <div className="text-[10px] opacity-80">{u.area_sqm ? `${u.area_sqm} m²` : u.space_type || "Unit"} • {st}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+
 
 
       {/* Spaces Table */}
 
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+      {viewMode === "table" && <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
 
       <div className="overflow-x-auto">
 
@@ -742,7 +811,7 @@ export default function SpacesDirectoryPage() {
 
         </div>
 
-      </div>
+      </div>}
 
 
 

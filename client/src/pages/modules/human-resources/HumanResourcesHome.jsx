@@ -6,6 +6,7 @@
 import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { api } from "../../../api/client.js";
+import { moduleCardAnalytics } from "../../../data/moduleCardAnalytics.js";
 
 const EmployeeList = React.lazy(() => import("./employees/EmployeeList.jsx"));
 const EmployeeForm = React.lazy(() => import("./employees/EmployeeForm.jsx"));

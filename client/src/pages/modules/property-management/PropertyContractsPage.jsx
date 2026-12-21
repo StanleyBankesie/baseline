@@ -177,7 +177,7 @@ export default function FMContractsList() {
 
       setLoading(true);
 
-      const res = await api.get("/facilities/contracts", {
+      const res = await api.get("/property-management/contracts", {
 
         params: { status: statusFilter, search: searchTerm }
 
@@ -207,9 +207,9 @@ export default function FMContractsList() {
 
         api.get("/sales/customers").catch(() => ({ data: [] })),
 
-        api.get("/facilities/properties").catch(() => ({ data: { data: [] } })),
+        api.get("/property-management/properties").catch(() => ({ data: { data: [] } })),
 
-        api.get("/facilities/setup/categories").catch(() => ({ data: { data: [] } }))
+        api.get("/property-management/setup/categories").catch(() => ({ data: { data: [] } }))
 
       ]);
 
@@ -355,7 +355,7 @@ export default function FMContractsList() {
 
     try {
 
-      const res = await api.get(`/facilities/contracts/${ctr.id}`);
+      const res = await api.get(`/property-management/contracts/${ctr.id}`);
 
       const fullCtr = res.data?.data || res.data?.contract || ctr;
 
@@ -529,13 +529,13 @@ export default function FMContractsList() {
 
       if (editingContract?.id) {
 
-        await api.put(`/facilities/contracts/${editingContract.id}`, formData);
+        await api.put(`/property-management/contracts/${editingContract.id}`, formData);
 
         toast.success("FM Service Contract updated successfully");
 
       } else {
 
-        await api.post("/facilities/contracts", formData);
+        await api.post("/property-management/contracts", formData);
 
         toast.success("FM Service Contract established successfully");
 
@@ -569,7 +569,7 @@ export default function FMContractsList() {
 
       setGeneratingBill(true);
 
-      const res = await api.post(`/facilities/contracts/${billingContract.id}/generate-invoice`, {
+      const res = await api.post(`/property-management/contracts/${billingContract.id}/generate-invoice`, {
 
         billing_period: billingPeriod
 

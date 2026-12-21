@@ -28,8 +28,8 @@ export default function LeaseRenewalsRentRollPage() {
     if (!silent) setLoading(true);
     try {
       const [tRes, pRes] = await Promise.all([
-        api.get("/facilities/space/tenants").catch(() => ({ data: { data: [] } })),
-        api.get("/facilities/properties").catch(() => ({ data: { data: [] } })),
+        api.get("/property-management/space/tenants").catch(() => ({ data: { data: [] } })),
+        api.get("/property-management/properties").catch(() => ({ data: { data: [] } })),
       ]);
       setTenants(Array.isArray(tRes.data?.data) ? tRes.data.data : tRes.data?.items || []);
       setProperties(Array.isArray(pRes.data?.data) ? pRes.data.data : pRes.data?.items || []);
@@ -120,7 +120,7 @@ export default function LeaseRenewalsRentRollPage() {
   const handleGenerateInvoices = async () => {
     setGeneratingInvoices(true);
     try {
-      const res = await api.post("/facilities/pm/rent-invoices/generate", {
+      const res = await api.post("/property-management/pm/rent-invoices/generate", {
         billing_period: billingPeriod,
       });
       const { generated = 0, skipped = 0 } = res.data || {};
@@ -138,7 +138,7 @@ export default function LeaseRenewalsRentRollPage() {
     if (!renewTarget) return;
     setSaving(true);
     try {
-      await api.post(`/facilities/pm/tenants/${renewTarget.id}/amend-lease`, {
+      await api.post(`/property-management/pm/tenants/${renewTarget.id}/amend-lease`, {
         amendment_type: "RENEWAL",
         new_end_date: renewForm.lease_end_date,
         new_rent: Number(renewForm.monthly_rent || 0),

@@ -358,19 +358,6 @@ export default function ProcessList() {
       </div>
 
       {/* Search Bar */}
-      <div className="relative">
-        <Search className="absolute left-3.5 top-3 text-slate-400" size={18} />
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Search processes, department, or output types..."
-          className="input pl-10 w-full"
-        />
-      </div>
-
-      {/* Processes List Table */}
-            {/* Metric Stats Cards */}
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
         {[
           {
@@ -424,7 +411,22 @@ export default function ProcessList() {
               </div>
             </div>
           );
-        })}</MobileMovingCarousel>
+        })}</MobileMovingCarousel>
+
+      <div className="relative">
+        <Search className="absolute left-3.5 top-3 text-slate-400" size={18} />
+        <input
+          type="text"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Search processes, department, or output types..."
+          className="input pl-10 w-full"
+        />
+      </div>
+
+      {/* Processes List Table */}
+            {/* Metric Stats Cards */}
+      
 
       <div className="card overflow-hidden shadow-sm">
         <div className="overflow-x-auto">

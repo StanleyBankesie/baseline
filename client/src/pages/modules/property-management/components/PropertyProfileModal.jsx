@@ -45,14 +45,14 @@ export default function PropertyProfileModal({ property, onClose, onRefresh }) {
   const loadProfileData = useCallback(async () => {
     if (!property?.id) return;
     const [oRes, allOwnRes, vRes, dRes, tRes, bRes, tkRes, insRes] = await Promise.all([
-      api.get(`/facilities/pm/properties/${property.id}/ownerships`).catch(() => ({ data: { data: [] } })),
-      api.get("/facilities/pm/owners").catch(() => ({ data: { data: [] } })),
-      api.get(`/facilities/pm/properties/${property.id}/valuations`).catch(() => ({ data: { data: [] } })),
-      api.get(`/facilities/pm/documents?entity_type=PROPERTY&entity_id=${property.id}`).catch(() => ({ data: { data: [] } })),
-      api.get("/facilities/space/tenants").catch(() => ({ data: { data: [] } })),
-      api.get("/facilities/service-bills").catch(() => ({ data: { items: [] } })),
-      api.get("/facilities/tickets").catch(() => ({ data: { data: [] } })),
-      api.get("/facilities/inspection-runs").catch(() => ({ data: { data: [] } })),
+      api.get(`/property-management/pm/properties/${property.id}/ownerships`).catch(() => ({ data: { data: [] } })),
+      api.get("/property-management/pm/owners").catch(() => ({ data: { data: [] } })),
+      api.get(`/property-management/pm/properties/${property.id}/valuations`).catch(() => ({ data: { data: [] } })),
+      api.get(`/property-management/pm/documents?entity_type=PROPERTY&entity_id=${property.id}`).catch(() => ({ data: { data: [] } })),
+      api.get("/property-management/space/tenants").catch(() => ({ data: { data: [] } })),
+      api.get("/property-management/service-bills").catch(() => ({ data: { items: [] } })),
+      api.get("/property-management/pm/maintenance-requests").catch(() => ({ data: { data: [] } })),
+      api.get("/property-management/pm/inspections").catch(() => ({ data: { data: [] } })),
     ]);
     setOwnerships(oRes.data?.data || []);
     setOwnersList(allOwnRes.data?.data || []);
@@ -74,7 +74,7 @@ export default function PropertyProfileModal({ property, onClose, onRefresh }) {
   const handleAddOwnership = async (e) => {
     e.preventDefault();
     try {
-      await api.post(`/facilities/pm/properties/${property.id}/ownerships`, ownForm);
+      await api.post(`/property-management/pm/properties/${property.id}/ownerships`, ownForm);
       toast.success("Owner assigned to property");
       setOwnForm((f) => ({ ...f, owner_id: "", agreement_ref: "" }));
       loadProfileData();
@@ -84,7 +84,7 @@ export default function PropertyProfileModal({ property, onClose, onRefresh }) {
   };
 
   const handleDeleteOwnership = async (id) => {
-    await api.delete(`/facilities/pm/ownerships/${id}`);
+    await api.delete(`/property-management/pm/ownerships/${id}`);
     toast.success("Ownership removed");
     loadProfileData();
   };
@@ -92,7 +92,7 @@ export default function PropertyProfileModal({ property, onClose, onRefresh }) {
   const handleAddValuation = async (e) => {
     e.preventDefault();
     try {
-      await api.post(`/facilities/pm/properties/${property.id}/valuations`, valForm);
+      await api.post(`/property-management/pm/properties/${property.id}/valuations`, valForm);
       toast.success("Valuation recorded");
       setValForm((f) => ({ ...f, market_value: "", book_value: "", valuer_name: "", notes: "" }));
       loadProfileData();
@@ -105,7 +105,7 @@ export default function PropertyProfileModal({ property, onClose, onRefresh }) {
   const handleAddDocument = async (e) => {
     e.preventDefault();
     try {
-      await api.post("/facilities/pm/documents", {
+      await api.post("/property-management/pm/documents", {
         ...docForm,
         entity_type: "PROPERTY",
         entity_id: property.id,
@@ -119,7 +119,7 @@ export default function PropertyProfileModal({ property, onClose, onRefresh }) {
   };
 
   const handleDeleteDoc = async (id) => {
-    await api.delete(`/facilities/pm/documents/${id}`);
+    await api.delete(`/property-management/pm/documents/${id}`);
     toast.success("Document deleted");
     loadProfileData();
   };
@@ -127,7 +127,7 @@ export default function PropertyProfileModal({ property, onClose, onRefresh }) {
   const handleCreateMaintRequest = async (e) => {
     e.preventDefault();
     try {
-      await api.post("/facilities/pm/maintenance-requests", {
+      await api.post("/property-management/pm/maintenance-requests", {
         ...maintForm,
         property_id: property.id,
       });
@@ -389,11 +389,11 @@ export default function PropertyProfileModal({ property, onClose, onRefresh }) {
                 ) : (
                   propInspections.map((ins) => (
                     <tr key={ins.id}>
-                      <td className="font-mono">{ins.run_no}</td>
+                      <td className="font-mono">{ins.inspection_no || ins.run_no || `#${ins.id}`}</td>
                       <td>{ins.inspection_type}</td>
-                      <td className="font-mono">{ins.scheduled_date ? String(ins.scheduled_date).slice(0, 10) : "—"}</td>
-                      <td className="font-mono">{ins.overall_score_pct != null ? `${ins.overall_score_pct}%` : "—"}</td>
-                      <td>{ins.pass_fail_result || "—"}</td>
+                      <td className="font-mono">{(ins.scheduled_date || ins.inspection_date) ? String(ins.scheduled_date || ins.inspection_date).slice(0, 10) : "—"}</td>
+                      <td className="font-mono">{ins.overall_score_pct != null ? `${ins.overall_score_pct}%` : (ins.condition_rating || "—")}</td>
+                      <td>{ins.pass_fail_result || ins.overall_result || "—"}</td>
                       <td><span className="badge badge-xs">{ins.status}</span></td>
                     </tr>
                   ))

@@ -8,6 +8,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import ModuleDashboard from "../../../components/ModuleDashboard";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 import api from "../../../api/client.js";
+import { moduleCardAnalytics } from "../../../data/moduleCardAnalytics.js";
 import { useAuth } from "../../../auth/AuthContext.jsx";
 
 const RequestForQuotationList = React.lazy(() => import("./rfq/RequestForQuotationList.jsx"));
@@ -506,6 +507,7 @@ function PurchaseHomeIndex() {
       icon: "📦",
       value: loading ? "..." : String(overview?.activePurchaseOrders ?? 0),
       label: "Active Purchase Orders",
+      change: loading ? "" : moduleCardAnalytics.purchase(overview || {}).orders,
       path: "/purchase/purchase-orders-local",
         actions: [
           { label: "View", path: "/purchase/purchase-orders-local", type: "outline" },
@@ -517,6 +519,7 @@ function PurchaseHomeIndex() {
       icon: "🏭",
       value: loading ? "..." : String(overview?.activeSuppliers ?? 0),
       label: "Active Suppliers",
+      change: loading ? "" : moduleCardAnalytics.purchase(overview || {}).suppliers,
       path: "/purchase/suppliers",
         actions: [
           { label: "View", path: "/purchase/suppliers", type: "outline" },
@@ -528,6 +531,7 @@ function PurchaseHomeIndex() {
       icon: "⏳",
       value: loading ? "..." : String(overview?.pendingApprovals ?? 0),
       label: "Pending Approvals",
+      change: loading ? "" : moduleCardAnalytics.purchase(overview || {}).bills,
       path: "/administration/workflows/approvals",
         actions: [
           { label: "View", path: "/administration/workflows/approvals", type: "outline" },

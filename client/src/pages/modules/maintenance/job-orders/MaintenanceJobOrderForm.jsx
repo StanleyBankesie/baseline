@@ -45,6 +45,8 @@ export default function MaintenanceJobOrderForm() {
     order_date: new Date().toISOString().slice(0, 10),
     request_id: params.get("request_id") || "",
     asset_name: decodeURIComponent(params.get("asset_name") || ""),
+    property_id: "",
+    space_id: "",
     order_type: "",
     job_order_type: "Planned",
     assigned_team: "",
@@ -59,6 +61,8 @@ export default function MaintenanceJobOrderForm() {
   });
   const [requests, setRequests] = useState([]);
   const [equipment, setEquipment] = useState([]);
+  const [properties, setProperties] = useState([]);
+  const [spaces, setSpaces] = useState([]);
   const [orderCategory, setOrderCategory] = useState("INTERNAL");
   const [setupCatalogs, setSetupCatalogs] = useState({ supervisors: [], technicians: [], teams: [], serviceProviders: [], maintenanceTypes: [] });
   const [saving, setSaving] = useState(false);
@@ -80,6 +84,8 @@ export default function MaintenanceJobOrderForm() {
           setEquipment(Array.isArray(r.data?.items) ? r.data.items : []);
       })
       .catch(() => {});
+    api.get("/property-management/properties").then((r) => { if (mounted) setProperties(Array.isArray(r.data?.data) ? r.data.data : []); }).catch(() => {});
+    api.get("/property-management/spaces").then((r) => { if (mounted) setSpaces(Array.isArray(r.data?.data) ? r.data.data : []); }).catch(() => {});
     api
       .get("/maintenance/setup/catalog")
       .then((r) => {
@@ -221,6 +227,20 @@ export default function MaintenanceJobOrderForm() {
                 {(setupCatalogs.maintenanceTypes || []).filter(t => t.is_active).map(t => (
                   <option key={t.id} value={t.item_name}>{t.item_name}</option>
                 ))}
+              </select>
+            </div>
+            <div>
+              <label className="label">Property</label>
+              <select className="input w-full" value={form.property_id || ""} onChange={(e) => { update("property_id", e.target.value ? Number(e.target.value) : ""); update("space_id", ""); }}>
+                <option value="">-- Select Property --</option>
+                {properties.map((pr) => (<option key={pr.id} value={pr.id}>{pr.property_name}</option>))}
+              </select>
+            </div>
+            <div>
+              <label className="label">Space / Unit</label>
+              <select className="input w-full" value={form.space_id || ""} onChange={(e) => update("space_id", e.target.value ? Number(e.target.value) : "")}>
+                <option value="">-- Select Space / Unit --</option>
+                {spaces.filter((sp) => !form.property_id || String(sp.property_id) === String(form.property_id)).map((sp) => (<option key={sp.id} value={sp.id}>{sp.space_name}</option>))}
               </select>
             </div>
             <div>

@@ -8,6 +8,7 @@ import { Link, Navigate, Route, Routes } from "react-router-dom";
 import ModuleDashboard from "../../../components/ModuleDashboard.jsx";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 import { api } from "../../../api/client.js";
+import { moduleCardAnalytics } from "../../../data/moduleCardAnalytics.js";
 import { useAuth } from "../../../auth/AuthContext.jsx";
 const UserList = React.lazy(() => import("./users/UserList.jsx"));
 const UserForm = React.lazy(() => import("./users/UserForm.jsx"));
@@ -252,20 +253,19 @@ function AdministrationLanding() {
             next[0] = {
               ...next[0],
               value: String(d.usersCount ?? "—"),
-              change: `${d.assignmentsCount ?? 0} with roles`,
+              change: moduleCardAnalytics.administration({ totalUsers: d.usersCount, activeUsers: d.activeUsersCount ?? d.usersCount, assignmentsCount: d.assignmentsCount, pendingApprovals: d.pendingWorkflows }).users,
               changeType: "positive",
             };
             next[1] = {
               ...next[1],
               value: String(d.rolesCount ?? "—"),
-              change: "System roles",
+              change: moduleCardAnalytics.administration({ assignmentsCount: d.assignmentsCount }).roles,
               changeType: "neutral",
             };
             next[2] = {
               ...next[2],
               value: String(d.pendingWorkflows ?? "—"),
-              change:
-                d.pendingWorkflows > 0 ? "Requires approval" : "All clear",
+              change: moduleCardAnalytics.administration({ pendingApprovals: d.pendingWorkflows }).approvals,
               changeType: d.pendingWorkflows > 0 ? "warning" : "positive",
             };
             return next;

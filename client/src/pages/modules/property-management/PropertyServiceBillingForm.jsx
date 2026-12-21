@@ -401,7 +401,7 @@ export default function ServiceBillingForm() {
     if (isEdit) return;
     async function getNextBillNo() {
       try {
-        const res = await api.get("/facilities/service-bills/next-no");
+        const res = await api.get("/property-management/service-bills/next-no");
         const rawNextNo = res.data?.bill_no || res.data?.nextNo;
         const nextNo = rawNextNo ? String(rawNextNo).replace(/^[A-Z]+-/, "PSB-") : "PSB-000001";
         if (!mounted) return;
@@ -441,7 +441,7 @@ export default function ServiceBillingForm() {
       if (!id || id === "new") return;
       try {
         setLoading(true);
-        const res = await api.get(`/facilities/service-bills/${id}`);
+        const res = await api.get(`/property-management/service-bills/${id}`);
         const item = res.data?.item || {};
         const details = Array.isArray(res.data?.details) ? res.data.details : [];
         if (!mounted) return;
@@ -542,10 +542,10 @@ export default function ServiceBillingForm() {
       };
 
       if (isEdit) {
-        await api.put(`/facilities/service-bills/${id}`, payload);
+        await api.put(`/property-management/service-bills/${id}`, payload);
         toast.success("Properties Service Bill updated successfully");
       } else {
-        await api.post("/facilities/service-bills", payload);
+        await api.post("/property-management/service-bills", payload);
         toast.success("Properties Service Bill created successfully");
       }
 

@@ -103,9 +103,9 @@ export default function RoomBookingsPage() {
 
       const [propRes, spaceRes] = await Promise.all([
 
-        api.get("/facilities/properties").catch(() => ({ data: { data: [] } })),
+        api.get("/property-management/properties").catch(() => ({ data: { data: [] } })),
 
-        api.get("/facilities/spaces").catch(() => ({ data: { data: [] } })),
+        api.get("/property-management/spaces").catch(() => ({ data: { data: [] } })),
 
       ]);
 
@@ -137,7 +137,7 @@ export default function RoomBookingsPage() {
 
       if (filters.date) params.date = filters.date;
 
-      const res = await api.get("/facilities/space/room-bookings", { params });
+      const res = await api.get("/property-management/space/room-bookings", { params });
 
       const list = Array.isArray(res.data?.data) ? res.data.data : Array.isArray(res.data) ? res.data : [];
 
@@ -185,7 +185,7 @@ export default function RoomBookingsPage() {
 
     try {
 
-      await api.post("/facilities/space/room-bookings", form);
+      await api.post("/property-management/space/room-bookings", form);
 
       toast.success("Room reservation confirmed successfully!");
 
@@ -215,7 +215,7 @@ export default function RoomBookingsPage() {
 
     try {
 
-      await api.put(`/facilities/space/room-bookings/${id}/cancel`, {});
+      await api.put(`/property-management/space/room-bookings/${id}/cancel`, {});
 
       toast.success("Booking cancelled");
 

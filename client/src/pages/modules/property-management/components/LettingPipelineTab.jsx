@@ -40,8 +40,8 @@ export default function LettingPipelineTab({ properties = [], spaces = [], onCon
     setLoading(true);
     try {
       const url = stageFilter
-        ? `/facilities/pm/letting-applications?stage=${encodeURIComponent(stageFilter)}`
-        : "/facilities/pm/letting-applications";
+        ? `/property-management/pm/letting-applications?stage=${encodeURIComponent(stageFilter)}`
+        : "/property-management/pm/letting-applications";
       const res = await api.get(url);
       setApplications(res.data?.data || []);
     } catch {
@@ -58,7 +58,7 @@ export default function LettingPipelineTab({ properties = [], spaces = [], onCon
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
-      await api.post("/facilities/pm/letting-applications", form);
+      await api.post("/property-management/pm/letting-applications", form);
       toast.success("Letting enquiry / application recorded");
       setShowModal(false);
       setForm({
@@ -84,7 +84,7 @@ export default function LettingPipelineTab({ properties = [], spaces = [], onCon
 
   const handleStageChange = async (id, nextStage) => {
     try {
-      await api.put(`/facilities/pm/letting-applications/${id}`, { stage: nextStage });
+      await api.put(`/property-management/pm/letting-applications/${id}`, { stage: nextStage });
       toast.success(`Stage updated to ${nextStage}`);
       fetchApps();
     } catch {
@@ -96,7 +96,7 @@ export default function LettingPipelineTab({ properties = [], spaces = [], onCon
     e.preventDefault();
     if (!convertTarget) return;
     try {
-      await api.post(`/facilities/pm/letting-applications/${convertTarget.id}/convert`, convertForm);
+      await api.post(`/property-management/pm/letting-applications/${convertTarget.id}/convert`, convertForm);
       toast.success("Applicant converted to active tenant & lease!");
       setConvertTarget(null);
       fetchApps();

@@ -10,7 +10,6 @@ import * as fmb from "../controllers/facilities.servicebilling.controller.js";
 import * as exp from "../controllers/facilities.expansion.controller.js";
 import * as tm from "../controllers/facilities.tasks_materials.controller.js";
 import * as mc from "../controllers/maintenance.controller.js";
-import * as pm from "../controllers/propertyManagement.controller.js";
 
 const router = express.Router();
 const auth = [requireAuth, requireCompanyScope, requireBranchScope];
@@ -54,7 +53,6 @@ router.get("/service-bills", ...auth, fmb.listFMServiceBills);
 router.get("/service-bills/next-no", ...auth, fmb.getNextFMBillNo);
 router.get("/service-bills/:id", ...auth, fmb.getFMServiceBillById);
 router.post("/service-bills", ...auth, fmb.createFMServiceBill);
-router.post("/pm/tenant-service-bills", ...auth, fmb.createTenantServiceBill);
 router.put("/service-bills/:id", ...auth, fmb.updateFMServiceBill);
 router.delete("/service-bills/:id", ...auth, fmb.deleteFMServiceBill);
 
@@ -143,9 +141,7 @@ router.delete("/work-order-expenses/:id", ...auth, fc.deleteWorkOrderExpense);
 router.get("/space/room-bookings", ...auth, adv.listRoomBookings);
 router.post("/space/room-bookings", ...auth, adv.createRoomBooking);
 router.get("/space/tenants", ...auth, adv.listTenants);
-router.get("/space/tenant-occupancy", ...auth, adv.listTenants);
 router.post("/space/tenants", ...auth, adv.createTenant);
-router.post("/space/tenant-occupancy", ...auth, adv.createTenant);
 router.put("/space/tenants/:id", ...auth, adv.updateTenant);
 router.delete("/space/tenants/:id", ...auth, adv.deleteTenant);
 
@@ -181,10 +177,6 @@ router.get("/setup/categories", ...auth, adv.listServiceCategories);
 router.post("/setup/categories", ...auth, adv.createServiceCategory);
 router.put("/setup/categories/:id", ...auth, adv.updateServiceCategory);
 router.delete("/setup/categories/:id", ...auth, adv.deleteServiceCategory);
-router.get("/setup/service-categories", ...auth, adv.listServiceCategories);
-router.post("/setup/service-categories", ...auth, adv.createServiceCategory);
-router.put("/setup/service-categories/:id", ...auth, adv.updateServiceCategory);
-router.delete("/setup/service-categories/:id", ...auth, adv.deleteServiceCategory);
 
 router.get("/setup/equipment-categories", ...auth, adv.listEquipmentCategories);
 router.post("/setup/equipment-categories", ...auth, adv.createEquipmentCategory);
@@ -209,7 +201,6 @@ router.get("/reports/sla-compliance", ...auth, fc.getFMSLAComplianceReport);
 router.get("/reports/property-costs", ...auth, fc.getFMPropertyCostReport);
 router.get("/reports/contract-profitability", ...auth, fc.getFMContractProfitabilityReport);
 router.get("/reports/soft-services-compliance", ...auth, fc.getFMSoftServicesComplianceReport);
-router.get("/reports/soft-services", ...auth, fc.getFMSoftServicesComplianceReport);
 router.get("/reports/checklist-inspections", ...auth, fc.getFMChecklistInspectionsReport);
 router.get("/reports/compliance", ...auth, exp.getFMComplianceReport);
 router.get("/reports/workforce", ...auth, exp.getFMWorkforceReport);
@@ -234,7 +225,6 @@ router.get("/helpdesk/tickets", ...auth, exp.listHelpdeskTickets);
 router.post("/helpdesk/tickets", ...auth, exp.createHelpdeskTicket);
 router.put("/helpdesk/tickets/:id", ...auth, exp.updateHelpdeskTicket);
 router.post("/helpdesk/tickets/:id/submit", ...auth, exp.submitHelpdeskTicketForApproval);
-router.post("/helpdesk/tickets/:id/forward", ...auth, exp.submitHelpdeskTicketForApproval);
 router.post("/helpdesk/tickets/:id/reverse", ...auth, exp.reverseHelpdeskTicketApproval);
 router.post("/helpdesk/tickets/:id/approve", ...auth, exp.approveHelpdeskTicket);
 router.get("/helpdesk/tickets/:id/notes", ...auth, exp.getTicketNotes);
@@ -348,74 +338,5 @@ router.get("/material-utilizations", ...auth, tm.listFMMaterialUtilizations);
 router.get("/material-utilizations/:id", ...auth, tm.getFMMaterialUtilizationById);
 router.post("/material-utilizations", ...auth, tm.createFMMaterialUtilization);
 router.post("/material-utilizations/:id/confirm", ...auth, tm.confirmFMMaterialUtilization);
-
-// ===== ENTERPRISE PROPERTY MANAGEMENT (PMS) ROUTES =====
-router.get("/pm/owners", ...auth, pm.listOwners);
-router.post("/pm/owners", ...auth, pm.createOwner);
-router.put("/pm/owners/:id", ...auth, pm.updateOwner);
-router.delete("/pm/owners/:id", ...auth, pm.deleteOwner);
-router.get("/pm/ownerships", ...auth, pm.listAllOwnerships);
-router.get("/pm/owners/:ownerId/ledger", ...auth, pm.getOwnerFullLedger);
-router.post("/pm/owners/:ownerId/link-bill", ...auth, pm.linkBillToOwner);
-router.post("/pm/owner-distributions/:id/post-finance", ...auth, pm.postDistributionToFinance);
-router.get("/pm/properties/:propertyId/ownerships", ...auth, pm.getPropertyOwnerships);
-router.post("/pm/properties/:propertyId/ownerships", ...auth, pm.savePropertyOwnership);
-router.delete("/pm/ownerships/:id", ...auth, pm.deletePropertyOwnership);
-
-router.get("/pm/properties/:propertyId/valuations", ...auth, pm.listValuations);
-router.post("/pm/properties/:propertyId/valuations", ...auth, pm.createValuation);
-router.get("/pm/documents", ...auth, pm.listDocuments);
-router.post("/pm/documents", ...auth, pm.createDocument);
-router.delete("/pm/documents/:id", ...auth, pm.deleteDocument);
-
-router.get("/pm/letting-applications", ...auth, pm.listLettingApplications);
-router.post("/pm/letting-applications", ...auth, pm.createLettingApplication);
-router.put("/pm/letting-applications/:id", ...auth, pm.updateLettingApplication);
-router.post("/pm/letting-applications/:id/convert", ...auth, pm.convertApplicationToTenant);
-
-router.get("/pm/security-deposits", ...auth, pm.listSecurityDeposits);
-router.post("/pm/security-deposits", ...auth, pm.recordSecurityDeposit);
-
-router.get("/pm/lease-amendments", ...auth, pm.listLeaseAmendments);
-router.post("/pm/tenants/:tenantId/amend-lease", ...auth, pm.renewOrAmendLease);
-router.post("/pm/rent-invoices/generate", ...auth, pm.generateRentInvoices);
-router.post("/pm/tenants/:tenantId/close-lease", ...auth, pm.closeTenantLease);
-
-router.get("/pm/communications", ...auth, pm.listTenantCommunications);
-router.post("/pm/communications", ...auth, pm.createTenantCommunication);
-router.put("/pm/communications/:id", ...auth, pm.updateTenantCommunication);
-router.delete("/pm/communications/:id", ...auth, pm.deleteTenantCommunication);
-
-router.get("/pm/owner-distributions", ...auth, pm.listOwnerDistributions);
-router.post("/pm/owner-distributions/calculate", ...auth, pm.calculateOwnerDistribution);
-router.put("/pm/owner-distributions/:id/pay", ...auth, pm.markDistributionPaid);
-
-router.get("/pm/settings", ...auth, pm.getPmSettings);
-router.post("/pm/settings", ...auth, pm.savePmSettings);
-router.get("/pm/analytics", ...auth, pm.getPmPortfolioAnalytics);
-
-router.post("/pm/bills/:billId/record-payment", ...auth, pm.recordBillPayment);
-router.post("/pm/bills/:billId/apply-late-fee", ...auth, pm.applyLateFee);
-router.get("/pm/tenants/:tenantId/statement", ...auth, pm.getTenantStatement);
-router.get("/pm/owners/:ownerId/statement", ...auth, pm.getLandlordStatement);
-router.get("/pm/maintenance-requests", ...auth, pm.listPmMaintenanceRequests);
-router.post("/pm/maintenance-requests", ...auth, pm.createPmMaintenanceRequest);
-router.put("/pm/maintenance-requests/:id", ...auth, pm.updatePmMaintenanceRequest);
-router.delete("/pm/maintenance-requests/:id", ...auth, pm.deletePmMaintenanceRequest);
-
-router.get("/pm/inspections", ...auth, pm.listInspections);
-router.post("/pm/inspections", ...auth, pm.createInspection);
-router.put("/pm/inspections/:id", ...auth, pm.updateInspection);
-router.post("/pm/inspections/:id/complete", ...auth, pm.completeInspection);
-router.delete("/pm/inspections/:id", ...auth, pm.deleteInspection);
-
-router.get("/pm/expenses", ...auth, pm.listPropertyExpenses);
-router.post("/pm/expenses", ...auth, pm.createPropertyExpense);
-router.put("/pm/expenses/:id", ...auth, pm.updatePropertyExpense);
-router.post("/pm/expenses/:id/recover", ...auth, pm.recoverExpenseToTenants);
-router.delete("/pm/expenses/:id", ...auth, pm.deletePropertyExpense);
-
-router.post("/pm/notifications/run-checks", ...auth, pm.runPmNotificationChecks);
-router.get("/pm/reports/:reportType", ...auth, pm.getPmReportsData);
 
 export default router;

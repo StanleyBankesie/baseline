@@ -10,6 +10,8 @@ import { api } from "../../../api/client.js";
 
 import { toast } from "react-toastify";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+import OnboardingChecklistPicker from "./components/OnboardingChecklistPicker.jsx";
+import OnboardingChecklistAddItem from "./components/OnboardingChecklistAddItem.jsx";
 
 
 
@@ -39,13 +41,17 @@ const getInitialCreateForm = () => ({
 
   property_id: "",
 
-  client_id: "",
+  owner_id: "",
 
   target_handover_date: "",
 
   property_manager_name: "",
 
   condition_summary: "",
+
+  checklist_template_id: "",
+
+  checklist_items: [],
 
 });
 
@@ -61,7 +67,9 @@ export default function PropertyOnboardingPage() {
 
   const [properties, setProperties] = useState([]);
 
-  const [customers, setCustomers] = useState([]);
+  const [owners, setOwners] = useState([]);
+
+  const [checklistTemplates, setChecklistTemplates] = useState([]);
 
   const [loading, setLoading] = useState(true);
 
@@ -105,7 +113,9 @@ export default function PropertyOnboardingPage() {
 
     fetchProperties();
 
-    fetchCustomers();
+    fetchOwners();
+
+    fetchChecklistTemplates();
 
   }, []);
 
@@ -123,7 +133,7 @@ export default function PropertyOnboardingPage() {
 
     try {
 
-      const res = await api.get("/facilities/properties");
+      const res = await api.get("/property-management/properties");
 
       setProperties(res.data?.data || []);
 
@@ -133,19 +143,28 @@ export default function PropertyOnboardingPage() {
 
 
 
-  const fetchCustomers = async () => {
+  const fetchOwners = async () => {
 
     try {
 
-      const res = await api.get("/sales/customers");
+      const res = await api.get("/property-management/pm/owners");
 
-      setCustomers(res.data?.data || res.data?.items || []);
+      setOwners(res.data?.data || []);
 
     } catch {}
 
   };
 
 
+
+  const fetchChecklistTemplates = async () => {
+    try {
+      const res = await api.get("/property-management/onboarding-checklists");
+      setChecklistTemplates(Array.isArray(res.data?.data) ? res.data.data : []);
+    } catch {
+      setChecklistTemplates([]);
+    }
+  };
 
   const fetchOnboardings = useCallback(async () => {
 
@@ -159,7 +178,7 @@ export default function PropertyOnboardingPage() {
 
       if (filterSearch) params.append("search", filterSearch);
 
-      const res = await api.get(`/facilities/onboarding?${params.toString()}`);
+      const res = await api.get(`/property-management/onboarding?${params.toString()}`);
 
       setOnboardings(res.data?.data || []);
 
@@ -193,7 +212,20 @@ export default function PropertyOnboardingPage() {
 
     try {
 
-      await api.post("/facilities/onboarding", createForm);
+      const cleanedChecklistItems = (createForm.checklist_items || [])
+        .filter((it) => it && String(it.title || "").trim())
+        .map((it, idx) => ({
+          category: it.category,
+          title: String(it.title).trim(),
+          description: it.description ? String(it.description).trim() : "",
+          is_mandatory: it.is_mandatory ? 1 : 0,
+          sort_order: idx,
+        }));
+      await api.post("/property-management/onboarding", {
+        ...createForm,
+        checklist_template_id: createForm.checklist_template_id || null,
+        checklist_items: cleanedChecklistItems,
+      });
 
       toast.success("Property onboarding record created successfully!");
 
@@ -227,7 +259,7 @@ export default function PropertyOnboardingPage() {
 
     try {
 
-      const res = await api.get(`/facilities/onboarding/${id}`);
+      const res = await api.get(`/property-management/onboarding/${id}`);
 
       const rec = res.data?.data || {};
 
@@ -259,7 +291,7 @@ export default function PropertyOnboardingPage() {
 
     try {
 
-      await api.put(`/facilities/onboarding/${detailRecord.id}`, { stage: detailStage });
+      await api.put(`/property-management/onboarding/${detailRecord.id}`, { stage: detailStage });
 
       toast.success("Stage updated successfully");
 
@@ -287,9 +319,9 @@ export default function PropertyOnboardingPage() {
 
     try {
 
-      await api.put(`/facilities/onboarding/checklist/${item.id}`, {
+      await api.put(`/property-management/onboarding/checklist/${item.id}`, {
 
-        status: "COMPLETE",
+        status: "COMPLETED",
 
         completed_by: "Current User",
 
@@ -301,7 +333,7 @@ export default function PropertyOnboardingPage() {
 
       // Refresh detail
 
-      const res = await api.get(`/facilities/onboarding/${detailRecord.id}`);
+      const res = await api.get(`/property-management/onboarding/${detailRecord.id}`);
 
       setDetailRecord(res.data?.data || detailRecord);
 
@@ -402,68 +434,6 @@ export default function PropertyOnboardingPage() {
 
 
       {/* Filters */}
-
-      <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-
-        <div className="flex items-center gap-2 flex-1">
-
-          <select
-
-            value={filterStage}
-
-            onChange={(e) => setFilterStage(e.target.value)}
-
-            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold"
-
-          >
-
-            <option value="">All Stages</option>
-
-            {STAGES.map((s) => (
-
-              <option key={s} value={s}>{s.replace(/_/g, " ")}</option>
-
-            ))}
-
-          </select>
-
-          <input
-
-            type="text"
-
-            placeholder="Search property or client..."
-
-            value={filterSearch}
-
-            onChange={(e) => setFilterSearch(e.target.value)}
-
-            className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs"
-
-          />
-
-        </div>
-
-        
-
-      </div>
-
-
-
-      {/* Table */}
-
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800">
-
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-
-            Onboarding Register
-
-          </h3>
-
-        </div>
-
-              {/* Metric Stats Cards */}
 
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
 
@@ -573,6 +543,70 @@ export default function PropertyOnboardingPage() {
 
         })}</MobileMovingCarousel>
 
+      <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+
+        <div className="flex items-center gap-2 flex-1">
+
+          <select
+
+            value={filterStage}
+
+            onChange={(e) => setFilterStage(e.target.value)}
+
+            className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold"
+
+          >
+
+            <option value="">All Stages</option>
+
+            {STAGES.map((s) => (
+
+              <option key={s} value={s}>{s.replace(/_/g, " ")}</option>
+
+            ))}
+
+          </select>
+
+          <input
+
+            type="text"
+
+            placeholder="Search property or owner..."
+
+            value={filterSearch}
+
+            onChange={(e) => setFilterSearch(e.target.value)}
+
+            className="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs"
+
+          />
+
+        </div>
+
+        
+
+      </div>
+
+
+
+      {/* Table */}
+
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+
+        <div className="p-4 border-b border-slate-200 dark:border-slate-800">
+
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+
+            Onboarding Register
+
+          </h3>
+
+        </div>
+
+              {/* Metric Stats Cards */}
+
+      
+
 
 
       <div className="overflow-x-auto">
@@ -587,13 +621,13 @@ export default function PropertyOnboardingPage() {
 
                 <th className="px-3 py-3">Property Name</th>
 
-                <th className="px-3 py-3">Client</th>
+                <th className="px-3 py-3">Property Owner</th>
 
                 <th className="px-3 py-3">Stage</th>
 
                 <th className="px-3 py-3">Manager</th>
 
-                <th className="px-3 py-3">Target Date</th>
+                <th className="px-3 py-3">Handover Date</th>
 
                 <th className="px-3 py-3">Checklist Progress</th>
 
@@ -657,7 +691,7 @@ export default function PropertyOnboardingPage() {
 
                       <td className="px-3 py-3 text-slate-500 dark:text-slate-400">
 
-                        {ob.client_name || "—"}
+                        {ob.owner_name || ob.client_name || "—"}
 
                       </td>
 
@@ -811,23 +845,23 @@ export default function PropertyOnboardingPage() {
 
                 <div>
 
-                  <label className="block font-semibold mb-1">Client</label>
+                  <label className="block font-semibold mb-1">Property Owner</label>
 
                   <select
 
-                    value={createForm.client_id}
+                    value={createForm.owner_id}
 
-                    onChange={(e) => setCreateForm({ ...createForm, client_id: e.target.value })}
+                    onChange={(e) => setCreateForm({ ...createForm, owner_id: e.target.value })}
 
                     className="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2 text-xs"
 
                   >
 
-                    <option value="">-- No Client / Internal --</option>
+                    <option value="">-- Select Property Owner --</option>
 
-                    {customers.map((c) => (
+                    {owners.map((o) => (
 
-                      <option key={c.id} value={c.id}>{c.name || c.customer_name}</option>
+                      <option key={o.id} value={o.id}>{o.owner_name}</option>
 
                     ))}
 
@@ -841,7 +875,7 @@ export default function PropertyOnboardingPage() {
 
                 <div>
 
-                  <label className="block font-semibold mb-1">Target Handover Date</label>
+                  <label className="block font-semibold mb-1">Handover Date</label>
 
                   <AntDateTimeInput
 
@@ -898,6 +932,19 @@ export default function PropertyOnboardingPage() {
                 />
 
               </div>
+
+              <OnboardingChecklistPicker
+                templates={checklistTemplates}
+                templateId={createForm.checklist_template_id}
+                items={createForm.checklist_items}
+                onChange={({ templateId, items }) =>
+                  setCreateForm((prev) => ({
+                    ...prev,
+                    checklist_template_id: templateId,
+                    checklist_items: items,
+                  }))
+                }
+              />
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
 
@@ -1001,9 +1048,9 @@ export default function PropertyOnboardingPage() {
 
                   <div>
 
-                    <span className="text-xs text-slate-400 font-bold uppercase block mb-0.5">Client</span>
+                    <span className="text-xs text-slate-400 font-bold uppercase block mb-0.5">Property Owner</span>
 
-                    <span className="font-semibold text-slate-800 dark:text-white">{detailRecord.client_name || "—"}</span>
+                    <span className="font-semibold text-slate-800 dark:text-white">{detailRecord.owner_name || detailRecord.client_name || "—"}</span>
 
                   </div>
 
@@ -1017,7 +1064,7 @@ export default function PropertyOnboardingPage() {
 
                   <div>
 
-                    <span className="text-xs text-slate-400 font-bold uppercase block mb-0.5">Target Date</span>
+                    <span className="text-xs text-slate-400 font-bold uppercase block mb-0.5">Handover Date</span>
 
                     <span className="font-mono font-semibold text-slate-800 dark:text-white">
 
@@ -1081,7 +1128,7 @@ export default function PropertyOnboardingPage() {
 
                     <ClipboardList size={14} />
 
-                    Onboarding Checklist ({(detailRecord.checklist || []).filter(i => i.status === "COMPLETE").length}/{(detailRecord.checklist || []).length} complete)
+                    Onboarding Checklist ({(detailRecord.checklist || []).filter(i => i.status === "COMPLETED").length}/{(detailRecord.checklist || []).length} complete)
 
                   </h4>
 
@@ -1101,7 +1148,7 @@ export default function PropertyOnboardingPage() {
 
                           className={`flex items-center justify-between gap-3 p-3 rounded-xl border transition-all ${
 
-                            item.status === "COMPLETE"
+                            item.status === "COMPLETED"
 
                               ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800"
 
@@ -1117,15 +1164,15 @@ export default function PropertyOnboardingPage() {
 
                               size={15}
 
-                              className={item.status === "COMPLETE" ? "text-emerald-500 shrink-0" : "text-slate-300 dark:text-slate-600 shrink-0"}
+                              className={item.status === "COMPLETED" ? "text-emerald-500 shrink-0" : "text-slate-300 dark:text-slate-600 shrink-0"}
 
                             />
 
                             <div className="min-w-0">
 
-                              <span className={`font-semibold block truncate ${item.status === "COMPLETE" ? "line-through text-slate-400" : "text-slate-800 dark:text-white"}`}>
+                              <span className={`font-semibold block truncate ${item.status === "COMPLETED" ? "line-through text-slate-400" : "text-slate-800 dark:text-white"}`}>
 
-                                {item.item_name || item.description}
+                                {item.title || item.item_name || item.description}
 
                               </span>
 
@@ -1143,7 +1190,7 @@ export default function PropertyOnboardingPage() {
 
                             <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
 
-                              item.status === "COMPLETE"
+                              item.status === "COMPLETED"
 
                                 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
 
@@ -1155,7 +1202,7 @@ export default function PropertyOnboardingPage() {
 
                             </span>
 
-                            {item.status !== "COMPLETE" && (
+                            {item.status !== "COMPLETED" && (
 
                               <button
 
@@ -1200,6 +1247,14 @@ export default function PropertyOnboardingPage() {
                 )}
 
 
+
+                <OnboardingChecklistAddItem
+                  onboardingId={detailRecord.id}
+                  onAdded={() => {
+                    openDetail(detailRecord.id);
+                    fetchOnboardings();
+                  }}
+                />
 
                 <div className="flex justify-end pt-2 border-t border-slate-200 dark:border-slate-700">
 

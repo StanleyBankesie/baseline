@@ -9,6 +9,7 @@ import { Link, Route, Routes, Navigate } from "react-router-dom";
 import ModuleDashboard from "../../../components/ModuleDashboard.jsx";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 import { api } from "api/client";
+import { moduleCardAnalytics } from "../../../data/moduleCardAnalytics.js";
 
 import BomList from "./bom/BomList";
 import BomForm from "./bom/BomForm";

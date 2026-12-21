@@ -12,6 +12,8 @@ export async function migrateFMExpansionMaster() {
       onboarding_no VARCHAR(50) NOT NULL,
       property_id INT NOT NULL,
       client_id INT NULL,
+      owner_id INT NULL,
+      checklist_template_id INT NULL,
       stage ENUM('DRAFT', 'IN_PROGRESS', 'PENDING_REVIEW', 'APPROVED', 'OPERATIONAL', 'ON_HOLD') DEFAULT 'DRAFT',
       target_handover_date DATE NULL,
       actual_handover_date DATE NULL,
@@ -48,6 +50,33 @@ export async function migrateFMExpansionMaster() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       INDEX idx_fmc_ob (onboarding_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+  `);
+
+  // 1b. Onboarding Checklist Templates (created on Property Setup, selected during Onboarding)
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS pm_onboarding_checklists (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      name VARCHAR(200) NOT NULL,
+      description TEXT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_pm_ob_checklists_comp (company_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS pm_onboarding_checklist_items (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      checklist_id INT NOT NULL,
+      category VARCHAR(60) DEFAULT 'ASSET_INVENTORY',
+      title VARCHAR(255) NOT NULL,
+      description TEXT NULL,
+      is_mandatory TINYINT(1) DEFAULT 1,
+      sort_order INT DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_pm_ob_checklist_items_cl (checklist_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
 
   // 2. Hard Services & Building Engineering Systems

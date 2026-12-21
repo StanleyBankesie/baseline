@@ -104,45 +104,7 @@ export default function MaintenanceJobOrdersList() {
   return (
     <Guard moduleKey="maintenance">
       <div className="p-6 max-w-7xl mx-auto space-y-8 animate-in fade-in duration-500">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <Link to="/maintenance?section=Maintenance Operations" className="btn btn-secondary flex items-center gap-1.5">
-              <ArrowLeft size={16} /> Back
-            </Link>
-            <div>
-              <h1 className="text-2xl font-bold text-brand-900 dark:text-brand-300">
-                Job Orders
-              </h1>
-              <p className="text-slate-500 text-sm">
-                Track and manage maintenance job orders
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="relative">
-              <Search
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                size={18}
-              />
-              <input
-                className="input pl-10 pr-4 py-2 w-64"
-                placeholder="Search orders..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <Link
-              to="/maintenance/job-orders/new"
-              className="btn-success flex items-center gap-2"
-            >
-              <Plus size={20} />
-              New Job Order
-            </Link>
-          </div>
-        </div>
-
-              {/* Metric Stats Cards */}
-      <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
+        <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
         {[
           {
             label: "Active Job Orders",
@@ -195,7 +157,47 @@ export default function MaintenanceJobOrdersList() {
               </div>
             </div>
           );
-        })}</MobileMovingCarousel>
+        })}</MobileMovingCarousel>
+
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <Link to="/maintenance?section=Maintenance Operations" className="btn btn-secondary flex items-center gap-1.5">
+              <ArrowLeft size={16} /> Back
+            </Link>
+            <div>
+              <h1 className="text-2xl font-bold text-brand-900 dark:text-brand-300">
+                Job Orders
+              </h1>
+              <p className="text-slate-500 text-sm">
+                Track and manage maintenance job orders
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <Search
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                size={18}
+              />
+              <input
+                className="input pl-10 pr-4 py-2 w-64"
+                placeholder="Search orders..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <Link
+              to="/maintenance/job-orders/new"
+              className="btn-success flex items-center gap-2"
+            >
+              <Plus size={20} />
+              New Job Order
+            </Link>
+          </div>
+        </div>
+
+              {/* Metric Stats Cards */}
+      
 
       <div className="card overflow-hidden shadow-sm">
           

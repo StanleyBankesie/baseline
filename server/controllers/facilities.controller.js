@@ -161,6 +161,45 @@ export async function getPropertyHierarchy(req, res, next) {
     const spaces = await query("SELECT * FROM fm_spaces WHERE property_id = ?", [id]);
     const assets = await query("SELECT * FROM maint_assets WHERE property_id = ?", [id]);
 
+    // Map a space and recursively nest its child spaces (e.g. rooms under a unit)
+    const mapSpace = (sp) => {
+      const spAssets = assets.filter(a => Number(a.space_id) === Number(sp.id));
+      return {
+        id: sp.id,
+        code: sp.space_code,
+        name: sp.space_name,
+        type: "SPACE",
+        space_type: sp.space_type,
+        occupant: sp.occupant_tenant_name,
+        parent_space_id: sp.parent_space_id || null,
+        assets: spAssets.map(ast => ({
+          id: ast.id,
+          code: ast.asset_no,
+          name: ast.asset_name,
+          category: ast.category,
+          criticality: ast.criticality,
+          status: ast.status,
+          type: "ASSET"
+        })),
+        spaces: spaces
+          .filter(child => Number(child.parent_space_id) === Number(sp.id))
+          .map(mapSpace)
+      };
+    };
+
+    const mapZone = (zn) => ({
+      id: zn.id,
+      code: zn.zone_code,
+      name: zn.zone_name,
+      floor: zn.floor_number,
+      type: "ZONE",
+      spaces: spaces
+        .filter(sp => Number(sp.zone_id) === Number(zn.id) && !sp.parent_space_id)
+        .map(mapSpace)
+    });
+
+    const buildingIds = new Set(buildings.map(b => Number(b.id)));
+
     // Build nested tree structure
     const tree = {
       id: property.id,
@@ -168,45 +207,19 @@ export async function getPropertyHierarchy(req, res, next) {
       name: property.property_name,
       type: "PROPERTY",
       property_type: property.property_type,
-      buildings: buildings.map(bld => {
-        const bldZones = zones.filter(z => z.building_id === bld.id);
-        return {
-          id: bld.id,
-          code: bld.building_code,
-          name: bld.building_name,
-          type: "BUILDING",
-          zones: bldZones.map(zn => {
-            const znSpaces = spaces.filter(s => s.zone_id === zn.id);
-            return {
-              id: zn.id,
-              code: zn.zone_code,
-              name: zn.zone_name,
-              floor: zn.floor_number,
-              type: "ZONE",
-              spaces: znSpaces.map(sp => {
-                const spAssets = assets.filter(a => a.space_id === sp.id);
-                return {
-                  id: sp.id,
-                  code: sp.space_code,
-                  name: sp.space_name,
-                  type: "SPACE",
-                  space_type: sp.space_type,
-                  occupant: sp.occupant_tenant_name,
-                  assets: spAssets.map(ast => ({
-                    id: ast.id,
-                    code: ast.asset_no,
-                    name: ast.asset_name,
-                    category: ast.category,
-                    criticality: ast.criticality,
-                    status: ast.status,
-                    type: "ASSET"
-                  }))
-                };
-              })
-            };
-          })
-        };
-      })
+      buildings: buildings.map(bld => ({
+        id: bld.id,
+        code: bld.building_code,
+        name: bld.building_name,
+        type: "BUILDING",
+        zones: zones
+          .filter(z => Number(z.building_id) === Number(bld.id))
+          .map(mapZone)
+      })),
+      // Floors/zones without a building (used by Standalone properties)
+      directZones: zones
+        .filter(z => !z.building_id || !buildingIds.has(Number(z.building_id)))
+        .map(mapZone)
     };
 
     res.json({ success: true, data: tree });
@@ -536,6 +549,7 @@ export async function createSpace(req, res, next) {
       occupant_tenant_name, area_sqm, capacity, floor_zone, status, occupancy_status,
       block_name, floor_number, unit_category = 'OFFICE', bedrooms = 0, bathrooms = 0,
       monthly_rent = 0, security_deposit_amount = 0, is_listed = 0, parking_slots = 0,
+      parent_space_id,
     } = req.body;
     const resolvedStatus = status || occupancy_status || 'VACANT';
     if (!property_id || !space_name) {
@@ -544,13 +558,14 @@ export async function createSpace(req, res, next) {
 
     const code = space_code || `SPC-${Date.now().toString().slice(-4)}`;
     const [result] = await pool.query(
-      `INSERT INTO fm_spaces (company_id, property_id, building_id, zone_id, space_code, space_name, space_type, occupant_tenant_name, area_sqm, capacity, floor_zone, status, block_name, floor_number, unit_category, bedrooms, bathrooms, monthly_rent, security_deposit_amount, is_listed, parking_slots)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO fm_spaces (company_id, property_id, building_id, zone_id, space_code, space_name, space_type, occupant_tenant_name, area_sqm, capacity, floor_zone, status, block_name, floor_number, unit_category, bedrooms, bathrooms, monthly_rent, security_deposit_amount, is_listed, parking_slots, parent_space_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         companyId, property_id, building_id || null, zone_id || null, code, space_name, space_type,
         occupant_tenant_name || null, toNum(area_sqm) || null, toNum(capacity) || 0, floor_zone || null, resolvedStatus,
         block_name || null, floor_number || null, unit_category || 'OFFICE', toNum(bedrooms) || 0, toNum(bathrooms) || 0,
         toNum(monthly_rent) || 0, toNum(security_deposit_amount) || 0, is_listed ? 1 : 0, toNum(parking_slots) || 0,
+        parent_space_id || null,
       ]
     );
 

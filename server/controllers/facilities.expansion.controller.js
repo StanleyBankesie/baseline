@@ -13,6 +13,55 @@ function getScope(req) {
 
 import { pool, query } from "../db/pool.js";
 import { getNextTaskNo } from "./facilities.tasks_materials.controller.js";
+import { ensurePropertyManagementTables } from "../utils/propertyManagementTables.js";
+
+const ONBOARDING_CHECKLIST_CATEGORIES = [
+  "LEGAL_CONTRACTS",
+  "ASSET_INVENTORY",
+  "BUILDING_DRAWINGS",
+  "UTILITY_SETUP",
+  "EMERGENCY_HSE",
+  "ACCESS_KEYS",
+  "SERVICE_SCHEDULES",
+];
+
+const DEFAULT_ONBOARDING_CHECKLIST_ITEMS = [
+  { category: "LEGAL_CONTRACTS", title: "Execute FM Service Agreement & Scope Matrix", is_mandatory: 1 },
+  { category: "ASSET_INVENTORY", title: "Complete Equipment Register (Plant & Machinery)", is_mandatory: 1 },
+  { category: "BUILDING_DRAWINGS", title: "Upload As-Built & MEP Drawings", is_mandatory: 1 },
+  { category: "UTILITY_SETUP", title: "Electricity, Water & Gas Account Transfer", is_mandatory: 1 },
+  { category: "EMERGENCY_HSE", title: "Fire Safety Audit & Evacuation Plan Sign-off", is_mandatory: 1 },
+  { category: "ACCESS_KEYS", title: "Master Key Schedule & Access Badge Handover", is_mandatory: 1 },
+  { category: "SERVICE_SCHEDULES", title: "PPM & Soft Services Schedules Loaded in System", is_mandatory: 1 },
+];
+
+function normalizeChecklistCategory(value) {
+  const category = String(value || "").trim().toUpperCase();
+  return ONBOARDING_CHECKLIST_CATEGORIES.includes(category) ? category : "ASSET_INVENTORY";
+}
+
+function normalizeChecklistItems(items = []) {
+  return (Array.isArray(items) ? items : [])
+    .map((item, idx) => {
+      if (!item) return null;
+      const title = String(item.title || item.item_name || item.description || "").trim();
+      if (!title) return null;
+      const rawDescription = item.description ? String(item.description).trim() : "";
+      return {
+        category: normalizeChecklistCategory(item.category),
+        title,
+        description: rawDescription && rawDescription !== title ? rawDescription : null,
+        is_mandatory:
+          item.is_mandatory === false || item.is_mandatory === 0 || item.is_mandatory === "0" ? 0 : 1,
+        sort_order:
+          item.sort_order !== undefined && !Number.isNaN(Number(item.sort_order))
+            ? Number(item.sort_order)
+            : idx,
+        assigned_to: item.assigned_to || null,
+      };
+    })
+    .filter(Boolean);
+}
 
 // ─────────────────────────────────────────────
 // PROPERTY ONBOARDING & HANDOVER
@@ -20,6 +69,7 @@ import { getNextTaskNo } from "./facilities.tasks_materials.controller.js";
 
 export async function listPropertyOnboarding(req, res, next) {
   try {
+    await ensurePropertyManagementTables();
     const { companyId } = getScope(req);
     const { stage, propertyId, search } = req.query;
 
@@ -29,17 +79,21 @@ export async function listPropertyOnboarding(req, res, next) {
     if (stage) { where += " AND o.stage = ?"; params.push(stage); }
     if (propertyId) { where += " AND o.property_id = ?"; params.push(propertyId); }
     if (search) {
-      where += " AND (o.onboarding_no LIKE ? OR p.property_name LIKE ? OR o.property_manager_name LIKE ?)";
+      where += " AND (o.onboarding_no LIKE ? OR p.property_name LIKE ? OR o.property_manager_name LIKE ? OR ow.owner_name LIKE ?)";
       const s = `%${search}%`;
-      params.push(s, s, s);
+      params.push(s, s, s, s);
     }
 
     const rows = await query(`
       SELECT o.*, p.property_name, p.property_code, p.property_type,
-             c.customer_name AS client_name
+             c.customer_name AS client_name,
+             ow.owner_name AS owner_name,
+             COALESCE(o.completed_checklist_items, 0) AS checklist_done,
+             COALESCE(o.total_checklist_items, 0) AS checklist_total
       FROM fm_property_onboarding o
       LEFT JOIN fm_properties p ON p.id = o.property_id
       LEFT JOIN sal_customers c ON c.id = o.client_id
+      LEFT JOIN pm_property_owners ow ON ow.id = o.owner_id
       WHERE ${where}
       ORDER BY o.created_at DESC
       LIMIT 200
@@ -51,15 +105,18 @@ export async function listPropertyOnboarding(req, res, next) {
 
 export async function getPropertyOnboardingById(req, res, next) {
   try {
+    await ensurePropertyManagementTables();
     const { companyId } = getScope(req);
     const { id } = req.params;
 
     const [rows] = await pool.query(`
       SELECT o.*, p.property_name, p.property_code, p.property_type,
-             c.customer_name AS client_name
+             c.customer_name AS client_name,
+             ow.owner_name AS owner_name
       FROM fm_property_onboarding o
       LEFT JOIN fm_properties p ON p.id = o.property_id
       LEFT JOIN sal_customers c ON c.id = o.client_id
+      LEFT JOIN pm_property_owners ow ON ow.id = o.owner_id
       WHERE o.id = ? AND o.company_id = ?
     `, [id, companyId]);
 
@@ -76,10 +133,16 @@ export async function getPropertyOnboardingById(req, res, next) {
 
 export async function createPropertyOnboarding(req, res, next) {
   try {
+    await ensurePropertyManagementTables();
     const { companyId, branchId } = getScope(req);
-    const { property_id, client_id, target_handover_date, property_manager_name, condition_summary, checklist_items = [] } = req.body;
+    const { property_id, client_id, owner_id, checklist_template_id, target_handover_date, property_manager_name, condition_summary, checklist_items = [] } = req.body;
 
     if (!property_id) return res.status(400).json({ error: "VALIDATION", message: "Property is required" });
+
+    const providedItems = normalizeChecklistItems(checklist_items);
+    const itemsToInsert = providedItems.length
+      ? providedItems
+      : normalizeChecklistItems(DEFAULT_ONBOARDING_CHECKLIST_ITEMS);
 
     const [countRow] = await pool.query("SELECT COUNT(*) AS cnt FROM fm_property_onboarding WHERE company_id = ?", [companyId]);
     const seq = String(countRow[0].cnt + 1).padStart(3, "0");
@@ -87,46 +150,37 @@ export async function createPropertyOnboarding(req, res, next) {
 
     const [result] = await pool.query(`
       INSERT INTO fm_property_onboarding
-        (company_id, branch_id, onboarding_no, property_id, client_id, target_handover_date, property_manager_name, condition_summary, total_checklist_items)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `, [companyId, branchId || null, onboarding_no, property_id, client_id || null, target_handover_date || null,
-        property_manager_name || null, condition_summary || null, checklist_items.length]);
+        (company_id, branch_id, onboarding_no, property_id, client_id, owner_id, checklist_template_id, target_handover_date, property_manager_name, condition_summary, total_checklist_items)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `, [companyId, branchId || null, onboarding_no, property_id, client_id || null, owner_id || null, checklist_template_id || null, target_handover_date || null,
+        property_manager_name || null, condition_summary || null, itemsToInsert.length]);
 
     const obId = result.insertId;
 
-    // Insert default checklist items if none provided
-    const defaultItems = checklist_items.length ? checklist_items : [
-      { category: "LEGAL_CONTRACTS", title: "Execute FM Service Agreement & Scope Matrix", is_mandatory: 1 },
-      { category: "ASSET_INVENTORY", title: "Complete Equipment Register (Plant & Machinery)", is_mandatory: 1 },
-      { category: "BUILDING_DRAWINGS", title: "Upload As-Built & MEP Drawings", is_mandatory: 1 },
-      { category: "UTILITY_SETUP", title: "Electricity, Water & Gas Account Transfer", is_mandatory: 1 },
-      { category: "EMERGENCY_HSE", title: "Fire Safety Audit & Evacuation Plan Sign-off", is_mandatory: 1 },
-      { category: "ACCESS_KEYS", title: "Master Key Schedule & Access Badge Handover", is_mandatory: 1 },
-      { category: "SERVICE_SCHEDULES", title: "PPM & Soft Services Schedules Loaded in System", is_mandatory: 1 },
-    ];
-
-    for (const item of defaultItems) {
+    for (const item of itemsToInsert) {
       await pool.query(`
         INSERT INTO fm_onboarding_checklists (onboarding_id, category, title, description, is_mandatory, status, assigned_to)
         VALUES (?, ?, ?, ?, ?, 'PENDING', ?)
-      `, [obId, item.category || "ASSET_INVENTORY", item.title, item.description || null,
+      `, [obId, normalizeChecklistCategory(item.category), item.title, item.description || null,
           item.is_mandatory !== undefined ? item.is_mandatory : 1, item.assigned_to || null]);
     }
 
-    res.status(201).json({ success: true, data: { id: obId, onboarding_no } });
+    res.status(201).json({ success: true, data: { id: obId, onboarding_no, total_checklist_items: itemsToInsert.length } });
   } catch (err) { next(err); }
 }
 
 export async function updatePropertyOnboarding(req, res, next) {
   try {
+    await ensurePropertyManagementTables();
     const { companyId } = getScope(req);
     const { id } = req.params;
-    const { stage, target_handover_date, actual_handover_date, property_manager_name,
+    const { stage, owner_id, target_handover_date, actual_handover_date, property_manager_name,
             condition_summary, approval_notes, approved_by } = req.body;
 
     const updates = [];
     const vals = [];
     if (stage !== undefined) { updates.push("stage = ?"); vals.push(stage); }
+    if (owner_id !== undefined) { updates.push("owner_id = ?"); vals.push(owner_id || null); }
     if (target_handover_date !== undefined) { updates.push("target_handover_date = ?"); vals.push(target_handover_date); }
     if (actual_handover_date !== undefined) { updates.push("actual_handover_date = ?"); vals.push(actual_handover_date); }
     if (property_manager_name !== undefined) { updates.push("property_manager_name = ?"); vals.push(property_manager_name); }
@@ -171,6 +225,173 @@ export async function updateOnboardingChecklistItem(req, res, next) {
     }
 
     res.json({ success: true, message: "Checklist item updated" });
+  } catch (err) { next(err); }
+}
+
+// ─────────────────────────────────────────────
+// ONBOARDING CHECKLIST TEMPLATES (created in Property Setup)
+// ─────────────────────────────────────────────
+
+export async function listOnboardingChecklists(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId } = getScope(req);
+    const [rows] = await pool.query(
+      "SELECT * FROM pm_onboarding_checklists WHERE company_id = ? ORDER BY name ASC",
+      [companyId]
+    );
+    if (!rows.length) return res.json({ success: true, data: [] });
+
+    const [items] = await pool.query(
+      "SELECT * FROM pm_onboarding_checklist_items WHERE checklist_id IN (?) ORDER BY sort_order ASC, id ASC",
+      [rows.map((r) => r.id)]
+    );
+    const grouped = new Map();
+    for (const item of items) {
+      if (!grouped.has(item.checklist_id)) grouped.set(item.checklist_id, []);
+      grouped.get(item.checklist_id).push(item);
+    }
+    res.json({
+      success: true,
+      data: rows.map((row) => ({ ...row, items: grouped.get(row.id) || [] })),
+    });
+  } catch (err) { next(err); }
+}
+
+export async function saveOnboardingChecklist(req, res, next) {
+  const conn = await pool.getConnection();
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId } = getScope(req);
+    const { id, name, description, items = [] } = req.body || {};
+
+    const cleanName = String(name || "").trim();
+    if (!cleanName) {
+      return res.status(400).json({ error: "VALIDATION", message: "Checklist name is required" });
+    }
+    const cleanDescription = description ? String(description).trim() : null;
+    const cleanItems = normalizeChecklistItems(items);
+    if (!cleanItems.length) {
+      return res.status(400).json({ error: "VALIDATION", message: "Add at least one checklist item" });
+    }
+
+    await conn.beginTransaction();
+    let checklistId = id ? Number(id) : null;
+
+    if (checklistId) {
+      const [existing] = await conn.query(
+        "SELECT id FROM pm_onboarding_checklists WHERE id = ? AND company_id = ?",
+        [checklistId, companyId]
+      );
+      if (!existing.length) {
+        await conn.rollback();
+        return res.status(404).json({ error: "NOT_FOUND", message: "Checklist not found" });
+      }
+      await conn.query(
+        "UPDATE pm_onboarding_checklists SET name = ?, description = ? WHERE id = ? AND company_id = ?",
+        [cleanName, cleanDescription, checklistId, companyId]
+      );
+      await conn.query("DELETE FROM pm_onboarding_checklist_items WHERE checklist_id = ?", [checklistId]);
+    } else {
+      const [inserted] = await conn.query(
+        "INSERT INTO pm_onboarding_checklists (company_id, name, description) VALUES (?, ?, ?)",
+        [companyId, cleanName, cleanDescription]
+      );
+      checklistId = inserted.insertId;
+    }
+
+    for (const item of cleanItems) {
+      await conn.query(
+        `INSERT INTO pm_onboarding_checklist_items
+           (checklist_id, category, title, description, is_mandatory, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [checklistId, item.category, item.title, item.description, item.is_mandatory, item.sort_order]
+      );
+    }
+
+    await conn.commit();
+
+    const [[saved]] = await pool.query("SELECT * FROM pm_onboarding_checklists WHERE id = ?", [checklistId]);
+    const [savedItems] = await pool.query(
+      "SELECT * FROM pm_onboarding_checklist_items WHERE checklist_id = ? ORDER BY sort_order ASC, id ASC",
+      [checklistId]
+    );
+    res.json({ success: true, data: { ...saved, items: savedItems }, message: "Checklist saved" });
+  } catch (err) {
+    try { await conn.rollback(); } catch {}
+    next(err);
+  } finally {
+    conn.release();
+  }
+}
+
+export async function deleteOnboardingChecklist(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId } = getScope(req);
+    const { id } = req.params;
+    const [existing] = await pool.query(
+      "SELECT id FROM pm_onboarding_checklists WHERE id = ? AND company_id = ?",
+      [id, companyId]
+    );
+    if (!existing.length) return res.status(404).json({ error: "NOT_FOUND", message: "Checklist not found" });
+    await pool.query("DELETE FROM pm_onboarding_checklist_items WHERE checklist_id = ?", [id]);
+    await pool.query("DELETE FROM pm_onboarding_checklists WHERE id = ? AND company_id = ?", [id, companyId]);
+    res.json({ success: true, message: "Checklist deleted" });
+  } catch (err) { next(err); }
+}
+
+export async function addOnboardingChecklistItem(req, res, next) {
+  try {
+    await ensurePropertyManagementTables();
+    const { companyId } = getScope(req);
+    const { id } = req.params;
+    const { category, title, description, is_mandatory, assigned_to } = req.body || {};
+
+    const cleanTitle = String(title || "").trim();
+    if (!cleanTitle) {
+      return res.status(400).json({ error: "VALIDATION", message: "Checklist item title is required" });
+    }
+    const [rows] = await pool.query(
+      "SELECT id FROM fm_property_onboarding WHERE id = ? AND company_id = ?",
+      [id, companyId]
+    );
+    if (!rows.length) return res.status(404).json({ error: "NOT_FOUND", message: "Onboarding record not found" });
+
+    const normalizedCategory = normalizeChecklistCategory(category);
+    const mandatory = is_mandatory === false || is_mandatory === 0 || is_mandatory === "0" ? 0 : 1;
+    const cleanDescription = description ? String(description).trim() : null;
+
+    const [inserted] = await pool.query(
+      `INSERT INTO fm_onboarding_checklists
+         (onboarding_id, category, title, description, is_mandatory, status, assigned_to)
+       VALUES (?, ?, ?, ?, ?, 'PENDING', ?)`,
+      [id, normalizedCategory, cleanTitle, cleanDescription, mandatory, assigned_to || null]
+    );
+
+    const [counts] = await pool.query(
+      `SELECT COUNT(*) AS total, SUM(status = 'COMPLETED') AS done
+       FROM fm_onboarding_checklists WHERE onboarding_id = ?`,
+      [id]
+    );
+    await pool.query(
+      "UPDATE fm_property_onboarding SET total_checklist_items = ?, completed_checklist_items = ? WHERE id = ? AND company_id = ?",
+      [counts[0].total, counts[0].done || 0, id, companyId]
+    );
+
+    res.status(201).json({
+      success: true,
+      data: {
+        id: inserted.insertId,
+        onboarding_id: Number(id),
+        category: normalizedCategory,
+        title: cleanTitle,
+        description: cleanDescription,
+        is_mandatory: mandatory,
+        status: "PENDING",
+      },
+      message: "Checklist item added",
+    });
   } catch (err) { next(err); }
 }
 

@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Download, Printer } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, Printer } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import { downloadReportExcel, downloadReportPdf } from "../reportExports.js";
 
 const REPORT_TYPES = [
   { key: "property-register", label: "Property Register & Valuations" },
@@ -25,7 +26,7 @@ export default function PmEnterpriseReportsPanel() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    api.get("/facilities/properties").then((res) => setProperties(res.data?.data || [])).catch(() => {});
+    api.get("/property-management/properties").then((res) => setProperties(res.data?.data || [])).catch(() => {});
   }, []);
 
   const loadReport = useCallback(async () => {
@@ -35,7 +36,7 @@ export default function PmEnterpriseReportsPanel() {
       if (propertyId !== "ALL") params.append("property_id", propertyId);
       if (fromDate) params.append("from_date", fromDate);
       if (toDate) params.append("to_date", toDate);
-      const res = await api.get(`/facilities/pm/reports/${reportType}?${params.toString()}`);
+      const res = await api.get(`/property-management/pm/reports/${reportType}?${params.toString()}`);
       setRows(res.data?.data || []);
     } catch {
       toast.error("Failed to load report");
@@ -50,6 +51,12 @@ export default function PmEnterpriseReportsPanel() {
   }, [loadReport]);
 
   const columns = rows.length > 0 ? Object.keys(rows[0]) : [];
+  const exportColumns = columns.map((key) => ({
+    key,
+    label: key.replace(/_/g, " "),
+  }));
+  const fileName = `pm_report_${reportType}_${new Date().toISOString().slice(0, 10)}`;
+  const reportTitle = REPORT_TYPES.find((type) => type.key === reportType)?.label || "Property Management Report";
 
   const handleExportCsv = () => {
     if (rows.length === 0) {
@@ -71,6 +78,30 @@ export default function PmEnterpriseReportsPanel() {
     a.download = `pm_report_${reportType}_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleExportExcel = () => {
+    if (rows.length === 0) {
+      toast.warn("No report rows to export");
+      return;
+    }
+    try {
+      downloadReportExcel({ rows, columns: exportColumns, fileName, sheetName: reportType });
+    } catch {
+      toast.error("Failed to export report to Excel");
+    }
+  };
+
+  const handleExportPdf = () => {
+    if (rows.length === 0) {
+      toast.warn("No report rows to export");
+      return;
+    }
+    try {
+      downloadReportPdf({ rows, columns: exportColumns, fileName, title: reportTitle });
+    } catch {
+      toast.error("Failed to export report to PDF");
+    }
   };
 
   return (
@@ -111,6 +142,12 @@ export default function PmEnterpriseReportsPanel() {
         </div>
         <button type="button" onClick={handleExportCsv} className="btn btn-primary btn-sm gap-1.5">
           <Download size={14} /> Export CSV
+        </button>
+        <button type="button" onClick={handleExportExcel} className="btn btn-outline btn-sm gap-1.5" disabled={loading || rows.length === 0}>
+          <FileSpreadsheet size={14} /> Excel
+        </button>
+        <button type="button" onClick={handleExportPdf} className="btn btn-outline btn-sm gap-1.5" disabled={loading || rows.length === 0}>
+          <FileText size={14} /> PDF
         </button>
         <button type="button" onClick={() => window.print()} className="btn btn-outline btn-sm gap-1.5">
           <Printer size={14} /> Print

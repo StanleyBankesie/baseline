@@ -20,13 +20,17 @@ import {
 import NotificationSettings from "./notifications/NotificationSettings.jsx";
 import BranchDataSharingSection from "../../../components/BranchDataSharingSection.jsx";
 import UserNotesQuotaSection from "./UserNotesQuotaSection.jsx";
+import TenantNoticesAlertsSection from "./TenantNoticesAlertsSection.jsx";
+import PropertyTemplatesPage from "../property-management/PropertyTemplatesPage.jsx";
 
 const TABS = [
   { key: "general", label: "General" },
   { key: "notes-quota", label: "User Notes Quota" },
   { key: "notifications", label: "Notifications" },
+  { key: "tenant-alerts", label: "Tenant Notices & Alerts" },
   { key: "biometrics", label: "Biometric & Attendance" },
   { key: "templates", label: "Templates" },
+  { key: "lease-templates", label: "Lease & Notice Templates" },
   { key: "departments", label: "Departments" },
 ];
 
@@ -532,6 +536,8 @@ export default function SettingsPage() {
 
       {activeTab === "notes-quota" && <UserNotesQuotaSection />}
 
+      {activeTab === "tenant-alerts" && <TenantNoticesAlertsSection />}
+
       {activeTab === "notifications" && (
         <div className="space-y-4">
           <div className="card">
@@ -710,6 +716,8 @@ export default function SettingsPage() {
           </div>
         </div>
       )}
+
+      {activeTab === "lease-templates" && <PropertyTemplatesPage embedded />}
 
       {activeTab === "departments" && <DepartmentsSection />}
 

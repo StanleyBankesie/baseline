@@ -35,9 +35,9 @@ export default function PropertyExpensesPage() {
     setLoading(true);
     try {
       const [eRes, pRes, tRes] = await Promise.all([
-        api.get("/facilities/pm/expenses").catch(() => ({ data: { data: [] } })),
-        api.get("/facilities/properties").catch(() => ({ data: { data: [] } })),
-        api.get("/facilities/space/tenants").catch(() => ({ data: { data: [] } })),
+        api.get("/property-management/pm/expenses").catch(() => ({ data: { data: [] } })),
+        api.get("/property-management/properties").catch(() => ({ data: { data: [] } })),
+        api.get("/property-management/space/tenants").catch(() => ({ data: { data: [] } })),
       ]);
       setExpenses(eRes.data?.data || []);
       setProperties(pRes.data?.data || []);
@@ -80,7 +80,7 @@ export default function PropertyExpensesPage() {
     }
     setSaving(true);
     try {
-      await api.post("/facilities/pm/expenses", form);
+      await api.post("/property-management/pm/expenses", form);
       toast.success("Property expense recorded");
       setShowModal(false);
       setForm({
@@ -106,7 +106,7 @@ export default function PropertyExpensesPage() {
   const handleRecover = async (exp) => {
     if (!window.confirm(`Allocate and bill ${fmtNum(exp.amount)} (${exp.expense_no}) to active tenants using ${exp.allocation_method}?`)) return;
     try {
-      const res = await api.post(`/facilities/pm/expenses/${exp.id}/recover`, {});
+      const res = await api.post(`/property-management/pm/expenses/${exp.id}/recover`, {});
       toast.success(`CAM Recovery generated ${res.data?.bills_created || 0} tenant bill(s)`);
       loadAll();
     } catch (err) {
@@ -117,7 +117,7 @@ export default function PropertyExpensesPage() {
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this expense record?")) return;
     try {
-      await api.delete(`/facilities/pm/expenses/${id}`);
+      await api.delete(`/property-management/pm/expenses/${id}`);
       toast.success("Expense deleted");
       loadAll();
     } catch {

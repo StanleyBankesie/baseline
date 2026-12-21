@@ -1,9 +1,23 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Download, Printer, RefreshCw } from "lucide-react";
+import { ArrowLeft, Download, FileSpreadsheet, FileText, Printer, RefreshCw } from "lucide-react";
 import { api } from "../../../api/client.js";
+import { toast } from "react-toastify";
+import { downloadReportExcel, downloadReportPdf } from "./reportExports.js";
 
 const fmtNum = (n) => Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+const exportColumns = [
+  { key: "name", label: "Property" },
+  { key: "type", label: "Type" },
+  { key: "totalUnits", label: "Total Units" },
+  { key: "occupiedUnits", label: "Occupied Units" },
+  { key: "vacantUnits", label: "Vacant Units" },
+  { key: "occupancyPct", label: "Occupancy %" },
+  { key: "totalArea", label: "Total Area (sqm)" },
+  { key: "vacantArea", label: "Vacant Area (sqm)" },
+  { key: "activeTenants", label: "Tenants" },
+  { key: "monthlyRent", label: "Monthly Rent" },
+];
 
 export default function OccupancyVacancyReport() {
   const [loading, setLoading] = useState(true);
@@ -15,9 +29,9 @@ export default function OccupancyVacancyReport() {
     setLoading(true);
     try {
       const [pRes, sRes, tRes] = await Promise.all([
-        api.get("/facilities/properties").catch(() => ({ data: { data: [] } })),
-        api.get("/facilities/spaces").catch(() => ({ data: { data: [] } })),
-        api.get("/facilities/space/tenants").catch(() => ({ data: { data: [] } })),
+        api.get("/property-management/properties").catch(() => ({ data: { data: [] } })),
+        api.get("/property-management/spaces").catch(() => ({ data: { data: [] } })),
+        api.get("/property-management/space/tenants").catch(() => ({ data: { data: [] } })),
       ]);
       setProperties(Array.isArray(pRes.data?.data) ? pRes.data.data : pRes.data?.items || []);
       setSpaces(Array.isArray(sRes.data?.data) ? sRes.data.data : sRes.data?.items || []);
@@ -100,6 +114,34 @@ export default function OccupancyVacancyReport() {
     URL.revokeObjectURL(url);
   };
 
+  const getExportFileName = () => `occupancy-vacancy-report-${new Date().toISOString().slice(0, 10)}`;
+
+  const exportExcel = () => {
+    try {
+      downloadReportExcel({
+        rows,
+        columns: exportColumns,
+        fileName: getExportFileName(),
+        sheetName: "Occupancy Vacancy",
+      });
+    } catch {
+      toast.error("Failed to export occupancy and vacancy report to Excel");
+    }
+  };
+
+  const exportPdf = () => {
+    try {
+      downloadReportPdf({
+        rows,
+        columns: exportColumns,
+        fileName: getExportFileName(),
+        title: "Occupancy & Vacancy Analytics Report",
+      });
+    } catch {
+      toast.error("Failed to export occupancy and vacancy report to PDF");
+    }
+  };
+
   return (
     <div className="p-4 md:p-6 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -118,9 +160,17 @@ export default function OccupancyVacancyReport() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={exportCsv} className="btn btn-outline btn-sm gap-1.5" disabled={rows.length === 0}>
+          <button type="button" onClick={exportCsv} className="btn btn-outline btn-sm gap-1.5" disabled={loading || rows.length === 0}>
             <Download className="w-3.5 h-3.5" />
             Export CSV
+          </button>
+          <button type="button" onClick={exportExcel} className="btn btn-outline btn-sm gap-1.5" disabled={loading || rows.length === 0}>
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            Excel
+          </button>
+          <button type="button" onClick={exportPdf} className="btn btn-outline btn-sm gap-1.5" disabled={loading || rows.length === 0}>
+            <FileText className="w-3.5 h-3.5" />
+            PDF
           </button>
           <button type="button" onClick={() => window.print()} className="btn btn-outline btn-sm gap-1.5">
             <Printer className="w-3.5 h-3.5" />

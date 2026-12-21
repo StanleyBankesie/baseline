@@ -113,38 +113,6 @@ export default function BomList() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-8 animate-in fade-in duration-300">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex items-center gap-4">
-          <Link to="/production" className="btn btn-secondary p-2">
-            <ArrowLeft size={20} />
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-brand-900 dark:text-brand-300">BOM / Manufacturing Specifications</h1>
-            <p className="text-slate-500 text-sm">Product recipes, required materials, scrap allowances, and operation sequences</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-            <input 
-              type="text" 
-              placeholder="Search specifications..."
-              className="input pl-10 pr-4 py-2 w-64"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <Link 
-            to="/production/boms/new" 
-            className="btn btn-primary flex items-center gap-2"
-          >
-            <Plus size={18} />
-            New Specification
-          </Link>
-        </div>
-      </div>
-
-            {/* Metric Stats Cards */}
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
         {[
           {
@@ -198,7 +166,41 @@ export default function BomList() {
               </div>
             </div>
           );
-        })}</MobileMovingCarousel>
+        })}</MobileMovingCarousel>
+
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="flex items-center gap-4">
+          <Link to="/production" className="btn btn-secondary p-2">
+            <ArrowLeft size={20} />
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-brand-900 dark:text-brand-300">BOM / Manufacturing Specifications</h1>
+            <p className="text-slate-500 text-sm">Product recipes, required materials, scrap allowances, and operation sequences</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+            <input 
+              type="text" 
+              placeholder="Search specifications..."
+              className="input pl-10 pr-4 py-2 w-64"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <Link 
+            to="/production/boms/new" 
+            className="btn btn-primary flex items-center gap-2"
+          >
+            <Plus size={18} />
+            New Specification
+          </Link>
+        </div>
+      </div>
+
+            {/* Metric Stats Cards */}
+      
 
       <div className="card overflow-hidden shadow-sm">
         <div className="flex justify-end p-4">

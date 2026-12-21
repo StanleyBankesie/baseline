@@ -1001,108 +1001,6 @@ export default function FMHelpdeskPage() {
 
       {/* Filter Bar */}
 
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3 flex-wrap text-xs shadow-sm">
-
-        <div className="flex items-center gap-2 flex-wrap">
-
-          <span className="font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1">
-
-            <Filter size={13} /> Filters:
-
-          </span>
-
-          <select
-
-            value={filterProperty}
-
-            onChange={(e) => setFilterProperty(e.target.value)}
-
-            className="px-2.5 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
-
-          >
-
-            <option value="">All Properties</option>
-
-            {properties.map((p) => (
-
-              <option key={p.id} value={p.id}>{p.property_name}</option>
-
-            ))}
-
-          </select>
-
-          <select
-
-            value={filterPriority}
-
-            onChange={(e) => setFilterPriority(e.target.value)}
-
-            className="px-2.5 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
-
-          >
-
-            <option value="">All Priorities</option>
-
-            <option value="LOW">Low</option>
-
-            <option value="MEDIUM">Medium</option>
-
-            <option value="HIGH">High</option>
-
-            <option value="CRITICAL">Critical</option>
-
-            <option value="EMERGENCY">Emergency</option>
-
-          </select>
-
-          <div className="relative">
-
-            <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-
-            <input
-
-              type="text"
-
-              placeholder="Search tickets..."
-
-              value={searchQuery}
-
-              onChange={(e) => setSearchQuery(e.target.value)}
-
-              className="pl-7 pr-3 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs w-44"
-
-            />
-
-          </div>
-
-        </div>
-
-        <button
-
-          onClick={() => {
-
-            setFilterProperty("");
-
-            setFilterPriority("");
-
-            setSearchQuery("");
-
-          }}
-
-          className="text-slate-400 hover:text-slate-600 text-xs flex items-center gap-1"
-
-        >
-
-          <RefreshCw size={12} /> Reset
-
-        </button>
-
-      </div>
-
-
-
-            {/* Metric Stats Cards */}
-
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
 
         {[
@@ -1210,6 +1108,110 @@ export default function FMHelpdeskPage() {
           );
 
         })}</MobileMovingCarousel>
+
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3 flex-wrap text-xs shadow-sm">
+
+        <div className="flex items-center gap-2 flex-wrap">
+
+          <span className="font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+
+            <Filter size={13} /> Filters:
+
+          </span>
+
+          <select
+
+            value={filterProperty}
+
+            onChange={(e) => setFilterProperty(e.target.value)}
+
+            className="px-2.5 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+
+          >
+
+            <option value="">All Properties</option>
+
+            {properties.map((p) => (
+
+              <option key={p.id} value={p.id}>{p.property_name}</option>
+
+            ))}
+
+          </select>
+
+          <select
+
+            value={filterPriority}
+
+            onChange={(e) => setFilterPriority(e.target.value)}
+
+            className="px-2.5 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs"
+
+          >
+
+            <option value="">All Priorities</option>
+
+            <option value="LOW">Low</option>
+
+            <option value="MEDIUM">Medium</option>
+
+            <option value="HIGH">High</option>
+
+            <option value="CRITICAL">Critical</option>
+
+            <option value="EMERGENCY">Emergency</option>
+
+          </select>
+
+          <div className="relative">
+
+            <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+
+            <input
+
+              type="text"
+
+              placeholder="Search tickets..."
+
+              value={searchQuery}
+
+              onChange={(e) => setSearchQuery(e.target.value)}
+
+              className="pl-7 pr-3 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs w-44"
+
+            />
+
+          </div>
+
+        </div>
+
+        <button
+
+          onClick={() => {
+
+            setFilterProperty("");
+
+            setFilterPriority("");
+
+            setSearchQuery("");
+
+          }}
+
+          className="text-slate-400 hover:text-slate-600 text-xs flex items-center gap-1"
+
+        >
+
+          <RefreshCw size={12} /> Reset
+
+        </button>
+
+      </div>
+
+
+
+            {/* Metric Stats Cards */}
+
+      
 
 
 

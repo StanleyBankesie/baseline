@@ -9,6 +9,7 @@ import { usePermission } from "../../../auth/PermissionContext";
 import ModuleDashboard from "../../../components/ModuleDashboard";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 import { api } from "../../../api/client.js";
+import { moduleCardAnalytics } from "../../../data/moduleCardAnalytics.js";
 
 // Lazy load subpages for instant module home and fast page transitions
 const QuotationList = React.lazy(() => import("./quotations/QuotationList.jsx"));
@@ -342,22 +343,35 @@ const SalesModuleHome = () => {
           const totalRev = Number(data.totalRevenue || 0);
           const growth = String(data.salesGrowth || "0%");
 
+          const a = moduleCardAnalytics.sales({
+            pendingQuotations: openQuotes,
+            convertedQuotations: data.convertedQuotations || 0,
+            totalQuotations: data.totalQuotations || openQuotes,
+            openOrders: pendingDelivs,
+            overdueInvoices: overdueInvs,
+            paidInvoices: data.paidInvoices || 0,
+            totalInvoices: data.totalInvoices || overdueInvs,
+            pendingDeliveries: pendingDelivs,
+          });
+
           setStats((prev) => {
             return prev.map((s) => {
               if (s.rbac_key === "sales-this-month") {
                 return {
                   ...s,
                   value: `GH₵${totalThisMonth.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                  change: growth !== "0%" ? `${growth} vs last mo` : "MTD Revenue",
                 };
               }
               if (s.rbac_key === "average-sales-this-month" || s.rbac_key === "sales-avg-sales-this-month") {
                 return {
                   ...s,
                   value: `GH₵${avgSalesThisMonth.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                  change: "Avg per invoice",
                 };
               }
-              if (s.rbac_key === "open-quotations") return { ...s, value: String(openQuotes) };
-              if (s.rbac_key === "pending-deliveries") return { ...s, value: String(pendingDelivs) };
+              if (s.rbac_key === "open-quotations") return { ...s, value: String(openQuotes), change: a.quotations };
+              if (s.rbac_key === "pending-deliveries") return { ...s, value: String(pendingDelivs), change: a.deliveries };
               if (s.rbac_key === "overdue-invoices") return { ...s, value: String(overdueInvs) };
               if (s.rbac_key === "total-revenue") {
                 return {

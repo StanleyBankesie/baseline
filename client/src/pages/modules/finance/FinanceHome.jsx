@@ -21,6 +21,7 @@ const ActionButton = ({ label, path, type, featureKey, action }) => {
 
 import ModuleDashboard from "../../../components/ModuleDashboard.jsx";
 import { api } from "../../../api/client.js";
+import { moduleCardAnalytics } from "../../../data/moduleCardAnalytics.js";
 
 /**
  * Finance Module Home Page
@@ -245,31 +246,32 @@ export default function FinanceHome() {
         const resp = await api.get("/finance/dashboard-stats");
         const d = resp?.data?.data;
         if (d && mounted) {
+          const a = moduleCardAnalytics.finance(d);
           setStats((prev) => {
             const next = [...prev];
             next[0] = {
               ...next[0],
               value: fmt(d.cashBalance),
-              change: `Bank: ${fmt(d.bankBalance)}`,
+              change: a.cash,
               changeType: "positive",
             };
             next[1] = {
               ...next[1],
               value: fmt(d.bankBalance),
               label: "Liquidity Total",
-              change: fmt(d.totalLiquidity),
+              change: a.bank,
               changeType: "positive",
             };
             next[2] = {
               ...next[2],
               value: String(d.pendingVouchers ?? "—"),
-              change: d.pendingVouchers > 0 ? "Awaiting posting" : "All posted",
+              change: a.vouchers,
               changeType: d.pendingVouchers > 0 ? "warning" : "positive",
             };
             next[3] = {
               ...next[3],
               value: fmt(d.netIncome),
-              change: `Expenses: ${fmt(d.monthlyExpenses)}`,
+              change: a.netIncome,
               changeType: d.netIncome >= 0 ? "positive" : "negative",
             };
             return next;

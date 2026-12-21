@@ -66,15 +66,7 @@ export default function MaintenanceRFQList() {
           </div>
         </div>
         <div className="bg-white dark:bg-slate-800 rounded-lg shadow-sm overflow-hidden">
-          <div className="p-4 border-b border-slate-200 dark:border-slate-700">
-            <input className="input max-w-md" placeholder="Search by no, status, supplier..." value={search} onChange={e => setSearch(e.target.value)} />
-          </div>
-          
-                <div className="flex justify-end mb-4">
-                  <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
-                </div>
-                      {/* Metric Stats Cards */}
-      <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
+          <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
         {[
           {
             label: "Active Maintenance RFQs",
@@ -127,7 +119,17 @@ export default function MaintenanceRFQList() {
               </div>
             </div>
           );
-        })}</MobileMovingCarousel>
+        })}</MobileMovingCarousel>
+
+      <div className="p-4 border-b border-slate-200 dark:border-slate-700">
+            <input className="input max-w-md" placeholder="Search by no, status, supplier..." value={search} onChange={e => setSearch(e.target.value)} />
+          </div>
+          
+                <div className="flex justify-end mb-4">
+                  <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
+                </div>
+                      {/* Metric Stats Cards */}
+      
 
       <div className="overflow-x-auto">
             <table className={ "table " + (viewMode === 'grid' ? 'table-grid-mode' : '') }>

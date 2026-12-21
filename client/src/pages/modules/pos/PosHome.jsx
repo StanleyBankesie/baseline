@@ -18,6 +18,7 @@ import PosPostToFinance from "./finance/PosPostToFinance.jsx";
 import ModuleDashboard from "../../../components/ModuleDashboard.jsx";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 import api from "../../../api/client.js";
+import { moduleCardAnalytics } from "../../../data/moduleCardAnalytics.js";
 import PosDayManagement from "./day/PosDayManagement.jsx";
 import PosDashboard from "./dashboard/PosDashboard.jsx";
 import { useAuth } from "../../../auth/AuthContext.jsx";
@@ -70,6 +71,7 @@ function PosLanding() {
       icon: "💵",
       value: fmt(overview?.todaySales || 0),
       label: "Today Sales",
+      change: moduleCardAnalytics.pos(overview || {}).todaySales,
       path: "/pos/reports",
         actions: [
           { label: "View", path: "/pos/reports", type: "outline" }
@@ -80,6 +82,7 @@ function PosLanding() {
       icon: "👥",
       value: String(overview?.totalCustomers ?? 0),
       label: "Total Customers",
+      change: moduleCardAnalytics.pos(overview || {}).customers,
       path: "/sales/customers",
         actions: [
           { label: "View", path: "/sales/customers", type: "outline" },
@@ -91,6 +94,7 @@ function PosLanding() {
       icon: "🧾",
       value: fmt(overview?.averageOrder || 0),
       label: "Average Order",
+      change: moduleCardAnalytics.pos(overview || {}).avgOrder,
       path: "/pos/reports",
         actions: [
           { label: "View", path: "/pos/reports", type: "outline" }
@@ -101,6 +105,7 @@ function PosLanding() {
       icon: "📊",
       value: fmt(overview?.monthlyRevenue || 0),
       label: "Monthly Revenue",
+      change: moduleCardAnalytics.pos(overview || {}).monthlyRevenue,
       path: "/finance/reports",
         actions: [
           { label: "View", path: "/finance/reports", type: "outline" }
