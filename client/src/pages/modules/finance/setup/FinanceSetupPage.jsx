@@ -670,76 +670,73 @@ export default function FinanceSetupPage() {
         accept=".xlsx,.xls,.csv"
       />
 
-      {/* Unified Hero Header Banner (overflow-visible to prevent clipping dropdowns) */}
-      <div className="card shadow-lg border border-teal-700/30 overflow-visible relative z-20">
-        <div className="card-header bg-gradient-to-r from-teal-900 via-teal-800 to-slate-900 text-white p-6 sm:p-7 relative rounded-t-xl overflow-visible">
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
-            <div className="space-y-2">
+      {/* Unified Single Section: Header + Actions + Tabs + Content */}
+      <div className="card overflow-visible relative z-20">
+        <div className="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div className="flex items-center gap-4">
               <Link
                 to="/finance?section=Accounting%20Setup"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-200/90 hover:text-white transition-colors bg-white/10 hover:bg-white/20 px-2.5 py-1 rounded-md"
+                className="btn btn-secondary inline-flex items-center gap-1.5"
               >
-                <ArrowLeft size={13} /> Back to Accounting Setup
+                <ArrowLeft size={16} /> Back
               </Link>
-              <h1 className="text-2xl sm:text-3xl font-extrabold flex items-center gap-3 tracking-tight">
-                <BookOpen className="w-7 h-7 text-teal-300 shrink-0" />
-                Chart of Accounts & Groups
-              </h1>
-              <p className="text-sm text-teal-100/90 max-w-2xl font-normal leading-relaxed">
-                Maintain financial ledger accounts, classification hierarchy, parent structures,
-                and bulk import or export chart of accounts data.
-              </p>
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <BookOpen size={24} className="text-brand-900 dark:text-brand-400 shrink-0" />
+                  Chart of Accounts &amp; Groups
+                </h1>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Maintain financial ledger accounts, classification hierarchy, parent structures, and bulk import or export data.
+                </p>
+              </div>
             </div>
 
-            {/* Action Buttons: Direct Template Download/Upload, Bulk Operations, Create Group, Create Account */}
-            <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto justify-start lg:justify-end">
+            {/* Action Buttons */}
+            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-start lg:justify-end">
               {activeTab === "petty-cash" && (
                 <Link
                   to="/finance/petty-cash"
-                  className="btn-success font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
+                  className="btn btn-secondary inline-flex items-center gap-1.5 text-xs font-semibold"
                 >
-                  <Wallet size={16} /> Open Petty Cash Book
+                  <Wallet size={15} /> Open Petty Cash Book
                 </Link>
               )}
-              {/* Direct Download Template Button */}
               <button
                 type="button"
                 onClick={handleTemplateDownload}
-                className="bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition-all shadow-sm active:scale-95 border border-white/20 cursor-pointer"
+                className="btn btn-secondary inline-flex items-center gap-1.5 text-xs font-semibold"
                 title="Download Excel Template with dropdown lookups"
               >
-                <FileSpreadsheet size={16} className="text-teal-300" />
+                <FileSpreadsheet size={15} />
                 <span>Download Template</span>
               </button>
 
-              {/* Direct Upload Template Button */}
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition-all shadow-sm active:scale-95 border border-white/20 cursor-pointer"
+                className="btn btn-secondary inline-flex items-center gap-1.5 text-xs font-semibold"
                 title="Upload filled Excel template"
               >
-                <Upload size={16} className="text-teal-300" />
+                <Upload size={15} />
                 <span>Upload Template</span>
               </button>
 
               {/* Bulk Operations Popover */}
               <div className="relative">
-                <Button
+                <button
                   type="button"
-                  variant="secondary"
-                  size="md"
                   onClick={() => setShowBulkOps((prev) => !prev)}
-                  icon={<Layers className="w-4 h-4 text-teal-600 dark:text-teal-400" />}
-                  className="bg-white hover:bg-slate-100 text-slate-800 font-semibold shadow-sm cursor-pointer"
+                  className="btn btn-secondary inline-flex items-center gap-1.5 text-xs font-semibold"
                 >
+                  <Layers className="w-4 h-4 text-brand-900 dark:text-brand-400" />
                   <span>Bulk Operations</span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 transition-transform duration-200 ${
                       showBulkOps ? "rotate-180" : ""
                     }`}
                   />
-                </Button>
+                </button>
 
                 {showBulkOps && (
                   <>
@@ -845,75 +842,75 @@ export default function FinanceSetupPage() {
               <button
                 type="button"
                 onClick={handleManualCreateGroup}
-                className="bg-teal-600/90 hover:bg-teal-500 text-white font-semibold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer"
+                className="btn btn-secondary inline-flex items-center gap-1.5 text-xs font-semibold"
               >
-                <FolderPlus size={16} /> Create Group
+                <FolderPlus size={15} /> Create Group
               </button>
 
-              {/* Create Account Button (Prominent Manual Account Creation) */}
+              {/* Create Account Button */}
               <button
                 type="button"
                 onClick={handleManualCreateAccount}
-                className="btn-success font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-md hover:shadow-lg transition-all active:scale-95 cursor-pointer"
+                className="btn btn-primary inline-flex items-center gap-1.5 text-xs font-semibold"
               >
-                <Plus size={18} /> Create Account
+                <Plus size={16} /> Create Account
               </button>
+            </div>
+          </div>
+
+          {/* Integrated Tab Switcher */}
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between flex-wrap gap-4">
+            <SegmentedControl
+              options={[
+                {
+                  value: "accounts",
+                  label: `Chart of Accounts ${accountsCount > 0 ? `(${accountsCount})` : ""}`,
+                  icon: BookOpen,
+                },
+                {
+                  value: "groups",
+                  label: `Account Groups ${groupsCount > 0 ? `(${groupsCount})` : ""}`,
+                  icon: FolderTree,
+                },
+                {
+                  value: "petty-cash",
+                  label: "Petty Cash Setup",
+                  icon: Wallet,
+                },
+              ]}
+              value={activeTab}
+              onChange={handleTabChange}
+              size="md"
+            />
+
+            <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-3">
+              <span>
+                Showing: <strong className="text-slate-800 dark:text-slate-200">{activeTab === "accounts" ? "Ledger Accounts" : activeTab === "groups" ? "Account Groups Hierarchy" : "Petty Cash & Expense Account Configuration"}</strong>
+              </span>
             </div>
           </div>
         </div>
 
-        {/* Tab Switcher: Accounts vs Groups */}
-        <div className="bg-slate-50 dark:bg-slate-900/80 px-6 py-3.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between flex-wrap gap-4">
-          <SegmentedControl
-            options={[
-              {
-                value: "accounts",
-                label: `Chart of Accounts ${accountsCount > 0 ? `(${accountsCount})` : ""}`,
-                icon: BookOpen,
-              },
-              {
-                value: "groups",
-                label: `Account Groups ${groupsCount > 0 ? `(${groupsCount})` : ""}`,
-                icon: FolderTree,
-              },
-              {
-                value: "petty-cash",
-                label: "Petty Cash Setup",
-                icon: Wallet,
-              },
-            ]}
-            value={activeTab}
-            onChange={handleTabChange}
-            size="md"
-          />
-
-          <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-3">
-            <span>
-              Showing: <strong className="text-slate-800 dark:text-slate-200">{activeTab === "accounts" ? "Ledger Accounts" : activeTab === "groups" ? "Account Groups Hierarchy" : "Petty Cash & Expense Account Configuration"}</strong>
-            </span>
-          </div>
+        {/* Main Content Area inside the same unified section */}
+        <div className="p-5 sm:p-6 transition-opacity duration-200">
+          {activeTab === "accounts" ? (
+            <AccountsPage
+              hideBanner={true}
+              triggerCreate={triggerCreateAccount}
+              onResetTriggerCreate={() => setTriggerCreateAccount(0)}
+              onCountChange={(count) => setAccountsCount(count)}
+            />
+          ) : activeTab === "groups" ? (
+            <AccountGroupsPage
+              hideBanner={true}
+              triggerCreate={triggerCreateGroup}
+              onResetTriggerCreate={() => setTriggerCreateGroup(0)}
+              onCountChange={(count) => setGroupsCount(count)}
+            />
+          ) : (
+            <PettyCashSetupSection />
+          )}
         </div>
-      </div>
-
-      {/* Main Content Area based on Active Tab */}
-      <div className="transition-opacity duration-200">
-        {activeTab === "accounts" ? (
-          <AccountsPage
-            hideBanner={true}
-            triggerCreate={triggerCreateAccount}
-            onResetTriggerCreate={() => setTriggerCreateAccount(0)}
-            onCountChange={(count) => setAccountsCount(count)}
-          />
-        ) : activeTab === "groups" ? (
-          <AccountGroupsPage
-            hideBanner={true}
-            triggerCreate={triggerCreateGroup}
-            onResetTriggerCreate={() => setTriggerCreateGroup(0)}
-            onCountChange={(count) => setGroupsCount(count)}
-          />
-        ) : (
-          <PettyCashSetupSection />
-        )}
       </div>
 
       {/* Bulk Upload Preview & Validation Modal (Apple-style matching ItemsList) */}

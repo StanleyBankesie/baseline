@@ -1,4 +1,14 @@
-import { Send, Eye, X as LucideX } from "lucide-react";
+import {
+  Send,
+  Eye,
+  X as LucideX,
+  ArrowLeft,
+  FileText,
+  Receipt,
+  Ship,
+  Package,
+  Plus,
+} from "lucide-react";
 /**
  * @fileoverview GRNImportForm component.
  * Provides functionality for GRNImportForm.
@@ -72,6 +82,10 @@ export default function GRNImportForm() {
   const [standardPrices, setStandardPrices] = useState([]);
   const [unitConversions, setUnitConversions] = useState([]);
   const [shippingAdvices, setShippingAdvices] = useState([]);
+  const [importShipments, setImportShipments] = useState([]);
+  const [ports, setPorts] = useState([]);
+  const [shippingAgents, setShippingAgents] = useState([]);
+  const [defaultDueDays, setDefaultDueDays] = useState(null);
   const [itemQueries, setItemQueries] = useState({});
   const adviceById = useMemo(() => {
     const m = new Map();
@@ -96,6 +110,8 @@ export default function GRNImportForm() {
     warehouse_id: "",
     po_id: "",
     port_clearance_id: "", // For referencing
+    import_shipment_id: searchParams.get("import_shipment_id") || "",
+    pipeline_id: "",
     invoice_no: "",
     invoice_date: "",
     invoice_amount: "",
@@ -107,10 +123,17 @@ export default function GRNImportForm() {
     shipping_company: "",
     port_of_entry: "",
     status: "DRAFT",
-    auto_create_bill: false,
+    auto_create_bill: true,
     remarks: "",
     details: [],
   });
+
+  const importShipmentsForSelectedSupplier = useMemo(() => {
+    const supplierId = String(formData.supplier_id || "");
+    const list = Array.isArray(importShipments) ? importShipments : [];
+    if (!supplierId) return [];
+    return list.filter((sh) => String(sh.supplier_id || "") === supplierId);
+  }, [importShipments, formData.supplier_id]);
 
   const portClearancesForSelectedSupplier = useMemo(() => {
     const supplierId = String(formData.supplier_id || "");
@@ -211,6 +234,10 @@ export default function GRNImportForm() {
       api.get("/purchase/shipping-advices"),
       api.get("/sales/prices/standard"),
       api.get("/inventory/unit-conversions"),
+      api.get("/purchase/import-shipments", { params: { limit: 200 } }).catch(() => ({ data: { items: [] } })),
+      api.get("/purchase/ports", { params: { active: "true" } }).catch(() => ({ data: { items: [] } })),
+      api.get("/purchase/shipping-agents", { params: { active: "true" } }).catch(() => ({ data: { items: [] } })),
+      api.get("/purchase/setup").catch(() => ({ data: {} })),
     ])
       .then(
         ([
@@ -222,6 +249,10 @@ export default function GRNImportForm() {
           saRes,
           stdRes,
           convRes,
+          ishRes,
+          portsRes,
+          agentsRes,
+          setupRes,
         ]) => {
           if (!mounted) return;
           setItems(
@@ -274,6 +305,27 @@ export default function GRNImportForm() {
           setUnitConversions(
             Array.isArray(convRes.data?.items) ? convRes.data.items : [],
           );
+          const allIsh = Array.isArray(ishRes?.data?.items) ? ishRes.data.items : [];
+          setImportShipments(
+            isNew
+              ? allIsh.filter((sh) => !["DRAFT", "CANCELLED", "FULLY_RECEIVED"].includes(String(sh.status || "").toUpperCase()))
+              : allIsh,
+          );
+          setPorts(
+            Array.isArray(portsRes?.data?.items) ? portsRes.data.items : [],
+          );
+          setShippingAgents(
+            Array.isArray(agentsRes?.data?.items) ? agentsRes.data.items : [],
+          );
+          const dueDaysRaw = setupRes?.data?.default_due_days;
+          if (
+            dueDaysRaw !== null &&
+            dueDaysRaw !== undefined &&
+            dueDaysRaw !== "" &&
+            Number.isFinite(Number(dueDaysRaw))
+          ) {
+            setDefaultDueDays(Number(dueDaysRaw));
+          }
           if (isNew) {
             api
               .get("/inventory/grn/po-summary")
@@ -457,6 +509,10 @@ export default function GRNImportForm() {
           port_clearance_id: g.port_clearance_id
             ? String(g.port_clearance_id)
             : "",
+          import_shipment_id: g.import_shipment_id
+            ? String(g.import_shipment_id)
+            : "",
+          pipeline_id: g.pipeline_id ? String(g.pipeline_id) : "",
           invoice_no: g.invoice_no || "",
           invoice_date: toISODate(g.invoice_date),
           invoice_amount:
@@ -473,6 +529,7 @@ export default function GRNImportForm() {
           remarks: g.remarks || "",
           details: details.map((d) => ({
             item_id: d.item_id ? String(d.item_id) : "",
+            import_shipment_item_id: d.import_shipment_item_id || null,
             qty_ordered: d.qty_ordered ?? "",
             input_qty: d.input_qty ?? d.qty_received ?? "",
             input_uom: d.input_uom || d.uom || "",
@@ -686,6 +743,78 @@ export default function GRNImportForm() {
     });
   };
   useEffect(() => {
+    if (!isNew || defaultDueDays === null) return;
+    const baseStr = formData.invoice_date || formData.grn_date;
+    if (!baseStr) return;
+    const d = new Date(`${String(baseStr).slice(0, 10)}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return;
+    d.setDate(d.getDate() + Math.trunc(defaultDueDays));
+    const computed = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    setFormData((prev) =>
+      prev.invoice_due_date === computed
+        ? prev
+        : { ...prev, invoice_due_date: computed }
+    );
+  }, [isNew, defaultDueDays, formData.invoice_date, formData.grn_date]);
+
+  useEffect(() => {
+    if (!isNew || !formData.import_shipment_id) return;
+    let mounted = true;
+    setLoading(true);
+    api
+      .get(`/purchase/import-shipments/${formData.import_shipment_id}`)
+      .then((res) => {
+        if (!mounted) return;
+        const sh = res.data?.item;
+        if (!sh) return;
+        const sItems = Array.isArray(sh.items) ? sh.items : [];
+        setFormData((prev) => ({
+          ...prev,
+          supplier_id: sh.supplier_id ? String(sh.supplier_id) : prev.supplier_id,
+          pipeline_id: sh.pipeline_id ? String(sh.pipeline_id) : prev.pipeline_id,
+          po_id: "",
+          port_clearance_id: "",
+          bill_of_lading: sh.bill_of_lading_no || sh.bl_awb_no || "",
+          shipping_company: sh.shipping_agent || prev.shipping_company,
+          port_of_entry: sh.port_of_destination || prev.port_of_entry,
+          details: sItems
+            .filter((it) => Number(it.remaining_to_receive_qty ?? it.shipped_qty ?? 0) > 0)
+            .map((it) => {
+              const rem = Number(it.remaining_to_receive_qty ?? it.shipped_qty ?? 0);
+              const up = Number(it.unit_price || 0);
+              return {
+                import_shipment_item_id: it.id,
+                item_id: it.item_id ? String(it.item_id) : "",
+                qty_ordered: rem,
+                input_qty: "",
+                input_uom: it.uom || "PCS",
+                qty_received: rem,
+                qty_accepted: rem,
+                qty_rejected: 0,
+                uom: it.uom || "PCS",
+                unit_price: String(up),
+                amount: String(rem * up),
+                batch_serial: "",
+                mfg_date: "",
+                expiry_date: "",
+                inspection_status: "PENDING",
+                line_remarks: "",
+              };
+            }),
+        }));
+      })
+      .catch((e) => {
+        setError(e?.response?.data?.message || "Failed to load Import Shipment details");
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [isNew, formData.import_shipment_id]);
+
+  useEffect(() => {
     if (!formData.po_id || !allowPoPopulateRef.current) return;
 
     let mounted = true;
@@ -757,6 +886,8 @@ export default function GRNImportForm() {
           ? Number(formData.warehouse_id)
           : null,
         po_id: formData.po_id ? Number(formData.po_id) : null,
+        import_shipment_id: formData.import_shipment_id ? Number(formData.import_shipment_id) : null,
+        pipeline_id: formData.pipeline_id ? Number(formData.pipeline_id) : null,
         invoice_no: formData.invoice_no || null,
         invoice_date: formData.invoice_date || null,
         invoice_amount:
@@ -774,9 +905,11 @@ export default function GRNImportForm() {
         auto_create_bill: Boolean(formData.auto_create_bill),
         details: (formData.details || []).map((d) => ({
           item_id: d.item_id ? Number(d.item_id) : null,
+          import_shipment_item_id: d.import_shipment_item_id ? Number(d.import_shipment_item_id) : null,
           qty_ordered: d.qty_ordered === "" ? null : Number(d.qty_ordered),
           qty_received: d.qty_received === "" ? null : Number(d.qty_received),
           qty_accepted: d.qty_accepted === "" ? null : Number(d.qty_accepted),
+          qty_rejected: d.qty_rejected === "" || d.qty_rejected == null ? 0 : Number(d.qty_rejected),
           input_qty: d.input_qty === "" ? null : Number(d.input_qty),
           input_uom: d.input_uom || null,
           uom: d.uom || null,
@@ -793,10 +926,10 @@ export default function GRNImportForm() {
       if (!payload.grn_date || !payload.supplier_id) {
         throw new Error("GRN date and supplier are required");
       }
-      if (!payload.po_id) {
-        throw new Error("Purchase order is required");
+      if (!payload.po_id && !payload.import_shipment_id) {
+        throw new Error("Purchase Order or Import Shipment is required");
       }
-      if (!payload.invoice_no || !payload.invoice_date) {
+      if (!payload.import_shipment_id && (!payload.invoice_no || !payload.invoice_date)) {
         throw new Error("Invoice number and date are required");
       }
 
@@ -823,7 +956,7 @@ export default function GRNImportForm() {
           ? "Import GRN created successfully"
           : "Import GRN updated successfully",
       );
-      navigate("/purchase/direct-purchase");
+      navigate("/inventory/grn-import");
     } catch (e2) {
       setError(
         e2?.response?.data?.message || e2?.message || "Failed to save GRN",
@@ -847,6 +980,7 @@ export default function GRNImportForm() {
         target_user_id: targetApproverId || null,
         comments: forwardComments,
         });
+      const newStatus = res.data?.status || "APPROVED";
       setFormData((prev) => ({ ...prev, status: newStatus }));
       setShowForwardModal(false);
       toast.success("Import GRN submitted for approval successfully");
@@ -1007,54 +1141,93 @@ export default function GRNImportForm() {
 
   return (
     <div className="space-y-6">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold text-white">
-                {isNew
-                  ? "New GRN (Import)"
-                  : isView
-                    ? "View GRN (Import)"
-                    : "Edit GRN (Import)"}
-              </h1>
-              <p className="text-sm mt-1">
-                Goods receipt note for import purchases
-              </p>
-            </div>
-            <button onClick={() => window.history.back()} className="btn-success">
-              Back to List
-            </button>
+      {/* Tier 1: Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary btn-icon"
+            title="Back to List"
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 leading-tight">
+              {isNew
+                ? "New GRN (Import)"
+                : isView
+                  ? "View GRN (Import)"
+                  : "Edit GRN (Import)"}
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Goods receipt note for import purchases and pipeline shipments
+            </p>
           </div>
         </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary"
+          >
+            Back to List
+          </button>
+        </div>
+      </div>
 
-        <div className="card-body">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {loading ? <div className="text-sm">Loading...</div> : null}
-            {error ? <div className="text-sm text-red-600">{error}</div> : null}
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {loading ? (
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-3 text-sm text-slate-500">
+            Loading...
+          </div>
+        ) : null}
+        {error ? (
+          <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-5 py-3 text-sm text-red-700 dark:text-red-300">
+            {error}
+          </div>
+        ) : null}
 
-            <fieldset
-              disabled={isView}
-              className={`space-y-6 ${isView ? "disabled-light-blue" : ""}`}
-            >
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="hidden">
-                  <label className="label">GRN No</label>
-                  <input
-                    type="text"
-                    className="input"
-                    value={formData.grn_no}
-                    onChange={(e) =>
-                      setFormData({ ...formData, grn_no: e.target.value })
-                    }
-                    placeholder="Auto-generated if blank"
-                  />
-                </div>
+        <fieldset
+          disabled={isView}
+          className={`space-y-5 ${isView ? "disabled-light-blue" : ""}`}
+        >
+          {/* Section 1: Receipt, Invoice & Import Details (Combined) */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <div className="px-6 py-4 bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200/70 dark:border-slate-700/70 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-[#0E3646]/10 dark:bg-sky-500/15 text-[#0E3646] dark:text-sky-300 flex items-center justify-center flex-shrink-0">
+                <FileText size={16} />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Receipt, Invoice &amp; Import Details
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Receipt references, supplier invoice, delivery, and import documentation
+                </p>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-5">
+              <div className="hidden">
+                <label className="label">GRN No</label>
+                <input
+                  type="text"
+                  className="input w-full"
+                  value={formData.grn_no}
+                  onChange={(e) =>
+                    setFormData({ ...formData, grn_no: e.target.value })
+                  }
+                  placeholder="Auto-generated if blank"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 <div>
                   <label className="label">GRN Date *</label>
                   <AntDateTimeInput
                     type="date"
-                    className="input"
+                    className="input w-full"
                     value={formData.grn_date}
                     onChange={(e) =>
                       setFormData({ ...formData, grn_date: e.target.value })
@@ -1063,17 +1236,30 @@ export default function GRNImportForm() {
                     required
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="label">Supplier *</label>
                   <select
-                    className="input"
+                    className="input w-full"
                     value={formData.supplier_id}
-                    onChange={(e) =>
-                      setFormData({ ...formData, supplier_id: e.target.value })
-                    }
+                    onChange={(e) => {
+                      const nextSupplierId = e.target.value;
+                      const currentSh = importShipments.find(
+                        (sh) =>
+                          String(sh.id) === String(formData.import_shipment_id)
+                      );
+                      const keepShipment =
+                        currentSh &&
+                        String(currentSh.supplier_id || "") ===
+                          String(nextSupplierId);
+                      setFormData({
+                        ...formData,
+                        supplier_id: nextSupplierId,
+                        import_shipment_id: keepShipment
+                          ? formData.import_shipment_id
+                          : "",
+                        pipeline_id: keepShipment ? formData.pipeline_id : "",
+                      });
+                    }}
                     required
                   >
                     <option value="">Select supplier...</option>
@@ -1085,32 +1271,73 @@ export default function GRNImportForm() {
                   </select>
                 </div>
                 <div>
-                  <label className="label">Port Clearance (Optional)</label>
+                  <label className="label">Import Shipment (Pipeline)</label>
                   <select
-                    className="input"
-                    value={formData.port_clearance_id}
-                    onChange={(e) =>
+                    className="input w-full"
+                    value={formData.import_shipment_id}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const picked = importShipments.find(
+                        (sh) => String(sh.id) === String(val)
+                      );
                       setFormData({
                         ...formData,
-                        port_clearance_id: e.target.value,
-                      })
-                    }
+                        import_shipment_id: val,
+                        po_id: val ? "" : formData.po_id,
+                        port_clearance_id: val
+                          ? ""
+                          : formData.port_clearance_id,
+                        bill_of_lading: val
+                          ? picked?.bill_of_lading_no ||
+                            picked?.bl_awb_no ||
+                            formData.bill_of_lading
+                          : formData.bill_of_lading,
+                        shipping_company: val
+                          ? picked?.shipping_agent || formData.shipping_company
+                          : formData.shipping_company,
+                        port_of_entry: val
+                          ? picked?.port_of_destination ||
+                            formData.port_of_entry
+                          : formData.port_of_entry,
+                      });
+                    }}
+                    disabled={!isNew}
                   >
-                    <option value="">Select port clearance...</option>
-                    {portClearancesForSelectedSupplier.map((pc) => (
-                      <option key={pc.id} value={String(pc.id)}>
-                        {pc.clearance_no} — {pc.advice_no || ""}
+                    <option value="">Select import shipment (optional)...</option>
+                    {importShipmentsForSelectedSupplier.map((sh) => (
+                      <option key={sh.id} value={String(sh.id)}>
+                        {sh.shipment_no} ({sh.pipeline_no}) - {sh.supplier_name}
                       </option>
                     ))}
                   </select>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {!formData.import_shipment_id && (
+                  <div>
+                    <label className="label">Port Clearance</label>
+                    <select
+                      className="input w-full"
+                      value={formData.port_clearance_id}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          port_clearance_id: e.target.value,
+                        })
+                      }
+                    >
+                      <option value="">Select port clearance...</option>
+                      {portClearancesForSelectedSupplier.map((pc) => (
+                        <option key={pc.id} value={String(pc.id)}>
+                          {pc.clearance_no} — {pc.advice_no || ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div>
-                  <label className="label">Warehouse</label>
-                  <select required
-                    className="input"
+                  <label className="label">Warehouse *</label>
+                  <select
+                    required
+                    className="input w-full"
                     value={formData.warehouse_id}
                     onChange={(e) =>
                       setFormData({ ...formData, warehouse_id: e.target.value })
@@ -1124,232 +1351,258 @@ export default function GRNImportForm() {
                     ))}
                   </select>
                 </div>
+                {!formData.import_shipment_id && (
+                  <div>
+                    <label className="label">Purchase Order *</label>
+                    <select
+                      className="input w-full"
+                      value={formData.po_id}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          po_id: e.target.value,
+                          import_shipment_id: e.target.value
+                            ? ""
+                            : formData.import_shipment_id,
+                        })
+                      }
+                      required
+                    >
+                      <option value="">Select purchase order...</option>
+                      {purchaseOrders.map((po) => (
+                        <option key={po.id} value={String(po.id)}>
+                          {po.po_no}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div>
-                  <label className="label">Purchase Order *</label>
-                  <select
-                    className="input"
-                    value={formData.po_id}
+                  <label className="label">
+                    Supplier's Invoice Number {!formData.import_shipment_id ? "*" : ""}
+                  </label>
+                  <input
+                    type="text"
+                    className="input w-full"
+                    value={formData.invoice_no}
                     onChange={(e) =>
-                      setFormData({ ...formData, po_id: e.target.value })
+                      setFormData({
+                        ...formData,
+                        invoice_no: e.target.value,
+                      })
                     }
-                    required
+                    required={!formData.import_shipment_id}
+                  />
+                </div>
+                <div>
+                  <label className="label">
+                    Invoice Date {!formData.import_shipment_id ? "*" : ""}
+                  </label>
+                  <AntDateTimeInput
+                    type="date"
+                    className="input w-full"
+                    value={formData.invoice_date}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        invoice_date: e.target.value,
+                      })
+                    }
+                    required={!formData.import_shipment_id}
+                    disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
+                  />
+                </div>
+                <div>
+                  <label className="label">Due Date</label>
+                  <AntDateTimeInput
+                    type="date"
+                    className="input w-full"
+                    value={formData.invoice_due_date}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        invoice_due_date: e.target.value,
+                      })
+                    }
+                    disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
+                  />
+                </div>
+                <div>
+                  <label className="label">Delivery Number</label>
+                  <input
+                    type="text"
+                    className="input w-full"
+                    value={formData.delivery_number}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        delivery_number: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="label">Delivery Date</label>
+                  <AntDateTimeInput
+                    type="date"
+                    className="input w-full"
+                    value={formData.delivery_date}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        delivery_date: e.target.value,
+                      })
+                    }
+                    disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
+                  />
+                </div>
+                <div className="hidden">
+                  <label className="label">Bill of Lading</label>
+                  <input
+                    type="text"
+                    className="input w-full"
+                    value={formData.bill_of_lading}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        bill_of_lading: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="label">Packing List</label>
+                  <input
+                    type="text"
+                    className="input w-full"
+                    value={formData.customs_entry_no}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        customs_entry_no: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+                <div className="hidden">
+                  <label className="label">Shipping Company</label>
+                  <select
+                    className="input w-full"
+                    value={formData.shipping_company}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        shipping_company: e.target.value,
+                      })
+                    }
                   >
-                    <option value="">Select purchase order...</option>
-                    {purchaseOrders.map((po) => (
-                      <option key={po.id} value={String(po.id)}>
-                        {po.po_no}
+                    <option value="" hidden></option>
+                    {formData.shipping_company &&
+                      !shippingAgents.some(
+                        (a) => a.agent_name === formData.shipping_company
+                      ) && (
+                        <option value={formData.shipping_company}>
+                          {formData.shipping_company}
+                        </option>
+                      )}
+                    {shippingAgents.map((a) => (
+                      <option key={a.id} value={a.agent_name}>
+                        {a.agent_name}
                       </option>
                     ))}
                   </select>
                 </div>
-              </div>
-
-              <div className="card">
-                <div className="card-header bg-brand text-white rounded-t-lg">
-                  <h2 className="text-lg font-semibold text-white">
-                    Supplier Invoice Details
-                  </h2>
-                </div>
-                <div className="card-body">
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div>
-                      <label className="label">
-                        Supplier's Invoice Number *
-                      </label>
-                      <input
-                        type="text"
-                        className="input"
-                        value={formData.invoice_no}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            invoice_no: e.target.value,
-                          })
-                        }
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="label">Invoice Date *</label>
-                      <AntDateTimeInput
-                        type="date"
-                        className="input"
-                        value={formData.invoice_date}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            invoice_date: e.target.value,
-                          })
-                        }
-                        required
-                      
-                        disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
-                      />
-                    </div>
-                    <div>
-                      <label className="label">Due Date</label>
-                      <AntDateTimeInput
-                        type="date"
-                        className="input"
-                        value={formData.invoice_due_date}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            invoice_due_date: e.target.value,
-                          })
-                        }
-                      
-                        disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
-                      />
-                    </div>
-                    <div>
-                      <label className="label">Delivery Number</label>
-                      <input
-                        type="text"
-                        className="input"
-                        value={formData.delivery_number}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            delivery_number: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-                    <div>
-                      <label className="label">Delivery Date</label>
-                      <AntDateTimeInput
-                        type="date"
-                        className="input"
-                        value={formData.delivery_date}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            delivery_date: e.target.value,
-                          })
-                        }
-                      
-                        disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="card">
-                <div className="card-header bg-brand text-white rounded-t-lg">
-                  <h2 className="text-lg font-semibold text-white">
-                    Import Documentation
-                  </h2>
-                </div>
-                <div className="card-body">
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div>
-                      <label className="label">Bill of Lading *</label>
-                      <input
-                        type="text"
-                        className="input"
-                        value={formData.bill_of_lading}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            bill_of_lading: e.target.value,
-                          })
-                        }
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="label">Customs Entry No *</label>
-                      <input
-                        type="text"
-                        className="input"
-                        value={formData.customs_entry_no}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            customs_entry_no: e.target.value,
-                          })
-                        }
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="label">Shipping Company</label>
-                      <input
-                        type="text"
-                        className="input"
-                        value={formData.shipping_company}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            shipping_company: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-                    <div>
-                      <label className="label">Port of Entry</label>
-                      <input
-                        type="text"
-                        className="input"
-                        value={formData.port_of_entry}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            port_of_entry: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="inline-flex items-center gap-2 mb-2">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(formData.auto_create_bill)}
+                <div className="hidden">
+                  <label className="label">Port of Entry</label>
+                  <select
+                    className="input w-full"
+                    value={formData.port_of_entry}
                     onChange={(e) =>
                       setFormData({
                         ...formData,
-                        auto_create_bill: Boolean(e.target.checked),
+                        port_of_entry: e.target.value,
                       })
                     }
-                  />
-                  <span className="text-sm font-medium">
-                    Auto create Purchase Bill from this GRN
-                  </span>
-                </label>
-              </div>
-
-              <div>
-                <label className="label">Remarks</label>
-                <textarea
-                  className="input w-full"
-                  rows="4"
-                  value={formData.remarks}
-                  onChange={(e) =>
-                    setFormData({ ...formData, remarks: e.target.value })
-                  }
-                />
-              </div>
-
-              <div className="card">
-                <div className="card-header bg-brand text-white rounded-t-lg">
-                  <div className="flex justify-between items-center">
-                    <h2 className="text-lg font-semibold text-white">Items</h2>
-                    <button
-                      type="button"
-                      className="btn-success"
-                      onClick={addLine}
-                    >
-                      + Add Item
-                    </button>
-                  </div>
+                  >
+                    <option value="" hidden></option>
+                    {formData.port_of_entry &&
+                      !ports.some(
+                        (p) => p.port_name === formData.port_of_entry
+                      ) && (
+                        <option value={formData.port_of_entry}>
+                          {formData.port_of_entry}
+                        </option>
+                      )}
+                    {ports.map((p) => (
+                      <option key={p.id} value={p.port_name}>
+                        {p.port_name}
+                        {p.country ? ` (${p.country})` : ""}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <div className="card-body">
+
+                <div className="md:col-span-3">
+                  <label className="label">Remarks</label>
+                  <textarea
+                    className="input w-full min-h-[84px]"
+                    rows="3"
+                    placeholder="Add any inspection, delivery, or clearance notes..."
+                    value={formData.remarks}
+                    onChange={(e) =>
+                      setFormData({ ...formData, remarks: e.target.value })
+                    }
+                  />
+                </div>
+
+                <div className="md:col-span-3 pt-1">
+                  <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      className="w-4 h-4 rounded border-slate-300 text-[#0E3646] focus:ring-[#0E3646]/20"
+                      checked={Boolean(formData.auto_create_bill)}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          auto_create_bill: Boolean(e.target.checked),
+                        })
+                      }
+                    />
+                    <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                      Auto create Purchase Bill from this GRN
+                    </span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 5: Items */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <div className="px-6 py-4 bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200/70 dark:border-slate-700/70 flex flex-wrap justify-between items-center gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-[#0E3646]/10 dark:bg-sky-500/15 text-[#0E3646] dark:text-sky-300 flex items-center justify-center flex-shrink-0">
+                  <Package size={16} />
+                </div>
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Items
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Record received, accepted, and rejected quantities per product
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn btn-sm btn-primary inline-flex items-center gap-1.5"
+                onClick={addLine}
+              >
+                <Plus size={14} />
+                Add Item
+              </button>
+            </div>
+            <div className="p-6">
                   <div className="overflow-x-auto">
                     <table className="table">
                       <thead>
@@ -1360,6 +1613,7 @@ export default function GRNImportForm() {
                           <th></th>
                           <th>Received Qty</th>
                           <th>Accepted Qty</th>
+                          <th>Rejected Qty</th>
                           <th>Unit Price</th>
                           <th>Amount</th>
                           <th>Batch/Serial</th>
@@ -1636,6 +1890,20 @@ export default function GRNImportForm() {
                                 <input
                                   type="number"
                                   step="1"
+                                  min="0"
+                                  className="input min-w-[120px]"
+                                  value={d.qty_rejected ?? 0}
+                                  onChange={(e) =>
+                                    updateLine(idx, {
+                                      qty_rejected: e.target.value,
+                                    })
+                                  }
+                                />
+                              </td>
+                              <td>
+                                <input
+                                  type="number"
+                                  step="1"
                                   className="input min-w-[140px]"
                                   value={d.unit_price}
                                   onChange={(e) =>
@@ -1727,7 +1995,7 @@ export default function GRNImportForm() {
                               <td className="text-right">
                                 <button
                                   type="button"
-                                  className="btn-success"
+                                  className="btn btn-sm btn-danger btn-table-action"
                                   onClick={() => removeLine(idx)}
                                 >
                                   Remove
@@ -1743,18 +2011,22 @@ export default function GRNImportForm() {
               </div>
             </fieldset>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-              <button onClick={() => window.history.back()} className="btn-secondary">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-sm px-6 py-4 flex flex-wrap justify-end items-center gap-3">
+              <button
+                type="button"
+                onClick={() => window.history.back()}
+                className="btn btn-secondary"
+              >
                 Cancel
               </button>
               {!isView ? (
-                <button type="submit" className="btn-primary" disabled={saving}>
+                <button type="submit" className="btn btn-primary" disabled={saving}>
                   {saving ? "Saving..." : "Save GRN"}
                 </button>
               ) : null}
               <button
                 type="button"
-                className="btn-success"
+                className="btn btn-outline"
                 onClick={openForwardModal}
                 disabled={
                   saving ||
@@ -1765,12 +2037,12 @@ export default function GRNImportForm() {
                 }
               >
                 {String(formData.status || "").toUpperCase() === "APPROVED" ? (
-                  <span className="px-2 py-1 rounded bg-green-500 text-white text-sm font-medium">
+                  <span className="px-2 py-0.5 rounded bg-emerald-600 text-white text-xs font-medium">
                     Approved
                   </span>
                 ) : String(formData.status || "").toUpperCase() ===
                   "PENDING_APPROVAL" ? (
-                  <span className="px-2 py-1 rounded bg-orange-500 text-white text-sm font-medium">
+                  <span className="px-2 py-0.5 rounded bg-amber-500 text-white text-xs font-medium">
                     Pending Approval
                   </span>
                 ) : (
@@ -1779,8 +2051,6 @@ export default function GRNImportForm() {
               </button>
             </div>
           </form>
-        </div>
-      </div>
       {showForwardModal ? (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 z-50 animate-fadeIn">
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto sm:my-8 transition-all">

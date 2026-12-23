@@ -22,6 +22,7 @@ const SentDocuments = React.lazy(() => import("./workflows/SentDocuments.jsx"));
 const DocumentReview = React.lazy(() => import("./workflows/DocumentReview.jsx"));
 const SystemLogBookPage = React.lazy(() => import("./reports/SystemLogBookPage.jsx"));
 const UserLoginActivityReportPage = React.lazy(() => import("./reports/UserLoginActivityReportPage.jsx"));
+const AuditLogPage = React.lazy(() => import("./reports/AuditLogPage.jsx"));
 const SettingsPage = React.lazy(() => import("./SettingsPage.jsx"));
 const DiagnosticsPage = React.lazy(() => import("./DiagnosticsPage.jsx"));
 const DocumentTemplatesPage = React.lazy(() => import("./templates/DocumentTemplatesPage.jsx"));
@@ -163,6 +164,15 @@ export const administrationSections = [
     title: "Audit & Logs",
     badge: "Compliance",
     items: [
+      {
+        title: "Enterprise Audit Log",
+        description: "Tamper-evident before/after audit trail across all modules",
+        path: "/administration/reports/audit-log",
+        icon: "🛡️",
+        actions: [
+          { label: "View", path: "/administration/reports/audit-log", type: "outline" }
+        ],
+      },
       {
         title: "System Log Book",
         description: "Complete audit trail of system events",
@@ -326,6 +336,7 @@ export default function AdministrationHome() {
         element={<DocumentReview />}
       />
 
+      <Route path="/reports/audit-log" element={<AuditLogPage />} />
       <Route path="/reports/system-log-book" element={<SystemLogBookPage />} />
       <Route
         path="/reports/user-login-activity"
@@ -466,6 +477,15 @@ export const administrationFeatures = [
         actions: [
           { label: "View", path: "/administration/workflows/approvals", type: "outline" },
           { label: "New", path: "/administration/workflows/approvals/new", type: "primary" }
+        ],
+    type: "feature",
+  },
+  {
+    module_key: "administration",
+    label: "Enterprise Audit Log",
+    path: "/administration/reports/audit-log",
+        actions: [
+          { label: "View", path: "/administration/reports/audit-log", type: "outline" }
         ],
     type: "feature",
   },

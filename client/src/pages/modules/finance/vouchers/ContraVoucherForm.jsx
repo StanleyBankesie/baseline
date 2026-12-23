@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
+import { ArrowLeft, ArrowLeftRight, Save, Printer } from "lucide-react";
 
 import { api } from "api/client";
 import { renderHtmlToPdf } from "@/utils/pdfUtils.js";
@@ -863,27 +864,19 @@ export default function ContraVoucherForm() {
   // Account balance state for RV and PAYV
   const [accountBalances, setAccountBalances] = useState({});
 
-  // Helper function to fetch account balance
+  // Helper function to fetch live account balance (fast & uncached)
   async function fetchAccountBalance(accountId) {
     if (!accountId) return null;
-    const cached = accountBalances[String(accountId)];
-    if (cached !== undefined) return cached;
     try {
-      let balance = null;
-      try {
-        const gl = await api.get("/finance/reports/general-ledger", {
-          params: { accountId: Number(accountId) },
-        });
-        balance =
-          gl.data?.account?.current_balance ??
-          gl.data?.account?.balance ??
-          gl.data?.closing_balance ??
-          null;
-      } catch {}
-      if (balance === null || balance === undefined) {
-        const res = await api.get(`/finance/accounts/${accountId}/balance`);
-        balance = res.data?.balance ?? res.data?.item?.balance ?? null;
-      }
+      const res = await api.get(`/finance/accounts/${accountId}/balance`, {
+        __skipWarmCache: true,
+        params: { _t: Date.now() },
+      });
+      const balance =
+        res.data?.current_balance ??
+        res.data?.balance ??
+        res.data?.item?.balance ??
+        0;
       setAccountBalances((prev) => ({ ...prev, [String(accountId)]: balance }));
       return balance;
     } catch {
@@ -3597,277 +3590,300 @@ export default function ContraVoucherForm() {
   }
   if (isCV) {
     return (
-      <div className="space-y-4">
-        <div className="card">
-          <div className="card-header bg-brand text-white rounded-t-lg">
-            <div className="flex justify-between items-center text-white">
-              <div>
-                <h1 className="text-2xl font-bold dark:text-brand-300">
-                  {title}
-                </h1>
-                <p className="text-sm mt-1">Transfer funds between accounts</p>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => window.history.back()} className="btn-success">
-                  Back
+      <div className="w-full">
+        <form onSubmit={submit}>
+          <div className="card p-6 space-y-6">
+            {/* Canonical Application Header inside Mother Section */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-700">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => window.history.back()}
+                  className="btn btn-secondary inline-flex items-center gap-1.5"
+                >
+                  <ArrowLeft size={16} /> Back
                 </button>
+                <div>
+                  <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                    <ArrowLeftRight size={22} className="text-[#0E3646] dark:text-sky-400" />
+                    {readOnly && voucherNoPreview ? `${title}: ${voucherNoPreview}` : title}
+                  </h1>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {readOnly
+                      ? "Account Transfer details (View Mode)"
+                      : isEdit
+                        ? "Edit fund transfer voucher details"
+                        : "Transfer funds between accounts"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {voucherStatus === "APPROVED" ? (
+                  <span className="badge badge-success">Approved</span>
+                ) : null}
+                {readOnly && (
+                  <button
+                    type="button"
+                    onClick={handleDownloadVoucherPdf}
+                    className="btn btn-secondary inline-flex items-center gap-1.5"
+                  >
+                    <Printer size={15} /> Print / PDF
+                  </button>
+                )}
               </div>
             </div>
-          </div>
-        </div>
 
-        <form onSubmit={submit}>
-          <div className="card">
-            <div className="card-body space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="label">Voucher Date *</label>
-                  <AntDateTimeInput
-                    className="input w-60"
-                    type="date"
-                    value={voucherDate}
-                    onChange={(e) => setVoucherDate(e.target.value)}
+            {/* Unified 2-Column Grid (except full-width Description) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+              <div className="w-full md:max-w-[85%]">
+                <label className="label">Voucher Date *</label>
+                <AntDateTimeInput
+                  className="input w-full"
+                  type="date"
+                  value={voucherDate}
+                  onChange={(e) => setVoucherDate(e.target.value)}
+                  required
+                  disabled={readOnly}
+                />
+              </div>
+              <div className="w-full md:max-w-[85%]">
+                <label className="label">Transfer Method *</label>
+                <select
+                  className="input w-full"
+                  value={cvForm.transferMethod}
+                  onChange={(e) =>
+                    updateCv({ transferMethod: e.target.value })
+                  }
+                  disabled={readOnly}
+                  required
+                >
+                  <option value="">Select method</option>
+                  <option>Cheque</option>
+                  <option>Bank Transfer</option>
+                </select>
+              </div>
+
+              {(cvForm.transferMethod === "Cheque" ||
+                cvForm.transferMethod === "Bank Transfer") && (
+                <>
+                  <div className="w-full md:max-w-[85%]">
+                    <label className="label">Cheque Date *</label>
+                    <AntDateTimeInput
+                      className="input w-full"
+                      type="date"
+                      value={cvForm.chequeDate || ""}
+                      onChange={(e) =>
+                        updateCv({ chequeDate: e.target.value })
+                      }
+                      disabled={readOnly}
+                      required
+                    />
+                  </div>
+                  <div className="w-full md:max-w-[85%]">
+                    <label className="label">Reference / Cheque No *</label>
+                    <input
+                      className="input w-full"
+                      value={cvForm.reference}
+                      onChange={(e) =>
+                        updateCv({ reference: e.target.value })
+                      }
+                      placeholder="Reference Number or Cheque Number"
+                      disabled={readOnly}
+                      required
+                    />
+                  </div>
+                </>
+              )}
+
+              <div className="w-full md:max-w-[85%]">
+                <div className="flex items-end gap-2">
+                  <div className="flex-1 min-w-0">
+                    <label className="label">Source Account *</label>
+                    <select
+                      className="input w-full"
+                      value={cvForm.fromAccountId}
+                      onChange={(e) =>
+                        updateCv({ fromAccountId: e.target.value })
+                      }
+                      required
+                      disabled={readOnly}
+                    >
+                      <option value="">Select account</option>
+                      {cvSelectableAccounts.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {cvForm.fromAccountId && (
+                    <>
+                      <div className="w-20 shrink-0">
+                        <label className="label">Currency</label>
+                        <input
+                          className="input w-full bg-white dark:bg-slate-900"
+                          value={cvFromCurrencyCode || ""}
+                          readOnly
+                        />
+                      </div>
+                      <div className="w-32 shrink-0">
+                        <label className="label">Balance</label>
+                        <input
+                          className="input w-full bg-white dark:bg-slate-900 text-right"
+                          value={
+                            accountBalances[String(cvForm.fromAccountId)] !==
+                              undefined &&
+                            accountBalances[String(cvForm.fromAccountId)] !==
+                              null
+                              ? Number(
+                                  accountBalances[
+                                    String(cvForm.fromAccountId)
+                                  ],
+                                ).toLocaleString(undefined, {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                })
+                              : ""
+                          }
+                          readOnly
+                          placeholder="0.00"
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="w-full md:max-w-[85%]">
+                <div className="flex items-end gap-2">
+                  <div className="flex-1 min-w-0">
+                    <label className="label">Destination Account *</label>
+                    <select
+                      className="input w-full"
+                      value={cvForm.toAccountId}
+                      onChange={(e) =>
+                        updateCv({ toAccountId: e.target.value })
+                      }
+                      required
+                      disabled={readOnly}
+                    >
+                      <option value="">Select account</option>
+                      {cvSelectableAccounts.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {cvForm.toAccountId && (
+                    <>
+                      <div className="w-20 shrink-0">
+                        <label className="label">Currency</label>
+                        <input
+                          className="input w-full bg-white dark:bg-slate-900"
+                          value={cvToCurrencyCode || ""}
+                          readOnly
+                        />
+                      </div>
+                      <div className="w-32 shrink-0">
+                        <label className="label">Balance</label>
+                        <input
+                          className="input w-full bg-white dark:bg-slate-900 text-right"
+                          value={
+                            accountBalances[String(cvForm.toAccountId)] !==
+                              undefined &&
+                            accountBalances[String(cvForm.toAccountId)] !==
+                              null
+                              ? Number(
+                                  accountBalances[String(cvForm.toAccountId)],
+                                ).toLocaleString(undefined, {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                })
+                              : ""
+                          }
+                          readOnly
+                          placeholder="0.00"
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="w-full md:max-w-[85%] flex items-end gap-3">
+                <div className="flex-1 min-w-0">
+                  <label className="label">Amount to Transfer *</label>
+                  <input
+                    className="input w-full text-right"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={cvForm.items[0]?.amount || ""}
+                    onChange={(e) => {
+                      const items =
+                        cvForm.items.length > 0
+                          ? cvForm.items.map((it, i) =>
+                              i === 0
+                                ? {
+                                    ...it,
+                                    amount: Number(e.target.value || 0),
+                                  }
+                                : it,
+                            )
+                          : [
+                              {
+                                amount: Number(e.target.value || 0),
+                              },
+                            ];
+                      updateCv({ items });
+                    }}
+                    onFocus={() => {
+                      if (Number(cvForm.items[0]?.amount || 0) === 0) {
+                        const items =
+                          cvForm.items.length > 0
+                            ? cvForm.items.map((it, i) =>
+                                i === 0 ? { ...it, amount: "" } : it,
+                              )
+                            : [{ amount: "" }];
+                        updateCv({ items });
+                      }
+                    }}
+                    placeholder="0.00"
                     required
                     disabled={readOnly}
                   />
                 </div>
-                <div>
-                  <label className="label">Transfer Method *</label>
-                  <select
-                    className="input w-60"
-                    value={cvForm.transferMethod}
-                    onChange={(e) =>
-                      updateCv({ transferMethod: e.target.value })
-                    }
-                    disabled={readOnly}
-                    required
-                  >
-                    <option value="">Select method</option>
-                    <option>Cheque</option>
-                    <option>Bank Transfer</option>
-                  </select>
-                </div>
-                {(cvForm.transferMethod === "Cheque" ||
-                  cvForm.transferMethod === "Bank Transfer") && (
-                  <>
-                    <div>
-                      <label className="label">Cheque Date *</label>
-                      <AntDateTimeInput
-                        className="input"
-                        type="date"
-                        value={cvForm.chequeDate || ""}
-                        onChange={(e) =>
-                          updateCv({ chequeDate: e.target.value })
-                        }
-                        disabled={readOnly}
-                        required
-                      />
-                    </div>
-                    <div className="w-full">
-                      <label className="label">Reference / Cheque No *</label>
-                      <input
-                        className="input"
-                        value={cvForm.reference}
-                        onChange={(e) =>
-                          updateCv({ reference: e.target.value })
-                        }
-                        placeholder="Reference Number or Cheque Number"
-                        disabled={readOnly}
-                        required
-                      />
-                    </div>
-                  </>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-4">
-                  <div className="flex items-end gap-2">
-                    <div className="flex-1">
-                      <label className="label">Source Account *</label>
-                      <select
-                        className="input w-60"
-                        value={cvForm.fromAccountId}
-                        onChange={(e) =>
-                          updateCv({ fromAccountId: e.target.value })
-                        }
-                        required
-                        disabled={readOnly}
-                      >
-                        <option value="">Select account</option>
-                        {cvSelectableAccounts.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    {cvForm.fromAccountId && (
-                      <div className="flex gap-0.5">
-                        <div>
-                          <label className="label">Currency</label>
-                          <input
-                            className="input w-20 bg-white dark:bg-slate-900"
-                            value={cvFromCurrencyCode || ""}
-                            readOnly
-                          />
-                        </div>
-                        <div>
-                          <label className="label">Balance</label>
-                          <input
-                            className="input w-32 bg-white dark:bg-slate-900"
-                            value={
-                              accountBalances[String(cvForm.fromAccountId)] !==
-                                undefined &&
-                              accountBalances[String(cvForm.fromAccountId)] !==
-                                null
-                                ? Number(
-                                    accountBalances[
-                                      String(cvForm.fromAccountId)
-                                    ],
-                                  ).toLocaleString(undefined, {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  })
-                                : ""
-                            }
-                            readOnly
-                            placeholder="0.00"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex items-end gap-2">
-                    <div className="flex-1">
-                      <label className="label">Amount to Transfer *</label>
-                      <input
-                        className="input text-right"
-                        type="number"
-                        min="0"
-                        step="any"
-                        value={cvForm.items[0]?.amount || ""}
-                        onChange={(e) => {
-                          const items =
-                            cvForm.items.length > 0
-                              ? cvForm.items.map((it, i) =>
-                                  i === 0
-                                    ? {
-                                        ...it,
-                                        amount: Number(e.target.value || 0),
-                                      }
-                                    : it,
-                                )
-                              : [
-                                  {
-                                    amount: Number(e.target.value || 0),
-                                  },
-                                ];
-                          updateCv({ items });
-                        }}
-                        onFocus={() => {
-                          if (Number(cvForm.items[0]?.amount || 0) === 0) {
-                            const items =
-                              cvForm.items.length > 0
-                                ? cvForm.items.map((it, i) =>
-                                    i === 0 ? { ...it, amount: "" } : it,
-                                  )
-                                : [{ amount: "" }];
-                            updateCv({ items });
-                          }
-                        }}
-                        placeholder="0.00"
-                        required
-                        disabled={readOnly}
-                      />
-                    </div>
-                    <div className="w-32 flex-shrink-0">
-                      <label className="label">Exchange Rate</label>
-                      <input
-                        className="input bg-white dark:bg-slate-900 w-full"
-                        value={cvExchangeRate || "1"}
-                        readOnly
-                        placeholder="1.00"
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className="space-y-4">
-                  <div className="flex items-end gap-2">
-                    <div className="flex-1">
-                      <label className="label">Destination Account *</label>
-                      <select
-                        className="input w-60"
-                        value={cvForm.toAccountId}
-                        onChange={(e) =>
-                          updateCv({ toAccountId: e.target.value })
-                        }
-                        required
-                        disabled={readOnly}
-                      >
-                        <option value="">Select account</option>
-                        {cvSelectableAccounts.map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    {cvForm.toAccountId && (
-                      <div className="flex gap-0.5">
-                        <div>
-                          <label className="label">Currency</label>
-                          <input
-                            className="input w-20 bg-white dark:bg-slate-900"
-                            value={cvToCurrencyCode || ""}
-                            readOnly
-                          />
-                        </div>
-                        <div>
-                          <label className="label">Balance</label>
-                          <input
-                            className="input w-32 bg-white dark:bg-slate-900"
-                            value={
-                              accountBalances[String(cvForm.toAccountId)] !==
-                                undefined &&
-                              accountBalances[String(cvForm.toAccountId)] !==
-                                null
-                                ? Number(
-                                    accountBalances[String(cvForm.toAccountId)],
-                                  ).toLocaleString(undefined, {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2,
-                                  })
-                                : ""
-                            }
-                            readOnly
-                            placeholder="0.00"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <label className="label">
-                      Total Amount in {cvToCurrencyCode || "Base Currency"}
-                    </label>
-                    <input
-                      className="input text-right bg-white dark:bg-slate-900"
-                      value={(
-                        Number(cvForm.items[0]?.amount || 0) *
-                        Number(cvExchangeRate || 1)
-                      ).toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
-                      readOnly
-                      placeholder="0.00"
-                    />
-                  </div>
+                <div className="w-36 shrink-0">
+                  <label className="label">Exchange Rate</label>
+                  <input
+                    className="input w-full bg-white dark:bg-slate-900 text-right"
+                    value={cvExchangeRate || "1"}
+                    readOnly
+                    placeholder="1.00"
+                  />
                 </div>
               </div>
 
-              <div>
+              <div className="w-full md:max-w-[85%]">
+                <label className="label">
+                  Total Amount in {cvToCurrencyCode || "Base Currency"}
+                </label>
+                <input
+                  className="input w-full text-right bg-white dark:bg-slate-900 font-semibold"
+                  value={(
+                    Number(cvForm.items[0]?.amount || 0) *
+                    Number(cvExchangeRate || 1)
+                  ).toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                  readOnly
+                  placeholder="0.00"
+                />
+              </div>
+
+              <div className="md:col-span-2 w-full md:max-w-[92.5%]">
                 <label className="label">Description *</label>
                 <textarea
                   className={`input w-full ${disabledClass}`}
@@ -3879,25 +3895,51 @@ export default function ContraVoucherForm() {
                   disabled={readOnly}
                 />
               </div>
+            </div>
 
-              <div className="flex flex-col md:flex-row gap-2">
-                <button onClick={() => window.history.back()} className="btn-success">
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn-success"
-                  disabled={
-                    loading ||
-                    readOnly ||
-                    !cvForm.fromAccountId ||
-                    !cvForm.toAccountId ||
-                    Number(totals.grand || 0) <= 0
-                  }
-                >
-                  {loading ? "Saving..." : "Save Voucher"}
-                </button>
-              </div>
+            <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
+              {readOnly ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleDownloadVoucherPdf}
+                    className="btn btn-secondary inline-flex items-center gap-1.5"
+                  >
+                    <Printer size={15} /> Print / PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => window.history.back()}
+                    className="btn btn-secondary"
+                  >
+                    Back to List
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => window.history.back()}
+                    className="btn btn-secondary"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn btn-primary inline-flex items-center gap-1.5"
+                    disabled={
+                      loading ||
+                      readOnly ||
+                      !cvForm.fromAccountId ||
+                      !cvForm.toAccountId ||
+                      Number(totals.grand || 0) <= 0
+                    }
+                  >
+                    <Save size={15} />
+                    {loading ? "Saving..." : "Save Voucher"}
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </form>

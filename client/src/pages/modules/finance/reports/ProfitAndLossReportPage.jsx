@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useState } from "react";
+import { TrendingUp, TrendingDown, Scale } from "lucide-react";
 import { toast } from "react-toastify";
 import { api } from "api/client";
 import { Link } from "react-router-dom";
@@ -584,7 +585,7 @@ export default function ProfitAndLossReportPage() {
   };
 
   return (
-    <div className="space-y-6 p-4">
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section space-y-6">
       {/* Header */}
       <div className="flex justify-between items-center bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
         <div>
@@ -614,20 +615,87 @@ export default function ProfitAndLossReportPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500 border-y border-r border-slate-200 dark:border-slate-700">
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Income</p>
-          <h3 className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">{selectedCurrency.symbol}{fmt(income.total)}</h3>
-        </div>
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border-l-4 border-rose-500 border-y border-r border-slate-200 dark:border-slate-700">
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total Expenses</p>
-          <h3 className="text-2xl font-black text-slate-900 dark:text-slate-100 mt-1">{selectedCurrency.symbol}{fmt(expenses.total)}</h3>
-        </div>
-        <div className={`bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border-l-4 border-y border-r border-slate-200 dark:border-slate-700 ${net >= 0 ? "border-emerald-500" : "border-rose-500"}`}>
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Net {net >= 0 ? "Profit" : "Loss"}</p>
-          <h3 className={`text-2xl font-black mt-1 ${net >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{selectedCurrency.symbol}{fmt(net)}</h3>
-        </div>
-      </div>
+      {(() => {
+        const profitMargin = income.total > 0 ? (net / income.total) * 100 : (expenses.total > 0 ? -100 : 0);
+        const isSurplus = net >= 0;
+        return (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Total Income
+                </span>
+                <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <TrendingUp size={18} />
+                </span>
+              </div>
+              <div className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-2">
+                {selectedCurrency.symbol} {fmt(income.total)}
+              </div>
+              <div className="text-xs text-slate-400 mt-2">
+                {income.items.length} income group(s)
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Total Expenses
+                </span>
+                <span className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                  <TrendingDown size={18} />
+                </span>
+              </div>
+              <div className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 mt-2">
+                {selectedCurrency.symbol} {fmt(expenses.total)}
+              </div>
+              <div className="text-xs text-slate-400 mt-2">
+                {expenses.items.length} expense group(s)
+              </div>
+            </div>
+
+            <div
+              className={`rounded-2xl p-5 shadow-sm flex flex-col justify-between text-white ${
+                isSurplus
+                  ? "bg-gradient-to-br from-emerald-500 to-emerald-600"
+                  : "bg-gradient-to-br from-rose-500 to-rose-700"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-white/85 uppercase tracking-wider">
+                  Net Surplus / Deficit
+                </span>
+                <span className="w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+                  {isSurplus ? <TrendingUp size={18} /> : <TrendingDown size={18} />}
+                </span>
+              </div>
+              <div className="text-2xl font-extrabold text-white mt-2">
+                {selectedCurrency.symbol} {fmt(net)}
+              </div>
+              <div className="text-xs font-bold uppercase tracking-wider text-white/90 mt-2">
+                {isSurplus ? "SURPLUS" : "DEFICIT"}
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Profit Margin %
+                </span>
+                <span className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <Scale size={18} />
+                </span>
+              </div>
+              <div className={`text-2xl font-extrabold mt-2 ${profitMargin >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                {profitMargin.toFixed(1)}%
+              </div>
+              <div className="text-xs text-slate-400 uppercase truncate mt-2">
+                {from || "Start"} to {to || "Today"}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Filter & Content */}
       <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">

@@ -61,7 +61,7 @@ export default function OutstandingReceivableReportPage() {
   const { sorted: sortedItems, sortKey, sortDir, toggle } = useSort(items, "due_date", "desc");
 
   return (
-    <div className="space-y-4">
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <button onClick={() => window.history.back()} className="font-sans text-sm text-brand hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-300"
@@ -101,7 +101,7 @@ export default function OutstandingReceivableReportPage() {
             <div className="md:col-span-2 flex items-end gap-2">
               <button
                 type="button"
-                className="btn-success"
+                className="btn btn-primary"
                 onClick={() => {
                   setFrom("");
                   setTo("");
@@ -112,7 +112,7 @@ export default function OutstandingReceivableReportPage() {
               </button>
               <button
                 type="button"
-                className="btn-success"
+                className="btn btn-secondary"
                 onClick={() => {
                   const rows = Array.isArray(items) ? items : [];
                   if (!rows.length) return;

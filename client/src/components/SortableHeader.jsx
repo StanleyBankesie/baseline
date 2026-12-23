@@ -78,10 +78,10 @@ export default function SortableHeader({
     >
       <button
         type="button"
-        className={`flex w-full items-center gap-1.5 ${justifyClass} bg-transparent py-3 px-2 outline-none rounded-md`}
+        className={`flex w-full items-center gap-1 ${justifyClass} bg-transparent py-0 px-0 outline-none rounded-md whitespace-nowrap`}
         onClick={() => onToggle(sortKey)}
       >
-        <span className={textColorClass}>
+        <span className={`${textColorClass} whitespace-nowrap`}>
           {label}
         </span>
         <span className="inline-flex items-center shrink-0" aria-hidden="true">

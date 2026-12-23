@@ -24,6 +24,7 @@ import { filterAndSort } from "@/utils/searchUtils.js";
 import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+import SwalModal from "@/components/common/SwalModal.jsx";
 
 
 function StatusBadge({ status }) {
@@ -1304,32 +1305,72 @@ export default function JournalVoucherList() {
       {/* Metric Stats Cards Carousel */}
       {/* Metric Stats Cards */}
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
-        {[
-          {
-            label: "Active Journal Vouchers",
-            val: (items || []).filter((x) => x.status === "ACTIVE" || x.status === "IN_PROGRESS" || x.status === "OPEN").length,
-            icon: <Activity size={20} className="stroke-[2.5]" />,
-            color: "bg-sky-600 dark:bg-sky-500 text-white",
-          },
-          {
-            label: "Total Journal Vouchers",
-            val: (items || []).length,
-            icon: <FileText size={20} className="stroke-[2.5]" />,
-            color: "bg-brand-900 dark:bg-brand-700 text-white",
-          },
-          {
-            label: "Pending Journal Vouchers",
-            val: (items || []).filter((x) => x.status === "PENDING" || x.status === "DRAFT" || x.status === "SUBMITTED" || x.status === "PENDING_APPROVAL").length,
-            icon: <Clock size={20} className="stroke-[2.5]" />,
-            color: "bg-amber-500 text-white",
-          },
-          {
-            label: "Completed Journal Vouchers",
-            val: (items || []).filter((x) => x.status === "COMPLETED" || x.status === "APPROVED" || x.status === "CLOSED" || x.status === "POSTED").length,
-            icon: <CheckCircle2 size={20} className="stroke-[2.5]" />,
-            color: "bg-emerald-600 text-white",
-          },
-        ].map((stat, i) => {
+        {(() => {
+          const list = Array.isArray(items) ? items : [];
+          const getAmt = (x) =>
+            Number(
+              x.total_amount ??
+                x.amount ??
+                x.total_debit ??
+                x.total_credit ??
+                x.balanced_amount ??
+                0,
+            ) || 0;
+          const postedList = list.filter((x) =>
+            ["POSTED", "APPROVED", "COMPLETED", "CLOSED"].includes(
+              String(x.status || "").toUpperCase(),
+            ),
+          );
+          const pendingList = list.filter((x) =>
+            ["DRAFT", "PENDING", "SUBMITTED", "PENDING_APPROVAL", "RETURNED"].includes(
+              String(x.status || "").toUpperCase(),
+            ),
+          );
+          const reversedCount = list.filter((x) =>
+            ["REVERSED", "CANCELLED"].includes(String(x.status || "").toUpperCase()),
+          ).length;
+          const postedVolume = postedList.reduce((acc, x) => acc + getAmt(x), 0);
+          const pendingVolume = pendingList.reduce((acc, x) => acc + getAmt(x), 0);
+          const avgEntry = postedList.length > 0 ? postedVolume / postedList.length : 0;
+          const nonCancelled = Math.max(0, list.length - reversedCount);
+          const postingRate =
+            nonCancelled > 0
+              ? Math.round((postedList.length / nonCancelled) * 1000) / 10
+              : 0;
+          const fmt = (n) =>
+            `GH₵ ${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+          return [
+            {
+              label: "Posted Journal Volume",
+              val: fmt(postedVolume),
+              sub: `${postedList.length} posted ${postedList.length === 1 ? "entry" : "entries"}`,
+              icon: <Receipt size={20} className="stroke-[2.5]" />,
+              color: "bg-brand-900 dark:bg-brand-700 text-white",
+            },
+            {
+              label: "Total Journal Entries",
+              val: list.length.toLocaleString(),
+              sub: `Avg ${fmt(avgEntry)} per posted entry`,
+              icon: <FileText size={20} className="stroke-[2.5]" />,
+              color: "bg-sky-600 dark:bg-sky-500 text-white",
+            },
+            {
+              label: "Awaiting Posting",
+              val: pendingList.length.toLocaleString(),
+              sub: `${fmt(pendingVolume)} in draft / review`,
+              icon: <Clock size={20} className="stroke-[2.5]" />,
+              color: "bg-amber-500 text-white",
+            },
+            {
+              label: "Posting Completion",
+              val: `${postingRate}%`,
+              sub: `${reversedCount} reversed / cancelled`,
+              icon: <CheckCircle2 size={20} className="stroke-[2.5]" />,
+              color: "bg-emerald-600 text-white",
+            },
+          ];
+        })().map((stat, i) => {
           const colors = [
             "bg-sky-600 dark:bg-sky-500 text-white",
             "bg-brand-900 dark:bg-brand-700 text-white",
@@ -1347,9 +1388,14 @@ export default function JournalVoucherList() {
                 <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   {stat.label}
                 </p>
-                <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
-                  {stat.val}
-                </p>
+                <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
+                  {stat.val}
+                </p>
+                {stat.sub ? (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    {stat.sub}
+                  </p>
+                ) : null}
               </div>
               <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
                 {stat.icon}
@@ -1539,7 +1585,7 @@ export default function JournalVoucherList() {
                                   </div>
                                 ) : v.forwarded_to_username && !["RETURNED", "DRAFT"].includes(String(v.status || "").toUpperCase()) ? (
                                   <span className="list-approval-forwarded-pill">
-                                    Forwarded to {v.forwarded_to_username}
+                                    {`Forwarded to ${v.forwarded_to_username}`}
                                   </span>
                                 ) : (
                                   <button
@@ -1568,9 +1614,9 @@ export default function JournalVoucherList() {
 )}
         </div>
       </div>
-      {showForwardModal ? (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 z-50 animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto sm:my-8 transition-all">
+      <SwalModal open={Boolean(showForwardModal)} onClose={() => setShowForwardModal(false)} width="32rem">
+
+ <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full shadow-2xl overflow-hidden transition-all">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-900 dark:text-brand-400 flex items-center justify-center font-bold flex-shrink-0 border border-brand-200/50 dark:border-brand-800/50">
@@ -1720,8 +1766,8 @@ export default function JournalVoucherList() {
               </button>
             </div>
           </div>
-        </div>
-      ) : null}
+      </SwalModal>
+
     </div>
   );
 }

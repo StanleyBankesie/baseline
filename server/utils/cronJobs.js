@@ -1,5 +1,5 @@
 import cron from "node-cron";
-import { runBackup } from "../scripts/backup.js";
+import { startBackupScheduler } from "../services/backupScheduler.service.js";
 import { runComplianceNotifications } from "../scripts/complianceNotification.js";
 import { runServicingNotifications } from "../scripts/servicingNotification.js";
 import { runContractExpiryNotifications } from "../scripts/contractExpiryNotification.js";
@@ -216,18 +216,8 @@ export function initCronJobs() {
     }
   });
 
-  // Schedule the automatic cloud backup at 12:00 AM every day
-  cron.schedule("0 0 * * *", async () => {
-    console.log("[Cron] Triggering scheduled daily cloud backup...");
-    try {
-      // isManual = false, localOnly = false, cloudOnly = true
-      await runBackup(false, false, true);
-    } catch (err) {
-      console.error("[Cron] Daily cloud backup failed:", err);
-    }
-  });
-  
-  console.log("[Cron] Scheduled daily cloud backup for 12:00 AM (0 0 * * *)");
+  // Start dynamic automated backup scheduler (defaults to daily at 12:00 AM, configurable from Backup Settings UI)
+  startBackupScheduler();
 
   // Schedule compliance notifications daily at 10:00 AM
   cron.schedule("0 10 * * *", async () => {

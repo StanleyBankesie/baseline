@@ -407,7 +407,7 @@ export default function StockVerificationList() {
                                 className="list-approval-forwarded-pill"
                                 title="Assigned approver"
                               >
-                                Forwarded to {verification.forwarded_to_username}
+                                {`Forwarded to ${verification.forwarded_to_username}`}
                               </span>
                             ) : (verification.status === "DRAFT" || verification.status === "REJECTED") ? (
                               isWfActive ? (

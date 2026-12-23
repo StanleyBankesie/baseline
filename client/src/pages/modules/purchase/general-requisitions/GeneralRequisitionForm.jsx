@@ -3,7 +3,8 @@
  * Provides functionality for GeneralRequisitionForm.
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { promptUnitConversionIfApplicable } from "@/utils/unitConversionPrompt.js";
 import { api } from "../../../../api/client.js";
 import { useNavigate, useParams, useLocation, Link } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -190,6 +191,25 @@ export default function GeneralRequisitionForm() {
       };
       return next;
     });
+    if (item) {
+      promptUnitConversionIfApplicable({
+        itemId: item.id,
+        item,
+        defaultUom: item.uom || "PCS",
+      }).then((conv) => {
+        if (!conv) return;
+        setLines((prev) => {
+          const next = [...prev];
+          if (!next[idx]) return prev;
+          next[idx] = {
+            ...next[idx],
+            qty: conv.convertedQty,
+            uom: conv.targetUom,
+          };
+          return next;
+        });
+      });
+    }
   }
 
   function addLine() {

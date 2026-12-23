@@ -8645,10 +8645,28 @@ router.get(
       const customerId = req.query.customerId
         ? Number(req.query.customerId)
         : null;
-      const items = await query(
-        `
-        SELECT t.*
-         FROM (
+      const searchQ = String(req.query.q || "").trim();
+      const parsedLimit =
+        req.query.limit !== undefined ? parseInt(req.query.limit, 10) : NaN;
+      const hasPagination = Number.isFinite(parsedLimit) && parsedLimit > 0;
+      const limitVal = hasPagination ? Math.min(Math.max(1, parsedLimit), 1000) : null;
+      const offsetVal = hasPagination
+        ? Math.max(0, parseInt(req.query.offset, 10) || 0)
+        : 0;
+      const outerWhere = searchQ
+        ? "WHERE (t.ref_no LIKE :qLike OR t.customer_name LIKE :qLike OR t.stage LIKE :qLike OR t.status LIKE :qLike)"
+        : "";
+      const limitSql = hasPagination ? `LIMIT ${limitVal} OFFSET ${offsetVal}` : "";
+      const params = {
+        companyId,
+        branchId,
+        branchIdsStr,
+        from,
+        to,
+        customerId,
+        ...(searchQ ? { qLike: `%${searchQ}%` } : {}),
+      };
+      const unionSql = `
           SELECT
             'QUOTATION' AS stage,
             q.quotation_no AS ref_no,
@@ -8714,13 +8732,28 @@ router.get(
             AND (:from IS NULL OR i.invoice_date >= :from)
             AND (:to IS NULL OR i.invoice_date <= :to)
             AND (:customerId IS NULL OR i.customer_id = :customerId)
+      `;
+      const items = await query(
+        `
+        SELECT t.*
+         FROM (
+          ${unionSql}
         ) t
+        ${outerWhere}
         ORDER BY txn_date DESC
-        LIMIT 2000
+        ${limitSql}
         `,
-        { companyId, branchId, branchIdsStr, from, to, customerId },
+        params,
       ).catch(() => []);
-      res.json({ items: Array.isArray(items) ? items : [] });
+      let total = Array.isArray(items) ? items.length : 0;
+      if (hasPagination) {
+        const countRows = await query(
+          `SELECT COUNT(*) AS total FROM (${unionSql}) t ${outerWhere}`,
+          params,
+        ).catch(() => []);
+        total = Number(countRows?.[0]?.total || 0);
+      }
+      res.json({ items: Array.isArray(items) ? items : [], total });
     } catch (e) {
       next(e);
     }

@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
+import { ArrowLeft, CreditCard, Save, Printer } from "lucide-react";
 
 import { api } from "api/client";
 import { renderHtmlToPdf } from "@/utils/pdfUtils.js";
@@ -870,27 +871,19 @@ export default function PaymentVoucherForm() {
   // Account balance state for RV and PAYV
   const [accountBalances, setAccountBalances] = useState({});
 
-  // Helper function to fetch account balance
+  // Helper function to fetch live account balance (fast & uncached)
   async function fetchAccountBalance(accountId) {
     if (!accountId) return null;
-    const cached = accountBalances[String(accountId)];
-    if (cached !== undefined) return cached;
     try {
-      let balance = null;
-      try {
-        const gl = await api.get("/finance/reports/general-ledger", {
-          params: { accountId: Number(accountId) },
-        });
-        balance =
-          gl.data?.account?.current_balance ??
-          gl.data?.account?.balance ??
-          gl.data?.closing_balance ??
-          null;
-      } catch {}
-      if (balance === null || balance === undefined) {
-        const res = await api.get(`/finance/accounts/${accountId}/balance`);
-        balance = res.data?.balance ?? res.data?.item?.balance ?? null;
-      }
+      const res = await api.get(`/finance/accounts/${accountId}/balance`, {
+        __skipWarmCache: true,
+        params: { _t: Date.now() },
+      });
+      const balance =
+        res.data?.current_balance ??
+        res.data?.balance ??
+        res.data?.item?.balance ??
+        0;
       setAccountBalances((prev) => ({ ...prev, [String(accountId)]: balance }));
       return balance;
     } catch {
@@ -3617,38 +3610,43 @@ export default function PaymentVoucherForm() {
   }
   if (isPAYV) {
     return (
-      <div className="space-y-4">
-        <div className="card">
-          <div className="card-header bg-brand text-white rounded-t-lg">
-            <div className="flex justify-between items-center text-white">
-              <div>
-                <h1 className="text-2xl font-bold dark:text-brand-300">
-                  {title}
-                </h1>
-                <p className="text-sm mt-1">Record outgoing payments</p>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => window.history.back()} className="btn-success">
-                  Back
-                </button>
-                {voucherStatus === "APPROVED" ? (
-                  <span className="px-2 py-1 rounded bg-green-500 text-white text-sm font-medium">
-                    Approved
-                  </span>
-                ) : null}
-              </div>
-            </div>
-          </div>
-        </div>
-
+      <div className="w-full">
         <form onSubmit={submit}>
-          <div className="card mb-4">
-            <div className="card-body">
-              <div className="flex justify-center">
-                <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+          <div className="card p-6 space-y-6">
+            {/* Canonical Application Header inside Mother Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 items-center gap-4 pb-4 border-b border-slate-200 dark:border-slate-700">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => window.history.back()}
+                  className="btn btn-secondary inline-flex items-center gap-1.5"
+                >
+                  <ArrowLeft size={16} /> Back
+                </button>
+                <div>
+                  <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                    <CreditCard size={22} className="text-[#0E3646] dark:text-sky-400" />
+                    {readOnly && voucherNoPreview ? `${title}: ${voucherNoPreview}` : title}
+                  </h1>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {readOnly
+                      ? "Payment Voucher details (View Mode)"
+                      : isEdit
+                        ? "Edit outgoing payment voucher details"
+                        : "Record outgoing payments against bills or direct expenses"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex justify-start lg:justify-center">
+                <div className="inline-flex bg-slate-100 dark:bg-slate-800 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 gap-1">
                   <button
                     type="button"
-                    className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${paymentType === "AGAINST_BILL" ? "bg-white dark:bg-slate-700 shadow text-brand-600 dark:text-brand-400" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"}`}
+                    className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap ${
+                      paymentType === "AGAINST_BILL"
+                        ? "bg-[#0E3646] text-white shadow-sm"
+                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                    }`}
                     onClick={() => {
                       setPaymentType("AGAINST_BILL");
                       if (pvForm.payToCode) {
@@ -3661,7 +3659,11 @@ export default function PaymentVoucherForm() {
                   </button>
                   <button
                     type="button"
-                    className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${paymentType === "DIRECT" ? "bg-white dark:bg-slate-700 shadow text-brand-600 dark:text-brand-400" : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"}`}
+                    className={`px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap ${
+                      paymentType === "DIRECT"
+                        ? "bg-[#0E3646] text-white shadow-sm"
+                        : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                    }`}
                     onClick={() => {
                       setPaymentType("DIRECT");
                       setOutstandingBills([]);
@@ -3673,10 +3675,24 @@ export default function PaymentVoucherForm() {
                   </button>
                 </div>
               </div>
+
+              <div className="flex flex-wrap items-center lg:justify-end gap-2">
+                {voucherStatus === "APPROVED" ? (
+                  <span className="badge badge-success">Approved</span>
+                ) : null}
+                {readOnly && (
+                  <button
+                    type="button"
+                    onClick={handleDownloadVoucherPdf}
+                    className="btn btn-secondary inline-flex items-center gap-1.5"
+                  >
+                    <Printer size={15} /> Print / PDF
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-          <div className="card">
-            <div className="card-body space-y-6">
+
+            <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {!(isPAYV || isRV) && (
                   <div>
@@ -3688,10 +3704,10 @@ export default function PaymentVoucherForm() {
                     />
                   </div>
                 )}
-                <div className="md:w-64">
+                <div>
                   <label className="label">Voucher Date *</label>
                   <AntDateTimeInput
-                    className="input md:w-64"
+                    className="input w-full"
                     type="date"
                     value={voucherDate}
                     onChange={(e) => setVoucherDate(e.target.value)}
@@ -3767,14 +3783,11 @@ export default function PaymentVoucherForm() {
                     </select>
                   </div>
                 )}
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="md:w-64">
+                <div>
                   <label className="label">Paid To</label>
                   <div className="relative">
                     <input
-                      className={`input md:w-64 ${disabledClass}`}
+                      className={`input w-full ${disabledClass}`}
                       placeholder="Type to search accounts"
                       value={paidToSearch || ""}
                       onChange={(e) => {
@@ -3885,10 +3898,10 @@ export default function PaymentVoucherForm() {
                     </div>
                   )}
                 </div>
-                <div className="md:w-64">
+                <div>
                   <label className="label">Payment Method</label>
                   <select
-                    className={`input md:w-64 ${disabledClass}`}
+                    className={`input w-full ${disabledClass}`}
                     value={pvForm.paymentMethod}
                     onChange={(e) =>
                       updatePv({ paymentMethod: e.target.value })
@@ -3901,44 +3914,10 @@ export default function PaymentVoucherForm() {
                     <option>Mobile Money</option>
                   </select>
                 </div>
-                {isChequeLike ? (
-                  <div className="md:col-span-2">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="label">Reference / Cheque No</label>
-                        <input
-                          className={`input md:w-64 ${disabledClass}`}
-                          value={pvForm.reference}
-                          onChange={(e) =>
-                            updatePv({ reference: e.target.value })
-                          }
-                          placeholder="Reference Number or Cheque Number"
-                          disabled={readOnly}
-                        />
-                      </div>
-                      <div>
-                        <label className="label">Cheque Date</label>
-                        <AntDateTimeInput
-                          className={`input md:w-64 ${disabledClass}`}
-                          type="date"
-                          value={pvForm.chequeDate || ""}
-                          onChange={(e) =>
-                            updatePv({ chequeDate: e.target.value })
-                          }
-                          disabled={readOnly}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-
-              <div className="space-y-3">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <div className="md:w-64">
-                    <label className="label">Payment Account *</label>
-                    <select
-                      className={`input md:w-64 ${disabledClass}`}
+                <div>
+                  <label className="label">Payment Account *</label>
+                  <select
+                    className={`input w-full ${disabledClass}`}
                       value={pvForm.paymentAccountId || ""}
                       onChange={(e) => {
                         const accountId = e.target.value;
@@ -3976,10 +3955,10 @@ export default function PaymentVoucherForm() {
                       })()}
                     </select>
                   </div>
-                  <div className="md:w-64">
-                    <label className="label">Balance</label>
-                    <input
-                      className="input md:w-64 bg-white dark:bg-slate-900 text-right"
+                <div>
+                  <label className="label">Balance</label>
+                  <input
+                    className="input w-full bg-white dark:bg-slate-900 text-right"
                       value={
                         pvForm.paymentAccountId
                           ? accountBalances[String(pvForm.paymentAccountId)] !==
@@ -4000,27 +3979,54 @@ export default function PaymentVoucherForm() {
                       disabled
                     />
                   </div>
-                  <div className="md:w-32">
-                    <label className="label">Currency</label>
-                    <input
-                      className={`input md:w-32 ${disabledClass}`}
-                      value={effectivePaymentCurrencyCode}
-                      onChange={(e) =>
-                        setPvCurrencyCodeOverride(e.target.value)
-                      }
-                      disabled={readOnly}
-                    />
-                  </div>
-                  <div className="md:w-32">
-                    <label className="label">Exch Rate</label>
-                    <input
-                      className={`input md:w-32 ${disabledClass}`}
-                      value={pvExchangeRate || ""}
-                      onChange={(e) => setPvExchangeRate(e.target.value)}
-                      disabled={readOnly}
-                    />
-                  </div>
+                <div>
+                  <label className="label">Currency</label>
+                  <input
+                    className={`input w-full ${disabledClass}`}
+                    value={effectivePaymentCurrencyCode}
+                    onChange={(e) =>
+                      setPvCurrencyCodeOverride(e.target.value)
+                    }
+                    disabled={readOnly}
+                  />
                 </div>
+                <div>
+                  <label className="label">Exch Rate</label>
+                  <input
+                    className={`input w-full ${disabledClass}`}
+                    value={pvExchangeRate || ""}
+                    onChange={(e) => setPvExchangeRate(e.target.value)}
+                    disabled={readOnly}
+                  />
+                </div>
+                {isChequeLike ? (
+                  <>
+                    <div>
+                      <label className="label">Reference / Cheque No</label>
+                      <input
+                        className={`input w-full ${disabledClass}`}
+                        value={pvForm.reference}
+                        onChange={(e) =>
+                          updatePv({ reference: e.target.value })
+                        }
+                        placeholder="Reference Number or Cheque Number"
+                        disabled={readOnly}
+                      />
+                    </div>
+                    <div>
+                      <label className="label">Cheque Date</label>
+                      <AntDateTimeInput
+                        className={`input w-full ${disabledClass}`}
+                        type="date"
+                        value={pvForm.chequeDate || ""}
+                        onChange={(e) =>
+                          updatePv({ chequeDate: e.target.value })
+                        }
+                        disabled={readOnly}
+                      />
+                    </div>
+                  </>
+                ) : null}
               </div>
 
               {isPAYV && paymentType === "AGAINST_BILL" && (
@@ -4635,33 +4641,60 @@ export default function PaymentVoucherForm() {
                   </div>
                 </div>
               ) : null}
-              <div className="w-full mt-6">
+              <div className="w-full pt-4 border-t border-slate-200 dark:border-slate-700">
                 <label className="label">Notes / Remarks</label>
                 <textarea
                   className={`input h-24 w-full ${disabledClass}`}
                   value={pvForm.notes}
                   onChange={(e) => updatePv({ notes: e.target.value })}
                   placeholder="Additional notes or comments"
+                  disabled={readOnly}
                 />
               </div>
 
-              <div className="flex flex-col md:flex-row justify-end gap-2 mt-4 pb-28">
-                <button onClick={() => window.history.back()} className="btn-success">
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn-success"
-                  disabled={
-                    loading ||
-                    readOnly ||
-                    !balanced ||
-                    !pvForm.paymentAccountId ||
-                    Number(totals.grand || 0) <= 0
-                  }
-                >
-                  {loading ? "Saving..." : "Save Voucher"}
-                </button>
+              <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
+                {readOnly ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleDownloadVoucherPdf}
+                      className="btn btn-secondary inline-flex items-center gap-1.5"
+                    >
+                      <Printer size={15} /> Print / PDF
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => window.history.back()}
+                      className="btn btn-secondary"
+                    >
+                      Back to List
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => window.history.back()}
+                      className="btn btn-secondary"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="btn btn-primary inline-flex items-center gap-1.5"
+                      disabled={
+                        loading ||
+                        readOnly ||
+                        !balanced ||
+                        !pvForm.paymentAccountId ||
+                        Number(totals.grand || 0) <= 0
+                      }
+                    >
+                      <Save size={15} />
+                      {loading ? "Saving..." : "Save Voucher"}
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           </div>

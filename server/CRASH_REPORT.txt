@@ -52051,3 +52051,1323 @@ Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
     at listOnTimeout (node:internal/timers:594:17)
     at process.processTimers (node:internal/timers:529:7)
 --------------------------------------------------------------------------------
+
+[2026-12-22T16:24:07.156Z] HTTP_500
+Summary: Database query timeout after 15000ms
+Request: GET /api/access/dashboard-permissions/version (status 500)
+Context:
+status: 500
+code: DB_QUERY_TIMEOUT
+method: GET
+url: /api/access/dashboard-permissions/version
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Database query timeout after 15000ms
+    at Timeout.<anonymous> (file:///C:/Users/stanl/demo/server/db/pool.js:269:28)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
+
+[2026-12-22T16:42:33.487Z] CLIENT_ERROR
+Summary: read ECONNRESET
+Context:
+remoteAddress: null
+remotePort: null
+Technical details:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+--------------------------------------------------------------------------------
+
+[2026-12-22T22:28:11.906Z] HTTP_409
+Summary: A port with this code already exists
+Request: POST /api/purchase/ports (status 409)
+Context:
+status: 409
+code: DUPLICATE
+method: POST
+url: /api/purchase/ports
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"port_code":"BNK","port_name":"Bankok Port","port_type":"LOADING","country":"Thailand","is_active":1}
+query: {}
+Technical details:
+Error: A port with this code already exists
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at createPurchasePort (file:///C:/Users/stanl/demo/server/controllers/procurementPipeline.controller.js:2218:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-22T22:28:11.987Z] HTTP_409
+Summary: A port with this code already exists
+Request: POST /api/purchase/ports (status 409)
+Context:
+status: 409
+code: DUPLICATE
+method: POST
+url: /api/purchase/ports
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"port_code":"BNK","port_name":"Bankok Port","port_type":"LOADING","country":"Thailand","is_active":1}
+query: {}
+Technical details:
+Error: A port with this code already exists
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at createPurchasePort (file:///C:/Users/stanl/demo/server/controllers/procurementPipeline.controller.js:2218:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-22T22:28:12.015Z] HTTP_409
+Summary: A port with this code already exists
+Request: POST /api/purchase/ports (status 409)
+Context:
+status: 409
+code: DUPLICATE
+method: POST
+url: /api/purchase/ports
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"port_code":"BNK","port_name":"Bankok Port","port_type":"LOADING","country":"Thailand","is_active":1}
+query: {}
+Technical details:
+Error: A port with this code already exists
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at createPurchasePort (file:///C:/Users/stanl/demo/server/controllers/procurementPipeline.controller.js:2218:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-22T22:28:12.025Z] HTTP_409
+Summary: A port with this code already exists
+Request: POST /api/purchase/ports (status 409)
+Context:
+status: 409
+code: DUPLICATE
+method: POST
+url: /api/purchase/ports
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"port_code":"BNK","port_name":"Bankok Port","port_type":"LOADING","country":"Thailand","is_active":1}
+query: {}
+Technical details:
+Error: A port with this code already exists
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at createPurchasePort (file:///C:/Users/stanl/demo/server/controllers/procurementPipeline.controller.js:2218:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-22T22:28:12.094Z] HTTP_409
+Summary: A port with this code already exists
+Request: POST /api/purchase/ports (status 409)
+Context:
+status: 409
+code: DUPLICATE
+method: POST
+url: /api/purchase/ports
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"port_code":"BNK","port_name":"Bankok Port","port_type":"LOADING","country":"Thailand","is_active":1}
+query: {}
+Technical details:
+Error: A port with this code already exists
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at createPurchasePort (file:///C:/Users/stanl/demo/server/controllers/procurementPipeline.controller.js:2218:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-23T00:21:59.356Z] HTTP_500
+Summary: Unknown column 'id' in 'field list'
+Request: PUT /api/purchase/setup (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: PUT
+url: /api/purchase/setup
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"freight_account_id":null,"other_charges_account_id":null,"default_due_days":15}
+query: {}
+Technical details:
+Error: Unknown column 'id' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:476:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async file:///C:/Users/stanl/demo/server/routes/purchase.routes.js:2715:26
+--------------------------------------------------------------------------------
+
+[2026-12-23T00:22:09.618Z] HTTP_500
+Summary: Unknown column 'id' in 'field list'
+Request: PUT /api/purchase/setup (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: PUT
+url: /api/purchase/setup
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"freight_account_id":null,"other_charges_account_id":null,"default_due_days":15}
+query: {}
+Technical details:
+Error: Unknown column 'id' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:476:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async file:///C:/Users/stanl/demo/server/routes/purchase.routes.js:2715:26
+--------------------------------------------------------------------------------
+
+[2026-12-23T01:29:13.764Z] HTTP_404
+Summary: Request failed with status 404
+Request: POST /api/inventory/unit-conversions (status 404)
+Context:
+requestId: mxzgfsbg-t7oa0y1d
+durationMs: 8
+method: POST
+url: /api/inventory/unit-conversions
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-23T01:29:16.788Z] HTTP_404
+Summary: Request failed with status 404
+Request: POST /api/inventory/unit-conversions (status 404)
+Context:
+requestId: mxzgfuna-jfbopgkw
+durationMs: 13
+method: POST
+url: /api/inventory/unit-conversions
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-23T01:29:24.390Z] HTTP_404
+Summary: Request failed with status 404
+Request: POST /api/inventory/unit-conversions (status 404)
+Context:
+requestId: mxzgg0il-cd9oh9jk
+durationMs: 9
+method: POST
+url: /api/inventory/unit-conversions
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-23T06:55:47.323Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=JV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=JV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"JV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireBranchScope (file:///C:/Users/stanl/demo/server/middleware/auth.js:388:14)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-23T06:55:59.508Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=JV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=JV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"JV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireBranchScope (file:///C:/Users/stanl/demo/server/middleware/auth.js:388:14)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-23T06:58:42.184Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=CN (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=CN
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"CN"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireBranchScope (file:///C:/Users/stanl/demo/server/middleware/auth.js:388:14)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-23T06:58:56.386Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=DN (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=DN
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"DN"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireBranchScope (file:///C:/Users/stanl/demo/server/middleware/auth.js:388:14)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-23T06:58:56.492Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=CN (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=CN
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"CN"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireBranchScope (file:///C:/Users/stanl/demo/server/middleware/auth.js:388:14)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-23T07:03:02.275Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 50924
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
+
+[2026-12-23T07:05:09.599Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=JV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=JV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"JV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireBranchScope (file:///C:/Users/stanl/demo/server/middleware/auth.js:388:14)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-23T11:00:09.010Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=RV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=RV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"RV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireBranchScope (file:///C:/Users/stanl/demo/server/middleware/auth.js:388:14)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-23T11:08:00.521Z] HTTP_500
+Summary: Sentry test error server 20261223
+Request: GET /api/sentry-test-error (status 500)
+Context:
+status: 500
+code: null
+method: GET
+url: /api/sentry-test-error
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: curl/8.13.0
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Sentry test error server 20261223
+    at file:///C:/Users/stanl/demo/server/index.js:444:9
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+--------------------------------------------------------------------------------
+
+[2026-12-23T11:08:02.060Z] CLIENT_ERROR
+Summary: read ECONNRESET
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 53702
+Technical details:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+    at TCP.callbackTrampoline (node:internal/async_hooks:130:17)
+--------------------------------------------------------------------------------
+
+[2026-12-23T11:08:19.107Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 53676
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
+
+[2026-12-23T11:34:20.958Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=RV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=RV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"RV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T11:41:52.890Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=RV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=RV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"RV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T11:42:10.774Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=RV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=RV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"RV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T11:49:45.482Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=RV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=RV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"RV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T13:17:38.791Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=PAYV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=PAYV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"PAYV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T13:30:27.598Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=PAYV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=PAYV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"PAYV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T13:35:20.195Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=RV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=RV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"RV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T13:37:10.632Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=PAYV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=PAYV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"PAYV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T13:44:00.585Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=PAYV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=PAYV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"PAYV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T13:55:12.141Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/adm/branches (status 404)
+Context:
+requestId: my073437-62g8ftkf
+durationMs: 26
+method: GET
+url: /api/adm/branches
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-23T13:55:13.246Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/compliance (status 404)
+Context:
+requestId: my0734qd-5uhwl2go
+durationMs: 297
+method: GET
+url: /api/transport/templates/compliance
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-23T13:55:13.259Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/servicing (status 404)
+Context:
+requestId: my0734qh-fob6bnoh
+durationMs: 306
+method: GET
+url: /api/transport/templates/servicing
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-23T13:56:05.373Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=CN (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=CN
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"CN"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T13:56:30.931Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=CV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=CV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"CV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T13:59:12.080Z] HTTP_500
+Summary: Unknown column 'u_creator.name' in 'field list'
+Request: GET /api/finance/budgets (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/finance/budgets
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 'u_creator.name' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:476:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:618:24)
+    at async listBudgets (file:///C:/Users/stanl/demo/server/controllers/finance.budget.controller.js:82:21)
+--------------------------------------------------------------------------------
+
+[2026-12-23T14:02:30.876Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=CV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=CV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"CV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T14:04:57.132Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=CV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=CV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"CV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T14:08:24.780Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=CV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=CV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"CV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T14:10:49.927Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/finance/vouchers/next-no?voucherTypeCode=CV (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/finance/vouchers/next-no?voucherTypeCode=CV
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {"voucherTypeCode":"CV"}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/controllers/finance.controller.js:280:26
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T14:23:14.920Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/admin/companies/current (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/admin/companies/current
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyById (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:322:20)
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T14:27:29.680Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/admin/companies/current (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/admin/companies/current
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyById (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:322:20)
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T14:32:26.774Z] CLIENT_ERROR
+Summary: Request timeout
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 56528
+Technical details:
+Error [ERR_HTTP_REQUEST_TIMEOUT]: Request timeout
+    at onRequestTimeout (node:_http_server:842:30)
+    at Server.checkConnections (node:_http_server:655:7)
+    at listOnTimeout (node:internal/timers:594:17)
+    at process.processTimers (node:internal/timers:529:7)
+--------------------------------------------------------------------------------
+
+[2026-12-23T14:32:45.220Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/admin/companies/current (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/admin/companies/current
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyById (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:322:20)
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T14:35:35.746Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/admin/companies/current (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/admin/companies/current
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyById (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:322:20)
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T14:37:07.707Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/admin/companies/current (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/admin/companies/current
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyById (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:322:20)
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T14:40:18.411Z] HTTP_500
+Summary: Unknown column 'u_creator.name' in 'field list'
+Request: GET /api/finance/budgets?fiscal_year_id=2 (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/finance/budgets?fiscal_year_id=2
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {}
+query: {"fiscal_year_id":"2"}
+Technical details:
+Error: Unknown column 'u_creator.name' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:476:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:618:24)
+    at async listBudgets (file:///C:/Users/stanl/demo/server/controllers/finance.budget.controller.js:82:21)
+--------------------------------------------------------------------------------
+
+[2026-12-23T14:41:54.869Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/admin/companies/current (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/admin/companies/current
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyById (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:322:20)
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T14:45:27.024Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/admin/companies/current (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/admin/companies/current
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyById (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:322:20)
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T15:40:07.753Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/sales/invoices/next-no (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/sales/invoices/next-no
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/routes/sales.route.js:5286:15
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------

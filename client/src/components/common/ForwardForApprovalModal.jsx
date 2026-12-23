@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import SwalModal from "./SwalModal.jsx";
 import {
   Send,
   X,
@@ -101,8 +102,8 @@ export default function ForwardForApprovalModal({
         : [];
 
   return (
-    <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-8 z-50 animate-fadeIn overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden my-auto sm:my-6 flex flex-col max-h-[92vh]">
+    <SwalModal open={open} onClose={onClose} width="42rem">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Graphical Header */}
         <div className="shrink-0 relative overflow-hidden px-6 py-5 bg-gradient-to-r from-emerald-600 via-teal-600 to-brand-700 text-white">
           <div className="relative z-10 flex items-start justify-between gap-4">
@@ -375,6 +376,6 @@ export default function ForwardForApprovalModal({
           </div>
         </div>
       </div>
-    </div>
+    </SwalModal>
   );
 }

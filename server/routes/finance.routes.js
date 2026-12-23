@@ -14,7 +14,27 @@ import { requirePermission } from "../middleware/requirePermission.js";
 import * as financeController from "../controllers/finance.controller.js";
 import * as budgetController from "../controllers/finance.budget.controller.js";
 import * as pettyCashController from "../controllers/pettyCash.controller.js";
+import * as bankReconEnhanced from "../controllers/bankReconciliationEnhanced.controller.js";
+import multer from "multer";
+import fs from "fs";
+import path from "path";
 import { upload } from "../middleware/upload.js";
+
+const bankStmtTmpDir = path.join(bankReconEnhanced.PRIVATE_STATEMENT_DIR, "tmp");
+if (!fs.existsSync(bankStmtTmpDir)) {
+  fs.mkdirSync(bankStmtTmpDir, { recursive: true });
+}
+const bankStatementUpload = multer({
+  dest: bankStmtTmpDir,
+  limits: { fileSize: Number(process.env.BANK_STMT_MAX_SIZE_MB || 25) * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const isPdf =
+      file.mimetype === "application/pdf" ||
+      String(file.originalname || "").toLowerCase().endsWith(".pdf");
+    if (!isPdf) return cb(new Error("Only PDF bank statements are allowed"));
+    cb(null, true);
+  },
+});
 
 const router = express.Router();
 
@@ -806,6 +826,194 @@ router.post(
   requireCompanyScope,
   requireBranchScope,
   financeController.confirmBankReconciliation,
+);
+
+// ===== Enhanced Automated Bank Reconciliation Routes =====
+router.post(
+  "/bank-reconciliations/:id/statements/upload",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankStatementUpload.single("file"),
+  bankReconEnhanced.uploadBankStatement,
+);
+router.get(
+  "/bank-reconciliations/:id/statements",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.listStatementUploads,
+);
+router.get(
+  "/bank-reconciliations/:id/statements/:uploadId/pdf",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.streamStatementPdf,
+);
+router.post(
+  "/bank-reconciliations/:id/statements/:uploadId/reprocess",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.reprocessStatementUpload,
+);
+router.get(
+  "/bank-reconciliations/:id/statement-transactions",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.listStatementTransactions,
+);
+router.put(
+  "/bank-reconciliations/:id/statement-transactions/:txnId",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.updateStatementTransaction,
+);
+router.post(
+  "/bank-reconciliations/:id/statement-transactions/:txnId/verify",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.verifyStatementTransaction,
+);
+router.post(
+  "/bank-reconciliations/:id/auto-match",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.triggerAutoMatch,
+);
+router.get(
+  "/bank-reconciliations/:id/erp-transactions",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.listEligibleErpTransactions,
+);
+router.post(
+  "/bank-reconciliations/:id/allocations",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.createManualAllocation,
+);
+router.post(
+  "/bank-reconciliations/:id/allocations/:allocId/accept",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.acceptSuggestedAllocation,
+);
+router.delete(
+  "/bank-reconciliations/:id/allocations/:allocId",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.deleteAllocation,
+);
+router.get(
+  "/bank-reconciliations/:id/dashboard",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.getEnhancedDashboard,
+);
+router.get(
+  "/bank-reconciliations/:id/exceptions",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.listExceptions,
+);
+router.post(
+  "/bank-reconciliations/:id/exceptions",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.createException,
+);
+router.put(
+  "/bank-reconciliations/:id/exceptions/:exId",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.updateException,
+);
+router.get(
+  "/bank-reconciliations/:id/adjustments",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.listAdjustments,
+);
+router.post(
+  "/bank-reconciliations/:id/adjustments/initiate-jv",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.createAdjustmentJv,
+);
+router.post(
+  "/bank-reconciliations/:id/submit",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.submitReconciliation,
+);
+router.post(
+  "/bank-reconciliations/:id/approve",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.approveReconciliation,
+);
+router.post(
+  "/bank-reconciliations/:id/reject",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.rejectReconciliation,
+);
+router.post(
+  "/bank-reconciliations/:id/reopen",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.reopenReconciliation,
+);
+router.get(
+  "/bank-reconciliations/:id/audit-log",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.listAuditLog,
+);
+router.get(
+  "/bank-statement-formats",
+  requireAuth,
+  requireCompanyScope,
+  bankReconEnhanced.listStatementFormats,
+);
+router.post(
+  "/bank-statement-formats",
+  requireAuth,
+  requireCompanyScope,
+  bankReconEnhanced.createStatementFormat,
+);
+router.put(
+  "/bank-statement-formats/:id",
+  requireAuth,
+  requireCompanyScope,
+  bankReconEnhanced.updateStatementFormat,
+);
+router.delete(
+  "/bank-statement-formats/:id",
+  requireAuth,
+  requireCompanyScope,
+  bankReconEnhanced.deleteStatementFormat,
 );
 
 router.get(

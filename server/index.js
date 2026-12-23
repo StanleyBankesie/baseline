@@ -1,4 +1,5 @@
 import cors from "cors";
+import * as Sentry from "@sentry/node";
 import "./utils/loadServerEnv.js";
 import fs from "fs";
 import express from "express";
@@ -13,6 +14,7 @@ import { logToCrashReport } from "./utils/crashLogger.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { notFound } from "./middleware/notFound.js";
 import { sanitizeInput } from "./middleware/sanitize.middleware.js";
+import { auditLogMiddleware } from "./middleware/auditLog.middleware.js";
 import { requireAuth as requireAuthMiddleware } from "./middleware/auth.js";
 import adminRoutes from "./routes/admin.route.js";
 import backupRoutes from "./routes/backup.routes.js";
@@ -286,7 +288,7 @@ app.use((req, res, next) => {
   const isProd =
     String(process.env.NODE_ENV || "").toLowerCase() === "production";
   const googleIdentityOrigin = "https://accounts.google.com";
-  const connectSrc = `${process.env.CSP_CONNECT_SRC || "'self' wss: ws:"} ${googleIdentityOrigin}/gsi/`;
+  const connectSrc = `${process.env.CSP_CONNECT_SRC || "'self' wss: ws:"} ${googleIdentityOrigin}/gsi/ https://*.ingest.de.sentry.io https://*.sentry.io`;
   const scriptSrcBase =
     isProd && String(process.env.CSP_ALLOW_EVAL || "").trim() !== "1"
       ? "'self'"
@@ -294,7 +296,7 @@ app.use((req, res, next) => {
   const scriptSrc = `${scriptSrcBase} ${googleIdentityOrigin}/gsi/client`;
   res.setHeader(
     "Content-Security-Policy",
-    `default-src 'self'; script-src ${scriptSrc}; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net ${googleIdentityOrigin}/gsi/style; img-src 'self' data: blob: https:; font-src 'self' data: https://cdn.jsdelivr.net; connect-src ${connectSrc}; frame-src 'self' ${googleIdentityOrigin}/gsi/;`,
+    `default-src 'self'; script-src ${scriptSrc}; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net ${googleIdentityOrigin}/gsi/style; img-src 'self' data: blob: https:; font-src 'self' data: https://cdn.jsdelivr.net; connect-src ${connectSrc}; frame-src 'self' ${googleIdentityOrigin}/gsi/;`,
   );
   next();
 });
@@ -1055,6 +1057,8 @@ app.get("/api/debug-crash-log", requireAuthMiddleware, (req, res) => {
   }
 });
 
+app.use(auditLogMiddleware);
+
 app.use("/api/service-management", serviceMgmtRoutes);
 app.use("/api/srv-invoices", srvInvoicesRoutes);
 app.use("/api/transport", transportRoutes);
@@ -1274,6 +1278,7 @@ if (_spaFrontendPath && serveFrontendFlag) {
 
 /* ---------------- ERRORS ---------------- */
 app.use(notFound); // Handled by SPA catch-all now, or use for API 404s if desired
+Sentry.setupExpressErrorHandler(app);
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 4002;

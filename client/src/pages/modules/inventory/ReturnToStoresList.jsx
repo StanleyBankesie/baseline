@@ -22,6 +22,7 @@ import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
+import SwalModal from "@/components/common/SwalModal.jsx";
 
 /**
  *  component
@@ -710,7 +711,7 @@ export default function ReturnToStoresList() {
                               </div>
                             ) : d.forwarded_to_username && !["RETURNED", "DRAFT"].includes(String(d.status || "").toUpperCase()) ? (
                               <span className="list-approval-forwarded-pill">
-                                Forwarded to {d.forwarded_to_username}
+                                {`Forwarded to ${d.forwarded_to_username}`}
                               </span>
                             ) : (
                               <button
@@ -759,9 +760,9 @@ export default function ReturnToStoresList() {
           </div>
         </div>
       </div>
-      {showForwardModal && (
-        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-erp w/full max-w-md overflow-hidden">
+      <SwalModal open={Boolean(showForwardModal)} onClose={() => setShowForwardModal(false)} width="32rem">
+
+ <div className="bg-white rounded-lg shadow-erp w/full max-w-md overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-900 dark:text-brand-400 flex items-center justify-center font-bold flex-shrink-0 border border-brand-200/50 dark:border-brand-800/50">
@@ -902,8 +903,8 @@ export default function ReturnToStoresList() {
               </button>
             </div>
           </div>
-        </div>
-      )}
+      </SwalModal>
+
       <FloatingCreateButton
         to="/inventory/return-to-stores/new"
         title="New Return"

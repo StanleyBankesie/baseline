@@ -788,7 +788,7 @@ export default function GRNLocalList() {
                               </div>
                             ) : g.forwarded_to_username && !["RETURNED", "DRAFT"].includes(String(g.status || "").toUpperCase()) ? (
                               <PendingApprovalTooltip documentType="GOODS_RECEIPT" documentId={g.id}><span className="list-approval-forwarded-pill">
-                                Forwarded to {g.forwarded_to_username}
+                                {`Forwarded to ${g.forwarded_to_username}`}
                               </span></PendingApprovalTooltip>
                             ) : (
                               <button

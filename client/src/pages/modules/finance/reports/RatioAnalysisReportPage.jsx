@@ -57,25 +57,30 @@ export default function RatioAnalysisReportPage() {
   }, [from, to, order, pollingCounter]);
 
   return (
-    <div className="space-y-6 p-4">
-      {/* Modern Header */}
-      <div className="flex justify-between items-center bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
-        <div>
-          <button onClick={() => window.history.back()} className="font-sans text-xs font-bold text-brand uppercase tracking-wider hover:text-brand-600 transition-colors"
-          >
-            ← Back to Finance
-          </button>
-          <h1 className="text-3xl font-extrabold text-slate-900 dark:text-slate-100 mt-2 tracking-tight">
-            Ratio Analysis
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 font-medium">
-            Key financial performance indicators and health metrics
-          </p>
-        </div>
-        <div className="flex gap-2">
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section space-y-6">
+      {/* Canonical Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 pb-4 border-b border-slate-200 dark:border-slate-700">
+        <div className="flex items-center gap-3">
           <button
             type="button"
-            className="btn btn-ghost btn-sm text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary btn-sm inline-flex items-center gap-1"
+          >
+            ← Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+              Ratio Analysis
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Key financial performance indicators and health metrics
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm inline-flex items-center"
             onClick={() => window.print()}
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -126,7 +131,7 @@ export default function RatioAnalysisReportPage() {
         <div className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
             {items.map((r) => (
-              <div key={r.code} className="group bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-brand dark:hover:border-brand transition-all hover:shadow-md p-6">
+              <div key={r.code} className="group bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-brand dark:hover:border-brand transition-all hover:shadow-sm p-6">
                 <div className="flex justify-between items-start">
                   <div>
                     <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 group-hover:text-brand transition-colors">

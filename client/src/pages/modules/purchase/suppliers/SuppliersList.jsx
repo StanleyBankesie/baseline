@@ -88,7 +88,7 @@ export default function SuppliersList() {
           </Link>
           <div>
             <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Users size={24} className="text-brand-900 dark:text-brand-400" /> Supplier Details Setup
+              <Users size={24} className="text-brand-900 dark:text-brand-400" /> Suppliers/Vendors
             </h1>
             <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
               Add and manage supplier master data

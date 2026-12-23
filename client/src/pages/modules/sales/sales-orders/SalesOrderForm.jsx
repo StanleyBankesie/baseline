@@ -3,7 +3,8 @@
  * Provides functionality for SalesOrderForm.
  */
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { promptUnitConversionIfApplicable } from "@/utils/unitConversionPrompt.js";
 import {
   useNavigate,
   useParams,
@@ -937,6 +938,20 @@ export default function SalesOrderForm() {
         qty: 1,
         uom: String(prod?.uom || "") || defaultUomCode,
       }));
+      if (prod) {
+        promptUnitConversionIfApplicable({
+          itemId: prod.id,
+          item: prod,
+          defaultUom: String(prod?.uom || "") || defaultUomCode,
+        }).then((conv) => {
+          if (!conv) return;
+          setNewItem((prev) => ({
+            ...prev,
+            qty: conv.convertedQty,
+            uom: conv.targetUom,
+          }));
+        });
+      }
       if (value) {
         api
           .post("/sales/prices/best-price", {

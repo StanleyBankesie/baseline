@@ -255,108 +255,107 @@ export default function DebtorsLedgerReportPage() {
   let cumulativeBalance = 0;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Top Header Card */}
-      <div className="card shadow-md">
-        <div className="card-header bg-brand text-white rounded-t-lg p-5">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-              <Link
-                to="/finance?section=Reports%20%26%20Analysis"
-                className="inline-flex items-center gap-1 text-xs text-white/80 hover:text-white transition-colors mb-1"
-              >
-                <ArrowLeft size={14} /> Back to Finance
-              </Link>
-              <h1 className="text-2xl font-bold flex items-center gap-2">
-                <Users className="w-7 h-7" /> Debtors Ledger
-              </h1>
-              <p className="text-sm mt-0.5 opacity-90">
-                Customer ledger movements, receivables tracking and running balance statement
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              
-              <button
-                type="button"
-                onClick={handleExportExcel}
-                disabled={!items.length}
-                className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5"
-              >
-                <FileSpreadsheet size={14} /> Excel
-              </button>
-              <button
-                type="button"
-                onClick={handleExportPDF}
-                disabled={!items.length}
-                className="bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5"
-              >
-                <FileText size={14} /> PDF
-              </button>
-            </div>
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section space-y-4 w-full">
+      {/* Compact Canonical Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-slate-200 dark:border-slate-700">
+        <div className="flex items-center gap-3">
+          <Link
+            to="/finance?section=Reports%20%26%20Analysis"
+            className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={15} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Users className="w-6 h-6 text-[#0E3646] dark:text-sky-400" /> Debtors Ledger
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Customer receivables & running balance statement
+            </p>
           </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            disabled={!items.length}
+            className="btn btn-secondary btn-sm inline-flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <FileSpreadsheet size={14} /> Excel
+          </button>
+          <button
+            type="button"
+            onClick={handleExportPDF}
+            disabled={!items.length}
+            className="btn btn-primary btn-sm inline-flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <FileText size={14} /> PDF
+          </button>
         </div>
       </div>
 
-      {/* KPI Metric Cards */}
+      {/* Application Standard KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="card p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-4">
-          <div className="p-3 bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 rounded-xl">
-            <TrendingUp size={22} />
-          </div>
+        <div className="card p-5 flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Total Debit</p>
-            <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Total Debit
+            </p>
+            <p className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-1">
               GHS {totals.debit.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-            </h3>
+            </p>
+          </div>
+          <div className="p-3 rounded-full bg-sky-600 text-white shadow-sm shrink-0">
+            <TrendingUp size={20} />
           </div>
         </div>
 
-        <div className="card p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-4">
-          <div className="p-3 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 rounded-xl">
-            <TrendingDown size={22} />
-          </div>
+        <div className="card p-5 flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Total Credit</p>
-            <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Total Credit
+            </p>
+            <p className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-1">
               GHS {totals.credit.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-            </h3>
+            </p>
+          </div>
+          <div className="p-3 rounded-full bg-amber-500 text-white shadow-sm shrink-0">
+            <TrendingDown size={20} />
           </div>
         </div>
 
-        <div className="card p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-4">
-          <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 rounded-xl">
-            <Wallet size={22} />
-          </div>
+        <div className="card p-5 flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Net Closing Balance</p>
-            <h3 className={`text-xl font-bold mt-0.5 ${totals.balance < 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Net Closing Balance
+            </p>
+            <p className={`text-2xl font-bold mt-1 ${totals.balance < 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}`}>
               GHS {Math.abs(totals.balance).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-            </h3>
+            </p>
+          </div>
+          <div className="p-3 rounded-full bg-[#0E3646] text-white shadow-sm shrink-0">
+            <Wallet size={20} />
           </div>
         </div>
 
-        <div className="card p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-4">
-          <div className="p-3 bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 rounded-xl">
-            <Hash size={22} />
-          </div>
+        <div className="card p-5 flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
           <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">Total Entries</p>
-            <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">
-              {items.length} Transactions
-            </h3>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Total Entries
+            </p>
+            <p className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-1">
+              {items.length.toLocaleString()}
+            </p>
+          </div>
+          <div className="p-3 rounded-full bg-emerald-600 text-white shadow-sm shrink-0">
+            <Hash size={20} />
           </div>
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <div className="card p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-        <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-          <Filter size={16} className="text-brand" />
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-            Report Parameters & Filter
-          </h2>
-        </div>
+      {/* Compact Filter Bar */}
+      <div className="bg-slate-50/70 dark:bg-slate-800/40 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
           {/* Account Search Dropdown */}
@@ -388,7 +387,7 @@ export default function DebtorsLedgerReportPage() {
               {accountDropdownOpen && filteredAccounts.length > 0 && (
                 <div
                   ref={accountDropdownRef}
-                  className="absolute z-50 mt-1 w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-h-56 overflow-auto"
+                  className="absolute z-50 mt-1 w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm max-h-56 overflow-auto"
                 >
                   {filteredAccounts.slice(0, 25).map((a) => {
                     const q = String(accountQuery || "").trim().toLowerCase();
@@ -461,7 +460,7 @@ export default function DebtorsLedgerReportPage() {
       </div>
 
       {/* Main Ledger Table */}
-      <div className="card shadow-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div className="card shadow-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="table w-full">
             <thead>

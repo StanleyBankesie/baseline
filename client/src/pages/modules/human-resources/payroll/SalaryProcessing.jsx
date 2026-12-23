@@ -604,7 +604,7 @@ export default function SalaryProcessing() {
                   <>
                     <span className="list-approval-forwarded-pill h-10 px-3.5 flex items-center gap-1.5 text-xs font-medium">
                       <Clock className="w-4 h-4 text-amber-600" />
-                      Forwarded to {previewData.forwarded_to_username || "Approver"}
+                      {`Forwarded to ${previewData.forwarded_to_username || "Approver"}`}
                     </span>
                     <button
                       disabled

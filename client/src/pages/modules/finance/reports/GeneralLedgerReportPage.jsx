@@ -306,7 +306,7 @@ export default function GeneralLedgerReportPage() {
   }, [accountQuery, groupFilteredAccounts, selectedAccountLabel]);
 
   return (
-    <div className="space-y-4">
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <button onClick={() => window.history.back()} className="font-sans text-sm text-brand hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-300"
@@ -353,7 +353,7 @@ export default function GeneralLedgerReportPage() {
                   </button>
                 ) : null}
                 {accountDropdownOpen && accountSearchResults.length > 0 ? (
-                  <div ref={accountDropdownRef} className="absolute z-50 mt-1 w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg shadow-lg max-h-48 overflow-auto">
+                  <div ref={accountDropdownRef} className="absolute z-50 mt-1 w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg shadow-sm max-h-48 overflow-auto">
                     {accountSearchResults.map((a) => {
                       const q = String(accountQuery || "").trim().toLowerCase();
                       const name = String(a.name || "");

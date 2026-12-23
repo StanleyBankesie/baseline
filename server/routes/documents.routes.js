@@ -4410,10 +4410,188 @@ router.get(
     try {
       await ensureTemplateTables();
       const { companyId, branchId = null, branchIdsStr = "" } = req.scope || {};
+      const rawType = String(req.params.type || "").trim().toLowerCase();
       const type = canonicalDocumentType(String(req.params.type || "").trim());
       const id = toNumber(req.params.id);
       if (!type || !id)
         throw httpError(400, "VALIDATION_ERROR", "Invalid request");
+
+      // Dedicated renderer for Procurement Pipelines and Import Shipments
+      if (
+        ["procurement-pipeline", "procurement_pipeline", "import-shipment", "import_shipment"].includes(
+          rawType,
+        )
+      ) {
+        const isPipeline = rawType.includes("pipeline");
+        const [compRow] = await query(
+          `SELECT name, address, telephone, email, website FROM adm_companies WHERE id = :companyId LIMIT 1`,
+          { companyId },
+        ).catch(() => []);
+        const logoDataUri = await getCompanyLogoDataUri(companyId).catch(() => null);
+        const esc = (v) =>
+          String(v ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+
+        let docTitle = "";
+        let docNo = "";
+        let docDate = "";
+        let docStatus = "";
+        let partyName = "";
+        let metaPairs = [];
+        let tableHeaders = [];
+        let tableRowsHtml = "";
+        let remarks = "";
+
+        if (isPipeline) {
+          const [hdr] = await query(
+            `SELECT p.*, s.supplier_name, c.code AS currency_code
+               FROM pur_pipelines p
+               LEFT JOIN pur_suppliers s ON s.id = p.supplier_id
+               LEFT JOIN fin_currencies c ON c.id = p.currency_id
+              WHERE p.id = :id AND p.company_id = :companyId
+              LIMIT 1`,
+            { id, companyId },
+          );
+          if (!hdr) throw httpError(404, "NOT_FOUND", "Procurement pipeline not found");
+          const pItems = await query(
+            `SELECT pi.*, i.item_code, i.item_name
+               FROM pur_pipeline_items pi
+               LEFT JOIN inv_items i ON i.id = pi.item_id
+              WHERE pi.pipeline_id = :id
+              ORDER BY pi.id ASC`,
+            { id },
+          );
+          docTitle = "PROCUREMENT PIPELINE";
+          docNo = hdr.pipeline_no || "";
+          docDate = hdr.pipeline_date ? String(hdr.pipeline_date).slice(0, 10) : "";
+          docStatus = String(hdr.status || "").replace(/_/g, " ");
+          partyName = hdr.supplier_name || "-";
+          remarks = hdr.remarks || "";
+          metaPairs = [
+            ["Title", hdr.title || "-"],
+            ["Supply Schedule", hdr.supply_period_type || "-"],
+            ["Expected Supply Period", hdr.expected_supply_period || "-"],
+            ["Currency", hdr.currency_code || "-"],
+          ];
+          tableHeaders = ["#", "Item Code", "Description", "Projected Qty", "UOM", "Est. Unit Price", "Est. Total"];
+          tableRowsHtml = (pItems || [])
+            .map(
+              (it, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${esc(it.item_code || "-")}</td>
+                <td>${esc(it.item_description || it.item_name || "-")}</td>
+                <td style="text-align:right">${Number(it.projected_qty || 0).toLocaleString()}</td>
+                <td>${esc(it.uom || "PCS")}</td>
+                <td style="text-align:right">${Number(it.estimated_unit_price || 0).toFixed(2)}</td>
+                <td style="text-align:right">${Number(it.estimated_total_amount || 0).toFixed(2)}</td>
+              </tr>`,
+            )
+            .join("");
+        } else {
+          const [hdr] = await query(
+            `SELECT s.*, p.pipeline_no, sup.supplier_name
+               FROM pur_import_shipments s
+               LEFT JOIN pur_pipelines p ON p.id = s.pipeline_id
+               LEFT JOIN pur_suppliers sup ON sup.id = s.supplier_id
+              WHERE s.id = :id AND s.company_id = :companyId
+              LIMIT 1`,
+            { id, companyId },
+          );
+          if (!hdr) throw httpError(404, "NOT_FOUND", "Import shipment not found");
+          const sItems = await query(
+            `SELECT isi.*, i.item_code, i.item_name
+               FROM pur_import_shipment_items isi
+               LEFT JOIN inv_items i ON i.id = isi.item_id
+              WHERE isi.shipment_id = :id
+              ORDER BY isi.id ASC`,
+            { id },
+          );
+          docTitle = "IMPORT SHIPMENT";
+          docNo = hdr.shipment_no || "";
+          docDate = hdr.shipment_date ? String(hdr.shipment_date).slice(0, 10) : "";
+          docStatus = String(hdr.status || "").replace(/_/g, " ");
+          partyName = hdr.supplier_name || "-";
+          remarks = hdr.remarks || "";
+          metaPairs = [
+            ["Pipeline Ref", hdr.pipeline_no || "-"],
+            ["Method", hdr.shipment_method || "-"],
+            ["BL / AWB No", hdr.bill_of_lading_no || "-"],
+            ["Vessel / Flight", hdr.vessel_flight_no || "-"],
+            ["Port of Loading", hdr.port_of_loading || "-"],
+            ["Port of Destination", hdr.port_of_destination || "-"],
+            ["ETA", hdr.estimated_arrival_date ? String(hdr.estimated_arrival_date).slice(0, 10) : "-"],
+            ["Shipping Agent", hdr.shipping_agent || "-"],
+          ];
+          tableHeaders = ["#", "Item Code", "Product", "Pipeline Qty", "Shipped Qty", "Received", "Accepted", "Rejected", "UOM"];
+          tableRowsHtml = (sItems || [])
+            .map(
+              (it, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${esc(it.item_code || "-")}</td>
+                <td>${esc(it.item_name || "-")}</td>
+                <td style="text-align:right">${Number(it.pipeline_qty || 0).toLocaleString()}</td>
+                <td style="text-align:right">${Number(it.shipped_qty || 0).toLocaleString()}</td>
+                <td style="text-align:right">${Number(it.received_qty || 0).toLocaleString()}</td>
+                <td style="text-align:right">${Number(it.accepted_qty || 0).toLocaleString()}</td>
+                <td style="text-align:right">${Number(it.rejected_qty || 0).toLocaleString()}</td>
+                <td>${esc(it.uom || "PCS")}</td>
+              </tr>`,
+            )
+            .join("");
+        }
+
+        const htmlOut = `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>${esc(docTitle)} - ${esc(docNo)}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 24px; font-size: 12px; }
+  .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0E3646; padding-bottom: 12px; margin-bottom: 16px; }
+  .logo { max-height: 54px; margin-bottom: 6px; }
+  .title { font-size: 20px; font-weight: 700; color: #0E3646; text-align: right; }
+  .meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 16px; margin-bottom: 16px; background: #f8fafc; padding: 12px; border: 1px solid #e2e8f0; border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th { background: #0E3646; color: #fff; text-align: left; padding: 8px; font-size: 11px; }
+  td { border-bottom: 1px solid #e2e8f0; padding: 7px 8px; font-size: 11px; }
+  .remarks { margin-top: 16px; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; }
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      ${logoDataUri ? `<img src="${logoDataUri}" class="logo" alt="Logo" />` : ""}
+      <div style="font-size:15px;font-weight:700">${esc(compRow?.name || "OmniSuite ERP")}</div>
+      <div style="color:#475569">${esc(compRow?.address || "")}</div>
+      <div style="color:#475569">${esc([compRow?.telephone, compRow?.email].filter(Boolean).join(" | "))}</div>
+    </div>
+    <div>
+      <div class="title">${esc(docTitle)}</div>
+      <div style="text-align:right;margin-top:4px"><strong>Ref:</strong> ${esc(docNo)}</div>
+      <div style="text-align:right"><strong>Date:</strong> ${esc(docDate)}</div>
+      <div style="text-align:right"><strong>Status:</strong> ${esc(docStatus)}</div>
+    </div>
+  </div>
+  <div class="meta-grid">
+    <div><strong>Supplier / Manufacturer:</strong> ${esc(partyName)}</div>
+    ${metaPairs.map(([k, v]) => `<div><strong>${esc(k)}:</strong> ${esc(v)}</div>`).join("")}
+  </div>
+  <table>
+    <thead><tr>${tableHeaders.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+    <tbody>${tableRowsHtml || `<tr><td colspan="${tableHeaders.length}" style="text-align:center;color:#64748b">No items</td></tr>`}</tbody>
+  </table>
+  ${remarks ? `<div class="remarks"><strong>Remarks:</strong> ${esc(remarks)}</div>` : ""}
+</body>
+</html>`;
+
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        return res.status(200).send(htmlOut);
+      }
 
       const templateId = req.query?.template_id
         ? Number(req.query.template_id)
@@ -4842,10 +5020,188 @@ router.post(
     try {
       await ensureTemplateTables();
       const { companyId, branchId = null, branchIdsStr = "" } = req.scope || {};
+      const rawType = String(req.params.type || "").trim().toLowerCase();
       const type = canonicalDocumentType(String(req.params.type || "").trim());
       const id = toNumber(req.params.id);
       if (!type || !id)
         throw httpError(400, "VALIDATION_ERROR", "Invalid request");
+
+      // Dedicated renderer for Procurement Pipelines and Import Shipments
+      if (
+        ["procurement-pipeline", "procurement_pipeline", "import-shipment", "import_shipment"].includes(
+          rawType,
+        )
+      ) {
+        const isPipeline = rawType.includes("pipeline");
+        const [compRow] = await query(
+          `SELECT name, address, telephone, email, website FROM adm_companies WHERE id = :companyId LIMIT 1`,
+          { companyId },
+        ).catch(() => []);
+        const logoDataUri = await getCompanyLogoDataUri(companyId).catch(() => null);
+        const esc = (v) =>
+          String(v ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+
+        let docTitle = "";
+        let docNo = "";
+        let docDate = "";
+        let docStatus = "";
+        let partyName = "";
+        let metaPairs = [];
+        let tableHeaders = [];
+        let tableRowsHtml = "";
+        let remarks = "";
+
+        if (isPipeline) {
+          const [hdr] = await query(
+            `SELECT p.*, s.supplier_name, c.code AS currency_code
+               FROM pur_pipelines p
+               LEFT JOIN pur_suppliers s ON s.id = p.supplier_id
+               LEFT JOIN fin_currencies c ON c.id = p.currency_id
+              WHERE p.id = :id AND p.company_id = :companyId
+              LIMIT 1`,
+            { id, companyId },
+          );
+          if (!hdr) throw httpError(404, "NOT_FOUND", "Procurement pipeline not found");
+          const pItems = await query(
+            `SELECT pi.*, i.item_code, i.item_name
+               FROM pur_pipeline_items pi
+               LEFT JOIN inv_items i ON i.id = pi.item_id
+              WHERE pi.pipeline_id = :id
+              ORDER BY pi.id ASC`,
+            { id },
+          );
+          docTitle = "PROCUREMENT PIPELINE";
+          docNo = hdr.pipeline_no || "";
+          docDate = hdr.pipeline_date ? String(hdr.pipeline_date).slice(0, 10) : "";
+          docStatus = String(hdr.status || "").replace(/_/g, " ");
+          partyName = hdr.supplier_name || "-";
+          remarks = hdr.remarks || "";
+          metaPairs = [
+            ["Title", hdr.title || "-"],
+            ["Supply Schedule", hdr.supply_period_type || "-"],
+            ["Expected Supply Period", hdr.expected_supply_period || "-"],
+            ["Currency", hdr.currency_code || "-"],
+          ];
+          tableHeaders = ["#", "Item Code", "Description", "Projected Qty", "UOM", "Est. Unit Price", "Est. Total"];
+          tableRowsHtml = (pItems || [])
+            .map(
+              (it, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${esc(it.item_code || "-")}</td>
+                <td>${esc(it.item_description || it.item_name || "-")}</td>
+                <td style="text-align:right">${Number(it.projected_qty || 0).toLocaleString()}</td>
+                <td>${esc(it.uom || "PCS")}</td>
+                <td style="text-align:right">${Number(it.estimated_unit_price || 0).toFixed(2)}</td>
+                <td style="text-align:right">${Number(it.estimated_total_amount || 0).toFixed(2)}</td>
+              </tr>`,
+            )
+            .join("");
+        } else {
+          const [hdr] = await query(
+            `SELECT s.*, p.pipeline_no, sup.supplier_name
+               FROM pur_import_shipments s
+               LEFT JOIN pur_pipelines p ON p.id = s.pipeline_id
+               LEFT JOIN pur_suppliers sup ON sup.id = s.supplier_id
+              WHERE s.id = :id AND s.company_id = :companyId
+              LIMIT 1`,
+            { id, companyId },
+          );
+          if (!hdr) throw httpError(404, "NOT_FOUND", "Import shipment not found");
+          const sItems = await query(
+            `SELECT isi.*, i.item_code, i.item_name
+               FROM pur_import_shipment_items isi
+               LEFT JOIN inv_items i ON i.id = isi.item_id
+              WHERE isi.shipment_id = :id
+              ORDER BY isi.id ASC`,
+            { id },
+          );
+          docTitle = "IMPORT SHIPMENT";
+          docNo = hdr.shipment_no || "";
+          docDate = hdr.shipment_date ? String(hdr.shipment_date).slice(0, 10) : "";
+          docStatus = String(hdr.status || "").replace(/_/g, " ");
+          partyName = hdr.supplier_name || "-";
+          remarks = hdr.remarks || "";
+          metaPairs = [
+            ["Pipeline Ref", hdr.pipeline_no || "-"],
+            ["Method", hdr.shipment_method || "-"],
+            ["BL / AWB No", hdr.bill_of_lading_no || "-"],
+            ["Vessel / Flight", hdr.vessel_flight_no || "-"],
+            ["Port of Loading", hdr.port_of_loading || "-"],
+            ["Port of Destination", hdr.port_of_destination || "-"],
+            ["ETA", hdr.estimated_arrival_date ? String(hdr.estimated_arrival_date).slice(0, 10) : "-"],
+            ["Shipping Agent", hdr.shipping_agent || "-"],
+          ];
+          tableHeaders = ["#", "Item Code", "Product", "Pipeline Qty", "Shipped Qty", "Received", "Accepted", "Rejected", "UOM"];
+          tableRowsHtml = (sItems || [])
+            .map(
+              (it, idx) => `
+              <tr>
+                <td>${idx + 1}</td>
+                <td>${esc(it.item_code || "-")}</td>
+                <td>${esc(it.item_name || "-")}</td>
+                <td style="text-align:right">${Number(it.pipeline_qty || 0).toLocaleString()}</td>
+                <td style="text-align:right">${Number(it.shipped_qty || 0).toLocaleString()}</td>
+                <td style="text-align:right">${Number(it.received_qty || 0).toLocaleString()}</td>
+                <td style="text-align:right">${Number(it.accepted_qty || 0).toLocaleString()}</td>
+                <td style="text-align:right">${Number(it.rejected_qty || 0).toLocaleString()}</td>
+                <td>${esc(it.uom || "PCS")}</td>
+              </tr>`,
+            )
+            .join("");
+        }
+
+        const htmlOut = `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>${esc(docTitle)} - ${esc(docNo)}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #0f172a; margin: 24px; font-size: 12px; }
+  .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0E3646; padding-bottom: 12px; margin-bottom: 16px; }
+  .logo { max-height: 54px; margin-bottom: 6px; }
+  .title { font-size: 20px; font-weight: 700; color: #0E3646; text-align: right; }
+  .meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 16px; margin-bottom: 16px; background: #f8fafc; padding: 12px; border: 1px solid #e2e8f0; border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th { background: #0E3646; color: #fff; text-align: left; padding: 8px; font-size: 11px; }
+  td { border-bottom: 1px solid #e2e8f0; padding: 7px 8px; font-size: 11px; }
+  .remarks { margin-top: 16px; padding: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; }
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      ${logoDataUri ? `<img src="${logoDataUri}" class="logo" alt="Logo" />` : ""}
+      <div style="font-size:15px;font-weight:700">${esc(compRow?.name || "OmniSuite ERP")}</div>
+      <div style="color:#475569">${esc(compRow?.address || "")}</div>
+      <div style="color:#475569">${esc([compRow?.telephone, compRow?.email].filter(Boolean).join(" | "))}</div>
+    </div>
+    <div>
+      <div class="title">${esc(docTitle)}</div>
+      <div style="text-align:right;margin-top:4px"><strong>Ref:</strong> ${esc(docNo)}</div>
+      <div style="text-align:right"><strong>Date:</strong> ${esc(docDate)}</div>
+      <div style="text-align:right"><strong>Status:</strong> ${esc(docStatus)}</div>
+    </div>
+  </div>
+  <div class="meta-grid">
+    <div><strong>Supplier / Manufacturer:</strong> ${esc(partyName)}</div>
+    ${metaPairs.map(([k, v]) => `<div><strong>${esc(k)}:</strong> ${esc(v)}</div>`).join("")}
+  </div>
+  <table>
+    <thead><tr>${tableHeaders.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+    <tbody>${tableRowsHtml || `<tr><td colspan="${tableHeaders.length}" style="text-align:center;color:#64748b">No items</td></tr>`}</tbody>
+  </table>
+  ${remarks ? `<div class="remarks"><strong>Remarks:</strong> ${esc(remarks)}</div>` : ""}
+</body>
+</html>`;
+
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        return res.status(200).send(htmlOut);
+      }
 
       const templateId = req.query?.template_id
         ? Number(req.query.template_id)

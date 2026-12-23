@@ -1219,30 +1219,74 @@ export default function AppShell() {
     typeof navigator !== "undefined" ? navigator.onLine !== false : true,
   );
   useEffect(() => {
+    let offlineProbeTimer = null;
+    let wakeTimer = null;
+
+    function clearTimers() {
+      if (offlineProbeTimer) {
+        clearTimeout(offlineProbeTimer);
+        offlineProbeTimer = null;
+      }
+      if (wakeTimer) {
+        clearTimeout(wakeTimer);
+        wakeTimer = null;
+      }
+    }
+
     function onOnline() {
+      if (offlineProbeTimer) {
+        clearTimeout(offlineProbeTimer);
+        offlineProbeTimer = null;
+      }
       setOnline(true);
       touchLastActivity();
     }
     function onOffline() {
-      // Validate with network probe before assuming offline to prevent sleep/screen-lock glitches
-      fetch("/api/health", { method: "HEAD", cache: "no-store" })
-        .then(() => setOnline(true))
-        .catch(() => {
-          if (typeof navigator !== "undefined" && navigator.onLine === false) {
-            setOnline(false);
-          }
-        });
+      // Ignore offline events while screen is off / tab is hidden (OS sleeps the NIC)
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
+      if (offlineProbeTimer) clearTimeout(offlineProbeTimer);
+      // Debounce + validate with network probe to prevent sleep/screen-lock glitches
+      offlineProbeTimer = setTimeout(() => {
+        if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+          return;
+        }
+        fetch("/api/health", { method: "HEAD", cache: "no-store" })
+          .then(() => setOnline(true))
+          .catch(() => {
+            if (
+              typeof navigator !== "undefined" &&
+              navigator.onLine === false &&
+              (typeof document === "undefined" || document.visibilityState === "visible")
+            ) {
+              setOnline(false);
+            }
+          });
+      }, 1500);
     }
     function onWakeOrFocus() {
+      // Only run when returning to visible/active state — never when screen turns off!
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
       touchLastActivity();
       setOnline(true);
-      api.get("/auth/me", BACKGROUND_GET_CONFIG).catch(() => {});
+      if (wakeTimer) clearTimeout(wakeTimer);
+      // Allow OS network stack ~1.2s to re-establish Wi-Fi/TCP sockets after screen wake
+      wakeTimer = setTimeout(() => {
+        if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+          return;
+        }
+        api.get("/auth/me", BACKGROUND_GET_CONFIG).catch(() => {});
+      }, 1200);
     }
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     window.addEventListener("focus", onWakeOrFocus);
     document.addEventListener("visibilitychange", onWakeOrFocus);
     return () => {
+      clearTimers();
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("focus", onWakeOrFocus);
@@ -1952,10 +1996,13 @@ export default function AppShell() {
     return () => clearInterval(inactivityTimer);
   }, [token, logout]);
 
-  // Persistent Keep-Alive Heartbeat: keep connection alive and prevent disconnection when computer is inactive
+  // Persistent Keep-Alive Heartbeat: keep connection alive when tab is active (skip while screen is off)
   useEffect(() => {
     if (!token) return;
     const keepAliveTimer = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
       touchLastActivity();
       api.get("/auth/me", BACKGROUND_GET_CONFIG).catch(() => {});
     }, 90000); // Heartbeat every 90 seconds

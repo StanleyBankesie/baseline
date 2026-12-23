@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useState } from "react";
+import { TrendingUp, TrendingDown, Scale } from "lucide-react";
 import { toast } from "react-toastify";
 import { api } from "api/client";
 import { Link } from "react-router-dom";
@@ -677,25 +678,25 @@ export default function StatementOfProfitLossOCIReportPage() {
       <React.Fragment key={key}>
         {/* Section Header */}
         <tr className={`${headerBg} cursor-pointer select-none hover:brightness-95 transition-all`} onClick={() => toggleSection(key)}>
-          <td className="py-2.5 px-4 font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
+          <td className="py-2 px-3 font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
             <span className="text-slate-400 text-xs">{isExp ? "▼" : "▶"}</span>
             <span className="tracking-wide uppercase text-xs">{title}</span>
             <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 border ${badgeColor}`}>
               {accounts.length} {accounts.length === 1 ? "account" : "accounts"}
             </span>
           </td>
-          <td className="py-2.5 px-4 text-right font-mono font-bold text-slate-900 dark:text-slate-100">
+          <td className="py-2 px-3 text-right font-mono font-bold text-slate-900 dark:text-slate-100">
             {selectedCurrency.symbol}{fmt(total)}
           </td>
           {isComparative && (
             <>
-              <td className="py-2.5 px-4 text-right font-mono text-slate-500 dark:text-slate-400">
+              <td className="py-2 px-3 text-right font-mono text-slate-500 dark:text-slate-400">
                 {selectedCurrency.symbol}{fmt(prevTotal)}
               </td>
-              <td className={`py-2.5 px-4 text-right font-mono text-xs font-semibold ${v >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+              <td className={`py-2 px-3 text-right font-mono text-xs font-semibold ${v >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
                 {v >= 0 ? "+" : ""}{selectedCurrency.symbol}{fmt(v)}
               </td>
-              <td className="py-2.5 px-4 text-right font-mono text-xs text-slate-500">
+              <td className="py-2 px-3 text-right font-mono text-xs text-slate-500">
                 {vPct.toFixed(2)}%
               </td>
             </>
@@ -775,22 +776,25 @@ export default function StatementOfProfitLossOCIReportPage() {
   }
 
   return (
-    <div className="space-y-6 p-4 max-w-7xl mx-auto">
-      {/* Top Header Card */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
-        <div>
+    <div className="card p-5 shadow-sm w-full finance-mother-section space-y-4">
+      {/* Compact Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 pb-4 border-b border-slate-200 dark:border-slate-700">
+        <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => window.history.back()}
-            className="font-sans text-xs font-bold text-brand uppercase tracking-wider hover:text-brand-600 transition-colors"
+            className="btn btn-secondary btn-sm inline-flex items-center gap-1"
           >
-            ← Back to Finance
+            ← Back
           </button>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-slate-100 mt-2 tracking-tight">
-            Statement of Profit or Loss & OCI
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 font-medium">
-            Authoritative IAS 1 / IFRS financial statement of comprehensive income dynamically derived from the general ledger
-          </p>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+              Statement of Profit or Loss &amp; OCI
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              IAS 1 / IFRS comprehensive income summary ({from || "Start"} to {to || "Today"})
+            </p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -826,72 +830,100 @@ export default function StatementOfProfitLossOCIReportPage() {
         </div>
       </div>
 
-      {/* KPI Performance Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border-l-4 border-emerald-500 border-y border-r border-slate-200 dark:border-slate-700">
-          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Revenue</p>
-          <h3 className="text-lg md:text-xl font-black text-slate-900 dark:text-slate-100 mt-1">
-            {selectedCurrency.symbol}{fmt(kpis.revenue?.current)}
-          </h3>
-          {isComparative && (
-            <p className="text-[10px] font-semibold text-slate-400 mt-1">
-              Var: {kpis.revenue?.variance_percentage >= 0 ? "+" : ""}{kpis.revenue?.variance_percentage}%
-            </p>
-          )}
-        </div>
+      {/* Concise 4-Card KPI Strip */}
+      {(() => {
+        const rev = Number(kpis.revenue?.current || 0);
+        const totalCostAndExp =
+          Number(reportData?.sections?.cost_of_sales?.total || 0) +
+          Number(reportData?.sections?.operating_expenses?.total || 0) +
+          Number(reportData?.sections?.finance_costs?.total || 0) +
+          Number(reportData?.sections?.tax_expense?.total || 0);
+        const netTotal = Number(
+          kpis.total_comprehensive_income?.current ??
+            kpis.profit_for_the_period?.current ??
+            0
+        );
+        const netMargin = Number(kpis.profit_for_the_period?.net_margin || 0);
+        const isSurplus = netTotal >= 0;
 
-        <div className="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border-l-4 border-blue-500 border-y border-r border-slate-200 dark:border-slate-700">
-          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Gross Profit</p>
-          <h3 className="text-lg md:text-xl font-black text-slate-900 dark:text-slate-100 mt-1">
-            {selectedCurrency.symbol}{fmt(kpis.gross_profit?.current)}
-          </h3>
-          <p className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 mt-1">
-            Margin: {kpis.gross_profit?.margin}%
-          </p>
-        </div>
+        return (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Total Revenue
+                </span>
+                <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <TrendingUp size={18} />
+                </span>
+              </div>
+              <div className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-2">
+                {selectedCurrency.symbol} {fmt(rev)}
+              </div>
+              <div className="text-xs text-slate-400 mt-2">
+                Gross Margin: {kpis.gross_profit?.margin ?? 0}%
+              </div>
+            </div>
 
-        <div className={`bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border-l-4 border-y border-r border-slate-200 dark:border-slate-700 ${(kpis.operating_profit?.current || 0) >= 0 ? "border-indigo-500" : "border-rose-500"}`}>
-          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Operating Profit</p>
-          <h3 className={`text-lg md:text-xl font-black mt-1 ${(kpis.operating_profit?.current || 0) >= 0 ? "text-indigo-600 dark:text-indigo-400" : "text-rose-600"}`}>
-            {selectedCurrency.symbol}{fmt(kpis.operating_profit?.current)}
-          </h3>
-          <p className="text-[10px] font-semibold text-slate-400 mt-1">
-            Margin: {kpis.operating_profit?.margin}%
-          </p>
-        </div>
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Total Costs &amp; Expenses
+                </span>
+                <span className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                  <TrendingDown size={18} />
+                </span>
+              </div>
+              <div className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 mt-2">
+                {selectedCurrency.symbol} {fmt(totalCostAndExp)}
+              </div>
+              <div className="text-xs text-slate-400 mt-2">
+                Operating Profit: {selectedCurrency.symbol} {fmt(kpis.operating_profit?.current)}
+              </div>
+            </div>
 
-        <div className={`bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border-l-4 border-y border-r border-slate-200 dark:border-slate-700 ${(kpis.profit_before_tax?.current || 0) >= 0 ? "border-cyan-500" : "border-rose-500"}`}>
-          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Profit Before Tax</p>
-          <h3 className={`text-lg md:text-xl font-black mt-1 ${(kpis.profit_before_tax?.current || 0) >= 0 ? "text-slate-900 dark:text-slate-100" : "text-rose-600"}`}>
-            {selectedCurrency.symbol}{fmt(kpis.profit_before_tax?.current)}
-          </h3>
-          {isComparative && (
-            <p className="text-[10px] font-semibold text-slate-400 mt-1">
-              Var: {kpis.profit_before_tax?.variance_percentage >= 0 ? "+" : ""}{kpis.profit_before_tax?.variance_percentage}%
-            </p>
-          )}
-        </div>
+            <div
+              className={`rounded-2xl p-5 shadow-sm flex flex-col justify-between text-white ${
+                isSurplus
+                  ? "bg-gradient-to-br from-emerald-500 to-emerald-600"
+                  : "bg-gradient-to-br from-rose-500 to-rose-700"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-white/85 uppercase tracking-wider">
+                  Total Comprehensive Income
+                </span>
+                <span className="w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+                  {isSurplus ? <TrendingUp size={18} /> : <TrendingDown size={18} />}
+                </span>
+              </div>
+              <div className="text-2xl font-extrabold text-white mt-2">
+                {selectedCurrency.symbol} {fmt(netTotal)}
+              </div>
+              <div className="text-xs font-bold uppercase tracking-wider text-white/90 mt-2">
+                {isSurplus ? "SURPLUS" : "DEFICIT"} • PAT {selectedCurrency.symbol} {fmt(kpis.profit_for_the_period?.current)}
+              </div>
+            </div>
 
-        <div className={`bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border-l-4 border-y border-r border-slate-200 dark:border-slate-700 ${(kpis.profit_for_the_period?.current || 0) >= 0 ? "border-emerald-600" : "border-rose-600"}`}>
-          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Profit For Period</p>
-          <h3 className={`text-lg md:text-xl font-black mt-1 ${(kpis.profit_for_the_period?.current || 0) >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
-            {selectedCurrency.symbol}{fmt(kpis.profit_for_the_period?.current)}
-          </h3>
-          <p className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
-            Net: {kpis.profit_for_the_period?.net_margin}%
-          </p>
-        </div>
-
-        <div className="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border-l-4 border-violet-600 border-y border-r border-slate-200 dark:border-slate-700">
-          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total OCI / Comp.</p>
-          <h3 className={`text-lg md:text-xl font-black mt-1 ${(kpis.total_comprehensive_income?.current || 0) >= 0 ? "text-violet-600" : "text-rose-600"}`}>
-            {selectedCurrency.symbol}{fmt(kpis.total_comprehensive_income?.current)}
-          </h3>
-          <p className="text-[10px] font-semibold text-slate-400 mt-1">
-            IAS 1 Statement Total
-          </p>
-        </div>
-      </div>
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Net Margin %
+                </span>
+                <span className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <Scale size={18} />
+                </span>
+              </div>
+              <div className={`text-2xl font-extrabold mt-2 ${netMargin >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
+                {netMargin.toFixed(1)}%
+              </div>
+              <div className="text-xs text-slate-400 uppercase truncate mt-2">
+                PBT {selectedCurrency.symbol} {fmt(kpis.profit_before_tax?.current)}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Filter Control Bar */}
       <div className="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 flex flex-wrap items-center gap-3">
@@ -1248,7 +1280,7 @@ export default function StatementOfProfitLossOCIReportPage() {
       {/* Account Drilldown Modal */}
       {drilldownAccount && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
             {/* Modal Header */}
             <div className="p-5 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-900/50">
               <div>
@@ -1346,7 +1378,7 @@ export default function StatementOfProfitLossOCIReportPage() {
       {/* Trial Balance Reconciliation Modal */}
       {reconciliationModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-2xl overflow-hidden">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 w-full max-w-2xl overflow-hidden">
             <div className="p-5 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-900/50">
               <div className="flex items-center gap-2">
                 <span className="text-2xl">⚖️</span>

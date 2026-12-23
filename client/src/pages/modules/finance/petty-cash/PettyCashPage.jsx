@@ -11,6 +11,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
   Wallet,
+  ArrowLeft,
   ArrowDownLeft,
   ArrowUpRight,
   RotateCcw,
@@ -631,50 +632,50 @@ export default function PettyCashPage() {
   return (
     <div className="space-y-4">
       {/* ───────────────────────────────────────────────────────────── */}
-      {/* 1. PAGE HEADER BAR & ACTION BUTTONS                           */}
+      {/* 1. CANONICAL APPLICATION PAGE HEADER                          */}
       {/* ───────────────────────────────────────────────────────────── */}
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          {activeTab === "disburse" ? (
+            <button
+              type="button"
+              onClick={() => switchTab("ledger")}
+              className="btn btn-secondary inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft size={16} /> Back
+            </button>
+          ) : (
+            <Link
+              to="/finance?section=Voucher%20Management"
+              className="btn btn-secondary inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft size={16} /> Back
+            </Link>
+          )}
           <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300 flex items-center gap-2.5">
-              <Wallet size={24} /> {activeTab === "disburse" ? "Record Petty Cash Disbursement" : "Petty Cash Book"}
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Wallet size={24} className="text-brand-900 dark:text-brand-400" />
+              {activeTab === "disburse"
+                ? "Record Petty Cash Disbursement"
+                : "Petty Cash Book"}
             </h1>
-            <p className="text-xs text-slate-200 mt-0.5">
+            <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
               {activeTab === "disburse"
                 ? "Disburse cash directly with dual authorization and automatic General Ledger posting."
                 : "Controlled disbursement register with dual confirmation and automated General Ledger Journal Voucher integration."}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to="/finance/setup/finance?tab=petty-cash"
-              className="btn btn-secondary btn-sm text-xs font-semibold inline-flex items-center gap-1.5"
-              title="Configure Petty Cash and Expense Accounts in Finance Setup"
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {activeTab !== "disburse" && (
+            <button
+              type="button"
+              onClick={() => switchTab("disburse")}
+              className="btn btn-primary inline-flex items-center gap-1.5"
             >
-              <Settings size={13} /> Finance Setup
-            </Link>
-            {activeTab === "disburse" ? (
-              <button
-                type="button"
-                onClick={() => switchTab("ledger")}
-                className="btn btn-secondary btn-sm text-xs font-semibold"
-              >
-                Back to Ledger
-              </button>
-            ) : (
-              <>
-                <Link to="/finance?section=Voucher%20Management" className="btn btn-secondary btn-sm text-xs font-semibold">
-                  Finance Menu
-                </Link>
-                <button
-                  onClick={() => switchTab("disburse")}
-                  className="btn btn-success btn-sm inline-flex items-center gap-1.5 text-xs font-semibold shadow-xs"
-                >
-                  <Plus size={14} /> New Disbursement
-                </button>
-              </>
-            )}
-          </div>
+              <Plus size={16} /> New Disbursement
+            </button>
+          )}
         </div>
       </div>
 
@@ -685,21 +686,21 @@ export default function PettyCashPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Card 1: Available Balance */}
           <div
-            className={`card p-4 flex items-center justify-between bg-white dark:bg-slate-900 border rounded-xl shadow-xs transition-colors ${
+            className={`card p-6 min-h-[140px] flex items-center justify-between bg-white dark:bg-slate-900 border rounded-2xl shadow-sm transition-colors ${
               aggregateStats.low_balance
                 ? "border-rose-300 dark:border-rose-900/60 bg-rose-50/20"
                 : "border-slate-200 dark:border-slate-800"
             }`}
           >
             <div>
-              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Available Cash
               </p>
-              <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 mt-1">
+              <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
                 {formatMoney(aggregateStats.available)}
-              </h3>
+              </p>
               <span
-                className={`text-[10px] font-bold block mt-0.5 ${
+                className={`text-xs font-medium block mt-1 ${
                   aggregateStats.low_balance ? "text-rose-600 animate-pulse" : "text-emerald-600"
                 }`}
               >
@@ -707,59 +708,65 @@ export default function PettyCashPage() {
               </span>
             </div>
             <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center shadow-xs text-white ${
+              className={`p-3 rounded-full text-white shadow-sm ${
                 aggregateStats.low_balance ? "bg-rose-600" : "bg-emerald-600"
               }`}
             >
-              <Wallet size={18} />
+              <Wallet size={20} className="stroke-[2.5]" />
             </div>
           </div>
 
           {/* Card 2: Disbursed Out */}
-          <div className="card p-4 flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs">
+          <div className="card p-6 min-h-[140px] flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
             <div>
-              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Disbursed Out
               </p>
-              <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-1">
+              <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
                 {formatMoney(aggregateStats.disbursed)}
-              </h3>
-              <span className="text-[10px] text-slate-400 block mt-0.5">Automated Journal Vouchers</span>
+              </p>
+              <span className="text-xs text-slate-500 dark:text-slate-400 block mt-1">
+                Automated Journal Vouchers
+              </span>
             </div>
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-xs bg-brand-900 text-white">
-              <ArrowUpRight size={18} />
+            <div className="p-3 rounded-full bg-brand-900 dark:bg-brand-700 text-white shadow-sm">
+              <ArrowUpRight size={20} className="stroke-[2.5]" />
             </div>
           </div>
 
           {/* Card 3: Total Disbursements (Count) */}
-          <div className="card p-4 flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs">
+          <div className="card p-6 min-h-[140px] flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
             <div>
-              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Total Disbursements
               </p>
-              <h3 className="text-xl font-bold text-indigo-600 dark:text-indigo-400 mt-1">
+              <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
                 {disbursementCount} {disbursementCount === 1 ? "Voucher" : "Vouchers"}
-              </h3>
-              <span className="text-[10px] text-slate-400 block mt-0.5">Disbursement Entries</span>
+              </p>
+              <span className="text-xs text-slate-500 dark:text-slate-400 block mt-1">
+                Disbursement Entries
+              </span>
             </div>
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-xs bg-indigo-600 text-white">
-              <Receipt size={18} />
+            <div className="p-3 rounded-full bg-amber-500 text-white shadow-sm">
+              <Receipt size={20} className="stroke-[2.5]" />
             </div>
           </div>
 
           {/* Card 4: Average Disbursement */}
-          <div className="card p-4 flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs">
+          <div className="card p-6 min-h-[140px] flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
             <div>
-              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Avg. Disbursement
               </p>
-              <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mt-1">
+              <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
                 {formatMoney(avgDisbursement)}
-              </h3>
-              <span className="text-[10px] text-slate-400 block mt-0.5">Per Transaction</span>
+              </p>
+              <span className="text-xs text-slate-500 dark:text-slate-400 block mt-1">
+                Per Transaction
+              </span>
             </div>
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center shadow-xs bg-sky-600 text-white">
-              <TrendingUp size={18} />
+            <div className="p-3 rounded-full bg-sky-600 dark:bg-sky-500 text-white shadow-sm">
+              <TrendingUp size={20} className="stroke-[2.5]" />
             </div>
           </div>
         </div>
@@ -790,16 +797,13 @@ export default function PettyCashPage() {
       {activeTab === "ledger" && (
         <div className="card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs overflow-hidden">
           {/* Filter Bar (Expense Account auto-hidden, managed via Finance Setup) */}
-          <div className="p-4 border-b border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-
+          <div className="p-5 border-b border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
             <div>
-              <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
-                Status
-              </label>
+              <label className="label">Status</label>
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="form-select w-full text-xs py-1.5 rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800"
+                className="input w-full h-10"
               >
                 <option value="ALL">All Statuses</option>
                 <option value="COMPLETED">Completed</option>
@@ -809,41 +813,35 @@ export default function PettyCashPage() {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
-                From Date
-              </label>
+              <label className="label">From Date</label>
               <AntDateTimeInput
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="form-input w-full text-xs py-1.5 rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800"
+                className="input w-full h-10"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
-                To Date
-              </label>
+              <label className="label">To Date</label>
               <AntDateTimeInput
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="form-input w-full text-xs py-1.5 rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800"
+                className="input w-full h-10"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
-                Search
-              </label>
+              <label className="label">Search</label>
               <div className="relative">
-                <Search size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
+                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Ref, Recipient, PV..."
-                  className="form-input w-full text-xs pl-8 py-1.5 rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800"
+                  className="input w-full h-10 pl-9"
                 />
               </div>
             </div>
@@ -1418,7 +1416,7 @@ export default function PettyCashPage() {
                 <button
                   type="submit"
                   disabled={submittingAction || Boolean(amountError)}
-                  className="btn btn-success text-xs font-semibold shadow-xs"
+                  className="btn btn-primary text-xs font-semibold shadow-xs"
                 >
                   {submittingAction ? "Posting Voucher..." : "Save & Post Disbursement"}
                 </button>
@@ -1787,7 +1785,7 @@ export default function PettyCashPage() {
       {/* ───────────────────────────────────────────────────────────── */}
       {detailModalOpen && selectedTx && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm w-full max-w-2xl max-h-[85vh] overflow-y-auto">
             <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
               <div>
                 <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
@@ -1945,7 +1943,7 @@ export default function PettyCashPage() {
       {/* ───────────────────────────────────────────────────────────── */}
       {confirmModalOpen && selectedTx && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-md p-5 space-y-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm w-full max-w-md p-5 space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <CheckCircle2 size={18} className="text-emerald-600" /> Confirm Cash Receipt
@@ -1984,7 +1982,7 @@ export default function PettyCashPage() {
               <button
                 onClick={handleConfirmDisbursement}
                 disabled={submittingAction}
-                className="btn btn-success btn-sm text-xs font-semibold"
+                className="btn btn-primary btn-sm text-xs font-semibold"
               >
                 {submittingAction ? "Posting..." : "Confirm & Post GL Entry"}
               </button>
@@ -1998,7 +1996,7 @@ export default function PettyCashPage() {
       {/* ───────────────────────────────────────────────────────────── */}
       {reversalModalOpen && selectedTx && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-md p-5 space-y-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm w-full max-w-md p-5 space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-base font-bold text-rose-600 flex items-center gap-2">
                 <RotateCcw size={18} /> Reverse Disbursement: {selectedTx.transaction_no}
@@ -2053,7 +2051,7 @@ export default function PettyCashPage() {
       {/* ───────────────────────────────────────────────────────────── */}
       {attachmentModalOpen && selectedTx && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-md p-5 space-y-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm w-full max-w-md p-5 space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Paperclip size={18} className="text-indigo-600" /> Upload Supporting Evidence

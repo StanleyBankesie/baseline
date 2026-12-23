@@ -113,7 +113,7 @@ export default function BudgetDashboardPage() {
   );
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section w-full space-y-4">
       {/* Canonical Top Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -353,7 +353,7 @@ export default function BudgetDashboardPage() {
             return (
               <div key={m.month} className="flex flex-col items-center h-full justify-end group relative">
                 {/* Tooltip */}
-                <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute bottom-full mb-2 bg-gray-900 text-white text-[11px] rounded p-2 z-20 pointer-events-none whitespace-nowrap shadow-lg">
+                <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute bottom-full mb-2 bg-gray-900 text-white text-[11px] rounded p-2 z-20 pointer-events-none whitespace-nowrap shadow-sm">
                   <div className="font-bold">{m.month}</div>
                   <div>Budget: GH₵{fmt(m.budget)}</div>
                   <div>Actual: GH₵{fmt(m.actual_expense)}</div>

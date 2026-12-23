@@ -22,6 +22,7 @@ import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
+import SwalModal from "@/components/common/SwalModal.jsx";
 
 /**
  *  component
@@ -669,7 +670,7 @@ export default function StockAdjustmentList() {
                               </div>
                             ) : adj.forwarded_to_username && !["RETURNED", "DRAFT"].includes(String(adj.status || "").toUpperCase()) ? (
                               <span className="list-approval-forwarded-pill">
-                                Forwarded to {adj.forwarded_to_username}
+                                {`Forwarded to ${adj.forwarded_to_username}`}
                               </span>
                             ) : ["DRAFT", "RETURNED", "REJECTED"].includes(String(adj.status || "").toUpperCase()) && adj.has_workflow ? (
                               <button
@@ -723,9 +724,9 @@ export default function StockAdjustmentList() {
           )}
         </div>
       </div>
-      {showForwardModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 z-50 animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto sm:my-8 transition-all">
+      <SwalModal open={Boolean(showForwardModal)} onClose={() => setShowForwardModal(false)} width="32rem">
+
+ <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full shadow-2xl overflow-hidden transition-all">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-900 dark:text-brand-400 flex items-center justify-center font-bold flex-shrink-0 border border-brand-200/50 dark:border-brand-800/50">
@@ -868,8 +869,8 @@ export default function StockAdjustmentList() {
               </button>
             </div>
           </div>
-        </div>
-      )}
+      </SwalModal>
+
       <FloatingCreateButton
         to="/inventory/stock-adjustments/new"
         title="New Adjustment"

@@ -1681,7 +1681,7 @@ export default function ClientValuationList() {
 
                               <span className="list-approval-forwarded-pill">
 
-                                Forwarded to {v.forwarded_to_username || forwardedTo[v.id] || "Approver"}
+                                {`Forwarded to ${v.forwarded_to_username || forwardedTo[v.id] || "Approver"}`}
 
                               </span>
 

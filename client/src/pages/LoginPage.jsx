@@ -562,7 +562,7 @@ export default function LoginPage() {
                 {savedProfiles.length > 0 ? "Welcome Back" : "Welcome"}
               </h1>
               <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-medium">
-                Sign in to plan, track, and deliver your projects.
+                Sign in to manage your enterprise operations.
               </p>
             </div>
 

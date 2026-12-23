@@ -17,6 +17,14 @@ import {
   VALID_SIN_CONVERSION_TARGETS,
   VALID_SALES_PROCESS_FLOWS,
 } from "../services/salesWorkflow.service.js";
+import {
+  ensureAuditLogTable,
+  verifyAuditChain,
+} from "../services/auditLog.service.js";
+import {
+  normalizeGoogleDriveFolderId,
+  normalizeGoogleDriveCredentials,
+} from "../scripts/backup.js";
 
 // Controller Imports
 import {
@@ -2660,6 +2668,237 @@ router.get("/reports/system-log-book", requireAuth, async (req, res, next) => {
   }
 });
 
+// ---- Comprehensive Audit Log Endpoints ----
+
+router.get("/audit-logs/meta", requireAuth, async (req, res, next) => {
+  try {
+    await ensureAuditLogTable();
+    const companyId =
+      req.scope?.companyId ??
+      (req.headers["x-company-id"] ? Number(req.headers["x-company-id"]) : null);
+
+    const where = companyId ? "WHERE company_id = :companyId" : "WHERE 1=1";
+    const params = companyId ? { companyId } : {};
+
+    const [statsRow] = await query(
+      `SELECT
+         COUNT(*) AS total_logs,
+         SUM(CASE WHEN DATE(created_at) = CURDATE() THEN 1 ELSE 0 END) AS today_logs,
+         SUM(CASE WHEN is_success = 0 THEN 1 ELSE 0 END) AS failed_logs,
+         COUNT(DISTINCT user_id) AS unique_users,
+         SUM(CASE WHEN action = 'CREATE' THEN 1 ELSE 0 END) AS total_creates,
+         SUM(CASE WHEN action = 'UPDATE' THEN 1 ELSE 0 END) AS total_updates,
+         SUM(CASE WHEN action = 'DELETE' THEN 1 ELSE 0 END) AS total_deletes
+       FROM adm_audit_logs ${where}`,
+      params,
+    );
+
+    const [modules, actions, entities] = await Promise.all([
+      query(
+        `SELECT DISTINCT module_name FROM adm_audit_logs ${where} ORDER BY module_name ASC`,
+        params,
+      ),
+      query(
+        `SELECT DISTINCT action FROM adm_audit_logs ${where} ORDER BY action ASC`,
+        params,
+      ),
+      query(
+        `SELECT DISTINCT entity_type FROM adm_audit_logs ${where} AND entity_type IS NOT NULL ORDER BY entity_type ASC`,
+        params,
+      ),
+    ]);
+
+    res.json({
+      stats: statsRow || {
+        total_logs: 0,
+        today_logs: 0,
+        failed_logs: 0,
+        unique_users: 0,
+        total_creates: 0,
+        total_updates: 0,
+        total_deletes: 0,
+      },
+      modules: (modules || []).map((r) => r.module_name).filter(Boolean),
+      actions: (actions || []).map((r) => r.action).filter(Boolean),
+      entities: (entities || []).map((r) => r.entity_type).filter(Boolean),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/audit-logs/verify-chain", requireAuth, async (req, res, next) => {
+  try {
+    const companyId =
+      req.scope?.companyId ??
+      (req.headers["x-company-id"] ? Number(req.headers["x-company-id"]) : null);
+    const limit = Math.min(5000, Math.max(10, Number(req.query.limit || 1000)));
+    const result = await verifyAuditChain(companyId, limit);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/audit-logs", requireAuth, async (req, res, next) => {
+  try {
+    await ensureAuditLogTable();
+    const companyId =
+      req.scope?.companyId ??
+      (req.headers["x-company-id"] ? Number(req.headers["x-company-id"]) : null);
+    const {
+      from,
+      to,
+      module_name,
+      action,
+      entity_type,
+      entity_id,
+      user_id,
+      status,
+      search,
+      page = 1,
+      limit = 50,
+    } = req.query || {};
+
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(200, Math.max(1, parseInt(limit, 10) || 50));
+    const offset = (pageNum - 1) * limitNum;
+
+    const conds = ["1=1"];
+    const params = {};
+
+    if (companyId) {
+      conds.push("a.company_id = :companyId");
+      params.companyId = companyId;
+    }
+    if (from) {
+      conds.push("DATE(a.created_at) >= :from");
+      params.from = from;
+    }
+    if (to) {
+      conds.push("DATE(a.created_at) <= :to");
+      params.to = to;
+    }
+    if (module_name) {
+      conds.push("a.module_name = :moduleName");
+      params.moduleName = module_name;
+    }
+    if (action) {
+      conds.push("a.action = :action");
+      params.action = action;
+    }
+    if (entity_type) {
+      conds.push("a.entity_type = :entityType");
+      params.entityType = entity_type;
+    }
+    if (entity_id) {
+      conds.push("a.entity_id = :entityId");
+      params.entityId = String(entity_id);
+    }
+    if (user_id) {
+      conds.push("a.user_id = :userId");
+      params.userId = Number(user_id);
+    }
+    if (status === "success") {
+      conds.push("a.is_success = 1");
+    } else if (status === "failed") {
+      conds.push("a.is_success = 0");
+    }
+    if (search && String(search).trim()) {
+      conds.push(
+        "(a.ref_no LIKE :q OR a.summary LIKE :q OR a.url_path LIKE :q OR a.username LIKE :q OR a.ip_address LIKE :q OR a.entity_type LIKE :q OR a.entity_id LIKE :q)",
+      );
+      params.q = `%${String(search).trim()}%`;
+    }
+
+    const whereSql = `WHERE ${conds.join(" AND ")}`;
+
+    const [countRow] = await query(
+      `SELECT COUNT(*) AS total FROM adm_audit_logs a ${whereSql}`,
+      params,
+    );
+    const total = Number(countRow?.total || 0);
+
+    const rows = await query(
+      `SELECT
+         a.id, a.company_id, a.branch_id, a.user_id,
+         COALESCE(a.username, u.username, u.email, 'System') AS username,
+         a.module_name, a.entity_type, a.entity_id, a.ref_no,
+         a.action, a.http_method, a.url_path, a.status_code, a.is_success,
+         a.summary, a.changed_fields, a.ip_address, a.duration_ms,
+         a.entry_hash, a.created_at
+       FROM adm_audit_logs a
+       LEFT JOIN adm_users u ON u.id = a.user_id
+       ${whereSql}
+       ORDER BY a.id DESC
+       LIMIT :limit OFFSET :offset`,
+      { ...params, limit: limitNum, offset },
+    );
+
+    res.json({
+      items: rows || [],
+      pagination: {
+        page: pageNum,
+        limit: limitNum,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limitNum)),
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/audit-logs/:id", requireAuth, async (req, res, next) => {
+  try {
+    await ensureAuditLogTable();
+    const id = Number(req.params.id);
+    if (!id) return res.status(400).json({ message: "Invalid audit log ID" });
+
+    const companyId =
+      req.scope?.companyId ??
+      (req.headers["x-company-id"] ? Number(req.headers["x-company-id"]) : null);
+
+    const rows = await query(
+      `SELECT
+         a.*,
+         COALESCE(a.username, u.username, u.email, 'System') AS username
+       FROM adm_audit_logs a
+       LEFT JOIN adm_users u ON u.id = a.user_id
+       WHERE a.id = :id ${companyId ? "AND a.company_id = :companyId" : ""}
+       LIMIT 1`,
+      companyId ? { id, companyId } : { id },
+    );
+
+    const entry = rows?.[0];
+    if (!entry) return res.status(404).json({ message: "Audit log entry not found" });
+
+    let timeline = [];
+    if (entry.entity_type && entry.entity_id) {
+      timeline = await query(
+        `SELECT
+           a.id, a.action, a.summary, a.status_code, a.is_success,
+           COALESCE(a.username, u.username, u.email, 'System') AS username,
+           a.changed_fields, a.created_at
+         FROM adm_audit_logs a
+         LEFT JOIN adm_users u ON u.id = a.user_id
+         WHERE a.entity_type = :entityType
+           AND a.entity_id = :entityId
+           ${companyId ? "AND a.company_id = :companyId" : ""}
+         ORDER BY a.id DESC
+         LIMIT 30`,
+        companyId
+          ? { entityType: entry.entity_type, entityId: entry.entity_id, companyId }
+          : { entityType: entry.entity_type, entityId: entry.entity_id },
+      );
+    }
+
+    res.json({ item: entry, timeline: timeline || [] });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get(
   ["/reports/user-login-activity", "/user-login-activities", "/reports/user-login-activities"],
   requireAuth,
@@ -4411,6 +4650,66 @@ router.get(
 );
 
 // ===== System Settings (Backups) =====
+const BACKUP_SETTING_KEYS = [
+  "BACKUP_S3_BUCKET",
+  "BACKUP_S3_REGION",
+  "BACKUP_S3_ENDPOINT",
+  "BACKUP_S3_ACCESS_KEY",
+  "BACKUP_S3_SECRET_KEY",
+  "BACKUP_GDRIVE_CLIENT_EMAIL",
+  "BACKUP_GDRIVE_PRIVATE_KEY",
+  "BACKUP_GDRIVE_FOLDER_ID",
+  "BACKUP_B2_BUCKET",
+  "BACKUP_B2_ENDPOINT",
+  "BACKUP_B2_ACCESS_KEY",
+  "BACKUP_B2_SECRET_KEY",
+  "BACKUP_AUTO_ENABLED",
+  "BACKUP_SCHEDULE_FREQUENCY",
+  "BACKUP_SCHEDULE_TIME",
+  "BACKUP_SCHEDULE_DAY",
+  "BACKUP_RETENTION_DAYS",
+  "BACKUP_MODE",
+  "BACKUP_LAST_RUN_AT",
+  "BACKUP_LAST_STATUS",
+  "BACKUP_LAST_MESSAGE",
+];
+
+async function upsertSystemSettingRow(companyId, branchId, key, value) {
+  const existing = await query(
+    `SELECT id
+       FROM adm_system_settings
+      WHERE company_id <=> :companyId
+        AND branch_id <=> :branchId
+        AND setting_key = :key
+      ORDER BY id DESC`,
+    { companyId: companyId ?? null, branchId: branchId ?? null, key },
+  );
+
+  if (existing && existing.length > 0) {
+    const keepId = existing[0].id;
+    await query(
+      `UPDATE adm_system_settings
+          SET setting_value = :value, updated_at = NOW()
+        WHERE id = :id`,
+      { id: keepId, value },
+    );
+    if (existing.length > 1) {
+      const dupIds = existing.slice(1).map((r) => Number(r.id)).filter(Boolean);
+      if (dupIds.length > 0) {
+        await query(
+          `DELETE FROM adm_system_settings WHERE id IN (${dupIds.join(",")})`,
+        );
+      }
+    }
+  } else {
+    await query(
+      `INSERT INTO adm_system_settings (company_id, branch_id, setting_key, setting_value)
+       VALUES (:companyId, :branchId, :key, :value)`,
+      { companyId: companyId ?? null, branchId: branchId ?? null, key, value },
+    );
+  }
+}
+
 router.get(
   "/settings/backups",
   requireAuth,
@@ -4418,25 +4717,37 @@ router.get(
   async (req, res, next) => {
     try {
       await ensureSystemSettingsTable();
-      const { companyId, branchId = null, branchIdsStr = '' } = req.scope || {};
+      const { companyId, branchId = null, branchIdsStr = "" } = req.scope || {};
+      const keyListSql = BACKUP_SETTING_KEYS.map((k) => `'${k}'`).join(", ");
       const rows = await query(
         `
-        SELECT setting_key, setting_value
+        SELECT id, setting_key, setting_value
          FROM adm_system_settings
          WHERE (company_id = :companyId OR company_id IS NULL)
           AND ((:branchIdsStr = '' OR FIND_IN_SET(branch_id, :branchIdsStr)) OR branch_id IS NULL)
-          AND setting_key IN (
-            'BACKUP_S3_BUCKET', 'BACKUP_S3_REGION', 'BACKUP_S3_ENDPOINT', 'BACKUP_S3_ACCESS_KEY', 'BACKUP_S3_SECRET_KEY',
-            'BACKUP_GDRIVE_CLIENT_EMAIL', 'BACKUP_GDRIVE_PRIVATE_KEY', 'BACKUP_GDRIVE_FOLDER_ID',
-            'BACKUP_B2_BUCKET', 'BACKUP_B2_ENDPOINT', 'BACKUP_B2_ACCESS_KEY', 'BACKUP_B2_SECRET_KEY'
-          )
-        ORDER BY company_id DESC, branch_id DESC
+          AND setting_key IN (${keyListSql})
+        ORDER BY id ASC
         `,
         { companyId: companyId ?? null, branchId: branchId ?? null, branchIdsStr },
       );
       const map = {};
-      for (const r of rows) map[r.setting_key] = r.setting_value;
-      
+      for (const r of rows) {
+        map[r.setting_key] = r.setting_value;
+      }
+
+      const rawEnabled = map.BACKUP_AUTO_ENABLED;
+      const autoEnabled =
+        rawEnabled === undefined || rawEnabled === null || String(rawEnabled).trim() === ""
+          ? true
+          : !["false", "0", "no", "off"].includes(String(rawEnabled).trim().toLowerCase());
+      const freq = String(map.BACKUP_SCHEDULE_FREQUENCY || "DAILY").trim().toUpperCase();
+      const time = /^\d{2}:\d{2}$/.test(String(map.BACKUP_SCHEDULE_TIME || "").trim())
+        ? String(map.BACKUP_SCHEDULE_TIME).trim()
+        : "00:00";
+      const parsedDay = Number.parseInt(map.BACKUP_SCHEDULE_DAY, 10);
+      const parsedRetention = Number.parseInt(map.BACKUP_RETENTION_DAYS, 10);
+      const mode = String(map.BACKUP_MODE || "BOTH").trim().toUpperCase();
+
       res.json({
         data: {
           s3: {
@@ -4456,7 +4767,21 @@ router.get(
             endpoint: map.BACKUP_B2_ENDPOINT || "",
             access_key: map.BACKUP_B2_ACCESS_KEY || "",
             has_secret: !!map.BACKUP_B2_SECRET_KEY,
-          }
+          },
+          schedule: {
+            enabled: autoEnabled,
+            frequency: ["DAILY", "WEEKLY", "MONTHLY"].includes(freq) ? freq : "DAILY",
+            time,
+            day: Number.isFinite(parsedDay) ? parsedDay : 0,
+            retention_days:
+              Number.isFinite(parsedRetention) && parsedRetention > 0
+                ? parsedRetention
+                : 7,
+            mode: ["BOTH", "CLOUD_ONLY", "LOCAL_ONLY"].includes(mode) ? mode : "BOTH",
+            last_run_at: map.BACKUP_LAST_RUN_AT || "",
+            last_status: map.BACKUP_LAST_STATUS || "",
+            last_message: map.BACKUP_LAST_MESSAGE || "",
+          },
         },
       });
     } catch (err) {
@@ -4472,43 +4797,96 @@ router.post(
   async (req, res, next) => {
     try {
       await ensureSystemSettingsTable();
-      const { companyId, branchId = null, branchIdsStr = '' } = req.scope || {};
-      const { s3 = {}, gdrive = {}, b2 = {} } = req.body || {};
-      
+      const { companyId, branchId = null } = req.scope || {};
+      const { s3 = {}, gdrive = {}, b2 = {}, schedule = null } = req.body || {};
+
       const updates = [];
       const addUpdate = (key, val) => {
         if (val !== undefined) updates.push([key, String(val).trim()]);
       };
 
       // S3
-      addUpdate('BACKUP_S3_BUCKET', s3.bucket);
-      addUpdate('BACKUP_S3_REGION', s3.region);
-      addUpdate('BACKUP_S3_ENDPOINT', s3.endpoint);
-      addUpdate('BACKUP_S3_ACCESS_KEY', s3.access_key);
-      if (s3.secret_key) addUpdate('BACKUP_S3_SECRET_KEY', s3.secret_key);
+      addUpdate("BACKUP_S3_BUCKET", s3.bucket);
+      addUpdate("BACKUP_S3_REGION", s3.region);
+      addUpdate("BACKUP_S3_ENDPOINT", s3.endpoint);
+      addUpdate("BACKUP_S3_ACCESS_KEY", s3.access_key);
+      if (s3.secret_key && String(s3.secret_key).trim()) {
+        addUpdate("BACKUP_S3_SECRET_KEY", s3.secret_key);
+      }
 
-      // GDrive
-      addUpdate('BACKUP_GDRIVE_CLIENT_EMAIL', gdrive.client_email);
-      addUpdate('BACKUP_GDRIVE_FOLDER_ID', gdrive.folder_id);
-      if (gdrive.private_key) addUpdate('BACKUP_GDRIVE_PRIVATE_KEY', gdrive.private_key);
+      // Google Drive (auto-normalize folder URL -> ID and full JSON service account -> email + key)
+      let gdriveEmail = gdrive.client_email;
+      let gdriveKey = gdrive.private_key;
+      if (gdriveKey && String(gdriveKey).trim()) {
+        const normalized = normalizeGoogleDriveCredentials({
+          clientEmail: gdriveEmail,
+          privateKey: gdriveKey,
+          folderId: gdrive.folder_id,
+        });
+        if (normalized.clientEmail && !String(gdriveEmail || "").trim()) {
+          gdriveEmail = normalized.clientEmail;
+        }
+        gdriveKey = normalized.privateKey || gdriveKey;
+      }
+      if (gdriveEmail !== undefined) {
+        addUpdate("BACKUP_GDRIVE_CLIENT_EMAIL", gdriveEmail);
+      }
+      if (gdrive.folder_id !== undefined) {
+        addUpdate("BACKUP_GDRIVE_FOLDER_ID", normalizeGoogleDriveFolderId(gdrive.folder_id));
+      }
+      if (gdriveKey && String(gdriveKey).trim()) {
+        updates.push(["BACKUP_GDRIVE_PRIVATE_KEY", String(gdriveKey).trim()]);
+      }
 
-      // B2
-      addUpdate('BACKUP_B2_BUCKET', b2.bucket);
-      addUpdate('BACKUP_B2_ENDPOINT', b2.endpoint);
-      addUpdate('BACKUP_B2_ACCESS_KEY', b2.access_key);
-      if (b2.secret_key) addUpdate('BACKUP_B2_SECRET_KEY', b2.secret_key);
+      // Backblaze B2
+      addUpdate("BACKUP_B2_BUCKET", b2.bucket);
+      addUpdate("BACKUP_B2_ENDPOINT", b2.endpoint);
+      addUpdate("BACKUP_B2_ACCESS_KEY", b2.access_key);
+      if (b2.secret_key && String(b2.secret_key).trim()) {
+        addUpdate("BACKUP_B2_SECRET_KEY", b2.secret_key);
+      }
+
+      // Automated Backup Schedule & Retention
+      if (schedule && typeof schedule === "object") {
+        if (schedule.enabled !== undefined) {
+          updates.push(["BACKUP_AUTO_ENABLED", schedule.enabled ? "true" : "false"]);
+        }
+        if (schedule.frequency !== undefined) {
+          const freq = String(schedule.frequency).trim().toUpperCase();
+          updates.push([
+            "BACKUP_SCHEDULE_FREQUENCY",
+            ["DAILY", "WEEKLY", "MONTHLY"].includes(freq) ? freq : "DAILY",
+          ]);
+        }
+        if (schedule.time !== undefined) {
+          const t = String(schedule.time).trim();
+          updates.push([
+            "BACKUP_SCHEDULE_TIME",
+            /^\d{2}:\d{2}$/.test(t) ? t : "00:00",
+          ]);
+        }
+        if (schedule.day !== undefined) {
+          const d = Number.parseInt(schedule.day, 10);
+          updates.push(["BACKUP_SCHEDULE_DAY", String(Number.isFinite(d) ? d : 0)]);
+        }
+        if (schedule.retention_days !== undefined) {
+          const r = Number.parseInt(schedule.retention_days, 10);
+          const clamped = Number.isFinite(r) ? Math.min(365, Math.max(1, r)) : 7;
+          updates.push(["BACKUP_RETENTION_DAYS", String(clamped)]);
+        }
+        if (schedule.mode !== undefined) {
+          const m = String(schedule.mode).trim().toUpperCase();
+          updates.push([
+            "BACKUP_MODE",
+            ["BOTH", "CLOUD_ONLY", "LOCAL_ONLY"].includes(m) ? m : "BOTH",
+          ]);
+        }
+      }
 
       for (const [key, value] of updates) {
-        await query(
-          `
-          INSERT INTO adm_system_settings (company_id, branch_id, setting_key, setting_value)
-          VALUES (:companyId, :branchId, :key, :value)
-          ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)
-          `,
-          { companyId: companyId ?? null, branchId: branchId ?? null, branchIdsStr, key, value }
-        );
+        await upsertSystemSettingRow(companyId ?? null, branchId ?? null, key, value);
       }
-      
+
       res.json({ message: "Backup settings saved successfully" });
     } catch (err) {
       next(err);

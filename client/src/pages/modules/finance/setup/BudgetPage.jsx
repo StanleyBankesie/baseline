@@ -120,7 +120,7 @@ function PeriodMultiSelect({ value = [], onChange }) {
         <div
           ref={menuRef}
           style={{ top: coords.top, left: coords.left, width: coords.width }}
-          className="fixed z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl p-2 space-y-1.5"
+          className="fixed z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm p-2 space-y-1.5"
         >
           <div className="flex items-center justify-between pb-1.5 border-b border-gray-100 dark:border-gray-700 text-[11px]">
             <button
@@ -592,7 +592,7 @@ export default function BudgetPage() {
 
   if (showFormPage) {
     return (
-      <div className="p-6 max-w-7xl mx-auto space-y-6">
+      <div className="w-full space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <button
@@ -878,7 +878,7 @@ export default function BudgetPage() {
   }
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section w-full space-y-4">
       {/* Top Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -1159,7 +1159,7 @@ export default function BudgetPage() {
       {/* Reject Modal */}
       {showRejectModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-xl max-w-md w-full p-6 shadow-xl border border-gray-200 dark:border-gray-700">
+          <div className="bg-white dark:bg-gray-800 rounded-xl max-w-md w-full p-6 shadow-sm border border-gray-200 dark:border-gray-700">
             <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
               <XCircle className="w-5 h-5 text-red-500" /> Reject Budget Submission
             </h3>
@@ -1196,7 +1196,7 @@ export default function BudgetPage() {
       {/* Revision Modal */}
       {showReviseModal && revisingBudget && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-xl max-w-2xl w-full p-6 shadow-xl border border-gray-200 dark:border-gray-700">
+          <div className="bg-white dark:bg-gray-800 rounded-xl max-w-2xl w-full p-6 shadow-sm border border-gray-200 dark:border-gray-700">
             <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
               <History className="w-5 h-5 text-purple-600" /> Create Budget Revision / Amendment
             </h3>
@@ -1275,7 +1275,7 @@ export default function BudgetPage() {
       {/* Revision History Modal */}
       {showHistoryModal && historyBudget && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-xl max-w-2xl w-full p-6 shadow-xl border border-gray-200 dark:border-gray-700 max-h-[85vh] flex flex-col">
+          <div className="bg-white dark:bg-gray-800 rounded-xl max-w-2xl w-full p-6 shadow-sm border border-gray-200 dark:border-gray-700 max-h-[85vh] flex flex-col">
             <div className="flex justify-between items-center pb-3 border-b border-gray-100 dark:border-gray-700">
               <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
                 <History className="w-5 h-5 text-indigo-600" /> Revision History: {historyBudget.budget_name}

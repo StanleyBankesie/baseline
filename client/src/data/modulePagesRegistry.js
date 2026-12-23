@@ -66,7 +66,7 @@ export const MODULE_PRIMARY_PAGES = {
 
   inventory: [
     {
-      title: "Item Master",
+      title: "Product Setup",
       path: "/inventory/items",
       feature_key: "items",
       icon: "📦",

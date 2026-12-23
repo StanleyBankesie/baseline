@@ -3,7 +3,8 @@
  * Provides functionality for SalesReturnForm.
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { promptUnitConversionIfApplicable } from "@/utils/unitConversionPrompt.js";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { api } from "api/client";
 import { toast } from "react-toastify";
@@ -405,6 +406,38 @@ export default function SalesReturnForm() {
       }
     } else {
       taxAmount = taxRate > 0 ? Math.round((gross * (taxRate / 100)) * 100) / 100 : 0;
+    }
+
+    if (item) {
+      promptUnitConversionIfApplicable({
+        itemId: item.id,
+        item,
+        defaultUom: item.uom || "PCS",
+      }).then((conv) => {
+        if (!conv) return;
+        setLines((prev) =>
+          prev.map((ln) => {
+            if (ln.id !== lineId) return ln;
+            const cQty = Number(conv.convertedQty || 0);
+            const cPrice = Number(ln.unitPrice || price || 0);
+            const cGross = cQty * cPrice;
+            const cTax = isInclusive
+              ? taxRate > 0
+                ? Math.round((cGross - cGross / (1 + taxRate / 100)) * 100) / 100
+                : 0
+              : taxRate > 0
+                ? Math.round(cGross * (taxRate / 100) * 100) / 100
+                : 0;
+            return {
+              ...ln,
+              qtyReturned: cQty,
+              uom: conv.targetUom,
+              taxAmount: cTax,
+              totalAmount: isInclusive ? cGross : cGross + cTax,
+            };
+          })
+        );
+      });
     }
 
     setLines(

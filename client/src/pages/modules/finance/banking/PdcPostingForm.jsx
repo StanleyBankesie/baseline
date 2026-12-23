@@ -113,7 +113,7 @@ export default function PdcPostingForm() {
   if (!item && !loading) {
     return (
       <div className="p-4">
-        <div className="alert alert-error shadow-lg">
+        <div className="alert alert-error shadow-sm">
           <div>
             <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current flex-shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             <span>PDC Posting not found or has been deleted.</span>
@@ -127,26 +127,26 @@ export default function PdcPostingForm() {
   }
 
   return (
-    <div className="space-y-6 p-4">
-      <div className="flex justify-between items-center bg-brand p-6 text-white rounded-xl shadow-lg">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight">
-            Edit PDC Posting
-          </h1>
-          <p className="text-blue-100 mt-1 font-medium">
-            Instrument: {item?.instrument_no} | Status: {item?.status}
-          </p>
+    <div className="w-full">
+      <div className="card p-6 space-y-6 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-700">
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => window.history.back()} className="btn btn-secondary inline-flex items-center gap-1.5">
+              ← Back
+            </button>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+                Edit PDC Posting
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Instrument: {item?.instrument_no} | Status: {item?.status}
+              </p>
+            </div>
+          </div>
         </div>
-        <div className="flex gap-3">
-          <button onClick={() => window.history.back()} className="btn btn-sm bg-white/20 hover:bg-white/30 border-none text-white backdrop-blur-sm"
-          >
-            Back to List
-          </button>
-        </div>
-      </div>
 
       {item && (
-        <div className="card bg-base-100 shadow-xl border border-slate-200">
+        <div className="card bg-base-100 shadow-sm border border-slate-200">
           <div className="card-header bg-slate-50 p-4 border-b border-slate-200">
             <h2 className="text-lg font-bold text-slate-700">Posting Details</h2>
           </div>
@@ -278,13 +278,14 @@ export default function PdcPostingForm() {
               <button onClick={() => window.history.back()} className="btn btn-outline">
                 Cancel
               </button>
-              <button className="btn btn-success text-white px-8" onClick={save}>
+              <button className="btn btn-primary text-white px-8" onClick={save}>
                 Save Changes
               </button>
             </div>
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

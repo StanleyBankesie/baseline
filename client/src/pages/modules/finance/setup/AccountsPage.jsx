@@ -266,39 +266,37 @@ export default function AccountsPage({
   } = useSort(rankedItems, "code", "asc");
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-4 w-full">
       {/* Header Banner */}
-      {!hideBanner && (
-        <div className="card shadow-md">
-        <div className="card-header bg-brand text-white rounded-t-lg p-5">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <div>
-              <Link
-                to="/finance?section=Accounting%20Setup"
-                className="inline-flex items-center gap-1.5 text-xs text-white/80 hover:text-white transition-colors mb-2"
-              >
-                <ArrowLeft size={14} /> Back to Accounting Setup
-              </Link>
-              <h1 className="text-2xl font-bold flex items-center gap-2">
-                <BookOpen className="w-6 h-6" /> Chart of Accounts
-              </h1>
-              <p className="text-sm mt-0.5 opacity-90">
-                Create and manage ledger accounts, currency mappings & balances
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-rbac-exempt="true"
-                className="btn-success text-xs px-3.5 py-2 flex items-center gap-1.5 font-bold cursor-pointer"
-                onClick={() => setShowCreateModal(true)}
-              >
-                <Plus size={15} /> Create Account
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      {!hideBanner && (
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <Link
+              to="/finance?section=Accounting%20Setup"
+              className="btn btn-secondary inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft size={16} /> Back
+            </Link>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <BookOpen size={24} className="text-brand-900 dark:text-brand-400" /> Chart of Accounts
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Create and manage ledger accounts, currency mappings & balances
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-rbac-exempt="true"
+              className="btn btn-primary inline-flex items-center gap-1.5"
+              onClick={() => setShowCreateModal(true)}
+            >
+              <Plus size={16} /> Create Account
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Filter Toolbar */}
@@ -410,7 +408,7 @@ export default function AccountsPage({
           <button
             type="button"
             data-account-create-filter-btn="true"
-            className="btn-success text-xs px-3.5 py-2 flex items-center justify-center gap-1.5 font-bold cursor-pointer shrink-0"
+            className="btn btn-primary text-xs px-3.5 py-2 flex items-center justify-center gap-1.5 font-bold cursor-pointer shrink-0"
             onClick={() => setShowCreateModal(true)}
           >
             <Plus size={15} /> Create Account
@@ -504,7 +502,7 @@ export default function AccountsPage({
                 <button
                   type="submit"
                   data-rbac-exempt="true"
-                  className="btn-success text-xs px-4 py-2 flex items-center gap-1 font-bold cursor-pointer"
+                  className="btn btn-primary text-xs px-4 py-2 flex items-center gap-1 font-bold cursor-pointer"
                 >
                   <Plus size={14} /> Save Account
                 </button>
@@ -607,7 +605,7 @@ export default function AccountsPage({
                             <div className="flex justify-end gap-1.5">
                               <button
                                 data-rbac-exempt="true"
-                                className="btn-success text-xs px-2.5 py-1 flex items-center gap-1 cursor-pointer"
+                                className="btn btn-primary text-xs px-2.5 py-1 flex items-center gap-1 cursor-pointer"
                                 disabled={loading}
                                 onClick={saveEdit}
                               >
@@ -697,7 +695,7 @@ export default function AccountsPage({
                       <button
                         type="button"
                         data-rbac-exempt="true"
-                        className="btn-success text-xs px-3 py-1.5 flex items-center gap-1 cursor-pointer font-semibold"
+                        className="btn btn-primary text-xs px-3 py-1.5 flex items-center gap-1 cursor-pointer font-semibold"
                         onClick={() => setShowCreateModal(true)}
                       >
                         <Plus size={14} /> Create First Account

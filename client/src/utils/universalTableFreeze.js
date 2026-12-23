@@ -592,31 +592,91 @@ function openCellContextMenu(e, cell, table) {
  * @param {HTMLTableElement} table
  */
 function ensureToolbar(table) {
-  if (tableToolbars.has(table)) return;
-
   const container =
     table.closest(".overflow-x-auto, .table-container, .table-responsive") || table.parentElement;
   if (!container || !container.parentElement) return;
 
+  // Check if a ViewToggle exists in the same card / above this table container
+  const cardScope = container.closest(".card") || container.parentElement;
+  const viewToggle = cardScope
+    ? cardScope.querySelector('[data-view-toggle="true"]')
+    : null;
+  const viewToggleParent = viewToggle ? viewToggle.parentElement : null;
+
+  // Align standalone Search bar + ViewToggle wrapper onto the same row via CSS Grid
+  if (viewToggleParent && viewToggleParent.parentElement) {
+    const prevSibling = viewToggleParent.previousElementSibling;
+    const isStandaloneToggleRow =
+      !viewToggleParent.querySelector("input, select, table") &&
+      prevSibling &&
+      prevSibling.querySelector("input, select") &&
+      !prevSibling.querySelector("table");
+
+    if (isStandaloneToggleRow) {
+      viewToggleParent.parentElement.classList.add("omni-has-unified-toolbar");
+      prevSibling.classList.add("omni-toolbar-search");
+      viewToggleParent.classList.add("omni-toolbar-controls");
+    } else if (viewToggleParent.classList.contains("flex")) {
+      viewToggleParent.classList.add("omni-toolbar-inline-host");
+    }
+  }
+
+  // If toolbar already exists for this table, ensure it is placed inline next to ViewToggle
+  if (tableToolbars.has(table)) {
+    const existingTb = tableToolbars.get(table);
+    if (existingTb) {
+      if (viewToggleParent && existingTb.parentElement !== viewToggleParent) {
+        existingTb.classList.add("utf-toolbar-inline");
+        viewToggleParent.appendChild(existingTb);
+      }
+      existingTb.style.display = table.classList.contains("table-grid-mode")
+        ? "none"
+        : "";
+    }
+    return;
+  }
+
   // Avoid breaking horizontal flex-row layouts
   const parentStyle = window.getComputedStyle(container.parentElement);
   if (
+    !viewToggleParent &&
     (parentStyle.display === "flex" || parentStyle.display === "inline-flex") &&
     parentStyle.flexDirection.startsWith("row")
   ) {
     return;
   }
 
-  // Avoid duplicate toolbars if container already has one right before it
+  // Avoid duplicate toolbars if already attached inline or right before container
+  const existingInline = viewToggleParent
+    ? viewToggleParent.querySelector(":scope > .utf-toolbar")
+    : null;
+  if (existingInline) {
+    existingInline.style.display = table.classList.contains("table-grid-mode")
+      ? "none"
+      : "";
+    tableToolbars.set(table, existingInline);
+    updateToolbarBadge(table, loadState(table));
+    return;
+  }
+
   const prev = container.previousElementSibling;
   if (prev && prev.classList.contains("utf-toolbar")) {
+    if (viewToggleParent) {
+      prev.classList.add("utf-toolbar-inline");
+      viewToggleParent.appendChild(prev);
+    }
+    prev.style.display = table.classList.contains("table-grid-mode")
+      ? "none"
+      : "";
     tableToolbars.set(table, prev);
     updateToolbarBadge(table, loadState(table));
     return;
   }
 
   const toolbar = document.createElement("div");
-  toolbar.className = "utf-toolbar";
+  toolbar.className = viewToggleParent
+    ? "utf-toolbar utf-toolbar-inline"
+    : "utf-toolbar";
 
   const btn = document.createElement("button");
   btn.type = "button";
@@ -639,7 +699,15 @@ function ensureToolbar(table) {
   });
 
   toolbar.appendChild(btn);
-  container.parentElement.insertBefore(toolbar, container);
+  if (table.classList.contains("table-grid-mode")) {
+    toolbar.style.display = "none";
+  }
+
+  if (viewToggleParent) {
+    viewToggleParent.appendChild(toolbar);
+  } else {
+    container.parentElement.insertBefore(toolbar, container);
+  }
   tableToolbars.set(table, toolbar);
   updateToolbarBadge(table, loadState(table));
 }

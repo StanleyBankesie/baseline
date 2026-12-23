@@ -19,6 +19,7 @@ export const FEATURES_REGISTRY = {
       { feature_key: "administration:workflows", type: "feature", label: "Workflow Configuration", path: "/administration/workflows" },
       { feature_key: "administration:workflow-approvals", type: "feature", label: "Workflow Approvals", path: "/administration/workflows/approvals" },
       { feature_key: "administration:document-review", type: "feature", label: "Document Review", path: "/administration/workflows/approvals" },
+      { feature_key: "administration:audit-log", type: "feature", label: "Enterprise Audit Log", path: "/administration/reports/audit-log" },
     ],
     dashboards: [
       { feature_key: "administration:system-log-book", type: "dashboard", label: "System Log Book Report", path: "/administration/reports/system-log-book" },
@@ -91,7 +92,10 @@ export const FEATURES_REGISTRY = {
       { feature_key: "purchase:purchase-bills-local", type: "feature", label: "Local Purchase Bills", path: "/purchase/purchase-bills-local" },
       { feature_key: "purchase:purchase-bills-import", type: "feature", label: "Import Purchase Bills", path: "/purchase/purchase-bills-import" },
       { feature_key: "purchase:purchase-upload", type: "feature", label: "Purchase Upload", path: "/purchase/purchase-upload" },
-      { feature_key: "purchase:suppliers", type: "feature", label: "Suppliers", path: "/purchase/suppliers" },
+      { feature_key: "purchase:suppliers", type: "feature", label: "Suppliers/Vendors", path: "/purchase/suppliers" },
+      { feature_key: "purchase:service-suppliers", type: "feature", label: "Service Suppliers/Contractors", path: "/purchase/service-suppliers" },
+      { feature_key: "purchase:procurement-pipelines", type: "feature", label: "Procurement Pipelines", path: "/purchase/procurement-pipelines" },
+      { feature_key: "purchase:import-shipments", type: "feature", label: "Import Shipments", path: "/purchase/import-shipments" },
       { feature_key: "purchase:purchase-returns", type: "feature", label: "Purchase Returns", path: "/purchase/purchase-returns" },
 
       { feature_key: "purchase:cancelledpurchaseordersreport", type: "feature", label: " Cancelled Purchase Orders Report", path: "/purchase/reports/cancelledpurchaseordersreport" },
@@ -137,12 +141,12 @@ export const FEATURES_REGISTRY = {
       { feature_key: "inventory:transfer-acceptance", type: "feature", label: "Transfer Acceptance", path: "/inventory/transfer-acceptance" },
       { feature_key: "inventory:grn-local", type: "feature", label: "Material Receipt (GRN) - Local", path: "/inventory/grn-local" },
       { feature_key: "inventory:grn-import", type: "feature", label: "Material Receipt (GRN) - Import", path: "/inventory/grn-import" },
-      { feature_key: "inventory:items", type: "feature", label: "Item Management", path: "/inventory/items" },
-      { feature_key: "inventory:item-classification", type: "feature", label: "Item Classification", path: "/inventory/item-groups" },
+      { feature_key: "inventory:items", type: "feature", label: "Product Setup", path: "/inventory/items" },
+      { feature_key: "inventory:item-classification", type: "feature", label: "Product Classification Setup", path: "/inventory/item-groups" },
 
       { feature_key: "inventory:unit-conversions", type: "feature", label: "Unit Conversion", path: "/inventory/unit-conversions" },
       { feature_key: "inventory:warehouses", type: "feature", label: "Warehouse Management", path: "/inventory/warehouses" },
-      { feature_key: "inventory:batches", type: "feature", label: "Item Batches Tracking", path: "/inventory/batches" },
+      { feature_key: "inventory:batches", type: "feature", label: "Product Batches Registry", path: "/inventory/batches" },
       { feature_key: "inventory:stock-taking", type: "feature", label: "Stock Taking", path: "/inventory/stock-taking" },
       { feature_key: "inventory:stock-reorder", type: "feature", label: "Stock Reorder", path: "/inventory/stock-reorder" },
 

@@ -6,6 +6,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useAuth } from "../../auth/AuthContext";
 import "./PostCreator.css";
+import { ImagePlus, Globe, Building2, ChevronDown } from "lucide-react";
 import { toast } from "react-toastify";
 import api from "../../api/client";
 
@@ -263,11 +264,12 @@ export default function PostCreator({ onPostCreated }) {
             <div className="left-actions">
               <button
                 type="button"
-                className="btn-icon"
+                className="post-media-btn"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={loading}
               >
-                📷 Photo
+                <ImagePlus size={15} className="post-media-icon" />
+                <span>Photo</span>
               </button>
               <input
                 ref={fileInputRef}
@@ -277,14 +279,25 @@ export default function PostCreator({ onPostCreated }) {
                 style={{ display: "none" }}
               />
 
-              <select
-                value={visibilityType}
-                onChange={(e) => setVisibilityType(e.target.value)}
-                className="visibility-select"
-              >
-                <option value="company">🌍 Company</option>
-                <option value="branch">🏬 My Branch</option>
-              </select>
+              <div className="visibility-select-wrap">
+                <span className="visibility-select-icon" aria-hidden="true">
+                  {visibilityType === "branch" ? (
+                    <Building2 size={14} />
+                  ) : (
+                    <Globe size={14} />
+                  )}
+                </span>
+                <select
+                  value={visibilityType}
+                  onChange={(e) => setVisibilityType(e.target.value)}
+                  className="visibility-select"
+                  aria-label="Post visibility"
+                >
+                  <option value="company">Company</option>
+                  <option value="branch">My Branch</option>
+                </select>
+                <ChevronDown size={14} className="visibility-select-chevron" aria-hidden="true" />
+              </div>
             </div>
 
             <button

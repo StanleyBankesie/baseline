@@ -4,7 +4,10 @@
  */
 
 import React from "react";
+import * as Sentry from "@sentry/react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+
+const SentryRoutes = Sentry.withSentryReactRouterV7Routing(Routes);
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { ConfigProvider, theme as antdTheme } from "antd";
@@ -110,7 +113,7 @@ export default function App() {
                 <ToastContainer position="top-right" theme="dark" />
 
                 <React.Suspense fallback={null}>
-                  <Routes>
+                  <SentryRoutes>
                     <Route
                       path="/tenant/login"
                       element={<ErrorBoundary><TenantPortalLoginPage /></ErrorBoundary>}
@@ -146,7 +149,7 @@ export default function App() {
                       }
                     />
                     <Route path="*" element={<Navigate to="/" replace />} />
-                  </Routes>
+                  </SentryRoutes>
                 </React.Suspense>
                 </GpsTrackingProvider>
               </PermissionProvider>

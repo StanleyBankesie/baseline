@@ -313,17 +313,21 @@
     stroke: #ffffff !important;
   }
 
-  /* Refined, ambient shadow on homepage metric cards to eliminate harsh contrast against adjacent sections */
-  [data-home-carousel] [data-carousel-card] > div {
+  /* Refined, ambient shadow on homepage & module home metric cards to eliminate harsh contrast against adjacent sections */
+  [data-home-carousel] [data-carousel-card] > div,
+  [data-module-carousel] [data-carousel-card] > div {
     box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.08), 0 2px 4px -1px rgba(15, 23, 42, 0.04) !important;
   }
-  .dark [data-home-carousel] [data-carousel-card] > div {
+  .dark [data-home-carousel] [data-carousel-card] > div,
+  .dark [data-module-carousel] [data-carousel-card] > div {
     box-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.45), 0 2px 6px -1px rgba(0, 0, 0, 0.3) !important;
   }
-  [data-home-carousel] [data-carousel-card] > div:hover {
+  [data-home-carousel] [data-carousel-card] > div:hover,
+  [data-module-carousel] [data-carousel-card] > div:hover {
     box-shadow: 0 10px 20px -3px rgba(15, 23, 42, 0.12), 0 4px 8px -2px rgba(15, 23, 42, 0.06) !important;
   }
-  .dark [data-home-carousel] [data-carousel-card] > div:hover {
+  .dark [data-home-carousel] [data-carousel-card] > div:hover,
+  .dark [data-module-carousel] [data-carousel-card] > div:hover {
     box-shadow: 0 12px 24px -3px rgba(0, 0, 0, 0.65), 0 6px 12px -2px rgba(0, 0, 0, 0.45) !important;
   }
 
@@ -344,6 +348,48 @@
   .dark .card.shadow-md:hover,
   .dark [data-carousel-card] > div:hover {
     box-shadow: 0 22px 50px -8px rgba(0, 0, 0, 0.90), 0 10px 24px -4px rgba(0, 0, 0, 0.75) !important;
+  }
+
+  /* Subtle, low-spread shadow on app page metric cards (resting & hover) */
+  [data-page-carousel] [data-carousel-card] > div,
+  [data-page-carousel] .card,
+  [data-page-carousel] .card.shadow-sm,
+  [data-page-carousel] .card.shadow-md,
+  .page-metric-card,
+  .stat-card,
+  .stat-card.shadow-sm,
+  .stat-card.shadow-md {
+    box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.07), 0 1px 3px -1px rgba(15, 23, 42, 0.04) !important;
+  }
+  .dark [data-page-carousel] [data-carousel-card] > div,
+  .dark [data-page-carousel] .card,
+  .dark [data-page-carousel] .card.shadow-sm,
+  .dark [data-page-carousel] .card.shadow-md,
+  .dark .page-metric-card,
+  .dark .stat-card,
+  .dark .stat-card.shadow-sm,
+  .dark .stat-card.shadow-md {
+    box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.40), 0 1px 3px -1px rgba(0, 0, 0, 0.28) !important;
+  }
+  [data-page-carousel] [data-carousel-card] > div:hover,
+  [data-page-carousel] .card:hover,
+  [data-page-carousel] .card.shadow-sm:hover,
+  [data-page-carousel] .card.shadow-md:hover,
+  .page-metric-card:hover,
+  .stat-card:hover,
+  .stat-card.shadow-sm:hover,
+  .stat-card.shadow-md:hover {
+    box-shadow: 0 4px 10px -3px rgba(15, 23, 42, 0.11), 0 2px 4px -2px rgba(15, 23, 42, 0.06) !important;
+  }
+  .dark [data-page-carousel] [data-carousel-card] > div:hover,
+  .dark [data-page-carousel] .card:hover,
+  .dark [data-page-carousel] .card.shadow-sm:hover,
+  .dark [data-page-carousel] .card.shadow-md:hover,
+  .dark .page-metric-card:hover,
+  .dark .stat-card:hover,
+  .dark .stat-card.shadow-sm:hover,
+  .dark .stat-card.shadow-md:hover {
+    box-shadow: 0 4px 12px -3px rgba(0, 0, 0, 0.52), 0 2px 6px -2px rgba(0, 0, 0, 0.36) !important;
   }
 
   /* ── Homepage Standard Mode: Remove Smoky Shadows from Cards & All Sections ── */
@@ -579,17 +625,29 @@
     @apply bg-[#FBBE23] dark:bg-[#d49e1a] text-slate-950 border-b border-[#e5a812] dark:border-[#b88714];
   }
 
-  /* Locked sticky table headings */
+  /* Locked sticky table headings (uniform compact single-line height across all list pages) */
   table:not(.ant-picker-content) thead th,
   .table thead th,
   .table th {
-    @apply px-4 py-3 text-left text-xs font-semibold text-slate-950 tracking-normal;
+    @apply px-4 text-left text-xs font-semibold text-slate-950 tracking-normal;
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    vertical-align: middle !important;
     position: sticky;
     top: 0;
     z-index: 20;
     color: #020617 !important;
     background-color: #FBBE23 !important;
     box-shadow: inset 0 -1px 0 #e5a812;
+  }
+
+  table:not(.ant-picker-content) thead th > button,
+  .table thead th > button {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    white-space: nowrap !important;
   }
 
   .table td {
@@ -786,21 +844,104 @@
     margin-bottom: 0.375rem;
   }
 
+  .utf-toolbar.utf-toolbar-inline {
+    display: inline-flex !important;
+    margin-bottom: 0 !important;
+    flex-shrink: 0;
+  }
+
+  /* Unified single-row list page toolbar (Search / Filters + List/Grid + Freeze Header) */
+  .omni-has-unified-toolbar {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    align-items: end !important;
+    column-gap: 1rem !important;
+    row-gap: 0.5rem !important;
+  }
+
+  @media (min-width: 1024px) {
+    .omni-has-unified-toolbar {
+      grid-template-columns: minmax(0, 1fr) auto !important;
+    }
+    .omni-has-unified-toolbar > .omni-toolbar-search {
+      grid-column: 1 / 2 !important;
+      grid-row: 1 !important;
+      min-width: 0 !important;
+      width: 100% !important;
+      margin-bottom: 0.75rem !important;
+    }
+    .omni-has-unified-toolbar > .omni-toolbar-controls {
+      grid-column: 2 / 3 !important;
+      grid-row: 1 !important;
+      margin-bottom: 0.75rem !important;
+      align-self: end !important;
+    }
+  }
+
+  .omni-has-unified-toolbar > *:not(.omni-toolbar-search):not(.omni-toolbar-controls) {
+    grid-column: 1 / -1 !important;
+  }
+
+  /* Ensure all filter inputs/selects/date-pickers inside the search row share the exact same bottom baseline and never overflow */
+  .omni-toolbar-search {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: flex-end !important;
+    gap: 0.75rem !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .omni-toolbar-search > * {
+    min-width: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  .omni-toolbar-search > input,
+  .omni-toolbar-search > .flex-1 {
+    flex: 1 1 200px !important;
+    max-width: 100% !important;
+  }
+
+  .omni-toolbar-search > select {
+    flex: 0 1 180px !important;
+    width: auto !important;
+    max-width: 100% !important;
+  }
+
+  .omni-toolbar-controls {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 0.5rem !important;
+    flex-shrink: 0 !important;
+  }
+
+  .omni-toolbar-inline-host {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: flex-end !important;
+    gap: 0.625rem !important;
+  }
+
   .utf-trigger-btn {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    padding: 0.25rem 0.625rem;
+    padding: 0.45rem 0.75rem;
     font-size: 0.75rem;
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.25;
-    border-radius: 9999px;
+    border-radius: 0.75rem;
     border: 1px solid #e2e8f0;
     background-color: #f8fafc;
     color: #475569;
     cursor: pointer;
     transition: all 0.15s ease;
     user-select: none;
+    white-space: nowrap;
   }
 
   .utf-trigger-btn:hover {
@@ -1225,12 +1366,21 @@
     text-align: inherit !important;
   }
 
-  /* Print / PDF / attachments — icon buttons share the same shell as the legacy PDF pill */
+  /* Print / PDF / attachments / View / Edit — icon-only buttons in list action rows */
   .list-doc-action-btn {
-    @apply w-full inline-flex items-center justify-center px-4 py-1.5 text-sm font-medium rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors h-9 disabled:opacity-50 disabled:pointer-events-none gap-1;
+    @apply w-full inline-flex items-center justify-center p-0 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors h-9 disabled:opacity-50 disabled:pointer-events-none gap-1;
   }
   .list-doc-action-btn:hover:not(:disabled) {
-    @apply bg-slate-50;
+    @apply bg-slate-50 dark:bg-slate-700;
+  }
+  /* Prevent icons inside any list/table action link or button from being squished by flex containers */
+  .list-doc-action-btn svg,
+  .list-attachment-btn svg,
+  .table td a svg,
+  .table td button svg,
+  table td a svg,
+  table td button svg {
+    flex-shrink: 0;
   }
 
   /* Approval column — same height/padding as "Forward for approval" */
@@ -1242,7 +1392,15 @@
     background-color: #215876;
   }
   .list-approval-forwarded-pill {
-    @apply w-full inline-flex items-center justify-center px-4 py-1.5 text-sm font-medium rounded-lg bg-amber-500 text-white whitespace-nowrap overflow-hidden text-ellipsis h-9 cursor-default select-none;
+    @apply w-full inline-flex items-center justify-center gap-1 px-4 py-1.5 text-sm font-medium rounded-lg bg-amber-500 text-white whitespace-nowrap overflow-hidden text-ellipsis h-9 cursor-default select-none;
+  }
+  /* Unified mother section framing for Finance Setup & Reports pages */
+  .finance-mother-section {
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06) !important;
+  }
+  .finance-mother-section > .card,
+  .finance-mother-section > form > .card {
+    box-shadow: none !important;
   }
   .list-approval-approved-pill {
     @apply w-full inline-flex items-center justify-center px-4 py-1.5 text-sm font-medium rounded-lg text-white cursor-default h-9;
@@ -2339,33 +2497,43 @@
    - Small & Mobile devices (<768px): 2 Columns
    ======================================================================== */
 
-/* ── Core Grid Breakpoints ── */
+/* ── Hide Freeze Header control when table is in Grid Mode ── */
+div:has(> .table-grid-mode) .universal-freeze-toolbar,
+div:has(.table-grid-mode) > .universal-freeze-toolbar,
+.universal-freeze-toolbar:has(+ div .table-grid-mode),
+.universal-freeze-toolbar:has(+ .table-grid-mode) {
+  display: none !important;
+}
+
+/* ── Core Grid Breakpoints (Modern Enterprise Card Grid) ── */
 .table-grid-mode {
   display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  grid-auto-rows: 1fr !important; /* Force all cards in every row to have identical height */
+  grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+  grid-auto-rows: 1fr !important;
   align-items: stretch !important;
-  gap: 1rem !important;
+  gap: 1.25rem !important;
   border: none !important;
   background: transparent !important;
-  padding: 0.5rem 0 !important;
+  padding: 0.75rem 0.25rem 1.5rem !important;
   width: 100% !important;
   box-sizing: border-box !important;
+}
+
+@media (min-width: 640px) {
+  .table-grid-mode {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
 }
 
 @media (min-width: 768px) {
   .table-grid-mode {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-    grid-auto-rows: 1fr !important;
-    gap: 1.25rem !important;
   }
 }
 
 @media (min-width: 1024px) {
   .table-grid-mode {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    grid-auto-rows: 1fr !important;
-    gap: 1.25rem !important;
   }
 }
 
@@ -2374,19 +2542,21 @@
 .table-grid-mode tbody { display: contents !important; }
 .table-grid-mode tfoot { display: none !important; }
 
-/* ── Card (each <tr>) ── */
+/* ── Modern Enterprise Card (each <tr>) ── */
 .table-grid-mode tr {
-  display: flex !important;
-  flex-direction: column !important;
-  justify-content: space-between !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-auto-rows: max-content !important;
+  align-content: start !important;
   background: #ffffff !important;
   border: 1px solid #e2e8f0 !important;
-  border-radius: 0.875rem !important;
-  padding: 1rem 1.125rem !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.02) !important;
-  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.2s ease !important;
-  aspect-ratio: 1 / 1 !important; /* Card height takes the exact same length as width */
-  overflow: hidden !important; /* Prevents any child button from bleeding out */
+  border-radius: 1rem !important;
+  padding: 0 !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+  transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.18s ease !important;
+  aspect-ratio: auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
   position: relative !important;
   box-sizing: border-box !important;
   max-width: 100% !important;
@@ -2394,52 +2564,83 @@
 .dark .table-grid-mode tr {
   background: #0f172a !important;
   border-color: #1e293b !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
 }
 .table-grid-mode tr:hover {
-  transform: translateY(-3px) !important;
-  box-shadow: 0 12px 20px -5px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04) !important;
-  border-color: #3b82f6 !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 12px 28px -6px rgba(14, 54, 70, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06) !important;
+  border-color: #94a3b8 !important;
 }
 .dark .table-grid-mode tr:hover {
-  border-color: #3b82f6 !important;
-  box-shadow: 0 12px 20px -5px rgba(0, 0, 0, 0.5) !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.6) !important;
 }
 
-/* ── Data Cells ── */
+/* ── 2-Column Key-Value Metadata Cells ── */
 .table-grid-mode td {
   display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  padding: 0.35rem 0 !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  gap: 0.2rem !important;
+  padding: 0.65rem 1.15rem !important;
   border: none !important;
-  font-size: 0.85rem !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  font-size: 0.825rem !important;
+  font-weight: 600 !important;
   width: 100% !important;
-  color: #334155 !important;
-  line-height: 1.5 !important;
+  color: #0f172a !important;
+  line-height: 1.35 !important;
   box-sizing: border-box !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
+  text-align: left !important;
+  word-break: break-word !important;
 }
 .dark .table-grid-mode td {
-  color: #cbd5e1 !important;
+  color: #f1f5f9 !important;
+  border-bottom-color: rgba(30, 41, 59, 0.75) !important;
 }
 
-/* First cell = card title header */
+/* Auto-injected column label stacked neatly above each value */
+.table-grid-mode td[data-label]:not(:first-child):not(.actions-cell)::before {
+  content: attr(data-label);
+  font-size: 0.65rem !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  color: #64748b !important;
+  text-align: left !important;
+  line-height: 1.2 !important;
+}
+.dark .table-grid-mode td[data-label]:not(:first-child):not(.actions-cell)::before {
+  color: #94a3b8 !important;
+}
+
+/* First cell = Flush Tinted Card Title Header */
 .table-grid-mode td:first-child {
-  font-size: 1rem !important;
+  grid-column: 1 / -1 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  text-align: left !important;
+  font-size: 0.95rem !important;
   font-weight: 700 !important;
-  color: #0f172a !important;
-  padding-bottom: 0.5rem !important;
-  margin-bottom: 0.4rem !important;
-  border-bottom: 1.5px solid #f1f5f9 !important;
+  color: #0E3646 !important;
+  background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%) !important;
+  padding: 0.85rem 1.15rem !important;
+  margin: 0 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  line-height: 1.3 !important;
+  white-space: normal !important;
+  word-break: break-word !important;
 }
 .dark .table-grid-mode td:first-child {
   color: #f8fafc !important;
+  background: rgba(30, 41, 59, 0.65) !important;
   border-bottom-color: #1e293b !important;
 }
 
-/* ── Completely Hide Secondary Cells in grid mode (matching Sales Order grid card layout) ── */
+/* ── Hide Secondary Audit/Metadata Cells in Grid Mode ── */
 .table-grid-mode td.grid-created-by-cell,
 .table-grid-mode td.grid-created-date-cell,
 .table-grid-mode td.grid-price-type-cell,
@@ -2448,37 +2649,46 @@
 .table-grid-mode td.grid-warehouse-cell,
 .table-grid-mode td.grid-balance-cell,
 .table-grid-mode td.grid-remarks-cell,
-.table-grid-mode tr > td:nth-last-child(2),
-.table-grid-mode tr > td:last-child:not(:has(button)):not(:has(a)) {
+.table-grid-mode td[data-label="Created By" i],
+.table-grid-mode td[data-label="Created Date" i] {
   display: none !important;
 }
 
-/* ── Actions Cell (Card Bottom Action Container) ── */
-.table-grid-mode td:has(button),
-.table-grid-mode td:has(a),
-.table-grid-mode td:nth-last-child(3),
+/* ── Actions Cell (Flush Tinted Card Footer Bar) ── */
 .table-grid-mode td.actions-cell,
-.table-grid-mode td:last-child {
+.table-grid-mode td:last-child:has(button),
+.table-grid-mode td:last-child:has(a) {
+  grid-column: 1 / -1 !important;
   display: flex !important;
-  flex-direction: column !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
   order: 99 !important;
-  margin-top: auto !important;
-  padding-top: 0.625rem !important;
-  border-top: 1px solid #f1f5f9 !important;
-  gap: 0.375rem !important;
-  align-items: stretch !important;
+  align-self: end !important;
+  background: #f8fafc !important;
+  padding: 0.75rem 1.15rem !important;
+  margin: 0 !important;
+  border-top: 1px solid #e2e8f0 !important;
+  border-bottom: none !important;
+  gap: 0.45rem !important;
+  align-items: center !important;
+  justify-content: space-between !important;
   width: 100% !important;
   box-sizing: border-box !important;
   overflow: visible !important;
   white-space: normal !important;
-  clear: both !important;
+  text-align: left !important;
 }
-.dark .table-grid-mode td:has(button),
-.dark .table-grid-mode td:has(a),
-.dark .table-grid-mode td:nth-last-child(3),
 .dark .table-grid-mode td.actions-cell,
-.dark .table-grid-mode td:last-child {
+.dark .table-grid-mode td:last-child:has(button),
+.dark .table-grid-mode td:last-child:has(a) {
+  background: rgba(15, 23, 42, 0.85) !important;
   border-top-color: #1e293b !important;
+}
+.table-grid-mode td.actions-cell::before,
+.table-grid-mode td:last-child:has(button)::before,
+.table-grid-mode td:last-child:has(a)::before {
+  display: none !important;
+  content: none !important;
 }
 
 /* Row Wrapper inside Actions Cell: Organizes actions into Row 1 (Doc actions) and Row 2 (Workflow & Cancel) */
@@ -3015,4 +3225,221 @@ input[data-menu-search-input]:focus,
 .text-plum { color: #69274f !important; }
 .border-plum { border-color: #69274f !important; }
 .shadow-plum { box-shadow: 0 4px 14px 0 rgba(105, 39, 79, 0.3) !important; }
+
+/* ========================================================================
+   UNIVERSAL TABLE PAGINATION (.utp-*)
+   Applies to all list page tables (both List View and Grid View)
+   ======================================================================== */
+tr.utp-hidden-row,
+.table-grid-mode tr.utp-hidden-row {
+  display: none !important;
+}
+
+.utp-pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.25rem 0.25rem;
+  margin-top: 0.5rem;
+  border-top: 1px solid #e2e8f0;
+  font-size: 0.75rem;
+  color: #475569;
+  grid-column: 1 / -1;
+}
+
+.dark .utp-pagination-bar {
+  border-top-color: #1e293b;
+  color: #94a3b8;
+}
+
+.utp-left {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.utp-info strong {
+  color: #0f172a;
+  font-weight: 600;
+}
+.dark .utp-info strong {
+  color: #f1f5f9;
+}
+
+.utp-size-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 500;
+}
+
+.utp-size-select {
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+.dark .utp-size-select {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+.utp-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.utp-btn {
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.625rem;
+  border-radius: 0.5rem;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.utp-btn:hover:not(:disabled):not(.utp-btn-active) {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.utp-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.utp-btn.utp-btn-active {
+  background: #0E3646;
+  border-color: #0E3646;
+  color: #ffffff;
+}
+
+.dark .utp-btn {
+  background: #0f172a;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+.dark .utp-btn:hover:not(:disabled):not(.utp-btn-active) {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+.dark .utp-btn.utp-btn-active {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+
+.utp-ellipsis {
+  padding: 0 0.25rem;
+  color: #94a3b8;
+  user-select: none;
+}
+
+/* ========================================================================
+   UNIFIED SINGLE-SECTION LAYOUT FOR ALL LIST PAGES
+   Consolidates Page Header, KPI Cards, Filter Toolbar, Table & Pagination
+   into one cohesive enterprise card section with zero double-card borders.
+   ======================================================================== */
+div:has(> [data-page-carousel]),
+div:has(> .card [data-view-toggle="true"]) {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  padding: 1.25rem 1.5rem;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: calc(100vh - 5.5rem);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+}
+
+div:has(> [data-page-carousel]) > .card,
+div:has(> .card [data-view-toggle="true"]) > .card {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+div:has(> [data-page-carousel]) > .card > .card-body,
+div:has(> .card [data-view-toggle="true"]) > .card > .card-body {
+  flex: 1 1 auto;
+}
+
+.dark div:has(> [data-page-carousel]),
+.dark div:has(> .card [data-view-toggle="true"]) {
+  background: #0f172a;
+  border-color: #1e293b;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* Subtle divider under list page header inside unified section */
+div:has(> [data-page-carousel]) > div:first-child:not([data-page-carousel]):not(.card),
+div:has(> .card [data-view-toggle="true"]) > div:first-child:not([data-page-carousel]):not(.card) {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.dark div:has(> [data-page-carousel]) > div:first-child:not([data-page-carousel]):not(.card),
+.dark div:has(> .card [data-view-toggle="true"]) > div:first-child:not([data-page-carousel]):not(.card) {
+  border-bottom-color: #1e293b;
+}
+
+/* Soft tinted KPI cards inside the unified section */
+div:has(> [data-page-carousel]) > [data-page-carousel] .card {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  box-shadow: none;
+}
+
+.dark div:has(> [data-page-carousel]) > [data-page-carousel] .card {
+  background: rgba(30, 41, 59, 0.55);
+  border-color: #1e293b;
+}
+
+/* Flatten inner table card so there are no nested double-card boxes */
+div:has(> [data-page-carousel]) > .card,
+div:has(> .card [data-view-toggle="true"]) > .card {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+div:has(> [data-page-carousel]) > .card > .card-header,
+div:has(> .card [data-view-toggle="true"]) > .card > .card-header {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  padding-top: 0 !important;
+  background: transparent !important;
+}
+
+div:has(> [data-page-carousel]) > .card > .card-body,
+div:has(> .card [data-view-toggle="true"]) > .card > .card-body {
+  padding: 0.75rem 0 0 0 !important;
+}
+
+
 

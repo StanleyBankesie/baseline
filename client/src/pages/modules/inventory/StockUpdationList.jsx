@@ -800,7 +800,7 @@ export default function StockUpdationList() {
 
                               <span className="list-approval-forwarded-pill">
 
-                                Forwarded to {adj.forwarded_to_username}
+                                {`Forwarded to ${adj.forwarded_to_username}`}
 
                               </span>
 

@@ -1,527 +1,554 @@
-import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Activity, Clock, CheckCircle2 , ArrowLeft, FileText } from "lucide-react";
-/**
- * @fileoverview BankReconciliationList component.
- * Provides functionality for BankReconciliationList.
- */
-
-import React, { useEffect, useRef, useState } from "react";
-import { Link, useSearchParams, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
-import { api } from "api/client";
-import { useViewMode } from "@/hooks/useViewMode";
-import ViewToggle from "@/components/ViewToggle";
-import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+/**
+ * @fileoverview Single-page Bank Reconciliation Workspace.
+ * Follows OmniSuite canonical page header, card, button, and form control standards.
+ */
 
-
-/**
- *  component
- *
- * @returns {JSX.Element} The rendered component
- */
-export default function BankReconciliationList() {
-  const [viewMode, setViewMode] = useViewMode();
-  const [bankAccounts, setBankAccounts] = useState([]);
-  const [recons, setRecons] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-  const selectedBankId = searchParams.get("bankId") || "";
-
-  // Modal state
-  const [showModal, setShowModal] = useState(false);
-  const modalRef = useRef(null);
-
-  // New reconciliation form state
-  const [bankAccountId, setBankAccountId] = useState("");
-  const [statementFrom, setStatementFrom] = useState("");
-  const [statementTo, setStatementTo] = useState("");
-  const [endingBalance, setEndingBalance] = useState("");
-  const [openingBalance, setOpeningBalance] = useState(0);
-  const [isFromLocked, setIsFromLocked] = useState(false);
-  const [creating, setCreating] = useState(false);
-
-  // Confirm state
-  const [confirmingId, setConfirmingId] = useState(null);
-
-  async function load() {
-    try {
-      setLoading(true);
-      const [baRes, rcRes] = await Promise.all([
-        api.get("/finance/bank-accounts"),
-        api.get("/finance/bank-reconciliations"),
-      ]);
-      setBankAccounts(baRes.data?.items || []);
-      setRecons(rcRes.data?.items || []);
-    } catch (e) {
-      toast.error(
-        e?.response?.data?.message ||
-          "Failed to load bank accounts / reconciliations",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    load();
-  }, []);
-
-  useEffect(() => {
-    if (selectedBankId) {
-      setBankAccountId(selectedBankId);
-    }
-  }, [selectedBankId]);
-
-  useEffect(() => {
-    if (bankAccountId) {
-      const bankRecons = recons
-        .filter(
-          (r) =>
-            String(r.bank_account_id) === String(bankAccountId) &&
-            r.status === "COMPLETED",
-        )
-        .sort((a, b) => new Date(b.statement_to) - new Date(a.statement_to));
-
-      if (bankRecons.length > 0) {
-        const lastTo = bankRecons[0].statement_to?.slice(0, 10);
-        const lastEndingBalance = Number(
-          bankRecons[0].statement_ending_balance || 0,
-        );
-        setOpeningBalance(lastEndingBalance);
-
-        if (lastTo) {
-          const d = new Date(lastTo + "T12:00:00");
-          d.setDate(d.getDate() + 1);
-          const nextFrom = d.toISOString().slice(0, 10);
-          setStatementFrom(nextFrom);
-          setStatementTo(nextFrom);
-          setIsFromLocked(true);
-        } else {
-          setStatementFrom("");
-          setIsFromLocked(false);
-        }
-      } else {
-        setStatementFrom("");
-        setOpeningBalance(0);
-        setIsFromLocked(false);
-      }
-    } else {
-      setStatementFrom("");
-      setOpeningBalance(0);
-      setIsFromLocked(false);
-    }
-  }, [bankAccountId, recons]);
-
-  // Close modal on backdrop click
-  function handleBackdropClick(e) {
-    if (e.target === modalRef.current) {
-      setShowModal(false);
-    }
-  }
-
-  async function create(e) {
-    e.preventDefault();
-    if (!bankAccountId || !statementFrom || !statementTo) {
-      toast.error("Bank Account, Statement From and Statement To are required");
-      return;
-    }
-    try {
-      setCreating(true);
-      const res = await api.post("/finance/bank-reconciliations", {
-        bankAccountId: Number(bankAccountId),
-        statementFrom,
-        statementTo,
-        statementEndingBalance: endingBalance ? Number(endingBalance) : 0,
-        status: "DRAFT",
-      });
-      toast.success("Reconciliation created");
-      setShowModal(false);
-      navigate(`/finance/bank-reconciliation/${res.data.id}`);
-    } catch (e2) {
-      toast.error(
-        e2?.response?.data?.message || "Failed to create reconciliation",
-      );
-    } finally {
-      setCreating(false);
-    }
-  }
-
-  async function confirmReconciliation(recon) {
-    if (
-      !window.confirm(
-        `Confirm reconciliation for period ${recon.statement_from?.slice(0, 10)} to ${recon.statement_to?.slice(0, 10)}? This will mark it as Completed and lock it.`,
-      )
-    )
-      return;
-    try {
-      setConfirmingId(recon.id);
-      await api.post(`/finance/bank-reconciliations/${recon.id}/confirm`);
-      toast.success("Reconciliation confirmed successfully");
-      load();
-    } catch (e) {
-      toast.error(
-        e?.response?.data?.message || "Failed to confirm reconciliation",
-      );
-    } finally {
-      setConfirmingId(null);
-    }
-  }
-
-  function statusBadge(status) {
-    if (status === "COMPLETED")
-      return <span className="badge badge-sm badge-success">Completed</span>;
-    if (status === "PENDING")
-      return <span className="badge badge-sm badge-warning">Pending</span>;
-    return <span className="badge badge-sm badge-info">Draft</span>;
-  }
-
-  return (
-    <div className="space-y-4 p-4">
-      {/* Header bar */}
-      {/* Canonical List Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <Link to="/finance?section=Banking" className="btn btn-secondary inline-flex items-center gap-1.5">
-            <ArrowLeft size={16} /> Back
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <FileText size={24} className="text-brand-900 dark:text-brand-400" /> Bank Reconciliation
-            </h1>
-            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5 hidden">
-              Manage and create bank reconciliations
-            </p>
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { toast } from "react-toastify";
+import {
+  ArrowLeft,
+  FileText,
+  History,
+  Play,
+  RotateCcw,
+  Search,
+  XCircle,
+  CheckCircle2,
+  Landmark,
+} from "lucide-react";
+import { api } from "api/client";
+import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+import SwalModal from "@/components/common/SwalModal.jsx";
+import BankReconciliationForm from "./BankReconciliationForm.jsx";
+
+export default function BankReconciliationList() {
+  const [searchParams] = useSearchParams();
+  const selectedBankId = searchParams.get("bankId") || "";
+
+  const [bankAccounts, setBankAccounts] = useState([]);
+  const [recons, setRecons] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Active reconciliation shown inline on the single-page workspace
+  const [activeReconId, setActiveReconId] = useState(null);
+
+  // Setup form state
+  const [bankAccountId, setBankAccountId] = useState("");
+  const [statementFrom, setStatementFrom] = useState("");
+  const [statementTo, setStatementTo] = useState("");
+  const [endingBalance, setEndingBalance] = useState("");
+  const [openingBalance, setOpeningBalance] = useState(0);
+  const [isFromLocked, setIsFromLocked] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  // History modal state
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyFilter, setHistoryFilter] = useState("ALL");
+  const [confirmingId, setConfirmingId] = useState(null);
+
+  async function load() {
+    try {
+      setLoading(true);
+      const [baRes, rcRes] = await Promise.all([
+        api.get("/finance/bank-accounts"),
+        api.get("/finance/bank-reconciliations"),
+      ]);
+      const accounts = baRes.data?.items || [];
+      const items = rcRes.data?.items || [];
+      setBankAccounts(accounts);
+      setRecons(items);
+      if (!bankAccountId && !selectedBankId && accounts.length === 1) {
+        setBankAccountId(String(accounts[0].id));
+      }
+    } catch (e) {
+      toast.error(
+        e?.response?.data?.message ||
+          "Failed to load bank accounts / reconciliations",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  useEffect(() => {
+    if (selectedBankId) {
+      setBankAccountId(selectedBankId);
+    }
+  }, [selectedBankId]);
+
+  useEffect(() => {
+    if (bankAccountId) {
+      const completedRecons = recons
+        .filter(
+          (r) =>
+            String(r.bank_account_id) === String(bankAccountId) &&
+            r.status === "COMPLETED",
+        )
+        .sort((a, b) => new Date(b.statement_to) - new Date(a.statement_to));
+
+      if (completedRecons.length > 0) {
+        const lastTo = completedRecons[0].statement_to?.slice(0, 10);
+        const lastEndingBalance = Number(
+          completedRecons[0].statement_ending_balance || 0,
+        );
+        setOpeningBalance(lastEndingBalance);
+
+        if (lastTo) {
+          const d = new Date(lastTo + "T12:00:00");
+          d.setDate(d.getDate() + 1);
+          const nextFrom = d.toISOString().slice(0, 10);
+          setStatementFrom(nextFrom);
+          setStatementTo(nextFrom);
+          setIsFromLocked(true);
+        } else {
+          setStatementFrom("");
+          setIsFromLocked(false);
+        }
+      } else {
+        setStatementFrom("");
+        setOpeningBalance(0);
+        setIsFromLocked(false);
+      }
+    } else {
+      setStatementFrom("");
+      setOpeningBalance(0);
+      setIsFromLocked(false);
+    }
+  }, [bankAccountId, recons]);
+
+  const openDraftForSelectedBank = useMemo(() => {
+    if (!bankAccountId) return null;
+    return (
+      recons.find(
+        (r) =>
+          String(r.bank_account_id) === String(bankAccountId) &&
+          r.status !== "COMPLETED",
+      ) || null
+    );
+  }, [bankAccountId, recons]);
+
+  const filteredHistory = useMemo(() => {
+    return (recons || []).filter((r) => {
+      if (historyFilter === "DRAFT" && r.status === "COMPLETED") return false;
+      if (historyFilter === "COMPLETED" && r.status !== "COMPLETED")
+        return false;
+      if (historySearch.trim()) {
+        const ba = bankAccounts.find(
+          (b) => String(b.id) === String(r.bank_account_id),
+        );
+        const hay =
+          `${ba?.bank_name || ba?.name || r.bank_account_name || ""} ${ba?.account_number || ""} ${r.statement_from || ""} ${r.statement_to || ""} ${r.status || ""}`.toLowerCase();
+        if (!hay.includes(historySearch.trim().toLowerCase())) return false;
+      }
+      return true;
+    });
+  }, [recons, bankAccounts, historyFilter, historySearch]);
+
+  async function handleStartReconciliation(e) {
+    e.preventDefault();
+    if (!bankAccountId || !statementFrom || !statementTo) {
+      toast.error("Bank Account, From Date, and To Date are required");
+      return;
+    }
+    try {
+      setCreating(true);
+      const res = await api.post("/finance/bank-reconciliations", {
+        bankAccountId: Number(bankAccountId),
+        statementFrom,
+        statementTo,
+        statementEndingBalance: endingBalance ? Number(endingBalance) : 0,
+        status: "DRAFT",
+      });
+      toast.success("Reconciliation started");
+      await load();
+      setActiveReconId(res.data.id);
+    } catch (e2) {
+      toast.error(
+        e2?.response?.data?.message || "Failed to start reconciliation",
+      );
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function confirmReconciliation(recon) {
+    if (
+      !window.confirm(
+        `Confirm reconciliation for period ${recon.statement_from?.slice(0, 10)} to ${recon.statement_to?.slice(0, 10)}? This will mark it as Completed and lock it.`,
+      )
+    )
+      return;
+    try {
+      setConfirmingId(recon.id);
+      await api.post(`/finance/bank-reconciliations/${recon.id}/confirm`);
+      toast.success("Reconciliation confirmed successfully");
+      load();
+    } catch (e) {
+      toast.error(
+        e?.response?.data?.message || "Failed to confirm reconciliation",
+      );
+    } finally {
+      setConfirmingId(null);
+    }
+  }
+
+  function statusBadge(status) {
+    if (status === "COMPLETED")
+      return <span className="badge badge-sm badge-success">Completed</span>;
+    if (status === "PENDING")
+      return <span className="badge badge-sm badge-warning">Pending</span>;
+    return <span className="badge badge-sm badge-info">Draft</span>;
+  }
+
+  return (
+    <div className="space-y-4 w-full">
+      {activeReconId ? (
+        <BankReconciliationForm
+          key={activeReconId}
+          reconId={activeReconId}
+          embedded
+          historyCount={recons.length}
+          onOpenHistory={() => setShowHistoryModal(true)}
+          onNewReconciliation={() => {
+            setActiveReconId(null);
+            load();
+          }}
+        />
+      ) : (
+        <>
+          {/* Canonical Page Header */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <Link
+                to="/finance?section=Banking"
+                className="btn btn-secondary inline-flex items-center gap-1.5"
+              >
+                <ArrowLeft size={16} /> Back
+              </Link>
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <Landmark
+                    size={24}
+                    className="text-brand-900 dark:text-brand-400"
+                  />
+                  Bank Reconciliation
+                </h1>
+                <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
+                  Select a bank account and statement period to start reconciling
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowHistoryModal(true)}
+                className="btn btn-secondary inline-flex items-center gap-2"
+              >
+                <History size={16} /> History ({recons.length})
+              </button>
+            </div>
+          </div>
+
+          {/* Resume Open Draft Banner */}
+          {openDraftForSelectedBank && (
+            <div className="card">
+              <div className="card-body py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    Open Draft Reconciliation Available
+                  </div>
+                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Period{" "}
+                    <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
+                      {openDraftForSelectedBank.statement_from?.slice(0, 10)} →{" "}
+                      {openDraftForSelectedBank.statement_to?.slice(0, 10)}
+                    </span>{" "}
+                    • Ending Balance:{" "}
+                    <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
+                      {Number(
+                        openDraftForSelectedBank.statement_ending_balance || 0,
+                      ).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveReconId(openDraftForSelectedBank.id)}
+                  className="btn btn-primary btn-sm inline-flex items-center gap-1.5"
+                >
+                  <RotateCcw size={14} /> Resume Draft
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Setup Card */}
+          <div className="card">
+            <div className="card-header flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                Statement Details
+              </h2>
+              {bankAccountId && (
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Opening Balance:{" "}
+                  <strong className="font-mono text-slate-900 dark:text-slate-100">
+                    {openingBalance.toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                    })}
+                  </strong>
+                </span>
+              )}
+            </div>
+            <form onSubmit={handleStartReconciliation} className="card-body space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <div className="md:col-span-2">
+                  <label className="label">
+                    Bank Account <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    className="select w-full"
+                    value={bankAccountId}
+                    onChange={(e) => setBankAccountId(e.target.value)}
+                    disabled={loading}
+                    required
+                  >
+                    <option value="">-- Select Bank Account --</option>
+                    {bankAccounts.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} ({b.account_number})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="label">
+                    Statement From <span className="text-rose-500">*</span>
+                  </label>
+                  <AntDateTimeInput
+                    type="date"
+                    className={`input w-full ${
+                      isFromLocked ? "bg-slate-50 dark:bg-slate-800/60" : ""
+                    }`}
+                    value={statementFrom}
+                    onChange={(e) =>
+                      !isFromLocked && setStatementFrom(e.target.value)
+                    }
+                    readOnly={isFromLocked}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="label">
+                    Statement To <span className="text-rose-500">*</span>
+                  </label>
+                  <AntDateTimeInput
+                    type="date"
+                    className="input w-full"
+                    value={statementTo}
+                    onChange={(e) => setStatementTo(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                <div className="md:col-span-2">
+                  <label className="label">Statement Ending Balance</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    className="input w-full font-mono"
+                    value={endingBalance}
+                    onChange={(e) => setEndingBalance(e.target.value)}
+                    placeholder="0.00"
+                  />
+                </div>
+
+                <div className="md:col-span-2 flex justify-end">
+                  <button
+                    type="submit"
+                    id="btn-start-reconciliation"
+                    disabled={creating || loading}
+                    className="btn btn-primary inline-flex items-center gap-2"
+                  >
+                    <Play size={16} />
+                    {creating ? "Starting..." : "Start Reconciling"}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </>
+      )}
+
+      {/* Reconciliation History Modal */}
+      <SwalModal
+        open={showHistoryModal}
+        onClose={() => setShowHistoryModal(false)}
+        width="56rem"
+      >
+        <div className="bg-white dark:bg-slate-900 rounded-2xl overflow-hidden text-left">
+          <div className="card-header flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <FileText size={16} /> Reconciliation History ({recons.length})
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Open a draft to continue reconciling or view a completed statement
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowHistoryModal(false)}
+              className="btn btn-secondary btn-sm p-2"
+            >
+              <XCircle size={16} />
+            </button>
+          </div>
+
+          <div className="card-body space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs">
+                {[
+                  { id: "ALL", label: `All (${recons.length})` },
+                  {
+                    id: "DRAFT",
+                    label: `Draft (${recons.filter((r) => r.status !== "COMPLETED").length})`,
+                  },
+                  {
+                    id: "COMPLETED",
+                    label: `Completed (${recons.filter((r) => r.status === "COMPLETED").length})`,
+                  },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setHistoryFilter(f.id)}
+                    className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+                      historyFilter === f.id
+                        ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
+                        : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative flex-1 max-w-xs">
+                <Search
+                  size={15}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  type="text"
+                  className="input w-full pl-9"
+                  placeholder="Search bank, account, period..."
+                  value={historySearch}
+                  onChange={(e) => setHistorySearch(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="max-h-[58vh] overflow-y-auto overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table className="table table-zebra w-full">
+                <thead>
+                  <tr>
+                    <th>Bank Account</th>
+                    <th>Period</th>
+                    <th className="text-right">Ending Balance</th>
+                    <th>Status</th>
+                    <th className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredHistory.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={5}
+                        className="text-center py-8 text-slate-400"
+                      >
+                        No reconciliations found.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredHistory.map((r) => {
+                      const ba = bankAccounts.find(
+                        (b) => String(b.id) === String(r.bank_account_id),
+                      );
+                      const isCompleted = r.status === "COMPLETED";
+                      const isConfirming = confirmingId === r.id;
+                      return (
+                        <tr key={r.id}>
+                          <td>
+                            <div className="font-semibold text-slate-800 dark:text-slate-100">
+                              {ba?.bank_name ||
+                                ba?.name ||
+                                r.bank_account_name ||
+                                "-"}
+                            </div>
+                            <div className="text-xs font-mono text-slate-400">
+                              {ba?.account_number || "-"}
+                            </div>
+                          </td>
+                          <td className="whitespace-nowrap">
+                            {r.statement_from?.slice(0, 10)} →{" "}
+                            {r.statement_to?.slice(0, 10)}
+                          </td>
+                          <td className="text-right font-mono font-semibold">
+                            {Number(
+                              r.statement_ending_balance || 0,
+                            ).toLocaleString(undefined, {
+                              minimumFractionDigits: 2,
+                            })}
+                          </td>
+                          <td>{statusBadge(r.status)}</td>
+                          <td className="text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveReconId(r.id);
+                                  setShowHistoryModal(false);
+                                }}
+                                className={`btn btn-sm ${
+                                  isCompleted ? "btn-secondary" : "btn-primary"
+                                }`}
+                              >
+                                {isCompleted ? "View" : "Open"}
+                              </button>
+                              {!isCompleted && (
+                                <button
+                                  type="button"
+                                  disabled={isConfirming}
+                                  onClick={() => confirmReconciliation(r)}
+                                  className="btn btn-sm btn-secondary inline-flex items-center gap-1"
+                                >
+                                  <CheckCircle2 size={14} />
+                                  {isConfirming ? "..." : "Confirm"}
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            id="btn-start-reconciliation"
-            onClick={() => setShowModal(true)}
-            className="btn btn-primary inline-flex items-center gap-2"
-          >
-            + Start Reconciliation
-          </button>
-        </div>
-      </div>
-
-      {/* Existing Reconciliations table */}
-      <div className="card bg-base-100 shadow-xl border border-slate-200">
-        <div className="card-header bg-slate-50 p-4 border-b border-slate-200 flex justify-between items-center">
-          <h2 className="text-lg font-bold">Existing Reconciliations</h2>
-          <span className="text-sm text-slate-500">
-            {recons.length} record{recons.length !== 1 ? "s" : ""}
-          </span>
-        </div>
-        <div className="card-body p-0 overflow-x-auto">
-          <div className="flex justify-end mb-4">
-            <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
-          </div>
-          <table className={"table table-zebra w-full " + (viewMode === 'grid' ? 'table-grid-mode' : '')}>
-            <thead className="bg-slate-50">
-              <tr>
-                <th className="text-left text-xs font-bold uppercase">Bank</th>
-                <th className="text-left text-xs font-bold uppercase">Account No</th>
-                <th className="text-left text-xs font-bold uppercase">Period</th>
-                <th className="text-right text-xs font-bold uppercase">
-                  Ending Balance
-                </th>
-                <th className="text-left text-xs font-bold uppercase">Status</th>
-                <th className="text-right text-xs font-bold uppercase">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan="6" className="text-center py-8">
-                    <span className="loading loading-spinner loading-md"></span>
-                  </td>
-                </tr>
-              ) : recons.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan="6"
-                    className="text-center py-8 text-slate-500 italic"
-                  >
-                    No reconciliations found. Click &ldquo;Start
-                    Reconciliation&rdquo; to create one.
-                  </td>
-                </tr>
-              ) : (
-                recons.map((r) => {
-                  const bankAccount = bankAccounts.find(
-                    (b) => String(b.id) === String(r.bank_account_id),
-                  );
-                  const isCompleted = r.status === "COMPLETED";
-                  const isConfirming = confirmingId === r.id;
-                  return (
-                    <tr key={r.id} className="hover">
-                      <td className="font-medium text-sm">
-                        {bankAccount?.bank_name ||
-                          bankAccount?.name ||
-                          r.bank_account_name ||
-                          "-"}
-                      </td>
-                      <td className="text-sm font-mono">
-                        {bankAccount?.account_number || "-"}
-                      </td>
-                      <td className="text-sm">
-                        {r.statement_from?.slice(0, 10)} to{" "}
-                        {r.statement_to?.slice(0, 10)}
-                      </td>
-                      <td className="text-right text-sm font-mono">
-                        {Number(
-                          r.statement_ending_balance || 0,
-                        ).toLocaleString(undefined, {
-                          minimumFractionDigits: 2,
-                        })}
-                      </td>
-                      <td>{statusBadge(r.status)}</td>
-                      <td className="text-right">
-                        <div className="flex gap-1 justify-end flex-wrap">
-                          {/* View (read-only) */}
-                          <Link
-                            to={`/finance/bank-reconciliation/${r.id}?mode=view`}
-                            className="btn btn-xs btn-outline btn-info text-white hover:text-white"
-                          >
-                            View
-                          </Link>
-                          {/* Edit (only when not completed) */}
-                          {!isCompleted && (
-                            <Link
-                              to={`/finance/bank-reconciliation/${r.id}`}
-                              className="btn btn-xs btn-primary"
-                            >
-                              Edit
-                            </Link>
-                          )}
-                          {/* Confirm (only when DRAFT) */}
-                          {!isCompleted && (
-                            <button
-                              className="btn btn-xs btn-success"
-                              disabled={isConfirming}
-                              onClick={() => confirmReconciliation(r)}
-                            >
-                              {isConfirming ? (
-                                <span className="loading loading-spinner loading-xs"></span>
-                              ) : (
-                                "Confirm"
-                              )}
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Metric Stats Cards Carousel */}
-      {/* Metric Stats Cards */}
-      <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
-        {[
-          {
-            label: "Active Reconciliations",
-            val: (recons || []).filter((x) => x.status === "ACTIVE" || x.status === "IN_PROGRESS" || x.status === "OPEN").length,
-            icon: <Activity size={20} className="stroke-[2.5]" />,
-            color: "bg-sky-600 dark:bg-sky-500 text-white",
-          },
-          {
-            label: "Total Reconciliations",
-            val: (recons || []).length,
-            icon: <CheckCircle2 size={20} className="stroke-[2.5]" />,
-            color: "bg-brand-900 dark:bg-brand-700 text-white",
-          },
-          {
-            label: "Pending Reconciliations",
-            val: (recons || []).filter((x) => x.status === "PENDING" || x.status === "DRAFT" || x.status === "SUBMITTED" || x.status === "SCHEDULED").length,
-            icon: <Clock size={20} className="stroke-[2.5]" />,
-            color: "bg-amber-500 text-white",
-          },
-          {
-            label: "Completed Reconciliations",
-            val: (recons || []).filter((x) => x.status === "COMPLETED" || x.status === "APPROVED" || x.status === "CLOSED" || x.status === "HIRED" || x.status === "PAID").length,
-            icon: <CheckCircle2 size={20} className="stroke-[2.5]" />,
-            color: "bg-emerald-600 text-white",
-          },
-        ].map((stat, i) => {
-          const colors = [
-            "bg-sky-600 dark:bg-sky-500 text-white",
-            "bg-brand-900 dark:bg-brand-700 text-white",
-            "bg-amber-500 text-white",
-            "bg-emerald-600 text-white",
-          ];
-          const colorClass = stat.color || colors[i % 4];
-
-          return (
-            <div
-              key={i}
-              className="card p-6 min-h-[160px] flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm"
-            >
-              <div>
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  {stat.label}
-                </p>
-                <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
-                  {stat.val}
-                </p>
-              </div>
-              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
-                {stat.icon}
-              </div>
-            </div>
-          );
-        })}
-      </MobileMovingCarousel>
-
-
-
-      {/* New Reconciliation Modal */}
-      {showModal && (
-        <div
-          ref={modalRef}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
-          onClick={handleBackdropClick}
-        >
-          <div className="card bg-base-100 rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md mx-4 animate-[fadeIn_0.2s_ease]">
-            {/* Modal header */}
-            <div className="card-header flex justify-between items-center px-6 py-4 bg-slate-50 border-b border-slate-200 rounded-t-2xl">
-              <div>
-                <h2 className="text-xl font-bold text-slate-800">
-                  New Reconciliation
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Fill in the details to start a new bank reconciliation
-                </p>
-              </div>
-              <button
-                className="btn btn-sm btn-ghost btn-circle text-slate-500 hover:text-slate-800"
-                onClick={() => setShowModal(false)}
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Modal body */}
-            <form onSubmit={create} className="card-body p-6 space-y-4">
-              {/* Bank Account */}
-              <div className="form-control">
-                <label className="label text-xs font-semibold text-slate-500 uppercase pb-1">
-                  Bank Account <span className="text-error">*</span>
-                </label>
-                <select
-                  className="select select-bordered w-full"
-                  value={bankAccountId}
-                  onChange={(e) => setBankAccountId(e.target.value)}
-                  required
-                >
-                  <option value="">-- Select Bank --</option>
-                  {bankAccounts.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name} ({b.account_number})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Opening Balance (read-only) */}
-              <div className="form-control">
-                <label className="label text-xs font-semibold text-slate-500 uppercase pb-1">
-                  Opening Balance
-                </label>
-                <input
-                  type="text"
-                  className="input input-bordered w-full bg-white dark:bg-slate-900 font-mono text-slate-600"
-                  value={openingBalance.toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                  })}
-                  readOnly
-                />
-                </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                {/* Statement From */}
-                <div className="form-control">
-                  <label className="label text-xs font-semibold text-slate-500 uppercase pb-1">
-                    From <span className="text-error">*</span>
-                  </label>
-                  <AntDateTimeInput
-                    type="date"
-                    className={`input input-bordered w-full ${isFromLocked ? "bg-blue-50 border-blue-300" : ""}`}
-                    value={statementFrom}
-                    onChange={(e) =>
-                      !isFromLocked && setStatementFrom(e.target.value)
-                    }
-                    readOnly={isFromLocked}
-                    required
-                  />
-                </div>
-
-                {/* Statement To */}
-                <div className="form-control">
-                  <label className="label text-xs font-semibold text-slate-500 uppercase pb-1">
-                    To <span className="text-error">*</span>
-                  </label>
-                  <AntDateTimeInput
-                    type="date"
-                    className="input input-bordered w-full"
-                    value={statementTo}
-                    onChange={(e) => setStatementTo(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Ending Balance */}
-              <div className="form-control">
-                <label className="label text-xs font-semibold text-slate-500 uppercase pb-1">
-                  Ending Balance (Bank Statement)
-                </label>
-                <input
-                  type="number"
-                  step="0.01"
-                  className="input input-bordered w-full"
-                  value={endingBalance}
-                  onChange={(e) => setEndingBalance(e.target.value)}
-                  placeholder="0.00"
-                />
-              </div>
-
-              {/* Actions */}
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="button"
-                  className="btn btn-outline flex-1"
-                  onClick={() => setShowModal(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  id="btn-create-reconciliation"
-                  className="btn btn-success flex-1"
-                  disabled={creating}
-                >
-                  {creating ? (
-                    <>
-                      <span className="loading loading-spinner loading-sm"></span>
-                      Creating…
-                    </>
-                  ) : (
-                    "Start Reconciliation"
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+      </SwalModal>
+    </div>
+  );
+}

@@ -53,6 +53,7 @@ import MobileMovingCarousel from "../../components/MobileMovingCarousel.jsx";
 import { getFavoritePages, getFrequentPages } from "../../utils/favorites.js";
 import SocialFeedPage from "../social/SocialFeedPage.jsx";
 import HomeProjectBasicDashboard from "./components/HomeProjectBasicDashboard.jsx";
+import SwalModal from "@/components/common/SwalModal.jsx";
 
 // Self-contained Plus icon component
 const Plus = ({ size = 14, className = "" }) => (
@@ -755,8 +756,8 @@ export default function HomePage() {
     if (favorites && favorites.length > 0) {
       return favorites.slice(0, 8);
     }
-    return frequentPages.slice(0, 8);
-  }, [favorites, frequentPages]);
+    return [];
+  }, [favorites]);
 
   const approvedNotifications = useMemo(() => {
     const uid = Number(user?.sub || user?.id);
@@ -1205,12 +1206,114 @@ export default function HomePage() {
           "pm-open-snags": "/project-management/defects"
         };
 
+        const deriveCardBadge = () => {
+          const fromApi =
+            overview?.badges?.[card.key]?.text ||
+            (card.key.includes("avg-sales")
+              ? overview?.badges?.["sales-avg-sales-this-month"]?.text
+              : "") ||
+            "";
+          if (fromApi) return fromApi;
+
+          const k = String(card.key || "").toLowerCase();
+          const lbl = String(card.label || "").toLowerCase();
+          const num = Number(val || 0);
+          const pct = (part, total) => {
+            const t = Number(total || 0);
+            return t > 0 ? Math.round((Number(part || 0) / t) * 100) : 0;
+          };
+
+          if (k === "sales-pending-orders" || lbl.includes("quotation")) {
+            return num > 0 ? `${num} awaiting conversion` : "All caught up";
+          }
+          if (lbl.includes("deliver")) {
+            return num > 0 ? `${num} pending dispatch` : "All dispatched";
+          }
+          if (k === "purchase-active-suppliers" || lbl.includes("supplier")) {
+            return num > 0 ? `${num} verified vendors` : "0 active vendors";
+          }
+          if (lbl.includes("approval")) {
+            const pendingCount = Number(overview?.pendingApprovals ?? num ?? 0);
+            return pendingCount > 0 ? `${pendingCount} awaiting review` : "All caught up";
+          }
+          if (k === "purchase-pending-pos" || lbl.includes("purchase order")) {
+            return num > 0 ? `${num} open orders` : "No open POs";
+          }
+          if (k === "purchase-total-value") {
+            return `${overview?.activePOs ?? 0} active POs`;
+          }
+          if (k === "sales-active-customers" || lbl.includes("customer")) {
+            return num > 0 ? `${num} registered` : "0 customers";
+          }
+          if (k === "sales-total-revenue" || k === "pos-monthly-revenue" || k === "bi-company-revenue") {
+            return `${overview?.totalTransactions ?? 0} transactions`;
+          }
+          if (k === "pos-today-sales") {
+            return `${overview?.totalTransactions ?? 0} receipts today`;
+          }
+          if (k === "inventory-total-items" || lbl.includes("item")) {
+            return `${overview?.lowStockItems ?? 0} low stock`;
+          }
+          if (k === "inventory-lowstock" || k === "inventory-low-stock" || lbl.includes("low stock")) {
+            return num > 0 ? `${num} need reorder` : "Stock healthy";
+          }
+          if (k === "inventory-warehouses" || lbl.includes("warehouse")) {
+            return `${num} active location${num === 1 ? "" : "s"}`;
+          }
+          if (k === "finance-cash-balance") {
+            return `AP: ${fmtCurrency(overview?.apOutstanding || 0)}`;
+          }
+          if (k === "finance-ar") {
+            return "Receivables due";
+          }
+          if (k === "finance-ap") {
+            return "Payables due";
+          }
+          if (k === "hr-total-employees" || lbl.includes("employee")) {
+            return `${overview?.onLeave ?? 0} on leave`;
+          }
+          if (k === "hr-on-leave") {
+            return num > 0 ? `${num} away today` : "Full attendance";
+          }
+          if (k === "hr-new-hires") {
+            return num > 0 ? `${num} recent joiners` : "No new hires";
+          }
+          if (k === "maint-open-work-orders" || lbl.includes("work order")) {
+            return num > 0 ? `${num} open` : "All clear";
+          }
+          if (k === "prod-active-orders") {
+            return num > 0 ? `${num} in progress` : "Idle";
+          }
+          if (k === "prod-completed-orders") {
+            const total = Number(overview?.activeProductionOrders || 0) + num;
+            return `${pct(num, total)}% complete`;
+          }
+          if (k === "pm-total-projects" || k === "total-projects") {
+            const active = Number(overview?.activeProjects || 0);
+            return `${active} active (${pct(active, num)}%)`;
+          }
+          if (k === "pm-open-tasks" || k === "open-tasks" || k === "active-tasks") {
+            const overdue = Number(overview?.overdueTasks || 0);
+            return overdue > 0 ? `${overdue} overdue` : "On schedule";
+          }
+          if (k === "pm-overdue-tasks" || k === "overdue-tasks") {
+            return num > 0 ? "Needs attention" : "All on track";
+          }
+          if (k === "admin-active-users") {
+            return `${overview?.roleCount ?? 0} roles active`;
+          }
+          if (k === "trans-ongoing-trips") {
+            return `${overview?.totalVehicles ?? 0} fleet vehicles`;
+          }
+          return num > 0 ? `${num} active` : "Up to date";
+        };
+
         metrics.push({
           key: card.key,
           moduleKey: rawModKey,
           label: card.label,
           value: finalValue,
-          badge: overview?.badges?.[card.key]?.text || (card.key.includes("avg-sales") ? overview?.badges?.["sales-avg-sales-this-month"]?.text : "") || "",
+          badge: deriveCardBadge(),
           icon: pmCardIcons[card.key] || defaultIcons[rawModKey] || "📊",
           path: pmCardPaths[card.key] || defaultPaths[rawModKey] || "/"
         });
@@ -2047,39 +2150,41 @@ export default function HomePage() {
                   </div>
 
                   {/* Favourite Pages: 2 Grid Columns under Notice Board */}
-                  <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                    {displayPages.map((page, idx) => (
-                      <button
-                        key={page.path || idx}
-                        type="button"
-                        onClick={() => navigate(page.path)}
-                        className="p-3 sm:p-3.5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/70 hover:border-amber-400/60 dark:hover:border-amber-400/50 shadow-smoky-card transition-all duration-200 flex flex-col justify-between text-left group active:scale-95 min-h-[105px] sm:min-h-[115px]"
-                        title={`Open ${page.title}`}
-                      >
-                        <div className="flex items-start justify-between w-full">
-                          <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:scale-105 group-hover:text-amber-600 transition-all shadow-2xs">
-                            {renderFavIcon(page.iconKey)}
+                  {displayPages.length > 0 ? (
+                    <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                      {displayPages.map((page, idx) => (
+                        <button
+                          key={page.path || idx}
+                          type="button"
+                          onClick={() => navigate(page.path)}
+                          className="p-3 sm:p-3.5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/70 hover:border-amber-400/60 dark:hover:border-amber-400/50 shadow-smoky-card transition-all duration-200 flex flex-col justify-between text-left group active:scale-95 min-h-[105px] sm:min-h-[115px]"
+                          title={`Open ${page.title}`}
+                        >
+                          <div className="flex items-start justify-between w-full">
+                            <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:scale-105 group-hover:text-amber-600 transition-all shadow-2xs">
+                              {renderFavIcon(page.iconKey)}
+                            </div>
+                            <Star
+                              size={16}
+                              className="w-4 h-4 transition-transform group-hover:scale-110 text-[#FBBE23] fill-[#FBBE23]"
+                            />
                           </div>
-                          <Star
-                            size={16}
-                            className={`w-4 h-4 transition-transform group-hover:scale-110 ${
-                              favorites.some((f) => f.path === page.path)
-                                ? "text-[#FBBE23] fill-[#FBBE23]"
-                                : "text-slate-300 dark:text-slate-600 fill-none"
-                            }`}
-                          />
-                        </div>
-                        <div className="min-w-0 mt-2">
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 block truncate">
-                            {page.module || "General"}
-                          </span>
-                          <h3 className="text-xs font-semibold text-slate-900 dark:text-white line-clamp-2 leading-tight mt-0.5 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                            {page.title}
-                          </h3>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
+                          <div className="min-w-0 mt-2">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 block truncate">
+                              {page.module || "General"}
+                            </span>
+                            <h3 className="text-xs font-semibold text-slate-900 dark:text-white line-clamp-2 leading-tight mt-0.5 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                              {page.title}
+                            </h3>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                      No favourite pages selected yet. Click the star icon on any page to pin it here.
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -2486,9 +2591,8 @@ export default function HomePage() {
           />
         )}
       </div>
-      {showApprovalModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-8 animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto sm:my-8 transition-all flex flex-col max-h-[calc(100vh-4rem)]">
+      <SwalModal open={showApprovalModal} onClose={closeApprovalModal} width="32rem">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full shadow-2xl overflow-hidden transition-all flex flex-col max-h-[calc(100vh-4rem)]">
             <div className="shrink-0 px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-900 dark:text-brand-400 flex items-center justify-center font-bold flex-shrink-0 border border-brand-200/50 dark:border-brand-800/50">
@@ -2636,8 +2740,7 @@ export default function HomePage() {
               </button>
             </div>
           </div>
-        </div>
-      )}
+      </SwalModal>
 
       {/* Document History & Audit Modal */}
       {docHistoryModalOpen && selectedDocItem && (

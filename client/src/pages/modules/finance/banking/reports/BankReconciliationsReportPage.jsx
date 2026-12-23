@@ -56,18 +56,21 @@ export default function BankReconciliationsReportPage() {
     }
   }
   return (
-    <div className="space-y-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold">Reconciled Bank Accounts</h1>
-            <button onClick={() => window.history.back()} className="btn btn-sm btn-outline text-white border-white hover:bg-white hover:text-brand">
-              Back to Menu
-            </button>
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section w-full">
+      <div className="card shadow-sm">
+        <div className="card-header bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 rounded-t-xl px-6 py-4">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <button type="button" onClick={() => window.history.back()} className="btn btn-secondary inline-flex items-center gap-1.5">
+                ← Back
+              </button>
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Reconciled Bank Accounts</h1>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Summary of completed and in-progress bank reconciliations</p>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
-      <div className="card">
         <div className="card-body">
           <div className="overflow-x-auto">
             <table className="table">

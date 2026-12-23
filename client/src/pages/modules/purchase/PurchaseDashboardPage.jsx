@@ -109,6 +109,25 @@ export default function PurchaseDashboardPage() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [topN, setTopN] = useState(10);
+  const [financialYear, setFinancialYear] = useState("");
+  const [supplierId, setSupplierId] = useState("");
+  const [itemId, setItemId] = useState("");
+  const [pipelineStatus, setPipelineStatus] = useState("");
+  const [shipmentStatus, setShipmentStatus] = useState("");
+  const [arrivalFrom, setArrivalFrom] = useState("");
+  const [arrivalTo, setArrivalTo] = useState("");
+  const [suppliers, setSuppliers] = useState([]);
+  const [itemsList, setItemsList] = useState([]);
+
+  useEffect(() => {
+    Promise.all([
+      api.get("/purchase/suppliers").catch(() => ({ data: { items: [] } })),
+      api.get("/inventory/items").catch(() => ({ data: { items: [] } })),
+    ]).then(([supRes, itRes]) => {
+      setSuppliers(Array.isArray(supRes.data?.items) ? supRes.data.items : []);
+      setItemsList(Array.isArray(itRes.data?.items) ? itRes.data.items : []);
+    });
+  }, []);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -122,6 +141,13 @@ export default function PurchaseDashboardPage() {
         const params = { top: topN };
         if (from) params.from = from;
         if (to) params.to = to;
+        if (financialYear) params.financial_year = financialYear;
+        if (supplierId) params.supplier_id = supplierId;
+        if (itemId) params.item_id = itemId;
+        if (pipelineStatus) params.pipeline_status = pipelineStatus;
+        if (shipmentStatus) params.shipment_status = shipmentStatus;
+        if (arrivalFrom) params.arrival_from = arrivalFrom;
+        if (arrivalTo) params.arrival_to = arrivalTo;
         const res = await api.get("/purchase/dashboard/metrics", { params });
         if (!mounted) return;
         setData(res.data || {});
@@ -137,9 +163,11 @@ export default function PurchaseDashboardPage() {
     return () => {
       mounted = false;
     };
-  }, [from, to, topN]);
+  }, [from, to, topN, financialYear, supplierId, itemId, pipelineStatus, shipmentStatus, arrivalFrom, arrivalTo]);
 
   const cards = data?.cards || {};
+  const pipelineCards = data?.pipeline_cards || {};
+  const fulfilmentReport = Array.isArray(data?.fulfilment_report) ? data.fulfilment_report : [];
   const monthTrend = data?.month_wise_trend || [];
   const topSuppliers = data?.top_suppliers || [];
 
@@ -182,7 +210,138 @@ export default function PurchaseDashboardPage() {
                 <Card title="MTD Purchase Value" value={cards.mtd_purchase_value} />
                 <Card title="WTD Purchase Value" value={cards.wtd_purchase_value} />
               </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Pipeline & Import Shipments Visibility */}
+              <div className="mt-6 pt-6 border-t border-slate-200 dark:border-slate-700 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                      Procurement Pipelines &amp; Import Shipments
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Annual pipeline projections, international shipments in transit, customs clearance, and fulfilment reconciliation
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Link to="/purchase/procurement-pipelines" className="btn btn-sm btn-outline">
+                      View Pipelines
+                    </Link>
+                    <Link to="/purchase/import-shipments" className="btn btn-sm btn-primary">
+                      View Import Shipments
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3">
+                  <input
+                    type="text"
+                    className="input"
+                    placeholder="Financial Year (e.g. 2026)"
+                    value={financialYear}
+                    onChange={(e) => setFinancialYear(e.target.value)}
+                  />
+                  <select className="select" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
+                    <option value="">All Suppliers</option>
+                    {suppliers.map((s) => (
+                      <option key={s.id} value={s.id}>{s.supplier_name}</option>
+                    ))}
+                  </select>
+                  <select className="select" value={itemId} onChange={(e) => setItemId(e.target.value)}>
+                    <option value="">All Products</option>
+                    {itemsList.map((it) => (
+                      <option key={it.id} value={it.id}>{it.item_code} - {it.item_name}</option>
+                    ))}
+                  </select>
+                  <select className="select" value={pipelineStatus} onChange={(e) => setPipelineStatus(e.target.value)}>
+                    <option value="">All Pipeline Statuses</option>
+                    <option value="DRAFT">Draft</option>
+                    <option value="SUBMITTED">Submitted</option>
+                    <option value="PARTIALLY_SUPPLIED">Partially Supplied</option>
+                    <option value="FULLY_SUPPLIED">Fully Supplied</option>
+                    <option value="CLOSED">Closed</option>
+                    <option value="CANCELLED">Cancelled</option>
+                  </select>
+                  <select className="select" value={shipmentStatus} onChange={(e) => setShipmentStatus(e.target.value)}>
+                    <option value="">All Shipment Statuses</option>
+                    <option value="PREPARED">Prepared</option>
+                    <option value="SHIPPED">Shipped</option>
+                    <option value="IN_TRANSIT">In Transit</option>
+                    <option value="ARRIVED_AT_PORT">Arrived at Port</option>
+                    <option value="CUSTOMS_CLEARANCE">Customs Clearance</option>
+                    <option value="PARTIALLY_RECEIVED">Partially Received</option>
+                    <option value="FULLY_RECEIVED">Fully Received</option>
+                    <option value="CANCELLED">Cancelled</option>
+                  </select>
+                  <div className="flex gap-1">
+                    <input type="date" className="input text-xs" title="ETA From" value={arrivalFrom} onChange={(e) => setArrivalFrom(e.target.value)} />
+                    <input type="date" className="input text-xs" title="ETA To" value={arrivalTo} onChange={(e) => setArrivalTo(e.target.value)} />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                  <Card title="Total Pipeline Value" value={pipelineCards.total_pipeline_value} />
+                  <Card title="Active Pipelines" value={pipelineCards.active_pipelines} />
+                  <Card title="Total Projected Qty" value={pipelineCards.total_projected_qty} />
+                  <Card title="Total Shipped Qty" value={pipelineCards.total_shipped_qty} />
+                  <Card title="Total Received Qty" value={pipelineCards.total_received_qty} />
+                  <Card title="Outstanding Pipeline Qty" value={pipelineCards.outstanding_pipeline_qty} />
+                  <Card title="Shipments In Transit" value={pipelineCards.shipments_in_transit} />
+                  <Card title="Awaiting Customs Clearance" value={pipelineCards.shipments_customs_clearance} />
+                  <Card title="Shipments Awaiting Receipt" value={pipelineCards.shipments_awaiting_receipt} />
+                  <Card title="Partially Received Shipments" value={pipelineCards.shipments_partially_received} />
+                </div>
+
+                <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-4 shadow-erp overflow-x-auto">
+                  <div className="text-lg font-bold mb-3">Pipeline Fulfilment Report</div>
+                  <table className="table text-sm">
+                    <thead>
+                      <tr>
+                        <th>Pipeline</th>
+                        <th>FY</th>
+                        <th>Supplier</th>
+                        <th>Product</th>
+                        <th className="text-right">Pipeline Qty</th>
+                        <th className="text-right">Shipped Qty</th>
+                        <th className="text-right">Received Qty</th>
+                        <th className="text-right">Accepted Qty</th>
+                        <th className="text-right">Rejected Qty</th>
+                        <th className="text-right">Outstanding Shipment</th>
+                        <th className="text-right">In-Transit Qty</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {fulfilmentReport.length === 0 ? (
+                        <tr>
+                          <td colSpan="11" className="text-center py-6 text-slate-500">
+                            No pipeline fulfilment records match the selected filters.
+                          </td>
+                        </tr>
+                      ) : (
+                        fulfilmentReport.map((r, i) => (
+                          <tr key={i}>
+                            <td className="font-medium">
+                              <Link to={`/purchase/procurement-pipelines/${r.pipeline_id}?mode=view`} className="text-brand-700 hover:underline">
+                                {r.pipeline_no}
+                              </Link>
+                            </td>
+                            <td>{r.financial_year}</td>
+                            <td>{r.supplier_name || "-"}</td>
+                            <td>{r.item_code} - {r.item_name}</td>
+                            <td className="text-right">{Number(r.pipeline_qty || 0).toLocaleString()} {r.uom}</td>
+                            <td className="text-right text-sky-700 font-medium">{Number(r.shipped_qty || 0).toLocaleString()}</td>
+                            <td className="text-right">{Number(r.received_qty || 0).toLocaleString()}</td>
+                            <td className="text-right text-emerald-700 font-medium">{Number(r.accepted_qty || 0).toLocaleString()}</td>
+                            <td className="text-right text-red-600">{Number(r.rejected_qty || 0).toLocaleString()}</td>
+                            <td className="text-right text-amber-700 font-semibold">{Number(r.outstanding_shipment_qty || 0).toLocaleString()}</td>
+                            <td className="text-right text-indigo-700 font-medium">{Number(r.in_transit_qty || 0).toLocaleString()}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-6">
                 <TwoSeriesLineChart
                   title="Month-wise Purchase Trend (Orders vs Purchases)"
                   data={monthTrend}

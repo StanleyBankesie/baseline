@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { Wallet, CheckCircle2, Clock, AlertTriangle, AlertCircle, ShieldAlert } from "lucide-react";
 import { toast } from "react-toastify";
 import { Link } from "react-router-dom";
 import { api } from "api/client";
@@ -248,7 +249,7 @@ export default function CustomerOutstandingReportPage({ backPath = "/finance", b
   };
 
   return (
-    <div className="space-y-6 p-4">
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section space-y-6">
       {/* Header */}
       <div className="flex justify-between items-center bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
         <div>
@@ -269,19 +270,31 @@ export default function CustomerOutstandingReportPage({ backPath = "/finance", b
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+      {/* KPI Cards - Application Standard */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {[
-          { label: "Total Outstanding", value: totals.total, color: "border-slate-500", text: "text-slate-800 dark:text-slate-100" },
-          { label: "Current (≤0d)", value: totals.current, color: "border-emerald-500", text: "text-emerald-700" },
-          { label: "1-30 Days", value: totals["1_30"], color: "border-yellow-400", text: "text-yellow-700" },
-          { label: "31-60 Days", value: totals["31_60"], color: "border-orange-500", text: "text-orange-700" },
-          { label: "61-90 Days", value: totals["61_90"], color: "border-red-500", text: "text-red-700" },
-          { label: ">90 Days (Critical)", value: totals.over_90, color: "border-rose-600", text: "text-rose-700 font-black" },
+          { label: "Total Outstanding", value: totals.total, icon: <Wallet size={18} />, iconBg: "bg-[#0E3646] text-white" },
+          { label: "Current (≤0d)", value: totals.current, icon: <CheckCircle2 size={18} />, iconBg: "bg-emerald-600 text-white" },
+          { label: "1-30 Days", value: totals["1_30"], icon: <Clock size={18} />, iconBg: "bg-sky-600 text-white" },
+          { label: "31-60 Days", value: totals["31_60"], icon: <AlertTriangle size={18} />, iconBg: "bg-amber-500 text-white" },
+          { label: "61-90 Days", value: totals["61_90"], icon: <AlertCircle size={18} />, iconBg: "bg-orange-600 text-white" },
+          { label: ">90 Days (Critical)", value: totals.over_90, icon: <ShieldAlert size={18} />, iconBg: "bg-rose-600 text-white" },
         ].map((k, i) => (
-          <div key={i} className={`bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border-l-4 ${k.color} border-y border-r border-slate-200 dark:border-slate-700`}>
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{k.label}</p>
-            <h3 className={`text-lg font-black mt-1 ${k.text}`}>₵{fmt(k.value)}</h3>
+          <div
+            key={i}
+            className="card p-5 flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm"
+          >
+            <div>
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                {k.label}
+              </p>
+              <p className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-1">
+                ₵{fmt(k.value)}
+              </p>
+            </div>
+            <div className={`p-3 rounded-full ${k.iconBg} shadow-sm shrink-0`}>
+              {k.icon}
+            </div>
           </div>
         ))}
       </div>
@@ -305,7 +318,7 @@ export default function CustomerOutstandingReportPage({ backPath = "/finance", b
                 onFocus={() => setShowAccountDropdown(true)}
               />
               {showAccountDropdown && (
-                <div className="absolute z-50 mt-1 w-64 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                <div className="absolute z-50 mt-1 w-64 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm max-h-48 overflow-y-auto">
                   <div 
                     className="px-3 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer border-b border-slate-100 dark:border-slate-700"
                     onClick={() => {

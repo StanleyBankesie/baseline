@@ -328,7 +328,7 @@ export default function PettyCashSetupSection() {
             <button
               type="submit"
               disabled={saving}
-              className="btn btn-success text-xs font-bold px-5 py-2.5 rounded-xl inline-flex items-center gap-2 shadow-sm disabled:opacity-50"
+              className="btn btn-primary text-xs font-bold px-5 py-2.5 rounded-xl inline-flex items-center gap-2 shadow-sm disabled:opacity-50"
             >
               <Save size={15} />
               <span>{saving ? "Saving Changes..." : "Save Settings"}</span>

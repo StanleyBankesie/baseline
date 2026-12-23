@@ -16,6 +16,7 @@ import {
   createPostedSalesVoucherForInvoiceTx,
 } from "../routes/sales.route.js";
 import { createDebitNoteForReturnApprovalTx } from "../routes/purchase.routes.js";
+import { recalculateImportShipmentReceiptStatusTx } from "./procurementPipeline.controller.js";
 
 const toNumber = (v, fallback = null) => {
   const n = Number(v);
@@ -2385,7 +2386,13 @@ export const performAction = async (req, res, next) => {
                 remarks: inv.remarks || null,
               });
 
-              await conn.commit();
+              if (grnRows[0]?.import_shipment_id) {
+              await recalculateImportShipmentReceiptStatusTx(
+                conn,
+                grnRows[0].import_shipment_id,
+              );
+            }
+            await conn.commit();
             }
           } catch (e) {
             console.error(
@@ -2614,6 +2621,16 @@ export const performAction = async (req, res, next) => {
           `UPDATE inv_goods_receipt_notes SET status = 'REVERSED' WHERE id = :id AND company_id = :companyId`,
           { id: instance.document_id, companyId: instance.company_id },
         );
+        const revGrn = await query(
+          `SELECT import_shipment_id FROM inv_goods_receipt_notes WHERE id = :id LIMIT 1`,
+          { id: instance.document_id },
+        ).catch(() => []);
+        if (revGrn?.[0]?.import_shipment_id) {
+          await recalculateImportShipmentReceiptStatusTx(
+            null,
+            revGrn[0].import_shipment_id,
+          ).catch(() => {});
+        }
       } else if (
         instance.document_type === "PAYMENT_VOUCHER" ||
         instance.document_type === "Payment Voucher" ||
@@ -2818,6 +2835,12 @@ export const performAction = async (req, res, next) => {
                 });
               }
             }
+            if (grnRows[0]?.import_shipment_id) {
+              await recalculateImportShipmentReceiptStatusTx(
+                conn,
+                grnRows[0].import_shipment_id,
+              );
+            }
             await conn.commit();
           } catch (err) {
             await conn.rollback();
@@ -2876,6 +2899,12 @@ export const performAction = async (req, res, next) => {
                   createdBy: null,
                 });
               }
+            }
+            if (grnRows[0]?.import_shipment_id) {
+              await recalculateImportShipmentReceiptStatusTx(
+                conn,
+                grnRows[0].import_shipment_id,
+              );
             }
             await conn.commit();
           } catch (err) {
@@ -2979,7 +3008,13 @@ export const performAction = async (req, res, next) => {
                 branchId,
                 branchIdsStr: header.branch_id,
               });
-              await conn.commit();
+              if (grnRows[0]?.import_shipment_id) {
+              await recalculateImportShipmentReceiptStatusTx(
+                conn,
+                grnRows[0].import_shipment_id,
+              );
+            }
+            await conn.commit();
             } catch (err) {
               await conn.rollback();
               throw err;
@@ -3023,7 +3058,13 @@ export const performAction = async (req, res, next) => {
                 branchId,
                 branchIdsStr: header.branch_id,
               });
-              await conn.commit();
+              if (grnRows[0]?.import_shipment_id) {
+              await recalculateImportShipmentReceiptStatusTx(
+                conn,
+                grnRows[0].import_shipment_id,
+              );
+            }
+            await conn.commit();
             } catch (err) {
               await conn.rollback();
               throw err;
@@ -3101,7 +3142,13 @@ export const performAction = async (req, res, next) => {
                   createdBy: null,
                 });
               }
-              await conn.commit();
+              if (grnRows[0]?.import_shipment_id) {
+              await recalculateImportShipmentReceiptStatusTx(
+                conn,
+                grnRows[0].import_shipment_id,
+              );
+            }
+            await conn.commit();
             } catch (err) {
               await conn.rollback();
               throw err;
@@ -3119,7 +3166,7 @@ export const performAction = async (req, res, next) => {
       ) {
         try {
           const grnRows = await query(
-            `SELECT id, status, branch_id, warehouse_id,
+            `SELECT id, status, branch_id, warehouse_id, import_shipment_id,
           created_at,
           u.username AS created_by_name
          FROM inv_goods_receipt_notes
@@ -3159,6 +3206,12 @@ export const performAction = async (req, res, next) => {
                   createdBy: null,
                 });
               }
+            }
+            if (grnRows[0]?.import_shipment_id) {
+              await recalculateImportShipmentReceiptStatusTx(
+                conn,
+                grnRows[0].import_shipment_id,
+              );
             }
             await conn.commit();
           } catch (err) {
@@ -3220,7 +3273,13 @@ export const performAction = async (req, res, next) => {
                     });
                   }
                 }
-                await conn.commit();
+                if (grnRows[0]?.import_shipment_id) {
+              await recalculateImportShipmentReceiptStatusTx(
+                conn,
+                grnRows[0].import_shipment_id,
+              );
+            }
+            await conn.commit();
               } catch (err) {
                 await conn.rollback();
                 throw err;
@@ -3279,7 +3338,13 @@ export const performAction = async (req, res, next) => {
                   });
                 }
               }
-              await conn.commit();
+              if (grnRows[0]?.import_shipment_id) {
+              await recalculateImportShipmentReceiptStatusTx(
+                conn,
+                grnRows[0].import_shipment_id,
+              );
+            }
+            await conn.commit();
             } catch (err) {
               await conn.rollback();
               throw err;
@@ -3322,7 +3387,13 @@ export const performAction = async (req, res, next) => {
                 warehouseId: verHdr.warehouse_id,
                 createdBy: null,
               });
-              await conn.commit();
+              if (grnRows[0]?.import_shipment_id) {
+              await recalculateImportShipmentReceiptStatusTx(
+                conn,
+                grnRows[0].import_shipment_id,
+              );
+            }
+            await conn.commit();
             } catch (err) {
               await conn.rollback();
               throw err;
@@ -3592,7 +3663,13 @@ export const performAction = async (req, res, next) => {
                   });
                 }
               }
-              await conn.commit();
+              if (grnRows[0]?.import_shipment_id) {
+              await recalculateImportShipmentReceiptStatusTx(
+                conn,
+                grnRows[0].import_shipment_id,
+              );
+            }
+            await conn.commit();
             } catch (err) {
               await conn.rollback();
               console.error("Stock Updation movement failed:", err);
@@ -3637,7 +3714,13 @@ export const performAction = async (req, res, next) => {
                 warehouseId,
                 createdBy: null,
               });
-              await conn.commit();
+              if (grnRows[0]?.import_shipment_id) {
+              await recalculateImportShipmentReceiptStatusTx(
+                conn,
+                grnRows[0].import_shipment_id,
+              );
+            }
+            await conn.commit();
             } catch (err) {
               await conn.rollback();
               console.error("Stock Verification movement failed:", err);

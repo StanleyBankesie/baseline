@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
+import { ArrowLeft, FileText, Plus, Save } from "lucide-react";
 
 import { api } from "api/client";
 import { renderHtmlToPdf } from "@/utils/pdfUtils.js";
@@ -3232,28 +3233,23 @@ export default function DebitNoteForm() {
   }
   if (isJV || isCN || isDN || isSV || isPV) {
     return (
-      <div className="space-y-4">
-        <div className="card">
-          <div className="card-header bg-brand text-white rounded-t-lg">
-            <div className="flex justify-between items-center text-white">
-              <div>
-                <h1 className="text-2xl font-bold dark:text-brand-300">
-                  {title}
-                </h1>
-                <p className="text-sm mt-1">
-                  Create a new voucher (double-entry enforced)
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => window.history.back()} className="btn-success">
-                  Back
-                </button>
-                {voucherStatus === "APPROVED" ? (
-                  <span className="px-2 py-1 rounded bg-green-500 text-white text-sm font-medium">
-                    Approved
-                  </span>
-                ) : null}
-              </div>
+      <div className="space-y-6">
+        {/* Canonical Application Page Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <button type="button" onClick={() => window.history.back()} className="btn btn-secondary inline-flex items-center gap-1.5"><ArrowLeft size={16} /> Back</button>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <FileText size={24} className="text-brand-900 dark:text-brand-400" />
+                {title}
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                {readOnly
+                  ? "Voucher details and double-entry postings (View Mode)"
+                  : isEdit
+                    ? "Edit voucher details and double-entry postings"
+                    : "Create a new voucher (double-entry enforced)"}
+              </p>
             </div>
           </div>
         </div>
@@ -3584,10 +3580,10 @@ export default function DebitNoteForm() {
                       {!readOnly && (
                         <button
                           type="button"
-                          className="btn-success"
+                          className="btn btn-primary btn-sm inline-flex items-center gap-1.5"
                           onClick={addLine}
                         >
-                          + Add Line
+                          <Plus size={15} /> Add Line
                         </button>
                       )}
                     </div>
@@ -3839,7 +3835,7 @@ export default function DebitNoteForm() {
                     <button
                       type="button"
                       onClick={() => window.history.back()}
-                      className="btn-success"
+                      className="btn btn-primary inline-flex items-center gap-1.5"
                     >
                       Back to List
                     </button>
@@ -3851,7 +3847,7 @@ export default function DebitNoteForm() {
                     </button>
                     <button
                       type="submit"
-                      className="btn-success"
+                      className="btn btn-primary inline-flex items-center gap-1.5"
                       disabled={
                         loading ||
                         readOnly ||

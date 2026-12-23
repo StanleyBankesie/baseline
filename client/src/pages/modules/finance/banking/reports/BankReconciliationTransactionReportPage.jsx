@@ -159,35 +159,39 @@ export default function BankReconciliationTransactionReportPage() {
   }
 
   return (
-    <div className="space-y-4 p-4">
-      <div className="flex justify-between items-center bg-brand p-4 text-white rounded-lg shadow-md">
-        <div>
-          <h1 className="text-2xl font-bold">Bank Reconciliation Report</h1>
-          <p className="text-sm opacity-90">
-            Detailed bank transactions and reconciliation status
-          </p>
+    <div className="w-full">
+      <div className="card p-6 space-y-6 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-700">
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => window.history.back()} className="btn btn-secondary inline-flex items-center gap-1.5">
+              ← Back
+            </button>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Bank Reconciliation Report</h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Detailed bank transactions and reconciliation status
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="btn btn-secondary btn-sm"
+            >
+              Print / PDF
+            </button>
+            <button
+              type="button"
+              onClick={exportToExcel}
+              className="btn btn-primary btn-sm"
+            >
+              Excel
+            </button>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <button onClick={() => window.history.back()} className="font-sans btn btn-sm btn-outline text-white border-white hover:bg-white/20"
-          >
-            Back to Finance
-          </button>
-          <button
-            onClick={handlePrint}
-            className="btn btn-sm bg-white/20 hover:bg-white/30 border-none text-white backdrop-blur-sm"
-          >
-            Print / PDF
-          </button>
-          <button
-            onClick={exportToExcel}
-            className="btn btn-sm bg-white/20 hover:bg-white/30 border-none text-white backdrop-blur-sm"
-          >
-            Excel
-          </button>
-        </div>
-      </div>
 
-      <div className="card bg-base-100 shadow-xl border border-slate-200">
+      <div className="card bg-base-100 shadow-sm border border-slate-200">
         <div className="card-body p-4">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
             <div className="form-control">
@@ -288,7 +292,7 @@ export default function BankReconciliationTransactionReportPage() {
         </div>
       </div>
 
-      <div className="card bg-base-100 shadow-xl border border-slate-200">
+      <div className="card bg-base-100 shadow-sm border border-slate-200">
         <div className="card-body p-0 overflow-x-auto">
           <table className="table table-zebra w-full">
             <thead className="bg-slate-50">
@@ -382,6 +386,7 @@ export default function BankReconciliationTransactionReportPage() {
         html={previewHtml}
         title="Bank Reconciliation Report"
       />
+      </div>
     </div>
   );
 }

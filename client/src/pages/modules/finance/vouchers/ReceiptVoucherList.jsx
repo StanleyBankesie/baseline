@@ -1,5 +1,5 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
-import { Send, X, Activity, Clock, CheckCircle2, Receipt , ArrowLeft, FileText } from "lucide-react";
+import { Send, X, Activity, Clock, CheckCircle2, Receipt, ArrowLeft, FileText, Eye, Pencil } from "lucide-react";
 /**
  * @fileoverview ReceiptVoucherList component.
  * Provides functionality for ReceiptVoucherList.
@@ -24,6 +24,7 @@ import { filterAndSort } from "@/utils/searchUtils.js";
 import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+import SwalModal from "@/components/common/SwalModal.jsx";
 
 
 function StatusBadge({ status }) {
@@ -1434,12 +1435,12 @@ export default function ReceiptVoucherList() {
                   <tr>
                     <SortableHeader label="Voucher No" sortKey="voucher_no" currentKey={sortKey} direction={sortDir} onToggle={toggle} />
                     <SortableHeader label="Date" sortKey="voucher_date" currentKey={sortKey} direction={sortDir} onToggle={toggle} />
-                    <SortableHeader label="Description" sortKey="description" currentKey={sortKey} direction={sortDir} onToggle={toggle} />
-                    <SortableHeader label="Amount" sortKey="total_amount" currentKey={sortKey} direction={sortDir} onToggle={toggle} className="text-right" />
-                    <SortableHeader label="Status" sortKey="status" currentKey={sortKey} direction={sortDir} onToggle={toggle} />
-                    <th className="text-right">Actions</th>
-                    {(isPAYV || isRV || isJV) && <SortableHeader label="Created By" sortKey="created_by_username" currentKey={sortKey} direction={sortDir} onToggle={toggle} />}
-                    {(isPAYV || isRV || isJV) && <SortableHeader label="Created Date" sortKey="created_at" currentKey={sortKey} direction={sortDir} onToggle={toggle} />}
+                    <SortableHeader label="Description" sortKey="description" currentKey={sortKey} direction={sortDir} onToggle={toggle} className="min-w-[280px] w-[32%]" />
+                    <SortableHeader label="Amount" sortKey="total_amount" currentKey={sortKey} direction={sortDir} onToggle={toggle} className="text-right" />
+                    <SortableHeader label="Status" sortKey="status" currentKey={sortKey} direction={sortDir} onToggle={toggle} />
+                    <th className="text-right">Actions</th>
+                    {(isPAYV || isRV || isJV) && <SortableHeader label="Created By" sortKey="created_by_username" currentKey={sortKey} direction={sortDir} onToggle={toggle} className="w-[88px] max-w-[96px] !px-2" />}
+                    {(isPAYV || isRV || isJV) && <SortableHeader label="Created Date" sortKey="created_at" currentKey={sortKey} direction={sortDir} onToggle={toggle} className="w-[96px] max-w-[104px] !px-2" />}
                   </tr>
                 </thead>
                 <tbody>
@@ -1452,65 +1453,59 @@ export default function ReceiptVoucherList() {
                         )}
                       </td>
                       <td>{new Date(v.voucher_date).toLocaleDateString()}</td>
-                      <td>{renderDescription(v)}</td>
-                      <td className="text-right font-medium">
-                        {`GH₵ ${Number(v.total_amount ?? v.amount ?? v.total_debit ?? v.total_credit ?? v.balanced_amount ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                      </td>
-                      <td>
-                        <StatusBadge status={v.status} />
-                      </td>
-                      <td className="py-2">
-                        <div className="flex items-center justify-end gap-2">
-                          {/* Slot 1: View */}
-                          <div className="min-w-[80px]">
-                            <Link
-                              to={`/finance/${basePath}/${v.id}?mode=view`}
-                              data-rbac-exempt="true"
-                              className="w-full inline-flex items-center justify-center px-4 py-1.5 text-sm font-medium text-slate-700 bg-slate-100 border border-slate-200 rounded-lg hover:bg-slate-200 transition-colors h-9"
-                            >
-                              View
-                            </Link>
-                          </div>
-
-                          {/* Slot 2: Edit */}
-                          <div className="min-w-[80px]">
-                            {canPerformAction("finance:vouchers", "edit") &&
-                            !isPV &&
-                            !["APPROVED", "POSTED"].includes(
-                              String(v.status || "").toUpperCase(),
-                            ) ? (
-                              <Link
-                                to={`/finance/${basePath}/${v.id}?mode=edit`}
-                                className="w-full inline-flex items-center justify-center px-4 py-1.5 text-sm font-medium text-slate-700 bg-slate-100 border border-slate-200 rounded-lg hover:bg-slate-200 transition-colors h-9"
-                              >
-                                Edit
-                              </Link>
-                            ) : (
-                              <div className="w-full h-9" />
-                            )}
-                          </div>
-
-                          {/* Slot 3: Print */}
-                          <div className="min-w-[80px]">
-                            {(isRV || isJV || isPAYV || isCV) ? (
-                              <ListPrintIconButton
-                                onClick={() => printVoucher(v.id)}
-                              />
-                            ) : (
-                              <div className="w-full h-9" />
-                            )}
-                          </div>
-
-                          {/* Slot 4: PDF */}
-                          <div className="min-w-[80px]">
-                            {(isRV || isJV || isPAYV || isCV) ? (
-                              <ListPdfIconButton
-                                onClick={() => downloadVoucherPdf(v.id)}
-                              />
-                            ) : (
-                              <div className="w-full h-9" />
-                            )}
-                          </div>
+                      <td className="min-w-[280px] w-[32%]">{renderDescription(v)}</td>
+                      <td className="text-right font-medium whitespace-nowrap">
+                        {`GH₵ ${Number(v.total_amount ?? v.amount ?? v.total_debit ?? v.total_credit ?? v.balanced_amount ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                      </td>
+                      <td>
+                        <StatusBadge status={v.status} />
+                      </td>
+                      <td className="py-2 actions-cell">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {/* Slot 1: View */}
+                          <Link
+                            to={`/finance/${basePath}/${v.id}?mode=view`}
+                            data-rbac-exempt="true"
+                            title="View"
+                            aria-label="View"
+                            className="list-doc-action-btn w-9 h-9 inline-flex items-center justify-center text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shrink-0"
+                          >
+                            <Eye className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden />
+                          </Link>
+
+                          {/* Slot 2: Edit */}
+                          {canPerformAction("finance:vouchers", "edit") &&
+                          !isPV &&
+                          !["APPROVED", "POSTED"].includes(
+                            String(v.status || "").toUpperCase(),
+                          ) ? (
+                            <Link
+                              to={`/finance/${basePath}/${v.id}?mode=edit`}
+                              title="Edit"
+                              aria-label="Edit"
+                              className="list-doc-action-btn w-9 h-9 inline-flex items-center justify-center text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors shrink-0"
+                            >
+                              <Pencil className="w-4 h-4 shrink-0" strokeWidth={2} aria-hidden />
+                            </Link>
+                          ) : null}
+
+                          {/* Slot 3: Print */}
+                          {(isRV || isJV || isPAYV || isCV) ? (
+                            <div className="w-9 shrink-0">
+                              <ListPrintIconButton
+                                onClick={() => printVoucher(v.id)}
+                              />
+                            </div>
+                          ) : null}
+
+                          {/* Slot 4: PDF */}
+                          {(isRV || isJV || isPAYV || isCV) ? (
+                            <div className="w-9 shrink-0">
+                              <ListPdfIconButton
+                                onClick={() => downloadVoucherPdf(v.id)}
+                              />
+                            </div>
+                          ) : null}
 
                           {/* Slot 5: Attachments */}
                           <div className="w-9">
@@ -1548,7 +1543,7 @@ export default function ReceiptVoucherList() {
                                   </div>
                                 ) : v.forwarded_to_username && !["RETURNED", "DRAFT"].includes(String(v.status || "").toUpperCase()) ? (
                                   <span className="list-approval-forwarded-pill">
-                                    Forwarded to {v.forwarded_to_username}
+                                    {`Forwarded to ${v.forwarded_to_username}`}
                                   </span>
                                 ) : (
                                   <button
@@ -1565,8 +1560,16 @@ export default function ReceiptVoucherList() {
                           </div>
                         </div>
                       </td>
-                      {(isPAYV || isRV || isJV) && <td className="py-2">{v.created_by_username || v.created_by_name || "-"}</td>}
-                      {(isPAYV || isRV || isJV) && <td className="py-2">{v.created_at ? new Date(v.created_at).toLocaleDateString() : "-"}</td>}
+                      {(isPAYV || isRV || isJV) && (
+                        <td className="py-2 !px-2 w-[88px] max-w-[96px] text-xs truncate grid-created-by-cell" title={v.created_by_username || v.created_by_name || "-"}>
+                          {v.created_by_username || v.created_by_name || "-"}
+                        </td>
+                      )}
+                      {(isPAYV || isRV || isJV) && (
+                        <td className="py-2 !px-2 w-[96px] max-w-[104px] text-xs whitespace-nowrap grid-created-date-cell">
+                          {v.created_at ? new Date(v.created_at).toLocaleDateString() : "-"}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -1577,9 +1580,9 @@ export default function ReceiptVoucherList() {
 )}
         </div>
       </div>
-      {showForwardModal ? (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 z-50 animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto sm:my-8 transition-all">
+      <SwalModal open={Boolean(showForwardModal)} onClose={() => setShowForwardModal(false)} width="32rem">
+
+ <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full shadow-2xl overflow-hidden transition-all">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-900 dark:text-brand-400 flex items-center justify-center font-bold flex-shrink-0 border border-brand-200/50 dark:border-brand-800/50">
@@ -1729,8 +1732,8 @@ export default function ReceiptVoucherList() {
               </button>
             </div>
           </div>
-        </div>
-      ) : null}
+      </SwalModal>
+
     </div>
   );
 }

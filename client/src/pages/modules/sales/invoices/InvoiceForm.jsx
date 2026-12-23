@@ -3,7 +3,8 @@
  * Provides functionality for InvoiceForm.
  */
 
-import React, { useEffect, useRef, useState, useMemo } from "react";
+import React, { useEffect, useRef, useState, useMemo } from "react";
+import { promptUnitConversionIfApplicable } from "@/utils/unitConversionPrompt.js";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { api } from "api/client";
 import { useUoms } from "@/hooks/useUoms";
@@ -1180,6 +1181,20 @@ export default function InvoiceForm() {
         tax_component_name:
           form.tax_component_name || prev.tax_component_name || "",
       }));
+      if (prod) {
+        promptUnitConversionIfApplicable({
+          itemId: prod.id,
+          item: prod,
+          defaultUom: String(prod?.uom || "") || defaultUomCode,
+        }).then((conv) => {
+          if (!conv) return;
+          setNewItem((prev) => ({
+            ...prev,
+            qty: conv.convertedQty,
+            uom: conv.targetUom,
+          }));
+        });
+      }
       if (value) {
         {
           const payload = {

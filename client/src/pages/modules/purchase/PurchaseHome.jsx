@@ -28,6 +28,7 @@ const PurchaseBillsList = React.lazy(() => import("./purchase-bills/PurchaseBill
 const PurchaseBillsForm = React.lazy(() => import("./purchase-bills/PurchaseBillsForm.jsx"));
 const SuppliersList = React.lazy(() => import("./suppliers/SuppliersList.jsx"));
 const SupplierForm = React.lazy(() => import("./suppliers/SupplierForm.jsx"));
+const ServiceSuppliersPage = React.lazy(() => import("./suppliers/ServiceSuppliersPage.jsx"));
 const ImportOrderTrackingReportPage = React.lazy(() => import("./reports/ImportOrderTrackingReportPage.jsx"));
 const LocalOrderTrackingReportPage = React.lazy(() => import("./reports/LocalOrderTrackingReportPage.jsx"));
 const PurchaseTrackingReportPage = React.lazy(() => import("./reports/PurchaseTrackingReportPage.jsx"));
@@ -51,6 +52,10 @@ const PurchaseReturnList = React.lazy(() => import("../inventory/purchase-return
 const PurchaseReturnForm = React.lazy(() => import("../inventory/purchase-returns/PurchaseReturnForm.jsx"));
 const PurchaseSetupPage = React.lazy(() => import("./setup/PurchaseSetupPage.jsx"));
 const PurchaseUploadPage = React.lazy(() => import("./PurchaseUploadPage.jsx"));
+const ProcurementPipelineList = React.lazy(() => import("./procurement-pipelines/ProcurementPipelineList.jsx"));
+const ProcurementPipelineForm = React.lazy(() => import("./procurement-pipelines/ProcurementPipelineForm.jsx"));
+const ImportShipmentList = React.lazy(() => import("./import-shipments/ImportShipmentList.jsx"));
+const ImportShipmentForm = React.lazy(() => import("./import-shipments/ImportShipmentForm.jsx"));
 
 function PurchaseFeaturePage({ title, description }) {
   return (
@@ -67,6 +72,42 @@ function PurchaseFeaturePage({ title, description }) {
 }
 
 export const purchaseSections = [
+  {
+    icon: "🌐",
+    title: "Pipeline Procurement & Imports",
+    features: [
+      {
+        name: "Procurement Pipelines",
+        path: "/purchase/procurement-pipelines",
+        actions: [
+          { label: "View", path: "/purchase/procurement-pipelines", type: "outline" },
+          { label: "New", path: "/purchase/procurement-pipelines/new", type: "primary" }
+        ],
+        description: "Prepare annual & periodic procurement pipelines for manufacturers",
+        icon: "🗂️",
+      },
+      {
+        name: "Import Shipments",
+        path: "/purchase/import-shipments",
+        actions: [
+          { label: "View", path: "/purchase/import-shipments", type: "outline" },
+          { label: "New", path: "/purchase/import-shipments/new", type: "primary" }
+        ],
+        description: "Track multi-batch international shipments against pipelines",
+        icon: "🚢",
+      },
+      {
+        name: "Material Receipt (Import GRN)",
+        path: "/inventory/grn-import",
+        actions: [
+          { label: "View", path: "/inventory/grn-import", type: "outline" },
+          { label: "New", path: "/inventory/grn-import/new", type: "primary" }
+        ],
+        description: "Receive import shipments into warehouse inventory",
+        icon: "📦",
+      },
+    ],
+  },
   {
     icon: "🛒",
     title: "Procurement",
@@ -258,14 +299,23 @@ export const purchaseSections = [
     title: "Master Data",
     features: [
       {
-        name: "Suppliers",
+        name: "Suppliers/Vendors",
         path: "/purchase/suppliers",
         actions: [
           { label: "View", path: "/purchase/suppliers", type: "outline" },
           { label: "New", path: "/purchase/suppliers/new", type: "primary" }
         ],
-        description: "Manage suppliers and contacts",
+        description: "Manage suppliers/vendors and contacts",
         icon: "🏭",
+      },
+      {
+        name: "Service Suppliers/Contractors",
+        path: "/purchase/service-suppliers",
+        actions: [
+          { label: "View", path: "/purchase/service-suppliers", type: "outline" }
+        ],
+        description: "Manage service suppliers and contractors",
+        icon: "🔧",
       },
       {
         name: "Setup",
@@ -643,6 +693,30 @@ export default function PurchaseHome() {
           path="purchase-orders-import/:id"
           element={<PurchaseOrdersImportForm />}
         />
+        <Route
+          path="procurement-pipelines"
+          element={<ProcurementPipelineList />}
+        />
+        <Route
+          path="procurement-pipelines/new"
+          element={<ProcurementPipelineForm />}
+        />
+        <Route
+          path="procurement-pipelines/:id"
+          element={<ProcurementPipelineForm />}
+        />
+        <Route
+          path="import-shipments"
+          element={<ImportShipmentList />}
+        />
+        <Route
+          path="import-shipments/new"
+          element={<ImportShipmentForm />}
+        />
+        <Route
+          path="import-shipments/:id"
+          element={<ImportShipmentForm />}
+        />
         <Route path="shipping-advice" element={<ShippingAdviceList />} />
         <Route path="shipping-advice/new" element={<ShippingAdviceForm />} />
         <Route path="shipping-advice/:id" element={<ShippingAdviceForm />} />
@@ -675,6 +749,7 @@ export default function PurchaseHome() {
         <Route path="suppliers" element={<SuppliersList />} />
         <Route path="suppliers/new" element={<SupplierForm />} />
         <Route path="suppliers/:id" element={<SupplierForm />} />
+        <Route path="service-suppliers" element={<ServiceSuppliersPage />} />
         <Route path="setup" element={<PurchaseSetupPage />} />
         <Route
           path="service-bills"
@@ -858,6 +933,28 @@ export default function PurchaseHome() {
 export const purchaseFeatures = [
   {
     module_key: "purchase",
+    label: "Procurement Pipelines",
+    path: "/purchase/procurement-pipelines",
+        actions: [
+          { label: "View", path: "/purchase/procurement-pipelines", type: "outline" },
+          { label: "New", path: "/purchase/procurement-pipelines/new", type: "primary" }
+        ],
+    type: "feature",
+    icon: "🗂️",
+  },
+  {
+    module_key: "purchase",
+    label: "Import Shipments",
+    path: "/purchase/import-shipments",
+        actions: [
+          { label: "View", path: "/purchase/import-shipments", type: "outline" },
+          { label: "New", path: "/purchase/import-shipments/new", type: "primary" }
+        ],
+    type: "feature",
+    icon: "🚢",
+  },
+  {
+    module_key: "purchase",
     label: "Purchase Requisition",
     path: "/purchase/general-requisitions",
         actions: [
@@ -990,7 +1087,7 @@ export const purchaseFeatures = [
   },
   {
     module_key: "purchase",
-    label: "Suppliers",
+    label: "Suppliers/Vendors",
     path: "/purchase/suppliers",
         actions: [
           { label: "View", path: "/purchase/suppliers", type: "outline" },
@@ -998,6 +1095,16 @@ export const purchaseFeatures = [
         ],
     type: "feature",
     icon: "🏭",
+  },
+  {
+    module_key: "purchase",
+    label: "Service Suppliers/Contractors",
+    path: "/purchase/service-suppliers",
+        actions: [
+          { label: "View", path: "/purchase/service-suppliers", type: "outline" }
+        ],
+    type: "feature",
+    icon: "🔧",
   },
   {
     module_key: "purchase",

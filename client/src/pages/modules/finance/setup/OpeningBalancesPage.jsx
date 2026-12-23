@@ -421,7 +421,7 @@ export default function OpeningBalancesPage() {
 
   if (accessAllowed === false) {
     return (
-      <div className="p-8 text-center max-w-lg mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl mt-12 space-y-4">
+      <div className="p-8 text-center max-w-lg mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm mt-12 space-y-4">
         <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
         <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Access Restricted</h2>
         <p className="text-sm text-slate-600 dark:text-slate-400">
@@ -435,15 +435,15 @@ export default function OpeningBalancesPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section space-y-4 w-full">
       {/* Header Banner */}
-      <div className="card shadow-md">
-        <div className="card-header bg-brand text-white rounded-t-lg p-5">
+      <div className="card shadow-sm">
+        <div className="card-header bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 rounded-t-xl px-6 py-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <Link
                 to="/finance?section=Accounting%20Setup"
-                className="inline-flex items-center gap-1.5 text-xs text-white/80 hover:text-white transition-colors mb-2"
+                className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover: transition-colors mb-2"
               >
                 <ArrowLeft size={14} /> Back to Accounting Setup
               </Link>
@@ -458,7 +458,7 @@ export default function OpeningBalancesPage() {
             {/* Action Buttons */}
             <div className="flex flex-wrap items-center gap-2">
               <button
-                className="px-3.5 py-2 text-xs font-semibold bg-white/20 hover:bg-white/30 text-white rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                className="px-3.5 py-2 text-xs font-semibold btn btn-secondary rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-50"
                 onClick={() => downloadTemplate()}
                 disabled={!selectedFyId}
               >
@@ -479,7 +479,7 @@ export default function OpeningBalancesPage() {
                 <Upload size={14} /> Import Excel
               </button>
               <button
-                className="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-50 shadow-md"
+                className="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors flex items-center gap-1.5 disabled:opacity-50 shadow-sm"
                 onClick={saveAll}
                 disabled={saving || !selectedFyId}
               >
@@ -603,7 +603,7 @@ export default function OpeningBalancesPage() {
       </div>
 
       {/* Main Table */}
-      <div className="card shadow-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div className="card shadow-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="table w-full">
             <thead>

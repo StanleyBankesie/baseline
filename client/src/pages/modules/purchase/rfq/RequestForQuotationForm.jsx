@@ -3,7 +3,8 @@
  * Provides functionality for RequestForQuotationForm.
  */
 
-import React, { useEffect, useState, useMemo, useRef } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
+import { promptUnitConversionIfApplicable } from "@/utils/unitConversionPrompt.js";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { api } from "api/client";
 import { format } from "date-fns";
@@ -160,6 +161,23 @@ export default function RequestForQuotationForm() {
         uom: selectedItem.uom || "PCS",
       };
       setItems(newItems);
+      promptUnitConversionIfApplicable({
+        itemId: selectedItem.id,
+        item: selectedItem,
+        defaultUom: selectedItem.uom || "PCS",
+      }).then((conv) => {
+        if (!conv) return;
+        setItems((prev) => {
+          const next = [...prev];
+          if (!next[index]) return prev;
+          next[index] = {
+            ...next[index],
+            qty: conv.convertedQty,
+            uom: conv.targetUom,
+          };
+          return next;
+        });
+      });
     }
   };
 

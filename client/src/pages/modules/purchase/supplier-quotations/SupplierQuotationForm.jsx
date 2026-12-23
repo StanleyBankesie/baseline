@@ -3,7 +3,8 @@
  * Provides functionality for SupplierQuotationForm.
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { promptUnitConversionIfApplicable } from "@/utils/unitConversionPrompt.js";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { api } from "api/client";
@@ -440,6 +441,16 @@ export default function SupplierQuotationForm() {
       updatedItems[index].tax_mode = formData.tax_mode || "EXCLUSIVE";
       updatedItems[index].tax_code_id = formData.tax_code_id || updatedItems[index].tax_code_id || "";
       updatedItems[index].tax_rate = formData.tax_rate !== undefined ? formData.tax_rate : (updatedItems[index].tax_rate || 0);
+      if (item) {
+        promptUnitConversionIfApplicable({
+          itemId: item.id,
+          item,
+          defaultUom: item.uom || "PCS",
+        }).then((conv) => {
+          if (!conv) return;
+          handleItemChange(index, "qty", conv.convertedQty);
+        });
+      }
     }
 
     if (field === "qty" || field === "unit_price" || field === "tax_code_id") {

@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
+import { ArrowLeft, BookOpen, Plus, Printer, Save } from "lucide-react";
 
 import { api } from "api/client";
 import { renderHtmlToPdf } from "@/utils/pdfUtils.js";
@@ -2988,42 +2989,41 @@ export default function JournalVoucherForm() {
   }
   if (isJV || isCN || isDN || isSV || isPV) {
     return (
-      <div className="space-y-4">
-        <div className="card">
-          <div className="card-header bg-brand text-white rounded-t-lg">
-            <div className="flex justify-between items-center text-white">
-              <div>
-                <h1 className="text-2xl font-bold dark:text-brand-300">
-                  {readOnly && voucherNoPreview ? `${title}: ${voucherNoPreview}` : title}
-                </h1>
-                <p className="text-sm mt-1 text-white/90">
-                  {readOnly
-                    ? "Journal Voucher details and double-entry postings (View Mode)"
-                    : isEdit
-                      ? "Edit voucher details and double-entry postings"
-                      : "Create a new voucher (double-entry enforced)"}
-                </p>
-              </div>
-              <div className="flex gap-2 items-center">
-                {readOnly && (
-                  <button
-                    type="button"
-                    onClick={handleDownloadVoucherPdf}
-                    className="px-3 py-1.5 rounded bg-white text-brand font-medium text-sm hover:bg-slate-100 flex items-center gap-1 shadow-sm"
-                  >
-                    <span>📄</span> Print / PDF
-                  </button>
-                )}
-                <button onClick={() => window.history.back()} className="btn-success">
-                  Back
-                </button>
-                {voucherStatus ? (
-                  <span className={`px-2.5 py-1 rounded text-white text-xs font-semibold uppercase tracking-wider ${voucherStatus === 'APPROVED' ? 'bg-emerald-600' : voucherStatus === 'POSTED' ? 'bg-blue-600' : 'bg-slate-600'}`}>
-                    {voucherStatus}
-                  </span>
-                ) : null}
-              </div>
+      <div className="space-y-6">
+        {/* Canonical Application Page Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => window.history.back()}
+              className="btn btn-secondary inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft size={16} /> Back
+            </button>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <BookOpen size={24} className="text-brand-900 dark:text-brand-400" />
+                {readOnly && voucherNoPreview ? `${title}: ${voucherNoPreview}` : title}
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                {readOnly
+                  ? "Journal Voucher details and double-entry postings (View Mode)"
+                  : isEdit
+                    ? "Edit voucher details and double-entry postings"
+                    : "Create a new voucher (double-entry enforced)"}
+              </p>
             </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {readOnly && (
+              <button
+                type="button"
+                onClick={handleDownloadVoucherPdf}
+                className="btn btn-secondary inline-flex items-center gap-1.5"
+              >
+                <Printer size={15} /> Print / PDF
+              </button>
+            )}
           </div>
         </div>
 
@@ -3071,18 +3071,7 @@ export default function JournalVoucherForm() {
                     disabled={readOnly || (isEdit && !hasExceptional("DOCUMENT.EDIT_DATE"))}
                   />
                 </div>
-                {isJV && (
-                  <div className="md:col-span-3">
-                    <label className="label">Narration</label>
-                    <input
-                      className="input"
-                      value={narration}
-                      onChange={(e) => setNarration(e.target.value)}
-                      placeholder="Optional narration"
-                      disabled={readOnly}
-                    />
-                  </div>
-                )}
+
                 {(isPAYV || isRV || isCV || isSV || isPV) && (
                   <div className="md:col-span-3">
                     <label className="label font-semibold text-brand">
@@ -3267,10 +3256,10 @@ export default function JournalVoucherForm() {
                       {!readOnly && (
                         <button
                           type="button"
-                          className="btn-success"
+                          className="btn btn-primary btn-sm inline-flex items-center gap-1.5"
                           onClick={addLine}
                         >
-                          + Add Line
+                          <Plus size={15} /> Add Line
                         </button>
                       )}
                     </div>
@@ -3609,25 +3598,26 @@ export default function JournalVoucherForm() {
                     <button
                       type="button"
                       onClick={() => window.history.back()}
-                      className="btn-success"
+                      className="btn btn-secondary"
                     >
                       Back to List
                     </button>
                   </>
                 ) : (
                   <>
-                    <button onClick={() => window.history.back()} type="button" className="btn-secondary">
+                    <button onClick={() => window.history.back()} type="button" className="btn btn-secondary">
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="btn-success"
+                      className="btn btn-primary inline-flex items-center gap-1.5"
                       disabled={
                         loading ||
                         readOnly ||
                         (!(isPAYV && paymentType === "DIRECT") && !balanced)
                       }
                     >
+                      <Save size={15} />
                       {loading ? "Saving..." : "Save Voucher"}
                     </button>
                   </>

@@ -729,7 +729,7 @@ export default function GRNImportList() {
                               </div>
                             ) : g.forwarded_to_username && !["RETURNED", "DRAFT"].includes(String(g.status || "").toUpperCase()) ? (
                               <span className="w-full inline-flex items-center justify-center px-4 py-1.5 text-sm font-medium rounded-lg bg-amber-500 text-white whitespace-nowrap overflow-hidden text-ellipsis h-9">
-                                Forwarded to {g.forwarded_to_username}
+                                {`Forwarded to ${g.forwarded_to_username}`}
                               </span>
                             ) : (
                               <button

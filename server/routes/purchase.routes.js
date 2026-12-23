@@ -53,6 +53,35 @@ import {
   createPortClearance,
   updatePortClearance,
 } from "../controllers/purchase.controller.js";
+import {
+  getNextPipelineNo,
+  listPipelines,
+  getPipelineById,
+  createPipeline,
+  updatePipeline,
+  submitPipeline,
+  updatePipelineStatus,
+  getNextImportShipmentNo,
+  listImportShipments,
+  getImportShipmentById,
+  createImportShipment,
+  updateImportShipment,
+  cancelImportShipment,
+  getPipelineFulfilmentReport,
+  fetchPipelineDashboardAndReport,
+  listPurchasePorts,
+  createPurchasePort,
+  updatePurchasePort,
+  deletePurchasePort,
+  listPurchaseCountries,
+  createPurchaseCountry,
+  updatePurchaseCountry,
+  deletePurchaseCountry,
+  listPurchaseShippingAgents,
+  createPurchaseShippingAgent,
+  updatePurchaseShippingAgent,
+  deletePurchaseShippingAgent,
+} from "../controllers/procurementPipeline.controller.js";
 
 import {
   getNextNumericCode,
@@ -2635,16 +2664,24 @@ async function postDirectPurchasePaymentVoucherTx(
   };
 }
 
+async function ensurePurSetupDueDaysColumn() {
+  if (!(await hasColumn("pur_setup", "default_due_days"))) {
+    await query(
+      "ALTER TABLE pur_setup ADD COLUMN default_due_days INT NULL DEFAULT NULL",
+    );
+  }
+}
+
 router.get(
   "/setup",
   requireAuth,
   requireCompanyScope,
-  requirePermission("PURCHASE.SETUP.VIEW"),
   async (req, res, next) => {
     try {
       const { companyId = null } = req.scope || {};
+      await ensurePurSetupDueDaysColumn();
       const [rows] = await pool.query(
-        "SELECT freight_account_id, other_charges_account_id FROM pur_setup WHERE company_id = ? LIMIT 1",
+        "SELECT freight_account_id, other_charges_account_id, default_due_days FROM pur_setup WHERE company_id = ? LIMIT 1",
         [companyId],
       );
       if (rows && rows.length > 0) {
@@ -2666,20 +2703,38 @@ router.put(
   async (req, res, next) => {
     try {
       const { companyId = null } = req.scope || {};
-      const { freight_account_id, other_charges_account_id } = req.body;
+      await ensurePurSetupDueDaysColumn();
+      const { freight_account_id, other_charges_account_id, default_due_days } =
+        req.body;
+      const dueDaysVal =
+        default_due_days === "" ||
+        default_due_days === null ||
+        default_due_days === undefined
+          ? null
+          : Math.max(0, Math.trunc(Number(default_due_days) || 0));
       const [existing] = await pool.query(
-        "SELECT id FROM pur_setup WHERE company_id = ? LIMIT 1",
+        "SELECT company_id FROM pur_setup WHERE company_id = ? LIMIT 1",
         [companyId],
       );
       if (existing && existing.length > 0) {
         await pool.query(
-          "UPDATE pur_setup SET freight_account_id = ?, other_charges_account_id = ? WHERE company_id = ?",
-          [freight_account_id || null, other_charges_account_id || null],
+          "UPDATE pur_setup SET freight_account_id = ?, other_charges_account_id = ?, default_due_days = ? WHERE company_id = ?",
+          [
+            freight_account_id || null,
+            other_charges_account_id || null,
+            dueDaysVal,
+            companyId,
+          ],
         );
       } else {
         await pool.query(
-          "INSERT INTO pur_setup (company_id, freight_account_id, other_charges_account_id) VALUES (?, ?, ?)",
-          [freight_account_id || null, other_charges_account_id || null],
+          "INSERT INTO pur_setup (company_id, freight_account_id, other_charges_account_id, default_due_days) VALUES (?, ?, ?, ?)",
+          [
+            companyId,
+            freight_account_id || null,
+            other_charges_account_id || null,
+            dueDaysVal,
+          ],
         );
       }
       res.json({ message: "Setup updated" });
@@ -6781,6 +6836,37 @@ router.put(
   },
 );
 
+router.delete(
+  "/suppliers/:id",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PURCHASE.RFQ.MANAGE"),
+  async (req, res, next) => {
+    try {
+      const { companyId = null } = req.scope || {};
+      const id = toNumber(req.params.id);
+      if (!id) throw httpError(400, "VALIDATION_ERROR", "Invalid id");
+      await query(
+        `DELETE FROM pur_suppliers WHERE id = :id AND company_id = :companyId`,
+        { id, companyId },
+      );
+      res.json({ ok: true });
+    } catch (err) {
+      if (err?.code === "ER_ROW_IS_REFERENCED_2" || err?.errno === 1451) {
+        return next(
+          httpError(
+            409,
+            "SUPPLIER_IN_USE",
+            "Cannot delete supplier because it is referenced by existing records. Set it to inactive instead.",
+          ),
+        );
+      }
+      next(err);
+    }
+  },
+);
+
 // --- RFQs ---
 
 router.get(
@@ -10607,6 +10693,18 @@ router.post(
       const supplierId = toNumber(body.supplier_id);
       const poId = toNumber(body.po_id);
       const grnId = toNumber(body.grn_id);
+      let pipelineId = toNumber(body.pipeline_id) || null;
+      let importShipmentId = toNumber(body.import_shipment_id) || null;
+      if (grnId && (!pipelineId || !importShipmentId)) {
+        const [grnRef] = await conn.execute(
+          `SELECT pipeline_id, import_shipment_id FROM inv_goods_receipt_notes WHERE id = :grnId LIMIT 1`,
+          { grnId },
+        );
+        if (grnRef?.[0]) {
+          pipelineId = pipelineId || toNumber(grnRef[0].pipeline_id) || null;
+          importShipmentId = importShipmentId || toNumber(grnRef[0].import_shipment_id) || null;
+        }
+      }
       const status = body.status || "DRAFT";
       const createdBy = req.user?.sub ? Number(req.user.sub) : null;
 
@@ -10678,14 +10776,14 @@ router.post(
       const [hdr] = await conn.execute(
         `
         INSERT INTO pur_bills
-          (company_id, branch_id, bill_no, bill_date, supplier_id, po_id, grn_id, bill_type, 
+          (company_id, branch_id, bill_no, bill_date, supplier_id, po_id, pipeline_id, import_shipment_id, grn_id, bill_type, 
            due_date, currency_id, exchange_rate, payment_terms,
            total_amount, discount_amount, tax_amount, freight_charges, other_charges, net_amount, 
            status, created_by, cost_center_id)
         VALUES
-          (:companyId, :branchId, :billNo, :billDate, :supplierId, :poId, :grnId, :billType,
+          (:companyId, :branchId, :billNo, :billDate, :supplierId, :poId, :pipelineId, :importShipmentId, :grnId, :billType,
            :dueDate, :currencyId, :exchangeRate, :paymentTerms,
-           :totalAmount, :discountAmount, :taxAmount, :freightCharges, :otherCharges, :netAmount,
+           :totalAmount, :discountAmount, :taxAmount, :freightCharges, :other_charges, :netAmount,
            :status, :createdBy, :costCenterId)
         `,
         {
@@ -10695,6 +10793,8 @@ router.post(
           billDate,
           supplierId,
           poId: poId || null,
+          pipelineId: pipelineId || null,
+          importShipmentId: importShipmentId || null,
           grnId: grnId || null,
           billType,
           dueDate,
@@ -10795,6 +10895,18 @@ router.put(
       const supplierId = toNumber(body.supplier_id);
       const poId = toNumber(body.po_id);
       const grnId = toNumber(body.grn_id);
+      let pipelineId = toNumber(body.pipeline_id) || null;
+      let importShipmentId = toNumber(body.import_shipment_id) || null;
+      if (grnId && (!pipelineId || !importShipmentId)) {
+        const [grnRef] = await conn.execute(
+          `SELECT pipeline_id, import_shipment_id FROM inv_goods_receipt_notes WHERE id = :grnId LIMIT 1`,
+          { grnId },
+        );
+        if (grnRef?.[0]) {
+          pipelineId = pipelineId || toNumber(grnRef[0].pipeline_id) || null;
+          importShipmentId = importShipmentId || toNumber(grnRef[0].import_shipment_id) || null;
+        }
+      }
       const billType = body.bill_type
         ? String(body.bill_type).toUpperCase()
         : "LOCAL";
@@ -10871,6 +10983,8 @@ router.put(
         SET bill_date = :billDate,
             supplier_id = :supplierId,
             po_id = :poId,
+            pipeline_id = :pipelineId,
+            import_shipment_id = :importShipmentId,
             grn_id = :grnId,
             bill_type = :billType,
             due_date = :dueDate,
@@ -10894,6 +11008,8 @@ router.put(
           billDate,
           supplierId,
           poId: poId || null,
+          pipelineId: pipelineId || null,
+          importShipmentId: importShipmentId || null,
           grnId: grnId || null,
           billType,
           dueDate,
@@ -11203,10 +11319,18 @@ router.get(
         },
       ).catch(() => []);
 
+      const pipelineMetrics = await fetchPipelineDashboardAndReport({
+        companyId,
+        branchIdsStr,
+        filters: req.query || {},
+      }).catch(() => ({ pipeline_cards: {}, fulfilment_report: [] }));
+
       res.json({
         cards,
         month_wise_trend: monthWiseTrend,
         top_suppliers: topSupplierRows,
+        pipeline_cards: pipelineMetrics.pipeline_cards || {},
+        fulfilment_report: pipelineMetrics.fulfilment_report || [],
       });
     } catch (err) {
       next(err);
@@ -11914,6 +12038,230 @@ router.post(
       if (conn) conn.release();
     }
   }
+);
+
+// --- PROCUREMENT PIPELINES ---
+router.get(
+  "/pipelines/next-no",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PURCHASE.ORDER.VIEW"),
+  getNextPipelineNo,
+);
+
+router.get(
+  "/pipelines/fulfilment-report",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PURCHASE.ORDER.VIEW"),
+  getPipelineFulfilmentReport,
+);
+
+router.get(
+  "/pipelines",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PURCHASE.ORDER.VIEW"),
+  listPipelines,
+);
+
+router.get(
+  "/pipelines/:id",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PURCHASE.ORDER.VIEW"),
+  getPipelineById,
+);
+
+router.post(
+  "/pipelines",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PURCHASE.ORDER.MANAGE"),
+  createPipeline,
+);
+
+router.put(
+  "/pipelines/:id",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PURCHASE.ORDER.MANAGE"),
+  updatePipeline,
+);
+
+router.post(
+  "/pipelines/:id/submit",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PURCHASE.ORDER.MANAGE"),
+  submitPipeline,
+);
+
+router.post(
+  "/pipelines/:id/status",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PURCHASE.ORDER.MANAGE"),
+  updatePipelineStatus,
+);
+
+// --- IMPORT SHIPMENTS ---
+router.get(
+  "/import-shipments/next-no",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PURCHASE.ORDER.VIEW"),
+  getNextImportShipmentNo,
+);
+
+router.get(
+  "/import-shipments",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PURCHASE.ORDER.VIEW"),
+  listImportShipments,
+);
+
+router.get(
+  "/import-shipments/:id",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PURCHASE.ORDER.VIEW"),
+  getImportShipmentById,
+);
+
+router.post(
+  "/import-shipments",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PURCHASE.ORDER.MANAGE"),
+  createImportShipment,
+);
+
+router.put(
+  "/import-shipments/:id",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PURCHASE.ORDER.MANAGE"),
+  updateImportShipment,
+);
+
+router.post(
+  "/import-shipments/:id/cancel",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PURCHASE.ORDER.MANAGE"),
+  cancelImportShipment,
+);
+
+// --- PURCHASE SETUP: PORTS OF LOADING & DESTINATION ---
+router.get(
+  "/ports",
+  requireAuth,
+  requireCompanyScope,
+  listPurchasePorts,
+);
+
+router.post(
+  "/ports",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PURCHASE.SETUP.EDIT"),
+  createPurchasePort,
+);
+
+router.put(
+  "/ports/:id",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PURCHASE.SETUP.EDIT"),
+  updatePurchasePort,
+);
+
+router.delete(
+  "/ports/:id",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PURCHASE.SETUP.EDIT"),
+  deletePurchasePort,
+);
+
+// --- PURCHASE SETUP: COUNTRIES OF ORIGIN ---
+router.get(
+  "/countries",
+  requireAuth,
+  requireCompanyScope,
+  listPurchaseCountries,
+);
+
+router.post(
+  "/countries",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PURCHASE.SETUP.EDIT"),
+  createPurchaseCountry,
+);
+
+router.put(
+  "/countries/:id",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PURCHASE.SETUP.EDIT"),
+  updatePurchaseCountry,
+);
+
+router.delete(
+  "/countries/:id",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PURCHASE.SETUP.EDIT"),
+  deletePurchaseCountry,
+);
+
+// --- PURCHASE SETUP: SHIPPING AGENTS / FREIGHT FORWARDERS ---
+router.get(
+  "/shipping-agents",
+  requireAuth,
+  requireCompanyScope,
+  listPurchaseShippingAgents,
+);
+
+router.post(
+  "/shipping-agents",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PURCHASE.SETUP.EDIT"),
+  createPurchaseShippingAgent,
+);
+
+router.put(
+  "/shipping-agents/:id",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PURCHASE.SETUP.EDIT"),
+  updatePurchaseShippingAgent,
+);
+
+router.delete(
+  "/shipping-agents/:id",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("PURCHASE.SETUP.EDIT"),
+  deletePurchaseShippingAgent,
 );
 
 export default router;

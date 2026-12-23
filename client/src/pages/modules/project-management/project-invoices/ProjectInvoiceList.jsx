@@ -1548,7 +1548,7 @@ export default function ProjectInvoiceList() {
 
                               <span className="list-approval-forwarded-pill">
 
-                                Forwarded to {inv.forwarded_to_username || "Approver"}
+                                {`Forwarded to ${inv.forwarded_to_username || "Approver"}`}
 
                               </span>
 

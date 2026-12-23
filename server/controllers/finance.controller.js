@@ -1893,43 +1893,51 @@ export const deleteAccount = async (req, res, next) => {
  */
 export const getAccountBalance = async (req, res, next) => {
   try {
-    const companyId = req.scope.companyId;
+    res.setHeader("Cache-Control", "no-store");
+    const { companyId, branchId = null, branchIdsStr = "" } = req.scope || {};
     const id = Number(req.params.id || 0);
     if (!id) return next(httpError(400, "VALIDATION_ERROR", "Invalid ID"));
 
-    const rows = await query(
-      "SELECT id, code, name, balance_type FROM fin_accounts WHERE id = :id AND (company_id = :companyId OR company_id IS NULL) LIMIT 1",
-      { id, companyId },
-    );
+    const [rows, initObRows, ledgerResult] = await Promise.all([
+      query(
+        "SELECT id, code, name, balance_type FROM fin_accounts WHERE id = :id AND (company_id = :companyId OR company_id IS NULL) LIMIT 1",
+        { id, companyId },
+      ),
+      query(
+        `SELECT COALESCE(SUM((ob.opening_debit - ob.opening_credit) * COALESCE(ob.exchange_rate, 1.000000)), 0) AS init_ob
+           FROM fin_account_opening_balances ob
+          WHERE ob.company_id = :companyId
+            AND ob.account_id = :id
+            AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(ob.branch_id, :branchIdsStr)) OR ob.branch_id IS NULL)`,
+        { id, companyId, branchId, branchIdsStr },
+      ).catch(() => [{ init_ob: 0 }]),
+      query(
+        `SELECT COALESCE(SUM(vl.debit - vl.credit), 0) AS ledger_balance
+           FROM fin_voucher_lines vl
+           INNER JOIN fin_vouchers v ON v.id = vl.voucher_id
+          WHERE vl.account_id = :id
+            AND (v.company_id = :companyId OR :companyId IS NULL)
+            AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(v.branch_id, :branchIdsStr)) OR v.branch_id IS NULL)
+            AND COALESCE(v.status, 'DRAFT') NOT IN ('REVERSED', 'CANCELLED')`,
+        { id, companyId, branchId, branchIdsStr },
+      ).catch(() => [{ ledger_balance: 0 }]),
+    ]);
+
     const account = rows?.[0];
     if (!account) return next(httpError(404, "NOT_FOUND", "Account not found"));
 
-    // Check fin_account_balances or general ledger
-    const balRows = await query(
-      "SELECT balance_amount FROM fin_account_balances WHERE account_id = :id AND (company_id = :companyId OR company_id IS NULL) LIMIT 1",
-      { id, companyId }
-    ).catch(() => []);
-
-    // Calculate current balance from general ledger (voucher lines)
-    const ledgerResult = await query(
-      `SELECT 
-        COALESCE(SUM(vl.debit), 0) - COALESCE(SUM(vl.credit), 0) AS ledger_balance
-       FROM fin_voucher_lines vl
-       INNER JOIN fin_vouchers v ON v.id = vl.voucher_id
-       WHERE vl.account_id = :id 
-         AND (v.company_id = :companyId OR :companyId IS NULL)
-         AND v.status IN ('POSTED', 'APPROVED')`,
-      { id, companyId },
-    ).catch(() => [{ ledger_balance: 0 }]);
-
+    const openingBalance = Number(initObRows?.[0]?.init_ob || 0);
     const ledgerBalance = Number(ledgerResult?.[0]?.ledger_balance || 0);
-    const cachedBalance = balRows?.[0]?.balance_amount != null ? Number(balRows[0].balance_amount) : null;
-    const currentBalance = cachedBalance != null ? cachedBalance : ledgerBalance;
+    const currentNet = openingBalance + ledgerBalance;
+    const currentBalance = Math.abs(currentNet);
 
     res.json({
       ...account,
       balance: currentBalance,
-      opening_balance: cachedBalance != null ? cachedBalance - ledgerBalance : 0,
+      net_balance: currentNet,
+      current_balance: currentBalance,
+      current_balance_type: currentNet >= 0 ? "DEBIT" : "CREDIT",
+      opening_balance: openingBalance,
       ledger_movement: ledgerBalance,
     });
   } catch (e) {

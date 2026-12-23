@@ -151,31 +151,42 @@ export default function UnitConversionsList() {
       {/* Metric Stats Cards Carousel */}
       {/* Metric Stats Cards */}
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
-        {[
-          {
-            label: "Active UOM Conversions",
-            val: (conversions || []).filter((x) => x.status === "ACTIVE" || x.status === "IN_PROGRESS" || x.status === "OPEN").length,
-            icon: <Activity size={20} className="stroke-[2.5]" />,
-            color: "bg-sky-600 dark:bg-sky-500 text-white",
-          },
-          {
-            label: "Total UOM Conversions",
-            val: (conversions || []).length,
-            icon: <Scale size={20} className="stroke-[2.5]" />,
-            color: "bg-brand-900 dark:bg-brand-700 text-white",
-          },
-          {
-            label: "Pending UOM Conversions",
-            val: (conversions || []).filter((x) => x.status === "PENDING" || x.status === "DRAFT" || x.status === "SUBMITTED" || x.status === "PENDING_APPROVAL").length,
-            icon: <Clock size={20} className="stroke-[2.5]" />,
-            color: "bg-amber-500 text-white",
-          },
-          {
-            label: "Completed UOM Conversions",
-            val: (conversions || []).filter((x) => x.status === "COMPLETED" || x.status === "APPROVED" || x.status === "CLOSED" || x.status === "POSTED").length,
-            icon: <CheckCircle2 size={20} className="stroke-[2.5]" />,
-            color: "bg-emerald-600 text-white",
-          },
+        {[
+          {
+            label: "Total Conversions",
+            val: (conversions || []).length,
+            icon: <Scale size={20} className="stroke-[2.5]" />,
+            color: "bg-brand-900 dark:bg-brand-700 text-white",
+          },
+          {
+            label: "Active Rules",
+            val: (conversions || []).filter(
+              (x) => Number(x.is_active) === 1 || x.is_active === true,
+            ).length,
+            icon: <CheckCircle2 size={20} className="stroke-[2.5]" />,
+            color: "bg-emerald-600 text-white",
+          },
+          {
+            label: "Items Covered",
+            val: new Set(
+              (conversions || []).map((x) => x.item_id).filter(Boolean),
+            ).size,
+            icon: <Package size={20} className="stroke-[2.5]" />,
+            color: "bg-sky-600 dark:bg-sky-500 text-white",
+          },
+          {
+            label: "Unique UOM Pairs",
+            val: new Set(
+              (conversions || [])
+                .map(
+                  (x) =>
+                    `${String(x.from_uom || "").toUpperCase()}→${String(x.to_uom || "").toUpperCase()}`,
+                )
+                .filter((pair) => pair !== "→"),
+            ).size,
+            icon: <Activity size={20} className="stroke-[2.5]" />,
+            color: "bg-amber-500 text-white",
+          },
         ].map((stat, i) => {
           const colors = [
             "bg-sky-600 dark:bg-sky-500 text-white",

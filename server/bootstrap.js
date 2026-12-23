@@ -3,8 +3,8 @@
  * @module bootstrap
  */
 
-// Pre-load environment variables
-import "./utils/loadServerEnv.js";
+// Pre-load environment variables and initialize Sentry before importing the app
+import "./instrument.js";
 
 /**
  * Logs a process-level error with consistent formatting.

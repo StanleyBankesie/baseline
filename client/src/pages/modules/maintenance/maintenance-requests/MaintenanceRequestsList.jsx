@@ -539,8 +539,7 @@ export default function MaintenanceRequestsList() {
                                 </div>
                               ) : displayStatus === "PENDING_APPROVAL" ? (
                                 <span className="list-approval-forwarded-pill">
-                                  Forwarded to{" "}
-                                  {r.forwarded_to_username || "Approver"}
+                                  {`Forwarded to ${r.forwarded_to_username || "Approver"}`}
                                 </span>
                               ) : (
                                 <button

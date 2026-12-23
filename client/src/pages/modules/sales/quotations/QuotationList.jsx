@@ -1,4 +1,5 @@
 import MobileMovingCarousel from "@/components/MobileMovingCarousel";
+import SwalModal from "@/components/common/SwalModal.jsx";
 
 /**
 
@@ -1992,7 +1993,7 @@ export default function QuotationList() {
 
                               <span className="list-approval-forwarded-pill">
 
-                                Forwarded to {quot.forwarded_to_username}
+                                {`Forwarded to ${quot.forwarded_to_username}`}
 
                               </span>
 
@@ -2098,11 +2099,8 @@ export default function QuotationList() {
 
       {/* Forward for Approval Modal */}
 
-      {showForwardModal && (
-
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 z-50 animate-fadeIn">
-
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto sm:my-8 transition-all">
+      <SwalModal open={Boolean(showForwardModal)} onClose={() => setShowForwardModal(false)} width="32rem">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full shadow-2xl overflow-hidden transition-all">
 
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900">
 
@@ -2309,14 +2307,8 @@ export default function QuotationList() {
             </div>
 
           </div>
-
-        </div>
-
-      )}
-
+      </SwalModal>
     </div>
-
   );
-
 }
 

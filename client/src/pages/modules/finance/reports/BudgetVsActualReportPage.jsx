@@ -281,58 +281,60 @@ export default function BudgetVsActualReportPage() {
   const summary = reportData?.summary || {};
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:hidden">
-        <div>
-          <div className="flex items-center gap-3 mb-1">
-            <Link
-              to="/finance"
-              className="btn btn-secondary inline-flex items-center gap-1.5"
-            >
-              <ArrowLeft size={16} /> Back
-            </Link>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <BarChart2 className="w-7 h-7 text-blue-600" /> Budget vs. Actual Cost Report
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section w-full space-y-4">
+      {/* Compact Canonical Header */}
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 pb-4 border-b border-slate-200 dark:border-slate-700 print:hidden">
+        <div className="flex items-center gap-3">
+          <Link
+            to="/finance"
+            className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={15} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+              Budget vs. Actual Cost Report
             </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Variance analysis of approved budgets vs. actual expenditure
+            </p>
           </div>
-          <p className="text-slate-500 text-sm mt-0.5">
-            Authoritative financial variance analysis comparing approved budgets against GAAP recognized actual voucher expenditure with transaction drilldown.
-          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/finance/budget-dashboard"
-            className="btn btn-secondary inline-flex items-center gap-2"
+            className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"
           >
-            <BarChart2 className="w-4 h-4" /> Executive Dashboard
+            <BarChart2 className="w-3.5 h-3.5" /> Dashboard
           </Link>
           <button
+            type="button"
             onClick={handleOpenControls}
-            className="btn btn-secondary inline-flex items-center gap-2"
+            className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"
             title="Configure Budget Policies"
           >
-            <Sliders className="w-4 h-4" /> Policies
+            <Sliders className="w-3.5 h-3.5" /> Policies
           </button>
-          
           <button
+            type="button"
             onClick={handleExport}
-            className="btn btn-secondary inline-flex items-center gap-2"
+            className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"
           >
-            <Download className="w-4 h-4" /> Export Excel
+            <Download className="w-3.5 h-3.5" /> Excel
           </button>
           <button
+            type="button"
             onClick={() => window.print()}
-            className="btn btn-primary inline-flex items-center gap-2"
+            className="btn btn-primary btn-sm inline-flex items-center gap-1.5"
           >
-            <Printer className="w-4 h-4" /> Print Report
+            <Printer className="w-3.5 h-3.5" /> Print
           </button>
         </div>
       </div>
 
       {/* Filter Controls Bar - Standard Application Filters */}
-      <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 print:hidden">
+      <div className="bg-slate-50/70 dark:bg-slate-800/40 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3 print:hidden">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
           <div>
             <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
@@ -469,104 +471,79 @@ export default function BudgetVsActualReportPage() {
         </div>
       </div>
 
-      {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Operating Expenses */}
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm relative overflow-hidden">
-          <div className="flex justify-between items-start mb-3">
-            <div>
-              <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Operating Expenses (OPEX)</p>
-              <h3 className="text-2xl font-black text-gray-900 dark:text-white mt-1">
-                GH₵{fmt(summary.total_actual_expense)}
-              </h3>
-            </div>
-            <div className={`p-3 rounded-lg ${summary.expense_variance >= 0 ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-600"}`}>
-              {summary.expense_variance >= 0 ? <TrendingDown className="w-6 h-6" /> : <TrendingUp className="w-6 h-6" />}
-            </div>
+      {/* Concise 4-Card KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Approved Budget
+            </span>
+            <span className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+              <BarChart2 className="w-4 h-4" />
+            </span>
           </div>
-
-          <div className="space-y-2 pt-2 border-t border-gray-100 dark:border-gray-700 text-xs">
-            <div className="flex justify-between text-gray-600 dark:text-gray-300">
-              <span>Approved Budget:</span>
-              <span className="font-mono font-semibold">GH₵{fmt(summary.total_budget_expense)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Expense Variance:</span>
-              <span className={`font-mono font-bold ${summary.expense_variance >= 0 ? "text-emerald-600" : "text-red-600"}`}>
-                {summary.expense_variance >= 0 ? "+" : ""}GH₵{fmt(summary.expense_variance)} ({summary.expense_variance >= 0 ? "Under Budget" : "Over Budget"})
-              </span>
-            </div>
-            <div className="w-full bg-gray-100 dark:bg-gray-700 h-2 rounded-full overflow-hidden mt-2">
-              <div
-                className={`h-full ${
-                  summary.expense_utilization_pct > 100
-                    ? "bg-red-500"
-                    : summary.expense_utilization_pct >= 85
-                    ? "bg-amber-500"
-                    : "bg-emerald-500"
-                }`}
-                style={{ width: `${Math.min(summary.expense_utilization_pct || 0, 100)}%` }}
-              />
-            </div>
-            <p className="text-right text-[11px] text-gray-500">
-              {summary.expense_utilization_pct || 0}% budget utilized
-            </p>
+          <div className="text-2xl font-extrabold text-slate-900 dark:text-slate-100 mt-2">
+            GH₵ {fmt(summary.total_budget_expense)}
+          </div>
+          <div className="text-xs text-slate-400 mt-2">
+            {summary.expense_utilization_pct || 0}% utilized
           </div>
         </div>
 
-        {/* Revenue Performance */}
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm relative overflow-hidden">
-          <div className="flex justify-between items-start mb-3">
-            <div>
-              <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Revenue & Income</p>
-              <h3 className="text-2xl font-black text-gray-900 dark:text-white mt-1">
-                GH₵{fmt(summary.total_actual_income)}
-              </h3>
-            </div>
-            <div className="p-3 rounded-lg bg-blue-50 text-blue-600">
-              <TrendingUp className="w-6 h-6" />
-            </div>
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Actual Expenses
+            </span>
+            <span className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <TrendingDown className="w-4 h-4" />
+            </span>
           </div>
-
-          <div className="space-y-2 pt-2 border-t border-gray-100 dark:border-gray-700 text-xs">
-            <div className="flex justify-between text-gray-600 dark:text-gray-300">
-              <span>Budgeted Target:</span>
-              <span className="font-mono font-semibold">GH₵{fmt(summary.total_budget_income)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Revenue Variance:</span>
-              <span className={`font-mono font-bold ${summary.income_variance >= 0 ? "text-emerald-600" : "text-amber-600"}`}>
-                {summary.income_variance >= 0 ? "+" : ""}GH₵{fmt(summary.income_variance)}
-              </span>
-            </div>
+          <div className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 mt-2">
+            GH₵ {fmt(summary.total_actual_expense)}
+          </div>
+          <div className={`text-xs font-semibold mt-2 ${summary.expense_variance >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+            {summary.expense_variance >= 0 ? "+" : ""}GH₵ {fmt(summary.expense_variance)} ({summary.expense_variance >= 0 ? "Under" : "Over"})
           </div>
         </div>
 
-        {/* Net Operating Margin */}
-        <div className="bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm relative overflow-hidden">
-          <div className="flex justify-between items-start mb-3">
-            <div>
-              <p className="text-xs font-bold text-gray-500 uppercase tracking-wider">Net Operating Margin</p>
-              <h3 className={`text-2xl font-black mt-1 ${summary.net_actual_profit >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-red-600"}`}>
-                GH₵{fmt(summary.net_actual_profit)}
-              </h3>
-            </div>
-            <div className="p-3 rounded-lg bg-purple-50 text-purple-600">
-              <Briefcase className="w-6 h-6" />
-            </div>
+        <div
+          className={`rounded-2xl p-5 shadow-sm flex flex-col justify-between text-white ${
+            summary.net_actual_profit >= 0
+              ? "bg-gradient-to-br from-emerald-500 to-emerald-600"
+              : "bg-gradient-to-br from-rose-500 to-rose-700"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-white/85 uppercase tracking-wider">
+              Net Operating Margin
+            </span>
+            <span className="w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+              <Briefcase className="w-4 h-4" />
+            </span>
           </div>
+          <div className="text-2xl font-extrabold text-white mt-2">
+            GH₵ {fmt(summary.net_actual_profit)}
+          </div>
+          <div className="text-xs font-bold uppercase tracking-wider text-white/90 mt-2">
+            Plan: GH₵ {fmt(summary.net_budget_profit)}
+          </div>
+        </div>
 
-          <div className="space-y-2 pt-2 border-t border-gray-100 dark:border-gray-700 text-xs">
-            <div className="flex justify-between text-gray-600 dark:text-gray-300">
-              <span>Planned Net Profit:</span>
-              <span className="font-mono font-semibold">GH₵{fmt(summary.net_budget_profit)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Performance:</span>
-              <span className="font-bold text-gray-800 dark:text-gray-200">
-                {summary.net_actual_profit >= summary.net_budget_profit ? "Healthy (Exceeding Plan)" : "Needs Attention"}
-              </span>
-            </div>
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Revenue &amp; Income
+            </span>
+            <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <TrendingUp className="w-4 h-4" />
+            </span>
+          </div>
+          <div className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-2">
+            GH₵ {fmt(summary.total_actual_income)}
+          </div>
+          <div className="text-xs text-slate-400 mt-2">
+            Target: GH₵ {fmt(summary.total_budget_income)}
           </div>
         </div>
       </div>
@@ -743,7 +720,7 @@ export default function BudgetVsActualReportPage() {
       {/* Transaction Drilldown Modal */}
       {showDrilldown && drilldownAccount && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-5xl w-full p-6 shadow-2xl border border-gray-200 dark:border-gray-700 max-h-[90vh] flex flex-col">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl max-w-5xl w-full p-6 shadow-sm border border-gray-200 dark:border-gray-700 max-h-[90vh] flex flex-col">
             <div className="flex justify-between items-center pb-3 border-b border-gray-100 dark:border-gray-700">
               <div>
                 <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
@@ -843,7 +820,7 @@ export default function BudgetVsActualReportPage() {
       {/* Variance Explanation Modal */}
       {showExplainModal && explainItem && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-xl max-w-lg w-full p-6 shadow-xl border border-gray-200 dark:border-gray-700">
+          <div className="bg-white dark:bg-gray-800 rounded-xl max-w-lg w-full p-6 shadow-sm border border-gray-200 dark:border-gray-700">
             <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-1 flex items-center gap-2">
               <MessageSquare className="w-5 h-5 text-indigo-600" />
               Variance Explanation: {explainItem.account_name}
@@ -904,7 +881,7 @@ export default function BudgetVsActualReportPage() {
       {/* Budget Control Policies Modal */}
       {showControlModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-xl max-w-md w-full p-6 shadow-xl border border-gray-200 dark:border-gray-700">
+          <div className="bg-white dark:bg-gray-800 rounded-xl max-w-md w-full p-6 shadow-sm border border-gray-200 dark:border-gray-700">
             <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
               <Sliders className="w-5 h-5 text-gray-700 dark:text-gray-300" />
               Company Budget Control Policies

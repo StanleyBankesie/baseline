@@ -131,6 +131,7 @@ export default function PosSalesEntry() {
   const [saving, setSaving] = useState(false);
   const [receiptNo, setReceiptNo] = useState("");
   const [entryBarcode, setEntryBarcode] = useState("");
+  const [remoteSearchItems, setRemoteSearchItems] = useState([]);
   const [entryQty, setEntryQty] = useState(1);
   const [entryPriceType, setEntryPriceType] = useState("");
   const [selectedItems, setSelectedItems] = useState([]);
@@ -260,25 +261,43 @@ export default function PosSalesEntry() {
       .trim()
       .toLowerCase();
     if (!q) return [];
-    const exactMatch = products.find((p) => {
+    const seen = new Set();
+    const combined = [];
+    for (const p of remoteSearchItems) {
+      const idKey = String(p.id);
+      if (!seen.has(idKey)) {
+        seen.add(idKey);
+        combined.push(p);
+      }
+    }
+    for (const p of products) {
+      const idKey = String(p.id);
+      if (!seen.has(idKey)) {
+        seen.add(idKey);
+        combined.push(p);
+      }
+    }
+    const exactMatch = combined.find((p) => {
       const code = String(p.code || "").toLowerCase();
       const name = String(p.name || "").toLowerCase();
       const barcode = String(p.barcode || "").toLowerCase();
       return code === q || name === q || barcode === q;
     });
     if (exactMatch) return [];
-    return itemSelectOptions
+    return combined
       .filter(
-        (o) =>
-          String(o.label || "")
-            .toLowerCase()
-            .includes(q) ||
-          (products.find((p) => String(p.id) === o.value)?.code || "")
-            .toLowerCase()
-            .includes(q),
+        (p) =>
+          String(p.name || "").toLowerCase().includes(q) ||
+          String(p.code || "").toLowerCase().includes(q) ||
+          String(p.barcode || "").toLowerCase().includes(q),
       )
-      .slice(0, 20);
-  }, [entryBarcode, itemSelectOptions, products]);
+      .slice(0, 20)
+      .map((p) => ({
+        value: String(p.id),
+        label: String(p.name || ""),
+        sellingPrice: Number(p.price || 0),
+      }));
+  }, [entryBarcode, remoteSearchItems, products]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -807,6 +826,44 @@ export default function PosSalesEntry() {
   }, [entryPriceType]);
 
   useEffect(() => {
+    const q = String(entryBarcode || "").trim();
+    if (!q) {
+      setRemoteSearchItems([]);
+      return;
+    }
+    let cancelled = false;
+    const t = setTimeout(() => {
+      const params = { q, limit: 25 };
+      if (terminalWarehouseId) params.warehouse_id = terminalWarehouseId;
+      api
+        .get("/inventory/items", { params, __skipOfflineQueue: true })
+        .then((res) => {
+          if (cancelled) return;
+          const raw = Array.isArray(res.data?.items) ? res.data.items : [];
+          const mapped = raw
+            .filter((it) => it && it.is_active !== false && it.is_active !== 0)
+            .map((it) => ({
+              id: it.id,
+              name: it.item_name || "",
+              code: it.item_code || "",
+              price: Number(it.selling_price ?? 0),
+              availQty: Number(it.stock_level ?? 0),
+              image_url: it.image_url || "",
+              barcode: it.barcode || "",
+            }));
+          setRemoteSearchItems(mapped);
+        })
+        .catch(() => {
+          if (!cancelled) setRemoteSearchItems([]);
+        });
+    }, 180);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [entryBarcode, terminalWarehouseId]);
+
+  useEffect(() => {
     let mounted = true;
     setItemsLoading(true);
     setItemsError("");
@@ -1290,9 +1347,13 @@ export default function PosSalesEntry() {
       .catch(() => {});
   }
   function handleSelectItemById(idStr) {
-    const prod = products.find((p) => String(p.id) === String(idStr)) || null;
+    const prod =
+      remoteSearchItems.find((p) => String(p.id) === String(idStr)) ||
+      products.find((p) => String(p.id) === String(idStr)) ||
+      null;
     if (prod) addEntryToCartForProduct(prod, 1);
     setEntryBarcode("");
+    setRemoteSearchItems([]);
   }
 
   function addProductsToCartForIds(ids, qtyOverride) {
@@ -1420,13 +1481,14 @@ export default function PosSalesEntry() {
       .toLowerCase();
     let prod = null;
     if (barcodeCandidate) {
+      const matchFn = (p) =>
+        String(p.code || "").toLowerCase() === barcodeCandidate ||
+        String(p.name || "").toLowerCase() === barcodeCandidate ||
+        String(p.barcode || "").toLowerCase() === barcodeCandidate;
       prod =
-        products.find(
-          (p) =>
-            String(p.code || "").toLowerCase() === barcodeCandidate ||
-            String(p.name || "").toLowerCase() === barcodeCandidate ||
-            String(p.barcode || "").toLowerCase() === barcodeCandidate,
-        ) || null;
+        remoteSearchItems.find(matchFn) ||
+        products.find(matchFn) ||
+        null;
     }
     if (!prod) {
       setShowItemNotFound(true);
@@ -1667,12 +1729,13 @@ export default function PosSalesEntry() {
       .trim()
       .toLowerCase();
     if (!v) return;
-    const match = products.find((p) => {
+    const matchFn = (p) => {
       const code = String(p.code || "").toLowerCase();
       const name = String(p.name || "").toLowerCase();
       const barcode = String(p.barcode || "").toLowerCase();
       return code === v || name === v || barcode === v;
-    });
+    };
+    const match = remoteSearchItems.find(matchFn) || products.find(matchFn);
     if (match) {
       barcodeDebounceRef.current = setTimeout(() => {
         addEntryToCartForProduct(match, 1);
@@ -1684,7 +1747,7 @@ export default function PosSalesEntry() {
         barcodeDebounceRef.current = null;
       }
     };
-  }, [entryBarcode, products]);
+  }, [entryBarcode, products, remoteSearchItems]);
 
   useEffect(() => {
     if (cartRef.current) {

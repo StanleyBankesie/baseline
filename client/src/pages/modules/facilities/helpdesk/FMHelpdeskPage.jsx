@@ -1401,7 +1401,7 @@ export default function FMHelpdeskPage() {
 
                           <span className="list-approval-forwarded-pill">
 
-                            Forwarded to {ticket.forwarded_to_username}
+                            {`Forwarded to ${ticket.forwarded_to_username}`}
 
                           </span>
 

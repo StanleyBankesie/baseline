@@ -2068,7 +2068,7 @@ export default function ProjectQuotationList() {
 
                               <span className="list-approval-forwarded-pill">
 
-                                Forwarded to {quot.forwarded_to_username}
+                                {`Forwarded to ${quot.forwarded_to_username}`}
 
                               </span>
 

@@ -108,6 +108,7 @@ export default function GRNLocalForm() {
   const isApproved = String(formData.status || "").toUpperCase() === "APPROVED";
   const shouldDisable = isView && isApproved;
   const allowPoPopulateRef = useRef(isNew);
+  const [defaultDueDays, setDefaultDueDays] = useState(null);
 
   useEffect(() => {
     let mounted = true;
@@ -120,8 +121,9 @@ export default function GRNLocalForm() {
       api.get("/purchase/orders", { params: { status: "APPROVED" } }),
       api.get("/sales/prices/standard"),
       api.get("/inventory/unit-conversions"),
+      api.get("/purchase/setup").catch(() => ({ data: {} })),
     ])
-      .then(([itemsRes, suppliersRes, whRes, poRes, stdRes, convRes]) => {
+      .then(([itemsRes, suppliersRes, whRes, poRes, stdRes, convRes, setupRes]) => {
         if (!mounted) return;
         setItems(
           Array.isArray(itemsRes.data?.items) ? itemsRes.data.items : [],
@@ -147,6 +149,15 @@ export default function GRNLocalForm() {
         setUnitConversions(
           Array.isArray(convRes.data?.items) ? convRes.data.items : [],
         );
+        const dueDaysRaw = setupRes?.data?.default_due_days;
+        if (
+          dueDaysRaw !== null &&
+          dueDaysRaw !== undefined &&
+          dueDaysRaw !== "" &&
+          Number.isFinite(Number(dueDaysRaw))
+        ) {
+          setDefaultDueDays(Number(dueDaysRaw));
+        }
         if (isNew) {
           api
             .get("/inventory/grn/po-summary")
@@ -177,6 +188,21 @@ export default function GRNLocalForm() {
       mounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!isNew || defaultDueDays === null) return;
+    const baseStr = formData.invoice_date || formData.grn_date;
+    if (!baseStr) return;
+    const d = new Date(`${String(baseStr).slice(0, 10)}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return;
+    d.setDate(d.getDate() + Math.trunc(defaultDueDays));
+    const computed = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    setFormData((prev) =>
+      prev.invoice_due_date === computed
+        ? prev
+        : { ...prev, invoice_due_date: computed },
+    );
+  }, [isNew, defaultDueDays, formData.invoice_date, formData.grn_date]);
 
   const defaultUomCode = useMemo(() => {
     const list = Array.isArray(uoms) ? uoms : [];

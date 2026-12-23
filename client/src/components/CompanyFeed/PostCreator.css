@@ -122,31 +122,99 @@
   flex-wrap: wrap;
 }
 
-.btn-icon {
-  background: #f0f0f0;
-  border: none;
-  padding: 8px 12px;
-  border-radius: 4px;
-  cursor: pointer;
+.post-media-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0e3646;
   font-size: 13px;
-  transition: background 0.2s;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.btn-icon:hover:not(:disabled) {
-  background: #e0e0e0;
+.post-media-btn .post-media-icon {
+  color: #0e3646;
+  flex-shrink: 0;
 }
 
-.btn-icon:disabled {
+.post-media-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #0e3646;
+}
+
+.post-media-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
+.visibility-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.visibility-select-icon {
+  position: absolute;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  color: #0e3646;
+  pointer-events: none;
+}
+
+.visibility-select-chevron {
+  position: absolute;
+  right: 11px;
+  color: #64748b;
+  pointer-events: none;
+}
+
 .visibility-select {
-  padding: 6px 10px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 36px;
+  padding: 0 32px 0 34px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9999px;
+  background: #f8fafc;
+  color: #0e3646;
   font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.visibility-select:hover,
+.visibility-select:focus {
+  background: #f1f5f9;
+  border-color: #0e3646;
+  box-shadow: 0 0 0 3px rgba(14, 54, 70, 0.08);
+}
+
+.dark .post-media-btn,
+.dark .visibility-select {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+.dark .post-media-btn .post-media-icon,
+.dark .visibility-select-icon {
+  color: #7dd3fc;
+}
+
+.dark .post-media-btn:hover:not(:disabled),
+.dark .visibility-select:hover,
+.dark .visibility-select:focus {
+  background: #334155;
+  border-color: #475569;
 }
 
 .btn-post {

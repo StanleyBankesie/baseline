@@ -7052,12 +7052,28 @@ router.get(
       const customerId = req.query.customerId
         ? Number(req.query.customerId)
         : null;
-      const items = await query(
-        `
-        SELECT *,
-          q.created_at,
-          u.username AS created_by_name
-         FROM (
+      const searchQ = String(req.query.q || "").trim();
+      const parsedLimit =
+        req.query.limit !== undefined ? parseInt(req.query.limit, 10) : NaN;
+      const hasPagination = Number.isFinite(parsedLimit) && parsedLimit > 0;
+      const limitVal = hasPagination ? Math.min(Math.max(1, parsedLimit), 1000) : null;
+      const offsetVal = hasPagination
+        ? Math.max(0, parseInt(req.query.offset, 10) || 0)
+        : 0;
+      const outerWhere = searchQ
+        ? "WHERE (t.ref_no LIKE :qLike OR t.customer_name LIKE :qLike OR t.stage LIKE :qLike OR t.status LIKE :qLike)"
+        : "";
+      const limitSql = hasPagination ? `LIMIT ${limitVal} OFFSET ${offsetVal}` : "";
+      const params = {
+        companyId,
+        branchId,
+        branchIdsStr,
+        from,
+        to,
+        customerId,
+        ...(searchQ ? { qLike: `%${searchQ}%` } : {}),
+      };
+      const unionSql = `
           SELECT
             'QUOTATION' AS stage,
             q.quotation_no AS ref_no,
@@ -7068,9 +7084,8 @@ router.get(
           FROM sal_quotations q
           LEFT JOIN sal_customers c
             ON c.id = q.customer_id AND c.company_id = q.company_id
-        LEFT JOIN adm_users u ON u.id = q.created_by
-         WHERE q.company_id = :companyId
-            AND (:branchIdsStr = '' OR FIND_IN_SET(branch_id, :branchIdsStr))
+          WHERE q.company_id = :companyId
+            AND (:branchIdsStr = '' OR FIND_IN_SET(q.branch_id, :branchIdsStr))
             AND (:from IS NULL OR q.quotation_date >= :from)
             AND (:to IS NULL OR q.quotation_date <= :to)
             AND (:customerId IS NULL OR q.customer_id = :customerId)
@@ -7086,7 +7101,7 @@ router.get(
           LEFT JOIN sal_customers c
             ON c.id = o.customer_id AND c.company_id = o.company_id
           WHERE o.company_id = :companyId
-            AND (:branchIdsStr = '' OR FIND_IN_SET(branch_id, :branchIdsStr))
+            AND (:branchIdsStr = '' OR FIND_IN_SET(o.branch_id, :branchIdsStr))
             AND (:from IS NULL OR o.order_date >= :from)
             AND (:to IS NULL OR o.order_date <= :to)
             AND (:customerId IS NULL OR o.customer_id = :customerId)
@@ -7104,7 +7119,7 @@ router.get(
           LEFT JOIN sal_customers c
             ON c.id = d.customer_id AND c.company_id = d.company_id
           WHERE d.company_id = :companyId
-            AND (:branchIdsStr = '' OR FIND_IN_SET(branch_id, :branchIdsStr))
+            AND (:branchIdsStr = '' OR FIND_IN_SET(d.branch_id, :branchIdsStr))
             AND (:from IS NULL OR d.delivery_date >= :from)
             AND (:to IS NULL OR d.delivery_date <= :to)
             AND (:customerId IS NULL OR d.customer_id = :customerId)
@@ -7120,17 +7135,32 @@ router.get(
           LEFT JOIN sal_customers c
             ON c.id = i.customer_id AND c.company_id = i.company_id
           WHERE i.company_id = :companyId
-            AND (:branchIdsStr = '' OR FIND_IN_SET(branch_id, :branchIdsStr))
+            AND (:branchIdsStr = '' OR FIND_IN_SET(i.branch_id, :branchIdsStr))
             AND (:from IS NULL OR i.invoice_date >= :from)
             AND (:to IS NULL OR i.invoice_date <= :to)
             AND (:customerId IS NULL OR i.customer_id = :customerId)
+      `;
+      const items = await query(
+        `
+        SELECT t.*
+         FROM (
+          ${unionSql}
         ) t
+        ${outerWhere}
         ORDER BY txn_date DESC
-        LIMIT 2000
+        ${limitSql}
         `,
-        { companyId, branchId, branchIdsStr, from, to, customerId },
+        params,
       ).catch(() => []);
-      res.json({ items: Array.isArray(items) ? items : [] });
+      let total = Array.isArray(items) ? items.length : 0;
+      if (hasPagination) {
+        const countRows = await query(
+          `SELECT COUNT(*) AS total FROM (${unionSql}) t ${outerWhere}`,
+          params,
+        ).catch(() => []);
+        total = Number(countRows?.[0]?.total || 0);
+      }
+      res.json({ items: Array.isArray(items) ? items : [], total });
     } catch (e) {
       next(e);
     }

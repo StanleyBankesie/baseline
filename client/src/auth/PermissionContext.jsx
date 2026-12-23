@@ -1772,12 +1772,32 @@ export const PermissionProvider = ({ children }) => {
     const userId = Number(user?.id || user?.sub || 0);
     if (!Number.isFinite(userId) || !userId) return;
 
+    let wakeTimer = null;
     const id = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
       checkDashboardPermissionsVersion();
     }, DASHBOARD_PERM_POLL_MS);
 
-    const onFocus = () => checkDashboardPermissionsVersion();
-    const onVis = () => checkDashboardPermissionsVersion();
+    const scheduleCheck = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        return;
+      }
+      if (wakeTimer) clearTimeout(wakeTimer);
+      wakeTimer = setTimeout(() => {
+        if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+          return;
+        }
+        checkDashboardPermissionsVersion();
+      }, 1200);
+    };
+    const onFocus = () => scheduleCheck();
+    const onVis = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        scheduleCheck();
+      }
+    };
     try {
       window.addEventListener("focus", onFocus);
       document.addEventListener("visibilitychange", onVis);
@@ -1785,6 +1805,7 @@ export const PermissionProvider = ({ children }) => {
 
     return () => {
       clearInterval(id);
+      if (wakeTimer) clearTimeout(wakeTimer);
       try {
         window.removeEventListener("focus", onFocus);
         document.removeEventListener("visibilitychange", onVis);

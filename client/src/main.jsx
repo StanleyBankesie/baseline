@@ -1,6 +1,9 @@
+import "./instrument.js";
 import "./utils/toastSanitizer.js";
 import { initUniversalTableSorter } from "./utils/universalTableSorter.js";
 import { initUniversalTableFreeze } from "./utils/universalTableFreeze.js";
+import { initUniversalGridLabels } from "./utils/universalGridLabels.js";
+import { initUniversalTablePagination } from "./utils/universalTablePagination.js";
 import React from "react";
 import ReactDOM from "react-dom/client";
 
@@ -124,6 +127,8 @@ if (import.meta.env.DEV) {
 
 initUniversalTableSorter();
 initUniversalTableFreeze();
+initUniversalGridLabels();
+initUniversalTablePagination();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

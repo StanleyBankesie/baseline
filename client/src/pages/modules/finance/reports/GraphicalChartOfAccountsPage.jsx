@@ -290,7 +290,7 @@ export default function GraphicalChartOfAccountsPage() {
               maskColor="rgba(59, 130, 246, 0.16)"
               className="!w-[300px] !h-[180px] !rounded-xl !border-0 !bg-transparent !shadow-none !p-0 !m-0"
             />
-            <Controls className="!bg-white !shadow-xl !rounded-xl !border-none !p-1" />
+            <Controls className="!bg-white !shadow-sm !rounded-xl !border-none !p-1" />
             <Background
               variant="lines"
               gap={40}

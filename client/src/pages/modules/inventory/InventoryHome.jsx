@@ -267,7 +267,7 @@ export const inventorySections = [
     title: "Setup & Parameters",
     features: [
       {
-        name: "Items / Master Data",
+        name: "Product Setup",
         path: "/inventory/items",
         actions: [
           { label: "View", path: "/inventory/items", type: "outline" },
@@ -277,7 +277,7 @@ export const inventorySections = [
         icon: "📦",
       },
       {
-        name: "Item Classification",
+        name: "Product Classification Setup",
         path: "/inventory/item-groups",
         actions: [
           { label: "View", path: "/inventory/item-groups", type: "outline" },
@@ -317,7 +317,7 @@ export const inventorySections = [
         icon: "🔄",
       },
       {
-        name: "Item Batches",
+        name: "Product Batches Registry",
         path: "/inventory/batches",
         actions: [
           { label: "View", path: "/inventory/batches", type: "outline" },
@@ -1087,7 +1087,7 @@ export const inventoryFeatures = [
   },
   {
     module_key: "inventory",
-    label: "Items Setup",
+    label: "Product Setup",
     path: "/inventory/items",
         actions: [
           { label: "View", path: "/inventory/items", type: "outline" },
@@ -1118,7 +1118,7 @@ export const inventoryFeatures = [
   },
   {
     module_key: "inventory",
-    label: "Item Batches",
+    label: "Product Batches Registry",
     path: "/inventory/batches",
         actions: [
           { label: "View", path: "/inventory/batches", type: "outline" },

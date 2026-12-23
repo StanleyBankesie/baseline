@@ -141,7 +141,7 @@ export default function PdcPostingsList() {
   }
 
   return (
-    <div className="space-y-6 p-4">
+    <div className="space-y-4 w-full">
       {/* Canonical List Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -284,7 +284,7 @@ export default function PdcPostingsList() {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-success flex-1 text-white">
+                <button type="submit" className="btn btn-primary flex-1 text-white">
                   Add PDC Posting
                 </button>
               </div>
@@ -294,7 +294,7 @@ export default function PdcPostingsList() {
       )}
 
       <div className="space-y-6">
-        <div className="card bg-base-100 shadow-xl border border-slate-200 overflow-hidden">
+        <div className="card bg-base-100 shadow-sm border border-slate-200 overflow-hidden">
           <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
         {[
           {

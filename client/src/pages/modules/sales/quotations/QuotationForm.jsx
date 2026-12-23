@@ -3,7 +3,8 @@
  * Provides functionality for QuotationForm.
  */
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
+import { promptUnitConversionIfApplicable } from "@/utils/unitConversionPrompt.js";
 import { useNavigate, useParams, Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { api } from "api/client";
@@ -892,6 +893,20 @@ export default function QuotationForm() {
       fetchStandardPriceForItem(value, fallbackPrice).then((sp) =>
         setNewItem((prev) => ({ ...prev, unit_price: sp })),
       );
+      if (prod) {
+        promptUnitConversionIfApplicable({
+          itemId: prod.id,
+          item: prod,
+          defaultUom: prod.uom || "PCS",
+        }).then((conv) => {
+          if (!conv) return;
+          setNewItem((prev) => ({
+            ...prev,
+            qty: conv.convertedQty,
+            uom: conv.targetUom,
+          }));
+        });
+      }
     } else {
       setNewItem((prev) => ({ ...prev, [name]: value }));
     }

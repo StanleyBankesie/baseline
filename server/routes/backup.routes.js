@@ -2,7 +2,7 @@ import express from "express";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { runBackup } from "../scripts/backup.js";
+import { runBackup, testGoogleDriveConnection } from "../scripts/backup.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -59,6 +59,21 @@ router.post("/trigger", async (req, res) => {
         ? 400
         : 500;
     res.status(statusCode).json({ error: "Failed to trigger backup", details: error.message });
+  }
+});
+
+// POST /api/backups/test-gdrive - Test Google Drive credentials and folder access
+router.post("/test-gdrive", async (req, res) => {
+  try {
+    const result = await testGoogleDriveConnection(req.body || {});
+    res.json({ ok: true, ...result });
+  } catch (error) {
+    console.error("[Backup API] Google Drive test failed:", error);
+    res.status(400).json({
+      ok: false,
+      error: "Google Drive connection failed",
+      details: error.message,
+    });
   }
 });
 

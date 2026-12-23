@@ -80,15 +80,15 @@ export default function FiscalYearsPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section space-y-4 w-full">
       {/* Header Banner */}
-      <div className="card shadow-md">
-        <div className="card-header bg-brand text-white rounded-t-lg p-5">
+      <div className="card shadow-sm">
+        <div className="card-header bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 rounded-t-xl px-6 py-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <Link
                 to="/finance?section=Accounting%20Setup"
-                className="inline-flex items-center gap-1.5 text-xs text-white/80 hover:text-white transition-colors mb-2"
+                className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover: transition-colors mb-2"
               >
                 <ArrowLeft size={14} /> Back to Accounting Setup
               </Link>
@@ -164,7 +164,7 @@ export default function FiscalYearsPage() {
               />
               Set as Open Period
             </label>
-            <button type="submit" className="btn-success text-xs px-4 py-2 flex items-center gap-1.5 ml-auto">
+            <button type="submit" className="btn btn-primary text-xs px-4 py-2 flex items-center gap-1.5 ml-auto">
               <Plus size={14} /> Create Year
             </button>
           </div>
@@ -172,7 +172,7 @@ export default function FiscalYearsPage() {
       </div>
 
       {/* Main Table */}
-      <div className="card shadow-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div className="card shadow-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
               {/* Metric Stats Cards */}
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
         {[

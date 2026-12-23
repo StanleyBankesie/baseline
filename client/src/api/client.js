@@ -164,6 +164,8 @@ const WARM_CACHE_EXCLUDED_PREFIXES = [
   "/social-feed",
   "/finance/tax-codes",
   "/finance/setup/",
+  "/finance/accounts",
+  "/finance/reports/general-ledger",
 ];
 
 function isWarmCacheEligible(url, config, cachedEntry) {
@@ -345,12 +347,47 @@ api.interceptors.request.use(
   (error) => Promise.reject(error),
 );
 
+// Track when the tab/screen wakes up so transient sleep/wake socket drops can auto-retry
+let _lastWakeAt = 0;
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      _lastWakeAt = Date.now();
+    }
+  });
+}
+
+function waitUntilVisibleOrDelay(delayMs) {
+  return new Promise((resolve) => {
+    if (typeof document === "undefined" || document.visibilityState !== "hidden") {
+      setTimeout(resolve, delayMs);
+      return;
+    }
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      document.removeEventListener("visibilitychange", onVis);
+      setTimeout(resolve, Math.max(delayMs, 600));
+    };
+    const onVis = () => {
+      if (document.visibilityState === "visible") finish();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    // Safety cap so hidden background requests never hang forever
+    setTimeout(finish, 10000);
+  });
+}
+
 export function isUnreachableOrOffline(error) {
+  if (!error) return false;
+  const code = String(error.code || "").toUpperCase();
+  if (code === "ERR_CANCELED" || axios.isCancel?.(error)) {
+    return false;
+  }
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
     return true;
   }
-  if (!error) return false;
-  const code = String(error.code || "").toUpperCase();
   const msg = String(error.message || "");
   if (
     code === "ECONNABORTED" ||
@@ -590,6 +627,35 @@ api.interceptors.response.use(
 
     // 1. Detect if the system is offline or unable to access the backend/server
     if (isUnreachableOrOffline(error)) {
+      const reqMethod = String(originalRequest.method || "get").toLowerCase();
+      const isIdempotent = reqMethod === "get" || reqMethod === "head";
+      const inWakeWindow = Date.now() - _lastWakeAt < 6000;
+      const isHidden =
+        typeof document !== "undefined" && document.visibilityState === "hidden";
+      const maxRetries = inWakeWindow || isHidden ? 2 : 1;
+      const retryCount = Number(originalRequest.__networkRetryCount || 0);
+
+      // Automatically retry transient socket drops caused by screen-off / sleep / wake
+      if (
+        isIdempotent &&
+        originalRequest.url &&
+        !originalRequest.__noNetworkRetry &&
+        retryCount < maxRetries
+      ) {
+        originalRequest.__networkRetryCount = retryCount + 1;
+        const backoffMs = retryCount === 0 ? (inWakeWindow ? 1200 : 700) : 1800;
+        await waitUntilVisibleOrDelay(backoffMs);
+        try {
+          return await _origRequest(originalRequest);
+        } catch (retryErr) {
+          // Let the retry error flow through normal handling if it still fails
+          error = retryErr;
+          if (!isUnreachableOrOffline(error)) {
+            throw error;
+          }
+        }
+      }
+
       const offlineMessage = "No internet access";
       const normalizedResponse = error?.response
         ? {

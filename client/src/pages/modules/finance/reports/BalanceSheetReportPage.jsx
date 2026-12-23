@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useState } from "react";
+import { Landmark, CreditCard, ShieldCheck, CheckCircle2, AlertTriangle } from "lucide-react";
 import { toast } from "react-toastify";
 import { api } from "api/client";
 import { Link } from "react-router-dom";
@@ -701,34 +702,37 @@ export default function BalanceSheetReportPage() {
   const totalLiabEquity = liabilities.total + equity.total;
 
   return (
-    <div className="space-y-6 p-4">
-      {/* Header */}
-      <div className="flex justify-between items-center bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700">
-        <div>
-          <button
-            onClick={() => window.history.back()}
-            className="font-sans text-xs font-bold text-brand uppercase tracking-wider hover:text-brand-600 transition-colors"
-          >
-            ← Back to Finance
-          </button>
-          <h1 className="text-3xl font-extrabold text-slate-900 dark:text-slate-100 mt-2 tracking-tight">
-            Balance Sheet
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 font-medium">
-            Financial position statement as at {asOfDate || to}
-          </p>
-        </div>
-        <div className="flex gap-2">
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section space-y-6">
+      {/* Canonical Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 pb-4 border-b border-slate-200 dark:border-slate-700">
+        <div className="flex items-center gap-3">
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary btn-sm inline-flex items-center gap-1"
+          >
+            ← Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+              Balance Sheet
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Statement of financial position as at {asOfDate || to}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
             onClick={() => window.print()}
           >
-            🖨️ Print
+            Print
           </button>
           <button
             type="button"
-            className="btn btn-outline btn-sm"
+            className="btn btn-secondary btn-sm"
             onClick={exportExcel}
             disabled={
               !assets.items.length &&
@@ -736,11 +740,11 @@ export default function BalanceSheetReportPage() {
               !equity.items.length
             }
           >
-            📊 Excel ({selectedCurrency.code})
+            Excel ({selectedCurrency.code})
           </button>
           <button
             type="button"
-            className="btn btn-primary btn-sm shadow-sm"
+            className="btn btn-primary btn-sm"
             onClick={exportPDF}
             disabled={
               !assets.items.length &&
@@ -748,57 +752,85 @@ export default function BalanceSheetReportPage() {
               !equity.items.length
             }
           >
-            📄 PDF ({selectedCurrency.code})
+            PDF ({selectedCurrency.code})
           </button>
         </div>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border-l-4 border-blue-500 border-y border-r border-slate-200 dark:border-slate-700">
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-            Total Assets
-          </p>
-          <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 mt-1">
-            {selectedCurrency.symbol}
-            {fmt(assets.total)}
-          </h3>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Total Assets
+            </span>
+            <span className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+              <Landmark size={18} />
+            </span>
+          </div>
+          <div className="text-2xl font-extrabold text-slate-900 dark:text-slate-100 mt-2">
+            {selectedCurrency.symbol} {fmt(assets.total)}
+          </div>
+          <div className="text-xs text-slate-400 mt-2">
+            {assets.items.length} asset group(s)
+          </div>
         </div>
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border-l-4 border-orange-500 border-y border-r border-slate-200 dark:border-slate-700">
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-            Total Liabilities
-          </p>
-          <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 mt-1">
-            {selectedCurrency.symbol}
-            {fmt(liabilities.total)}
-          </h3>
+
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Total Liabilities
+            </span>
+            <span className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <CreditCard size={18} />
+            </span>
+          </div>
+          <div className="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-2">
+            {selectedCurrency.symbol} {fmt(liabilities.total)}
+          </div>
+          <div className="text-xs text-slate-400 mt-2">
+            {liabilities.items.length} liability group(s)
+          </div>
         </div>
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border-l-4 border-emerald-500 border-y border-r border-slate-200 dark:border-slate-700">
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-            Total Equity
-          </p>
-          <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 mt-1">
-            {selectedCurrency.symbol}
-            {fmt(equity.total)}
-          </h3>
+
+        <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Total Equity
+            </span>
+            <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <ShieldCheck size={18} />
+            </span>
+          </div>
+          <div className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-2">
+            {selectedCurrency.symbol} {fmt(equity.total)}
+          </div>
+          <div className="text-xs text-slate-400 mt-2">
+            {equity.items.length} equity group(s)
+          </div>
         </div>
+
         <div
-          className={`bg-white dark:bg-slate-800 p-5 rounded-xl shadow-sm border-l-4 border-y border-r border-slate-200 dark:border-slate-700 ${
-            balanced ? "border-emerald-500" : "border-rose-500"
+          className={`rounded-2xl p-5 shadow-sm flex flex-col justify-between text-white ${
+            balanced
+              ? "bg-gradient-to-br from-emerald-500 to-emerald-600"
+              : "bg-gradient-to-br from-rose-500 to-rose-700"
           }`}
         >
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-            Balance Status
-          </p>
-          <h3
-            className={`text-xl font-black mt-1 ${
-              balanced ? "text-emerald-600" : "text-rose-600"
-            }`}
-          >
-            {balanced
-              ? "✓ Balanced"
-              : `Off by ${selectedCurrency.symbol}${fmt(Math.abs(balance))}`}
-          </h3>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-white/85 uppercase tracking-wider">
+              Balance Status
+            </span>
+            <span className="w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+              {balanced ? <CheckCircle2 size={18} /> : <AlertTriangle size={18} />}
+            </span>
+          </div>
+          <div className="text-2xl font-extrabold text-white mt-2">
+            {balanced ? "Balanced" : `${selectedCurrency.symbol} ${fmt(Math.abs(balance))}`}
+          </div>
+          <div className="text-xs font-bold uppercase tracking-wider text-white/90 mt-2">
+            {balanced ? "ASSETS = LIABILITIES + EQUITY" : "OUT OF BALANCE"}
+          </div>
         </div>
       </div>
 

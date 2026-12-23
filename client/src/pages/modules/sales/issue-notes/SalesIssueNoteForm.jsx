@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { promptUnitConversionIfApplicable } from "@/utils/unitConversionPrompt.js";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { api } from "api/client";
@@ -341,6 +342,18 @@ export default function SalesIssueNoteForm() {
       };
       return { ...prev, lines: next };
     });
+
+    if (prod) {
+      promptUnitConversionIfApplicable({
+        itemId: prod.id,
+        item: prod,
+        defaultUom: String(prod?.uom || "") || "PCS",
+      }).then((conv) => {
+        if (!conv) return;
+        handleLineChange(idx, "qty_issued", conv.convertedQty);
+        handleLineChange(idx, "uom", conv.targetUom);
+      });
+    }
 
     if (itemId) {
       api

@@ -127,15 +127,15 @@ export default function CostCentersPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section space-y-4 w-full">
       {/* Header Banner */}
-      <div className="card shadow-md">
-        <div className="card-header bg-brand text-white rounded-t-lg p-5">
+      <div className="card shadow-sm">
+        <div className="card-header bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 rounded-t-xl px-6 py-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <Link
                 to="/finance?section=Accounting%20Setup"
-                className="inline-flex items-center gap-1.5 text-xs text-white/80 hover:text-white transition-colors mb-2"
+                className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover: transition-colors mb-2"
               >
                 <ArrowLeft size={14} /> Back to Accounting Setup
               </Link>
@@ -149,7 +149,7 @@ export default function CostCentersPage() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                className="btn-success text-xs px-3.5 py-2 flex items-center gap-1.5 font-bold"
+                className="btn btn-primary text-xs px-3.5 py-2 flex items-center gap-1.5 font-bold"
                 onClick={() => {
                   setForm({
                     id: null,
@@ -171,7 +171,7 @@ export default function CostCentersPage() {
       {/* Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-xl w-full p-6 space-y-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm max-w-xl w-full p-6 space-y-4">
             <div className="flex justify-between items-center border-b border-slate-200 dark:border-slate-800 pb-3">
               <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <Plus className="w-5 h-5 text-brand" /> {form.id ? "Edit Cost Center" : "Create Cost Center"}
@@ -252,7 +252,7 @@ export default function CostCentersPage() {
                 >
                   Cancel
                 </button>
-                <button type="submit" disabled={saving} className="btn-success text-xs px-4 py-2 flex items-center gap-1">
+                <button type="submit" disabled={saving} className="btn btn-primary text-xs px-4 py-2 flex items-center gap-1">
                   <Save size={14} /> {saving ? "Saving..." : "Save Cost Center"}
                 </button>
               </div>
@@ -262,7 +262,7 @@ export default function CostCentersPage() {
       )}
 
       {/* Main Table */}
-      <div className="card shadow-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div className="card shadow-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
               {/* Metric Stats Cards */}
       <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
         {[

@@ -659,15 +659,15 @@ export default function TaxCodesPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section space-y-4 w-full">
       {/* Header Banner */}
-      <div className="card shadow-md">
-        <div className="card-header bg-brand text-white rounded-t-lg p-5">
+      <div className="card shadow-sm">
+        <div className="card-header bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 rounded-t-xl px-6 py-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
               <button
                 onClick={() => window.history.back()}
-                className="inline-flex items-center gap-1.5 text-xs text-white/80 hover:text-white transition-colors mb-2"
+                className="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover: transition-colors mb-2"
               >
                 ← Back to Accounting Setup
               </button>
@@ -682,7 +682,7 @@ export default function TaxCodesPage() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                className="btn-success text-xs px-3.5 py-2 flex items-center gap-1.5 font-bold"
+                className="btn btn-primary text-xs px-3.5 py-2 flex items-center gap-1.5 font-bold"
                 onClick={() => setShowCreateModal(true)}
               >
                 + Create Tax Code
@@ -696,7 +696,7 @@ export default function TaxCodesPage() {
       {/* ───── Create New Tax Code (Modal) ───── */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 overflow-y-auto pt-10 pb-10">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl relative">
+          <div className="bg-white rounded-lg shadow-sm w-full max-w-4xl relative">
             <div className="flex items-center justify-between border-b px-6 py-4 bg-brand text-white rounded-t-lg">
               <h2 className="text-lg font-semibold text-white">
                 Create Tax Code
@@ -845,7 +845,7 @@ export default function TaxCodesPage() {
                   </button>
                   <button
                     type="submit"
-                    className="btn-success text-xs px-4 py-2 font-semibold cursor-pointer shadow-sm"
+                    className="btn btn-primary text-xs px-4 py-2 font-semibold cursor-pointer shadow-sm"
                   >
                     Create Tax Code
                   </button>
@@ -857,7 +857,7 @@ export default function TaxCodesPage() {
       )}
 
       {/* ───── Tax Code List ───── */}
-      <div className="card shadow-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div className="card shadow-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">
         <div className="card-body p-0">
           <div className="overflow-x-auto">
             <table className="table w-full min-w-[840px]">
@@ -1002,7 +1002,7 @@ export default function TaxCodesPage() {
       {/* ───── Components Section (Modal) ───── */}
       {selectedTaxId && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 animate-fadeIn">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-5xl shadow-2xl overflow-hidden my-auto sm:my-8 transition-all relative">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-5xl shadow-sm overflow-hidden my-auto sm:my-8 transition-all relative">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-900/30 text-brand-900 dark:text-brand-400 flex items-center justify-center font-bold flex-shrink-0 border border-brand-200/50 dark:border-brand-800/50">
@@ -1133,7 +1133,7 @@ export default function TaxCodesPage() {
                   <div className="sm:col-span-1 md:col-span-3 flex items-end">
                     <button
                       type="submit"
-                      className="btn-success w-full h-[38px] text-xs font-semibold flex items-center justify-center gap-1 shadow-sm cursor-pointer"
+                      className="btn btn-primary w-full h-[38px] text-xs font-semibold flex items-center justify-center gap-1 shadow-sm cursor-pointer"
                     >
                       + Add Component
                     </button>
@@ -1385,7 +1385,7 @@ export default function TaxCodesPage() {
                               <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
                                 <button
                                   type="button"
-                                  className="btn-success text-xs px-2.5 py-1 cursor-pointer font-semibold shadow-sm"
+                                  className="btn btn-primary text-xs px-2.5 py-1 cursor-pointer font-semibold shadow-sm"
                                   onClick={() => compSaveEdit(c.id)}
                                 >
                                   Save
@@ -1438,7 +1438,7 @@ export default function TaxCodesPage() {
       {/* ───── Edit Tax Code (Modal) ───── */}
       {showEditModal && editingTaxId && editing[editingTaxId] && (
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 overflow-y-auto pt-10 pb-10">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl relative">
+          <div className="bg-white rounded-lg shadow-sm w-full max-w-4xl relative">
             <div className="flex items-center justify-between border-b px-6 py-4 bg-brand text-white rounded-t-lg">
               <h2 className="text-lg font-semibold text-white">
                 Edit Tax Code
@@ -1601,7 +1601,7 @@ export default function TaxCodesPage() {
                 </button>
                 <button
                   type="button"
-                  className="btn-success text-xs px-4 py-2 font-semibold cursor-pointer shadow-sm"
+                  className="btn btn-primary text-xs px-4 py-2 font-semibold cursor-pointer shadow-sm"
                   onClick={() => saveEdit(editingTaxId)}
                 >
                   Save Changes

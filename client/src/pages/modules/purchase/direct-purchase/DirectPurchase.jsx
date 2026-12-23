@@ -3,7 +3,8 @@
  * Provides functionality for DirectPurchase.
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { promptUnitConversionIfApplicable } from "@/utils/unitConversionPrompt.js";
 import { api } from "../../../../api/client.js";
 import { useNavigate, useLocation, useParams, Link } from "react-router-dom";
 import UnitConversionModal from "../../../../components/UnitConversionModal.jsx";
@@ -654,6 +655,25 @@ export default function DirectPurchase() {
       });
       return next;
     });
+    if (it) {
+      promptUnitConversionIfApplicable({
+        itemId: it.id,
+        item: it,
+        defaultUom: String(fallbackUom || "PCS"),
+      }).then((conv) => {
+        if (!conv) return;
+        setLines((prev) => {
+          const next = [...prev];
+          if (!next[i]) return prev;
+          next[i] = recomputeLineTotals({
+            ...next[i],
+            qty: conv.convertedQty,
+            uom: conv.targetUom,
+          });
+          return next;
+        });
+      });
+    }
   }
   function addLine() {
     setLines((prev) => [

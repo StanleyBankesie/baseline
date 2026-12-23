@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { api } from "api/client";
+import { promptUnitConversionIfApplicable } from "@/utils/unitConversionPrompt.js";
 import { Trash2, Plus } from "lucide-react";
 import { useExchangeRate } from "../../../../hooks/useExchangeRate";
 import { usePermission } from "../../../../auth/PermissionContext.jsx";
@@ -51,6 +52,8 @@ export default function PurchaseBillsForm() {
   const [suppliers, setSuppliers] = useState([]);
   const [purchaseOrders, setPurchaseOrders] = useState([]);
   const [grns, setGrns] = useState([]);
+  const [pipelines, setPipelines] = useState([]);
+  const [importShipments, setImportShipments] = useState([]);
   const [availableItems, setAvailableItems] = useState([]);
   const [itemOptions, setItemOptions] = useState([]);
   const [uoms, setUoms] = useState([]);
@@ -70,6 +73,8 @@ export default function PurchaseBillsForm() {
     bill_date: new Date().toISOString().split("T")[0],
     supplier_id: "",
     po_id: "",
+    pipeline_id: "",
+    import_shipment_id: "",
     grn_id: "",
     bill_type: billType,
     due_date: "",
@@ -202,6 +207,19 @@ export default function PurchaseBillsForm() {
           });
           if (mounted) {
             setGrns(Array.isArray(grnRes.data?.items) ? grnRes.data.items : []);
+          }
+        } catch (e) {
+          // Ignore
+        }
+        // Fetch Pipelines & Import Shipments
+        try {
+          const [ppRes, ishRes] = await Promise.all([
+            api.get("/purchase/pipelines", { params: { limit: 200 } }),
+            api.get("/purchase/import-shipments", { params: { limit: 200 } }),
+          ]);
+          if (mounted) {
+            setPipelines(Array.isArray(ppRes.data?.items) ? ppRes.data.items : []);
+            setImportShipments(Array.isArray(ishRes.data?.items) ? ishRes.data.items : []);
           }
         } catch (e) {
           // Ignore
@@ -561,6 +579,19 @@ export default function PurchaseBillsForm() {
         return recalcLine(next);
       }),
     );
+    if (field === "item_id" && value) {
+      const it = availableItems.find((i) => String(i.id) === String(value));
+      if (it) {
+        promptUnitConversionIfApplicable({
+          itemId: it.id,
+          item: it,
+          defaultUom: it.uom || "PCS",
+        }).then((conv) => {
+          if (!conv) return;
+          handleLineChange(lineId, "qty", conv.convertedQty);
+        });
+      }
+    }
   };
 
   const addLine = () => {
@@ -671,6 +702,8 @@ export default function PurchaseBillsForm() {
         setFormData((prev) => ({
           ...prev,
           po_id: grnItem.po_id ? String(grnItem.po_id) : prev.po_id,
+          pipeline_id: grnItem.pipeline_id ? String(grnItem.pipeline_id) : prev.pipeline_id,
+          import_shipment_id: grnItem.import_shipment_id ? String(grnItem.import_shipment_id) : prev.import_shipment_id,
           supplier_id: grnItem.supplier_id
             ? String(grnItem.supplier_id)
             : prev.supplier_id,
@@ -1110,6 +1143,8 @@ export default function PurchaseBillsForm() {
         bill_no: formData.bill_no || undefined,
         supplier_id: Number(formData.supplier_id),
         po_id: formData.po_id ? Number(formData.po_id) : null,
+        pipeline_id: formData.pipeline_id ? Number(formData.pipeline_id) : null,
+        import_shipment_id: formData.import_shipment_id ? Number(formData.import_shipment_id) : null,
         grn_id: formData.grn_id ? Number(formData.grn_id) : null,
         project_id:
           canAccessProjects && formData.project_id
@@ -1187,6 +1222,8 @@ export default function PurchaseBillsForm() {
         bill_no: formData.bill_no || undefined,
         supplier_id: Number(formData.supplier_id),
         po_id: formData.po_id ? Number(formData.po_id) : null,
+        pipeline_id: formData.pipeline_id ? Number(formData.pipeline_id) : null,
+        import_shipment_id: formData.import_shipment_id ? Number(formData.import_shipment_id) : null,
         grn_id: formData.grn_id ? Number(formData.grn_id) : null,
         currency_id: Number(formData.currency_id),
         exchange_rate: Number(formData.exchange_rate),
@@ -1339,6 +1376,48 @@ export default function PurchaseBillsForm() {
                 .map((po) => (
                   <option key={po.id} value={po.id}>
                     {po.po_no}
+                  </option>
+                ))}
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label className="label">Procurement Pipeline</label>
+            <select
+              className="input"
+              name="pipeline_id"
+              value={formData.pipeline_id}
+              onChange={handleChange}
+            >
+              <option value="">-- Select Pipeline (Optional) --</option>
+              {pipelines
+                .filter((pp) => !formData.supplier_id || String(pp.supplier_id) === String(formData.supplier_id))
+                .map((pp) => (
+                  <option key={pp.id} value={pp.id}>
+                    {pp.pipeline_no} - {pp.title}
+                  </option>
+                ))}
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label className="label">Import Shipment</label>
+            <select
+              className="input"
+              name="import_shipment_id"
+              value={formData.import_shipment_id}
+              onChange={handleChange}
+            >
+              <option value="">-- Select Import Shipment (Optional) --</option>
+              {importShipments
+                .filter(
+                  (sh) =>
+                    (!formData.supplier_id || String(sh.supplier_id) === String(formData.supplier_id)) &&
+                    (!formData.pipeline_id || String(sh.pipeline_id) === String(formData.pipeline_id)),
+                )
+                .map((sh) => (
+                  <option key={sh.id} value={sh.id}>
+                    {sh.shipment_no} ({sh.pipeline_no})
                   </option>
                 ))}
             </select>

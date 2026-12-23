@@ -40,6 +40,10 @@ import {
 } from "../controllers/inventory.controller.js";
 import { verifiedTables } from "../utils/dbUtils.js";
 import { isBranchSharingEnabled } from "../utils/branchSharing.js";
+import {
+  recalculateImportShipmentReceiptStatusTx,
+  convertQtyToTargetUom,
+} from "../controllers/procurementPipeline.controller.js";
 
 const router = express.Router();
 
@@ -1509,6 +1513,113 @@ router.get(
   },
 );
 
+router.post(
+  "/unit-conversions",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureUnitConversionsTable();
+      const { companyId = null } = req.scope || {};
+      const userId = req.user?.sub || req.user?.id || null;
+      const body = req.body || {};
+      const itemId = toNumber(body.item_id);
+      const fromUom = String(body.from_uom || "").trim();
+      const toUom = String(body.to_uom || "").trim();
+      const factor = Number(body.conversion_factor);
+      const isActive =
+        body.is_active === undefined ? 1 : Number(Boolean(body.is_active));
+
+      if (!itemId) throw httpError(400, "VALIDATION_ERROR", "Item is required");
+      if (!fromUom || !toUom)
+        throw httpError(400, "VALIDATION_ERROR", "From UOM and To UOM are required");
+      if (fromUom.toUpperCase() === toUom.toUpperCase())
+        throw httpError(400, "VALIDATION_ERROR", "From UOM and To UOM must be different");
+      if (!Number.isFinite(factor) || factor <= 0)
+        throw httpError(400, "VALIDATION_ERROR", "Conversion factor must be positive");
+
+      const existing = await query(
+        `SELECT id FROM inv_unit_conversions
+          WHERE company_id = :companyId
+            AND item_id = :itemId
+            AND UPPER(from_uom) = UPPER(:fromUom)
+            AND UPPER(to_uom) = UPPER(:toUom)
+          LIMIT 1`,
+        { companyId, itemId, fromUom, toUom },
+      );
+
+      if (existing && existing.length > 0) {
+        const id = existing[0].id;
+        await query(
+          `UPDATE inv_unit_conversions
+              SET from_uom = :fromUom,
+                  to_uom = :toUom,
+                  conversion_factor = :factor,
+                  is_active = :isActive
+            WHERE id = :id AND company_id = :companyId`,
+          { id, companyId, fromUom, toUom, factor, isActive },
+        );
+        return res.json({ id, ok: true, updated: true });
+      }
+
+      const result = await query(
+        `INSERT INTO inv_unit_conversions
+           (company_id, item_id, from_uom, to_uom, conversion_factor, is_active, created_by)
+         VALUES
+           (:companyId, :itemId, :fromUom, :toUom, :factor, :isActive, :userId)`,
+        { companyId, itemId, fromUom, toUom, factor, isActive, userId },
+      );
+      res.status(201).json({ id: result?.insertId, ok: true });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+router.put(
+  "/unit-conversions/:id",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureUnitConversionsTable();
+      const { companyId = null } = req.scope || {};
+      const id = toNumber(req.params.id);
+      if (!id) throw httpError(400, "VALIDATION_ERROR", "Invalid conversion ID");
+
+      const body = req.body || {};
+      const itemId = toNumber(body.item_id);
+      const fromUom = String(body.from_uom || "").trim();
+      const toUom = String(body.to_uom || "").trim();
+      const factor = Number(body.conversion_factor);
+      const isActive =
+        body.is_active === undefined ? 1 : Number(Boolean(body.is_active));
+
+      if (!itemId) throw httpError(400, "VALIDATION_ERROR", "Item is required");
+      if (!fromUom || !toUom)
+        throw httpError(400, "VALIDATION_ERROR", "From UOM and To UOM are required");
+      if (fromUom.toUpperCase() === toUom.toUpperCase())
+        throw httpError(400, "VALIDATION_ERROR", "From UOM and To UOM must be different");
+      if (!Number.isFinite(factor) || factor <= 0)
+        throw httpError(400, "VALIDATION_ERROR", "Conversion factor must be positive");
+
+      await query(
+        `UPDATE inv_unit_conversions
+            SET item_id = :itemId,
+                from_uom = :fromUom,
+                to_uom = :toUom,
+                conversion_factor = :factor,
+                is_active = :isActive
+          WHERE id = :id AND company_id = :companyId`,
+        { id, companyId, itemId, fromUom, toUom, factor, isActive },
+      );
+      res.json({ id, ok: true });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
 async function nextTransferNo(companyId) {
   const rows = await query(
     `
@@ -1702,6 +1813,82 @@ router.get(
         sbWhere += " AND (FIND_IN_SET(branch_id, :branchFilterStr) OR warehouse_id IN (SELECT id FROM inv_warehouses WHERE company_id = :companyId AND FIND_IN_SET(branch_id, :branchFilterStr)))";
       }
 
+      const includeAll = req.query.all === '1' || req.query.all === 'true';
+      const searchQ = String(req.query.q || '').trim();
+      const itemTypeFilter = String(req.query.item_type || '').trim();
+      const statusFilter = String(req.query.status || '').trim().toUpperCase();
+      const hasBarcodeFilter = String(req.query.has_barcode || '').trim().toUpperCase();
+      const includeStats = req.query.include_stats === '1' || req.query.include_stats === 'true';
+
+      const parsedLimit = req.query.limit !== undefined ? parseInt(req.query.limit, 10) : NaN;
+      const hasPagination = Number.isFinite(parsedLimit) && parsedLimit > 0;
+      const limitVal = hasPagination ? Math.min(Math.max(1, parsedLimit), 1000) : null;
+      const offsetVal = hasPagination
+        ? Math.max(0, parseInt(req.query.offset, 10) || 0)
+        : 0;
+
+      const sortColumnMap = {
+        item_code: 'i.item_code',
+        item_name: 'i.item_name',
+        item_type: 'i.item_type',
+        category_name: 'c.category_name',
+        group_name: 'g.group_name',
+        uom: 'i.uom',
+        stock_level: 'stock_level',
+        cost_price: 'i.cost_price',
+        selling_price: 'i.selling_price',
+        is_active: 'i.is_active',
+        created_at: 'i.created_at',
+      };
+      const sortKey = String(req.query.sort_by || '').trim();
+      const sortCol = sortColumnMap[sortKey] || 'i.item_name';
+      const sortDir = String(req.query.sort_dir || 'asc').toLowerCase() === 'desc' ? 'DESC' : 'ASC';
+
+      const branchClause = shouldFilterByBranch
+        ? `(
+            FIND_IN_SET(i.branch_id, :branchFilterStr)
+            OR i.id IN (
+              SELECT DISTINCT sb_sub.item_id
+              FROM inv_stock_balances sb_sub
+              WHERE sb_sub.company_id = :companyId
+                AND (
+                  FIND_IN_SET(sb_sub.branch_id, :branchFilterStr)
+                  OR sb_sub.warehouse_id IN (
+                    SELECT w_sub.id FROM inv_warehouses w_sub
+                    WHERE w_sub.company_id = :companyId AND FIND_IN_SET(w_sub.branch_id, :branchFilterStr)
+                  )
+                )
+            )
+          )`
+        : "";
+
+      const whereClauses = ["i.company_id = :companyId"];
+      const queryParams = { companyId: companyId || null, warehouseId, branchFilterStr: branchFilterStr || "" };
+      if (branchClause) whereClauses.push(branchClause);
+      if (!includeAll) {
+        whereClauses.push("i.is_active = 1");
+      }
+      if (statusFilter === 'Y' || statusFilter === '1' || statusFilter === 'TRUE') {
+        whereClauses.push("i.is_active = 1");
+      } else if (statusFilter === 'N' || statusFilter === '0' || statusFilter === 'FALSE') {
+        whereClauses.push("i.is_active = 0");
+      }
+      if (itemTypeFilter) {
+        whereClauses.push("i.item_type = :itemTypeFilter");
+        queryParams.itemTypeFilter = itemTypeFilter;
+      }
+      if (hasBarcodeFilter === 'Y') {
+        whereClauses.push("(i.barcode IS NOT NULL AND TRIM(i.barcode) <> '')");
+      } else if (hasBarcodeFilter === 'N') {
+        whereClauses.push("(i.barcode IS NULL OR TRIM(i.barcode) = '')");
+      }
+      if (searchQ) {
+        whereClauses.push("(i.item_name LIKE :qLike OR i.item_code LIKE :qLike OR i.barcode LIKE :qLike)");
+        queryParams.qLike = `%${searchQ}%`;
+      }
+      const whereSql = whereClauses.join(" AND ");
+      const limitSql = hasPagination ? `LIMIT ${limitVal} OFFSET ${offsetVal}` : "";
+
       const rows = await query(
         `
         SELECT
@@ -1743,10 +1930,10 @@ router.get(
           i.is_stockable,
           i.is_sellable,
           i.is_purchasable,
-           i.is_active,
-           COALESCE(sb.qty, 0) AS stock_level,
-           i.created_at
-          FROM inv_items i
+          i.is_active,
+          COALESCE(sb.qty, 0) AS stock_level,
+          i.created_at
+         FROM inv_items i
          LEFT JOIN inv_item_types it
            ON it.company_id = i.company_id
           AND it.type_code = i.item_type
@@ -1765,37 +1952,60 @@ router.get(
          ) sb
            ON sb.company_id = i.company_id
           AND sb.item_id = i.id
-          WHERE i.company_id = :companyId
-          ${
-            shouldFilterByBranch
-              ? `AND (
-                  FIND_IN_SET(i.branch_id, :branchFilterStr)
-                  OR i.id IN (
-                    SELECT DISTINCT sb_sub.item_id
-                    FROM inv_stock_balances sb_sub
-                    WHERE sb_sub.company_id = :companyId
-                      AND (
-                        FIND_IN_SET(sb_sub.branch_id, :branchFilterStr)
-                        OR sb_sub.warehouse_id IN (
-                          SELECT w_sub.id FROM inv_warehouses w_sub
-                          WHERE w_sub.company_id = :companyId AND FIND_IN_SET(w_sub.branch_id, :branchFilterStr)
-                        )
-                      )
-                  )
-                )`
-              : ""
-          }
-          ${req.query.all !== '1' && req.query.all !== 'true' ? "AND i.is_active = 1" : ""}
-         ORDER BY i.item_name ASC
-         LIMIT 2000
+         WHERE ${whereSql}
+         ORDER BY ${sortCol} ${sortDir}
+         ${limitSql}
         `,
-        { companyId: companyId || null, warehouseId, branchFilterStr: branchFilterStr || "" },
+        queryParams,
       );
       const items = (rows || []).map((r) => ({
         ...r,
         image_url: formatItemImageUrl(r.image_url, req),
       }));
-      res.json({ items });
+
+      let total = items.length;
+      if (hasPagination) {
+        const countRows = await query(
+          `SELECT COUNT(*) AS total FROM inv_items i WHERE ${whereSql}`,
+          queryParams,
+        );
+        total = Number(countRows?.[0]?.total || 0);
+      }
+
+      const payload = { items, total };
+
+      if (includeStats) {
+        const statsWhere = ["i.company_id = :companyId", ...(branchClause ? [branchClause] : [])].join(" AND ");
+        const statsRows = await query(
+          `
+          SELECT
+            COUNT(*) AS total,
+            SUM(CASE WHEN i.is_active = 1 THEN 1 ELSE 0 END) AS active,
+            SUM(CASE WHEN i.is_active = 0 OR i.is_active IS NULL THEN 1 ELSE 0 END) AS inactive,
+            SUM(CASE WHEN i.reorder_level IS NOT NULL AND COALESCE(sb.qty, 0) <= i.reorder_level THEN 1 ELSE 0 END) AS lowStock
+          FROM inv_items i
+          LEFT JOIN (
+            SELECT company_id, item_id, SUM(qty) AS qty
+            FROM inv_stock_balances
+            ${sbWhere}
+            GROUP BY company_id, item_id
+          ) sb
+            ON sb.company_id = i.company_id
+           AND sb.item_id = i.id
+          WHERE ${statsWhere}
+          `,
+          { companyId: companyId || null, warehouseId, branchFilterStr: branchFilterStr || "" },
+        );
+        const s = statsRows?.[0] || {};
+        payload.stats = {
+          total: Number(s.total || 0),
+          active: Number(s.active || 0),
+          inactive: Number(s.inactive || 0),
+          lowStock: Number(s.lowStock || 0),
+        };
+      }
+
+      res.json(payload);
     } catch (err) {
       next(err);
     }
@@ -6939,6 +7149,8 @@ router.get(
       const rows = await query(
         `
         SELECT g.id, g.grn_no, g.grn_date, g.grn_type, g.status,
+               g.import_shipment_id, g.pipeline_id,
+               ish.shipment_no, pp.pipeline_no,
                s.supplier_name, w.warehouse_name,
                u_appr.username AS forwarded_to_username,
                u_creator.username AS created_by_name,
@@ -6946,6 +7158,8 @@ router.get(
          FROM inv_goods_receipt_notes g
           LEFT JOIN pur_suppliers s ON s.id = g.supplier_id
           LEFT JOIN inv_warehouses w ON w.id = g.warehouse_id
+          LEFT JOIN pur_import_shipments ish ON ish.id = g.import_shipment_id
+          LEFT JOIN pur_pipelines pp ON pp.id = g.pipeline_id
           LEFT JOIN (
             SELECT t.document_id, t.assigned_to_user_id
               FROM adm_document_workflows t
@@ -6993,11 +7207,14 @@ router.get(
       const [hdr] = await query(
         `
         SELECT g.*, s.supplier_name, w.warehouse_name,
+          ish.shipment_no, pp.pipeline_no,
           g.created_at,
           u.username AS created_by_name
          FROM inv_goods_receipt_notes g
           LEFT JOIN pur_suppliers s ON s.id = g.supplier_id
           LEFT JOIN inv_warehouses w ON w.id = g.warehouse_id
+          LEFT JOIN pur_import_shipments ish ON ish.id = g.import_shipment_id
+          LEFT JOIN pur_pipelines pp ON pp.id = g.pipeline_id
         LEFT JOIN adm_users u ON u.id = g.created_by
          WHERE g.id = :id AND g.company_id = :companyId AND g.branch_id = :branchId
          LIMIT 1
@@ -7048,12 +7265,24 @@ router.post(
       }
 
       const status = "DRAFT";
+      const importShipmentId = toNumber(payload.import_shipment_id) || null;
+      let pipelineId = toNumber(payload.pipeline_id) || null;
+      if (importShipmentId && !pipelineId) {
+        const [ishRows] = await conn.execute(
+          `SELECT pipeline_id FROM pur_import_shipments WHERE id = :importShipmentId LIMIT 1`,
+          { importShipmentId },
+        );
+        if (ishRows?.[0]?.pipeline_id) {
+          pipelineId = Number(ishRows[0].pipeline_id);
+        }
+      }
 
       const [hdrRes] = await conn.execute(
         `INSERT INTO inv_goods_receipt_notes (
           company_id, branch_id, grn_no, grn_date, grn_type, status,
           auto_create_bill,
           supplier_id, warehouse_id, po_id, port_clearance_id,
+          import_shipment_id, pipeline_id,
           invoice_no, invoice_date, invoice_amount, invoice_due_date,
           delivery_number, delivery_date, bill_of_lading, customs_entry_no,
           shipping_company, port_of_entry, remarks, created_by
@@ -7061,6 +7290,7 @@ router.post(
           :companyId, :branchId, :grn_no, :grn_date, :grn_type, :status,
           :auto_create_bill,
           :supplier_id, :warehouse_id, :po_id, :port_clearance_id,
+          :import_shipment_id, :pipeline_id,
           :invoice_no, :invoice_date, :invoice_amount, :invoice_due_date,
           :delivery_number, :delivery_date, :bill_of_lading, :customs_entry_no,
           :shipping_company, :port_of_entry, :remarks, :userId
@@ -7077,6 +7307,8 @@ router.post(
           warehouse_id: payload.warehouse_id || null,
           po_id: payload.po_id || null,
           port_clearance_id: payload.port_clearance_id || null,
+          import_shipment_id: importShipmentId,
+          pipeline_id: pipelineId,
           invoice_no: payload.invoice_no || null,
           invoice_date: payload.invoice_date || null,
           invoice_amount: payload.invoice_amount || null,
@@ -7096,27 +7328,39 @@ router.post(
 
       const details = Array.isArray(payload.details) ? payload.details : [];
       for (const d of details) {
+        const qtyReceived = Number(d.qty_received ?? 0);
+        const qtyAccepted = Number(d.qty_accepted ?? 0);
+        const qtyRejected = Number(d.qty_rejected ?? 0);
+        if (qtyAccepted + qtyRejected > qtyReceived + 1e-6) {
+          throw httpError(
+            400,
+            "VALIDATION_ERROR",
+            "Accepted + Rejected quantity cannot exceed Received quantity",
+          );
+        }
         await conn.execute(
           `INSERT INTO inv_goods_receipt_note_details (
-            grn_id, item_id, qty_ordered, qty_received, qty_accepted,
+            grn_id, item_id, import_shipment_item_id, qty_ordered, qty_received, qty_accepted, qty_rejected,
             input_qty, input_uom, uom, unit_price, line_amount,
             batch_serial, mfg_date, expiry_date, inspection_status, remarks, created_by
           ) VALUES (
-            :grn_id, :item_id, :qty_ordered, :qty_received, :qty_accepted,
+            :grn_id, :item_id, :import_shipment_item_id, :qty_ordered, :qty_received, :qty_accepted, :qty_rejected,
             :input_qty, :input_uom, :uom, :unit_price, :line_amount,
             :batch_serial, :mfg_date, :expiry_date, :inspection_status, :remarks, :userId
           )`,
           {
             grn_id: grnId,
             item_id: d.item_id || null,
-            qty_ordered: d.qty_ordered || null,
-            qty_received: d.qty_received || null,
-            qty_accepted: d.qty_accepted || null,
+            import_shipment_item_id: toNumber(d.import_shipment_item_id) || null,
+            qty_ordered: d.qty_ordered ?? 0,
+            qty_received: qtyReceived,
+            qty_accepted: qtyAccepted,
+            qty_rejected: qtyRejected,
             input_qty: d.input_qty || null,
             input_uom: d.input_uom || null,
-            uom: d.uom || null,
-            unit_price: d.unit_price || null,
-            line_amount: d.line_amount || null,
+            uom: d.uom || "PCS",
+            unit_price: d.unit_price ?? 0,
+            line_amount: d.line_amount ?? 0,
             batch_serial: d.batch_serial || null,
             mfg_date: d.mfg_date || null,
             expiry_date: d.expiry_date || null,
@@ -7183,12 +7427,26 @@ router.put(
 
       await conn.beginTransaction();
 
+      const importShipmentId = toNumber(payload.import_shipment_id) || null;
+      let pipelineId = toNumber(payload.pipeline_id) || null;
+      if (importShipmentId && !pipelineId) {
+        const [ishRows] = await conn.execute(
+          `SELECT pipeline_id FROM pur_import_shipments WHERE id = :importShipmentId LIMIT 1`,
+          { importShipmentId },
+        );
+        if (ishRows?.[0]?.pipeline_id) {
+          pipelineId = Number(ishRows[0].pipeline_id);
+        }
+      }
+
       await conn.execute(
         `UPDATE inv_goods_receipt_notes SET
           supplier_id = :supplier_id,
           warehouse_id = :warehouse_id,
           po_id = :po_id,
           port_clearance_id = :port_clearance_id,
+          import_shipment_id = :import_shipment_id,
+          pipeline_id = :pipeline_id,
           invoice_no = :invoice_no,
           invoice_date = :invoice_date,
           invoice_amount = :invoice_amount,
@@ -7208,6 +7466,8 @@ router.put(
           warehouse_id: payload.warehouse_id || null,
           po_id: payload.po_id || null,
           port_clearance_id: payload.port_clearance_id || null,
+          import_shipment_id: importShipmentId,
+          pipeline_id: pipelineId,
           invoice_no: payload.invoice_no || null,
           invoice_date: payload.invoice_date || null,
           invoice_amount: payload.invoice_amount || null,
@@ -7230,27 +7490,39 @@ router.put(
 
       const details = Array.isArray(payload.details) ? payload.details : [];
       for (const d of details) {
+        const qtyReceived = Number(d.qty_received ?? 0);
+        const qtyAccepted = Number(d.qty_accepted ?? 0);
+        const qtyRejected = Number(d.qty_rejected ?? 0);
+        if (qtyAccepted + qtyRejected > qtyReceived + 1e-6) {
+          throw httpError(
+            400,
+            "VALIDATION_ERROR",
+            "Accepted + Rejected quantity cannot exceed Received quantity",
+          );
+        }
         await conn.execute(
           `INSERT INTO inv_goods_receipt_note_details (
-            grn_id, item_id, qty_ordered, qty_received, qty_accepted,
+            grn_id, item_id, import_shipment_item_id, qty_ordered, qty_received, qty_accepted, qty_rejected,
             input_qty, input_uom, uom, unit_price, line_amount,
             batch_serial, mfg_date, expiry_date, inspection_status, remarks, created_by
           ) VALUES (
-            :grn_id, :item_id, :qty_ordered, :qty_received, :qty_accepted,
+            :grn_id, :item_id, :import_shipment_item_id, :qty_ordered, :qty_received, :qty_accepted, :qty_rejected,
             :input_qty, :input_uom, :uom, :unit_price, :line_amount,
             :batch_serial, :mfg_date, :expiry_date, :inspection_status, :remarks, :userId
           )`,
           {
             grn_id: id,
             item_id: d.item_id || null,
-            qty_ordered: d.qty_ordered || null,
-            qty_received: d.qty_received || null,
-            qty_accepted: d.qty_accepted || null,
+            import_shipment_item_id: toNumber(d.import_shipment_item_id) || null,
+            qty_ordered: d.qty_ordered ?? 0,
+            qty_received: qtyReceived,
+            qty_accepted: qtyAccepted,
+            qty_rejected: qtyRejected,
             input_qty: d.input_qty || null,
             input_uom: d.input_uom || null,
-            uom: d.uom || null,
-            unit_price: d.unit_price || null,
-            line_amount: d.line_amount || null,
+            uom: d.uom || "PCS",
+            unit_price: d.unit_price ?? 0,
+            line_amount: d.line_amount ?? 0,
             batch_serial: d.batch_serial || null,
             mfg_date: d.mfg_date || null,
             expiry_date: d.expiry_date || null,
@@ -7315,7 +7587,7 @@ router.post(
       if (!id) throw httpError(400, "VALIDATION_ERROR", "Invalid id");
 
       const [curr] = await conn.execute(
-        `SELECT status, grn_no FROM inv_goods_receipt_notes WHERE id = :id AND company_id = :companyId AND branch_id = :branchId`,
+        `SELECT status, grn_no, warehouse_id, import_shipment_id FROM inv_goods_receipt_notes WHERE id = :id AND company_id = :companyId AND branch_id = :branchId`,
         { id, companyId, branchId },
       );
       if (!curr.length) throw httpError(404, "NOT_FOUND", "GRN not found");
@@ -7412,6 +7684,35 @@ router.post(
         { status: finalStatus, id, companyId, branchId },
       );
 
+      if (finalStatus === "APPROVED") {
+        const [detRows] = await conn.execute(
+          `SELECT item_id, qty_accepted, uom FROM inv_goods_receipt_note_details WHERE grn_id = :id`,
+          { id },
+        );
+        for (const d of detRows || []) {
+          const itemId = Number(d.item_id);
+          const qtyAccepted = Number(d.qty_accepted || 0);
+          if (itemId && Number.isFinite(qtyAccepted) && qtyAccepted > 0) {
+            await recordMovementTx(conn, {
+              companyId,
+              branchId,
+              warehouseId: curr[0].warehouse_id || null,
+              itemId,
+              transactionType: "GRN",
+              qtyChange: qtyAccepted,
+              sourceRef: id,
+              createdBy: userId || null,
+            });
+          }
+        }
+        if (curr[0].import_shipment_id) {
+          await recalculateImportShipmentReceiptStatusTx(
+            conn,
+            curr[0].import_shipment_id,
+          );
+        }
+      }
+
       await conn.commit();
       res.json({ id, status: finalStatus });
     } catch (err) {
@@ -7433,10 +7734,17 @@ router.post(
       const { companyId, branchId = null } = req.scope || {};
       const id = toNumber(req.params.id);
       if (!id) throw httpError(400, "VALIDATION_ERROR", "Invalid id");
+      const [grnHdr] = await query(
+        `SELECT import_shipment_id FROM inv_goods_receipt_notes WHERE id = :id AND company_id = :companyId AND branch_id = :branchId LIMIT 1`,
+        { id, companyId, branchId },
+      );
       await query(
         `UPDATE inv_goods_receipt_notes SET status = 'CANCELLED' WHERE id = :id AND company_id = :companyId AND branch_id = :branchId`,
         { id, companyId, branchId },
       );
+      if (grnHdr?.import_shipment_id) {
+        await recalculateImportShipmentReceiptStatusTx(null, grnHdr.import_shipment_id);
+      }
       res.json({ ok: true });
     } catch (e) {
       next(e);

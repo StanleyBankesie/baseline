@@ -11,7 +11,10 @@ import { List, LayoutGrid } from "lucide-react";
  */
 export default function ViewToggle({ viewMode, setViewMode }) {
   return (
-    <div className="inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl border border-slate-200 dark:border-slate-700/70 shadow-sm shrink-0 transition-all">
+    <div
+      data-view-toggle="true"
+      className="inline-flex items-center p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl border border-slate-200 dark:border-slate-700/70 shadow-sm shrink-0 transition-all"
+    >
       <button
         type="button"
         onClick={() => setViewMode("table")}
