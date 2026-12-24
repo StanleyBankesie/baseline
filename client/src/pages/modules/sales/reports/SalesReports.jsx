@@ -17,8 +17,10 @@ import {
   PieChart, 
   CheckCircle2, 
   ArrowUpRight,
-  ChevronRight
+  ChevronRight,
+  ArrowLeft,
 } from "lucide-react";
+import MobileMovingCarousel from "@/components/MobileMovingCarousel.jsx";
 
 export default function SalesReports() {
   const reportCategories = [
@@ -75,8 +77,8 @@ export default function SalesReports() {
           color: "text-sky-500 bg-sky-50 dark:bg-sky-950/40",
         },
         {
-          title: "Delivery Register",
-          description: "Log of completed goods deliveries and dispatch notes",
+          title: "Dispatch Report",
+          description: "Filter completed dispatches by period and customer, with PDF and Excel export",
           path: "/sales/reports/delivery-register",
           icon: CheckCircle2,
           color: "text-teal-500 bg-teal-50 dark:bg-teal-950/40",
@@ -87,6 +89,20 @@ export default function SalesReports() {
           path: "/sales/reports/quotation-summary",
           icon: Percent,
           color: "text-rose-500 bg-rose-50 dark:bg-rose-950/40",
+        },
+        {
+          title: "Pending Sales Documentation",
+          description: "Posted Sales Issue Notes awaiting formal Sales Order conversion or Invoicing",
+          path: "/sales/pending-documentation",
+          icon: Clock,
+          color: "text-amber-500 bg-amber-50 dark:bg-amber-950/40",
+        },
+        {
+          title: "Sales Issue Control Report",
+          description: "Reconciliation metrics and audit reports for Sales Issue Notes (SIN)",
+          path: "/sales/sin-dashboard",
+          icon: BarChart3,
+          color: "text-indigo-500 bg-indigo-50 dark:bg-indigo-950/40",
         },
       ],
     },
@@ -102,7 +118,7 @@ export default function SalesReports() {
           color: "text-blue-600 bg-blue-50 dark:bg-blue-950/40",
         },
         {
-          title: "Debtors Balance Summary",
+          title: "Customer's Debt Summary",
           description: "Summary of outstanding customer ledger balances and receivables",
           path: "/sales/reports/debtors-balance",
           icon: PieChart,
@@ -120,60 +136,74 @@ export default function SalesReports() {
   ];
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto p-4 sm:p-6">
-      {/* Header Banner */}
-      <div className="card shadow-md">
-        <div className="card-header bg-brand text-white rounded-t-lg p-5">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="space-y-4">
+      {/* Canonical Report Hub Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link
+            to="/sales?section=Analytics%20%26%20Reports"
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <BarChart3 size={24} className="text-brand-900 dark:text-brand-400" />
+              Sales Analytics & Reports
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
+              Central intelligence dashboard for revenue performance, order pipelines, and customer receivables
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Approved KPI Overview Cards */}
+      <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
+        {[
+          {
+            label: "Active Reports",
+            val: reportCategories.reduce((sum, c) => sum + c.reports.length, 0),
+            icon: <BarChart3 size={20} className="stroke-[2.5]" />,
+            color: "bg-brand-900 dark:bg-brand-700",
+          },
+          {
+            label: "Revenue Tracking",
+            val: "Live Sync",
+            icon: <TrendingUp size={20} className="stroke-[2.5]" />,
+            color: "bg-emerald-600",
+          },
+          {
+            label: "Order Analysis",
+            val: "Real-Time",
+            icon: <ShoppingBag size={20} className="stroke-[2.5]" />,
+            color: "bg-sky-600 dark:bg-sky-500",
+          },
+          {
+            label: "Export Formats",
+            val: "Excel & PDF",
+            icon: <FileText size={20} className="stroke-[2.5]" />,
+            color: "bg-amber-500",
+          },
+        ].map((stat, i) => (
+          <div
+            key={i}
+            className="card p-6 min-h-[140px] flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm"
+          >
             <div>
-              <h1 className="text-2xl font-bold flex items-center gap-2">
-                <BarChart3 className="w-7 h-7" /> Sales Analytics & Reports Hub
-              </h1>
-              <p className="text-sm mt-1 opacity-90">
-                Comprehensive reporting suite for revenue, customer activity, order fulfillment, and AR aging
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                {stat.label}
+              </p>
+              <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
+                {stat.val}
               </p>
             </div>
-            <Link to="/sales?section=Analytics%20%26%20Reports" className="btn btn-secondary text-xs">
-              Return to Sales Menu
-            </Link>
+            <div className={`p-3 rounded-full text-white ${stat.color} shadow-sm`}>
+              {stat.icon}
+            </div>
           </div>
-        </div>
-      </div>
-
-      {/* KPI Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="card p-4 border-l-4 border-brand bg-white dark:bg-slate-900 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Sales Reports</p>
-            <h3 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 mt-1">11 Active</h3>
-          </div>
-          <BarChart3 className="w-7 h-7 text-brand opacity-80" />
-        </div>
-
-        <div className="card p-4 border-l-4 border-emerald-500 bg-white dark:bg-slate-900 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Revenue Tracking</p>
-            <h3 className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">Live Sync</h3>
-          </div>
-          <TrendingUp className="w-7 h-7 text-emerald-500 opacity-80" />
-        </div>
-
-        <div className="card p-4 border-l-4 border-indigo-500 bg-white dark:bg-slate-900 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Order Analysis</p>
-            <h3 className="text-xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">Real-Time</h3>
-          </div>
-          <ShoppingBag className="w-7 h-7 text-indigo-500 opacity-80" />
-        </div>
-
-        <div className="card p-4 border-l-4 border-amber-500 bg-white dark:bg-slate-900 shadow-sm flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Export Formats</p>
-            <h3 className="text-xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">Excel & PDF</h3>
-          </div>
-          <FileText className="w-7 h-7 text-amber-500 opacity-80" />
-        </div>
-      </div>
+        ))}
+      </MobileMovingCarousel>
 
       {/* Report Categories & Cards */}
       <div className="space-y-8">

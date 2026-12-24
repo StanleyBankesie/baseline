@@ -4,12 +4,13 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, CreditCard } from "lucide-react";
 import { api } from "../../../../api/client";
 
 /**
- *  component
- * 
+ * CustomerCreditForm component
+ *
  * @returns {JSX.Element} The rendered component
  */
 export default function CustomerCreditForm() {
@@ -40,7 +41,7 @@ export default function CustomerCreditForm() {
       }
     } catch (err) {
       setError(
-        err?.response?.data?.message || "Error fetching customer credit"
+        err?.response?.data?.message || "Error fetching customer credit",
       );
     } finally {
       setLoading(false);
@@ -70,29 +71,41 @@ export default function CustomerCreditForm() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center">
+    <div className="space-y-4 w-full">
+      {/* Canonical Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </button>
           <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <CreditCard
+                size={24}
+                className="text-brand-900 dark:text-brand-400"
+              />
               {isEdit ? "Edit Credit Limit" : "New Credit Limit"}
             </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
+              Configure customer credit limit and billing currency
+            </p>
           </div>
-          <button onClick={() => window.history.back()} className="btn-success">
-            Back
-          </button>
         </div>
       </div>
 
       <form onSubmit={submit}>
         <div className="card">
-          <div className="card-body space-y-4">
-            {error && <div className="alert alert-error mb-4">{error}</div>}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="card-body space-y-5">
+            {error && <div className="alert alert-error">{error}</div>}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="label">Customer *</label>
                 <input
-                  className="input"
+                  className="input w-full"
                   value={form.customer}
                   onChange={(e) => update("customer", e.target.value)}
                   required
@@ -101,7 +114,7 @@ export default function CustomerCreditForm() {
               <div>
                 <label className="label">Credit Limit</label>
                 <input
-                  className="input"
+                  className="input w-full"
                   type="number"
                   step="0.01"
                   min="0"
@@ -114,17 +127,25 @@ export default function CustomerCreditForm() {
               <div>
                 <label className="label">Currency</label>
                 <input
-                  className="input"
+                  className="input w-full"
                   value={form.currency}
                   onChange={(e) => update("currency", e.target.value)}
                 />
               </div>
             </div>
-            <div className="flex justify-end gap-3">
-              <button onClick={() => window.history.back()} className="btn-success">
+            <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => window.history.back()}
+                className="btn btn-secondary"
+              >
                 Cancel
               </button>
-              <button className="btn-success" disabled={loading}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={loading}
+              >
                 {loading ? "Saving..." : "Save"}
               </button>
             </div>
@@ -134,10 +155,3 @@ export default function CustomerCreditForm() {
     </div>
   );
 }
-
-
-
-
-
-
-

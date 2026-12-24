@@ -6733,19 +6733,22 @@ export const listPdcPostings = async (req, res, next) => {
     const { companyId, branchId = null, branchIdsStr = '' } = req.scope || {};
     const { status, bankAccountId, from, to } = req.query || {};
     const items = await query(
-      `SELECT p.id, p.company_id, p.branch_id, p.bank_account_id, p.instrument_no,
+      `SELECT p.id, p.company_id, p.branch_id, p.voucher_id, p.bank_account_id, p.instrument_no,
               p.instrument_date, v.total_debit AS amount, v.voucher_date, p.status,
-              ba.name AS bank_account_name, p.created_at, creator_user.username AS creator_username,
+              COALESCE(ba.name, ba_gl.name, fa.name) AS bank_account_name,
+              p.created_at, creator_user.username AS creator_username,
               v.voucher_no, vt.code AS voucher_type_code
          FROM fin_pdc_postings p
          LEFT JOIN fin_vouchers v ON v.id = p.voucher_id
          LEFT JOIN fin_voucher_types vt ON vt.id = v.voucher_type_id
          LEFT JOIN fin_bank_accounts ba ON ba.id = p.bank_account_id
+         LEFT JOIN fin_bank_accounts ba_gl ON ba_gl.gl_account_id = p.bank_account_id
+         LEFT JOIN fin_accounts fa ON fa.id = p.bank_account_id
          LEFT JOIN adm_users creator_user ON creator_user.id = p.created_by
         WHERE p.company_id = :companyId
           AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(p.branch_id, :branchIdsStr)))
           AND (:status IS NULL OR p.status = :status)
-          AND (:bankAccountId IS NULL OR p.bank_account_id = :bankAccountId)
+          AND (:bankAccountId IS NULL OR p.bank_account_id = :bankAccountId OR ba.id = :bankAccountId OR ba_gl.id = :bankAccountId)
           AND (:from IS NULL OR p.instrument_date >= :from)
           AND (:to IS NULL OR p.instrument_date <= :to)
         ORDER BY p.instrument_date DESC`,

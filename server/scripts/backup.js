@@ -7,9 +7,11 @@
  * - Sends email notifications if ADMIN_EMAIL is configured.
  */
 
+import crypto from "crypto";
 import fs from "fs";
 import fsPromises from "fs/promises";
 import path from "path";
+import { Readable } from "stream";
 import { fileURLToPath } from "url";
 import { createRequire } from "module";
 const require = createRequire(import.meta.url);
@@ -18,6 +20,7 @@ import mysqldump from "mysqldump";
 
 import {
   S3Client,
+  HeadBucketCommand,
   PutObjectCommand,
   ListObjectsV2Command,
   DeleteObjectCommand,
@@ -55,35 +58,69 @@ export function normalizeGoogleDriveFolderId(raw) {
 }
 
 /**
- * Normalize Google Service Account credentials.
+ * Normalize Google Drive credentials (supports both OAuth 2.0 for personal Gmail / My Drive
+ * and Service Account for Google Workspace Shared Drives).
  * Handles raw PEM key, escaped \n, Windows \r\n, surrounding quotes,
  * or even a full pasted Service Account JSON string.
  */
 export function normalizeGoogleDriveCredentials(config = {}) {
-  let clientEmail = String(config.clientEmail || config.client_email || "").trim();
-  let privateKey = String(config.privateKey || config.private_key || "").trim();
-  const folderId = normalizeGoogleDriveFolderId(config.folderId || config.folder_id);
+  const rawMode = String(config.authMode || config.auth_mode || "")
+    .trim()
+    .toLowerCase();
+
+  let oauthClientId = String(
+    config.oauthClientId || config.oauth_client_id || "",
+  ).trim();
+  let oauthClientSecret = String(
+    config.oauthClientSecret || config.oauth_client_secret || "",
+  ).trim();
+  const oauthRefreshToken = String(
+    config.oauthRefreshToken || config.oauth_refresh_token || "",
+  ).trim();
+  const oauthEmail = String(
+    config.oauthEmail || config.oauth_email || "",
+  ).trim();
+
+  // If user pasted the full downloaded OAuth client JSON into oauthClientId or oauthClientSecret
+  for (const candidate of [oauthClientId, oauthClientSecret]) {
+    if (candidate.startsWith("{") && candidate.endsWith("}")) {
+      try {
+        const parsed = JSON.parse(candidate);
+        const block = parsed.web || parsed.installed || parsed;
+        if (block.client_id) oauthClientId = String(block.client_id).trim();
+        if (block.client_secret) {
+          oauthClientSecret = String(block.client_secret).trim();
+        }
+      } catch {
+        // Ignore non-JSON values
+      }
+    }
+  }
+
+  let clientEmail = String(
+    config.clientEmail || config.client_email || "",
+  ).trim();
+  let privateKey = String(
+    config.privateKey || config.private_key || "",
+  ).trim();
+  const folderId = normalizeGoogleDriveFolderId(
+    config.folderId || config.folder_id,
+  );
 
   // If user pasted the entire service-account JSON into privateKey
   if (privateKey.startsWith("{") && privateKey.endsWith("}")) {
     try {
       const parsed = JSON.parse(privateKey);
       if (parsed.private_key) privateKey = String(parsed.private_key);
-      if (!clientEmail && parsed.client_email) clientEmail = String(parsed.client_email);
+      if (!clientEmail && parsed.client_email) {
+        clientEmail = String(parsed.client_email);
+      }
     } catch {
       // Fall through to normal PEM normalization
     }
   }
 
-  // Strip surrounding quotes if pasted from JSON value
-  if (
-    (privateKey.startsWith('"') && privateKey.endsWith('"')) ||
-    (privateKey.startsWith("'") && privateKey.endsWith("'"))
-  ) {
-    privateKey = privateKey.slice(1, -1);
-  }
-
-  // Normalize literal \n and CRLF to Unix newlines
+  // Normalize literal \n and CRLF to Unix newlines first
   privateKey = privateKey
     .replace(/\\\\n/g, "\n")
     .replace(/\\n/g, "\n")
@@ -91,21 +128,160 @@ export function normalizeGoogleDriveCredentials(config = {}) {
     .replace(/\r/g, "\n")
     .trim();
 
-  return { clientEmail, privateKey, folderId };
+  // Strip stray leading/trailing quotes or commas (e.g. copied from JSON value with or without closing quote/comma)
+  privateKey = privateKey.replace(/^["'\s,]+|["'\s,]+$/g, "");
+
+  // Extract the exact PEM block if present, stripping any stray prefix/suffix characters
+  // (e.g. `"private_key": "`, leading `"`, trailing `",`) and re-wrapping base64 cleanly at 64 chars
+  const pemMatch = privateKey.match(
+    /-----BEGIN (RSA |EC )?PRIVATE KEY-----([\s\S]*?)-----END (RSA |EC )?PRIVATE KEY-----/,
+  );
+  if (pemMatch) {
+    const keyLabel = `${pemMatch[1] || ""}PRIVATE KEY`;
+    const base64Body = pemMatch[2].replace(/[^A-Za-z0-9+/=]/g, "");
+    if (base64Body) {
+      const wrapped = (base64Body.match(/.{1,64}/g) || []).join("\n");
+      privateKey = `-----BEGIN ${keyLabel}-----\n${wrapped}\n-----END ${keyLabel}-----\n`;
+    }
+  }
+
+  let authMode = "service_account";
+  if (rawMode === "oauth" || rawMode === "oauth2") {
+    authMode = "oauth";
+  } else if (rawMode === "service_account" || rawMode === "service-account") {
+    authMode = "service_account";
+  } else if (oauthClientId || oauthRefreshToken) {
+    authMode = "oauth";
+  }
+
+  return {
+    authMode,
+    oauthClientId,
+    oauthClientSecret,
+    oauthRefreshToken,
+    oauthEmail,
+    clientEmail,
+    privateKey,
+    folderId,
+  };
+}
+
+export function isGoogleDriveConfigured(rawConfig = {}) {
+  const norm = normalizeGoogleDriveCredentials(rawConfig);
+  if (!norm.folderId) return false;
+  if (norm.authMode === "oauth") {
+    return Boolean(
+      norm.oauthClientId && norm.oauthClientSecret && norm.oauthRefreshToken,
+    );
+  }
+  return Boolean(norm.clientEmail && norm.privateKey);
+}
+
+export function createGoogleDriveOAuthClient(
+  clientId,
+  clientSecret,
+  redirectUri,
+) {
+  return new google.auth.OAuth2(clientId, clientSecret, redirectUri);
+}
+
+/**
+ * Upsert a BACKUP_* setting row in adm_system_settings (updates latest matching key if present).
+ */
+export async function upsertBackupSetting(
+  key,
+  value,
+  companyId = null,
+  branchId = null,
+) {
+  const existing = await query(
+    `SELECT id FROM adm_system_settings WHERE setting_key = :key ORDER BY id DESC`,
+    { key },
+  );
+  if (existing && existing.length > 0) {
+    await query(
+      `UPDATE adm_system_settings SET setting_value = :value, updated_at = NOW() WHERE id = :id`,
+      { id: existing[0].id, value: String(value ?? "") },
+    );
+  } else {
+    await query(
+      `INSERT INTO adm_system_settings (company_id, branch_id, setting_key, setting_value)
+       VALUES (:companyId, :branchId, :key, :value)`,
+      {
+        companyId: companyId ?? null,
+        branchId: branchId ?? null,
+        key,
+        value: String(value ?? ""),
+      },
+    );
+  }
 }
 
 function buildGoogleDriveClient(rawConfig) {
-  const { clientEmail, privateKey, folderId } =
-    normalizeGoogleDriveCredentials(rawConfig);
+  const {
+    authMode,
+    oauthClientId,
+    oauthClientSecret,
+    oauthRefreshToken,
+    oauthEmail,
+    clientEmail,
+    privateKey,
+    folderId,
+  } = normalizeGoogleDriveCredentials(rawConfig);
+
+  if (authMode === "oauth") {
+    if (!oauthClientId || !oauthClientSecret) {
+      throw new Error(
+        "Google Drive OAuth 2.0 configuration is incomplete. OAuth Client ID and Client Secret are required.",
+      );
+    }
+    if (!oauthRefreshToken) {
+      throw new Error(
+        "Google Drive OAuth 2.0 is not authorized yet. Click 'Connect Google Drive' (or paste a Refresh Token) in Backup Settings.",
+      );
+    }
+    if (!folderId) {
+      throw new Error(
+        "Google Drive Folder ID is required. Paste the target folder ID or full Google Drive folder URL.",
+      );
+    }
+
+    const oauth2Client = new google.auth.OAuth2(
+      oauthClientId,
+      oauthClientSecret,
+    );
+    oauth2Client.setCredentials({ refresh_token: oauthRefreshToken });
+
+    const drive = google.drive({ version: "v3", auth: oauth2Client });
+    return {
+      drive,
+      authMode: "oauth",
+      clientEmail: oauthEmail || "",
+      folderId,
+    };
+  }
 
   if (!clientEmail || !privateKey || !folderId) {
     throw new Error(
       "Google Drive configuration is incomplete. Client Email, Folder ID, and Private Key are all required.",
     );
   }
-  if (!privateKey.includes("BEGIN PRIVATE KEY") && !privateKey.includes("BEGIN RSA PRIVATE KEY")) {
+  if (
+    !privateKey.includes("BEGIN PRIVATE KEY") &&
+    !privateKey.includes("BEGIN RSA PRIVATE KEY") &&
+    !privateKey.includes("BEGIN EC PRIVATE KEY")
+  ) {
     throw new Error(
       "Google Drive Private Key format is invalid (missing BEGIN PRIVATE KEY header). Please paste the full private_key from your Google Service Account JSON.",
+    );
+  }
+
+  // Validate PEM structure up front so OpenSSL decoder errors produce a clear message
+  try {
+    crypto.createPrivateKey(privateKey);
+  } catch (pemErr) {
+    throw new Error(
+      `Google Drive Private Key could not be decoded (${pemErr.message}). Please paste the complete private_key value (or the full Service Account JSON) from Google Cloud Console.`,
     );
   }
 
@@ -118,7 +294,12 @@ function buildGoogleDriveClient(rawConfig) {
   });
 
   const drive = google.drive({ version: "v3", auth });
-  return { drive, clientEmail, folderId };
+  return {
+    drive,
+    authMode: "service_account",
+    clientEmail,
+    folderId,
+  };
 }
 
 /**
@@ -148,11 +329,38 @@ export async function loadBackupDbConfig() {
 }
 
 /**
- * Test Google Drive authentication and folder access (used by Backup Settings UI).
+ * Test Google Drive authentication, folder access, and actual write/quota capability
+ * (used by Backup Settings UI).
  */
 export async function testGoogleDriveConnection(overrideConfig = {}) {
   const dbConfig = await loadBackupDbConfig();
   const merged = {
+    authMode:
+      overrideConfig.auth_mode ||
+      overrideConfig.authMode ||
+      dbConfig.BACKUP_GDRIVE_AUTH_MODE ||
+      process.env.GDRIVE_AUTH_MODE ||
+      "",
+    oauthClientId:
+      overrideConfig.oauth_client_id ||
+      overrideConfig.oauthClientId ||
+      dbConfig.BACKUP_GDRIVE_OAUTH_CLIENT_ID ||
+      process.env.GDRIVE_OAUTH_CLIENT_ID,
+    oauthClientSecret:
+      overrideConfig.oauth_client_secret ||
+      overrideConfig.oauthClientSecret ||
+      dbConfig.BACKUP_GDRIVE_OAUTH_CLIENT_SECRET ||
+      process.env.GDRIVE_OAUTH_CLIENT_SECRET,
+    oauthRefreshToken:
+      overrideConfig.oauth_refresh_token ||
+      overrideConfig.oauthRefreshToken ||
+      dbConfig.BACKUP_GDRIVE_OAUTH_REFRESH_TOKEN ||
+      process.env.GDRIVE_OAUTH_REFRESH_TOKEN,
+    oauthEmail:
+      overrideConfig.oauth_email ||
+      overrideConfig.oauthEmail ||
+      dbConfig.BACKUP_GDRIVE_OAUTH_EMAIL ||
+      "",
     clientEmail:
       overrideConfig.client_email ||
       overrideConfig.clientEmail ||
@@ -170,14 +378,30 @@ export async function testGoogleDriveConnection(overrideConfig = {}) {
       process.env.GDRIVE_PRIVATE_KEY,
   };
 
-  const { drive, folderId, clientEmail } = buildGoogleDriveClient(merged);
+  const { drive, authMode, folderId, clientEmail } =
+    buildGoogleDriveClient(merged);
 
-  // Verify the folder is accessible to this service account
-  const folderRes = await drive.files.get({
-    fileId: folderId,
-    fields: "id, name, mimeType, capabilities(canAddChildren)",
-    supportsAllDrives: true,
-  });
+  // Verify the folder is accessible
+  let folderRes;
+  try {
+    folderRes = await drive.files.get({
+      fileId: folderId,
+      fields: "id, name, mimeType, driveId, capabilities(canAddChildren)",
+      supportsAllDrives: true,
+    });
+  } catch (err) {
+    const apiMsg =
+      err?.response?.data?.error?.message ||
+      err?.response?.data?.error_description ||
+      err?.message ||
+      String(err);
+    if (String(apiMsg).toLowerCase().includes("invalid_grant")) {
+      throw new Error(
+        "Google Drive OAuth refresh token has expired or been revoked. Click 'Connect Google Drive' to re-authorize.",
+      );
+    }
+    throw new Error(apiMsg);
+  }
 
   const folder = folderRes?.data;
   if (!folder || folder.mimeType !== "application/vnd.google-apps.folder") {
@@ -187,16 +411,350 @@ export async function testGoogleDriveConnection(overrideConfig = {}) {
   }
   if (folder.capabilities && folder.capabilities.canAddChildren === false) {
     throw new Error(
-      `Service account (${clientEmail}) only has Viewer access to folder "${folder.name}". Please share the folder with Editor permission.`,
+      authMode === "oauth"
+        ? `Your Google account does not have write permission to folder "${folder.name}".`
+        : `Service account (${clientEmail}) only has Viewer access to folder "${folder.name}". Please share the folder with Editor permission.`,
     );
+  }
+
+  // Service Accounts have 0 storage quota and cannot upload to personal "My Drive" folders
+  if (authMode === "service_account" && !folder.driveId) {
+    throw new Error(
+      `Folder "${folder.name}" is in a personal 'My Drive' (not a Shared Drive). Google Service Accounts have 0 storage quota and cannot upload to My Drive folders. Switch Google Drive Auth Mode to 'OAuth 2.0 (Personal Gmail / My Drive)' instead, or use a Google Workspace Shared Drive.`,
+    );
+  }
+
+  // Perform a lightweight write + delete probe to verify real upload & quota access
+  let probeFileId = null;
+  try {
+    const probeRes = await drive.files.create({
+      requestBody: {
+        name: `.backup_connection_test_${Date.now()}.txt`,
+        parents: [folderId],
+      },
+      media: {
+        mimeType: "text/plain",
+        body: Readable.from(["backup connection test"]),
+      },
+      fields: "id",
+      supportsAllDrives: true,
+    });
+    probeFileId = probeRes?.data?.id || null;
+  } catch (uploadErr) {
+    const apiMsg =
+      uploadErr?.response?.data?.error?.message ||
+      uploadErr?.message ||
+      String(uploadErr);
+    if (String(apiMsg).toLowerCase().includes("storage quota")) {
+      throw new Error(
+        `Upload probe failed: ${apiMsg}. Switch to 'OAuth 2.0 (Personal Gmail / My Drive)' in Google Drive Configuration, or use a Google Workspace Shared Drive.`,
+      );
+    }
+    throw new Error(`Upload probe failed: ${apiMsg}`);
+  } finally {
+    if (probeFileId) {
+      await drive.files
+        .delete({ fileId: probeFileId, supportsAllDrives: true })
+        .catch(() => {});
+    }
+  }
+
+  let accountEmail = clientEmail;
+  if (authMode === "oauth") {
+    try {
+      const about = await drive.about.get({ fields: "user(emailAddress)" });
+      if (about?.data?.user?.emailAddress) {
+        accountEmail = about.data.user.emailAddress;
+      }
+    } catch {
+      // Non-fatal
+    }
   }
 
   return {
     ok: true,
+    authMode,
     folderId: folder.id,
     folderName: folder.name,
-    clientEmail,
+    clientEmail: accountEmail,
+    accountEmail,
   };
+}
+
+/**
+ * Normalize AWS S3 or Backblaze B2 configuration values.
+ * Handles accidental `s3://` prefixes, trailing slashes, AWS bucket URLs pasted
+ * into the optional endpoint field, and region extraction for Backblaze B2 endpoints.
+ */
+export function normalizeS3CompatibleConfig(rawConfig = {}, providerType = "s3") {
+  let bucket = String(rawConfig.bucket || "").trim();
+  bucket = bucket.replace(/^s3:\/\//i, "").replace(/^\/+|\/+$/g, "");
+  if (bucket.includes("/")) {
+    bucket = bucket.split("/")[0].trim();
+  }
+
+  let region = String(rawConfig.region || "").trim();
+  if (region) {
+    const awsRegionMatch = region.match(/\b([a-z]{2}(?:-gov)?-[a-z]+-\d+)\b/i);
+    if (awsRegionMatch) {
+      region = awsRegionMatch[1].toLowerCase();
+    }
+  }
+
+  let endpoint = String(rawConfig.endpoint || "").trim();
+  if (endpoint) {
+    if (!/^https?:\/\//i.test(endpoint)) {
+      endpoint = `https://${endpoint}`;
+    }
+    endpoint = endpoint.replace(/\/+$/, "");
+
+    // For AWS S3, if the user pasted an AWS S3 URL into Endpoint (e.g.
+    // https://<bucket>.s3.<region>.amazonaws.com or https://s3.<region>.amazonaws.com),
+    // extract the region and clear endpoint so the AWS SDK uses standard virtual-hosted routing.
+    if (providerType === "s3") {
+      try {
+        const parsed = new URL(endpoint);
+        const host = parsed.hostname.toLowerCase();
+        if (host.endsWith(".amazonaws.com")) {
+          const regionFromHost = host.match(/\.s3[.-]([a-z0-9-]+)\.amazonaws\.com$/i)
+            || host.match(/^s3[.-]([a-z0-9-]+)\.amazonaws\.com$/i);
+          if (!region && regionFromHost && regionFromHost[1] !== "amazonaws") {
+            region = regionFromHost[1].toLowerCase();
+          }
+          endpoint = "";
+        }
+      } catch {
+        // Keep endpoint as-is; validation/client will report invalid URL cleanly
+      }
+    } else if (providerType === "b2") {
+      // Extract Backblaze B2 region from endpoint like https://s3.us-east-005.backblazeb2.com
+      if (!region) {
+        const b2RegionMatch = endpoint.match(/s3\.([a-z0-9-]+)\.backblazeb2\.com/i);
+        if (b2RegionMatch) {
+          region = b2RegionMatch[1].toLowerCase();
+        }
+      }
+    }
+  }
+
+  const accessKeyId = String(
+    rawConfig.accessKeyId || rawConfig.access_key || "",
+  ).trim();
+  const secretAccessKey = String(
+    rawConfig.secretAccessKey || rawConfig.secret_key || "",
+  ).trim();
+
+  return {
+    bucket,
+    region: region || "us-east-1",
+    endpoint,
+    accessKeyId,
+    secretAccessKey,
+  };
+}
+
+function buildS3CompatibleClient(rawConfig, providerType = "s3", providerName = "AWS S3") {
+  const normalized = normalizeS3CompatibleConfig(rawConfig, providerType);
+
+  if (!normalized.bucket || !normalized.accessKeyId || !normalized.secretAccessKey) {
+    throw new Error(
+      `${providerName} configuration is incomplete. Bucket Name, Access Key ID, and Secret Key are all required.`,
+    );
+  }
+  if (providerType === "b2" && !normalized.endpoint) {
+    throw new Error(
+      "Backblaze B2 Endpoint is required (e.g. https://s3.us-east-005.backblazeb2.com).",
+    );
+  }
+
+  const isCustomEndpoint = Boolean(normalized.endpoint);
+  const clientConfig = {
+    region: normalized.region,
+    credentials: {
+      accessKeyId: normalized.accessKeyId,
+      secretAccessKey: normalized.secretAccessKey,
+    },
+    // Standard AWS S3 uses virtual-hosted-style requests (forcePathStyle: false) and
+    // follows 301 region redirects automatically if the configured region differs from the bucket's region.
+    // Custom S3-compatible endpoints (Backblaze B2, MinIO, etc.) use path-style requests.
+    forcePathStyle: isCustomEndpoint,
+    followRegionRedirects: !isCustomEndpoint,
+    // Prevent AWS SDK v3.729+ automatic CRC32 flexible checksum failures with streams & S3-compatible providers
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
+  };
+
+  if (isCustomEndpoint) {
+    clientConfig.endpoint = normalized.endpoint;
+  }
+
+  const s3Client = new S3Client(clientConfig);
+  return { s3Client, config: normalized };
+}
+
+function formatS3Error(err, config, providerName) {
+  const status = err?.$metadata?.httpStatusCode;
+  const code = err?.Code || err?.name || "";
+  const bucketRegion =
+    err?.BucketRegion ||
+    err?.$response?.headers?.["x-amz-bucket-region"] ||
+    "";
+  const rawMsg = err?.message || String(err);
+
+  if (
+    status === 301 ||
+    code === "PermanentRedirect" ||
+    code === "AuthorizationHeaderMalformed"
+  ) {
+    const hint = bucketRegion
+      ? ` The bucket is in region "${bucketRegion}" (configured: "${config.region}").`
+      : ` Check that the configured region ("${config.region}") matches your bucket's actual region.`;
+    return `${providerName} region mismatch (${code || status}).${hint}`;
+  }
+  if (code === "NoSuchBucket" || status === 404) {
+    return `${providerName} bucket "${config.bucket}" was not found in region "${config.region}".`;
+  }
+  if (
+    code === "InvalidAccessKeyId" ||
+    code === "SignatureDoesNotMatch" ||
+    code === "AccessDenied" ||
+    status === 403
+  ) {
+    return `${providerName} authentication/permission error (${code || 403}): ${rawMsg}. Verify your Access Key, Secret Key, and bucket write permissions (s3:PutObject, s3:ListBucket, s3:DeleteObject).`;
+  }
+  if (err?.code === "ENOTFOUND" || err?.code === "ECONNREFUSED" || err?.code === "ETIMEDOUT") {
+    return `${providerName} network error (${err.code}): Could not reach ${config.endpoint || `s3.${config.region}.amazonaws.com`}.`;
+  }
+  return `${providerName} error${code ? ` (${code})` : ""}: ${rawMsg}`;
+}
+
+async function runS3CompatibleConnectionTest(rawConfig, providerType, providerName) {
+  const { s3Client, config } = buildS3CompatibleClient(
+    rawConfig,
+    providerType,
+    providerName,
+  );
+
+  let detectedRegion = config.region;
+  const testKey = `backups/.connection-test-${Date.now()}.txt`;
+  const probeBody = Buffer.from("omnisuite-backup-connection-test", "utf8");
+
+  try {
+    // 1. Check bucket accessibility & detect actual region when available
+    try {
+      const headRes = await s3Client.send(
+        new HeadBucketCommand({ Bucket: config.bucket }),
+      );
+      if (headRes?.BucketRegion) {
+        detectedRegion = headRes.BucketRegion;
+      }
+    } catch (headErr) {
+      // If HeadBucket fails with 403 due to a narrow IAM policy that only allows backups/*,
+      // still attempt PutObject below; otherwise fail immediately with a clear error.
+      const headStatus = headErr?.$metadata?.httpStatusCode;
+      const headCode = headErr?.Code || headErr?.name || "";
+      if (headStatus !== 403 && headCode !== "AccessDenied" && headCode !== "Forbidden") {
+        throw headErr;
+      }
+    }
+
+    // 2. Verify write permission with a tiny probe object
+    await s3Client.send(
+      new PutObjectCommand({
+        Bucket: config.bucket,
+        Key: testKey,
+        Body: probeBody,
+        ContentLength: probeBody.length,
+        ContentType: "text/plain",
+      }),
+    );
+
+    // 3. Clean up probe object (best effort; warn if delete permission is missing)
+    let deleteWarning = "";
+    try {
+      await s3Client.send(
+        new DeleteObjectCommand({
+          Bucket: config.bucket,
+          Key: testKey,
+        }),
+      );
+    } catch (delErr) {
+      deleteWarning = ` Note: test file cleanup failed (${delErr?.Code || delErr?.message}); ensure s3:DeleteObject permission for retention cleanup.`;
+    }
+
+    return {
+      ok: true,
+      provider: providerName,
+      bucket: config.bucket,
+      region: detectedRegion,
+      endpoint: config.endpoint || null,
+      warning: deleteWarning.trim() || undefined,
+    };
+  } catch (err) {
+    throw new Error(formatS3Error(err, config, providerName));
+  }
+}
+
+/**
+ * Test AWS S3 credentials, bucket access, and write permissions (used by Backup Settings UI).
+ */
+export async function testS3Connection(overrideConfig = {}) {
+  const dbConfig = await loadBackupDbConfig();
+  const merged = {
+    bucket:
+      overrideConfig.bucket ||
+      dbConfig.BACKUP_S3_BUCKET ||
+      process.env.S3_BUCKET,
+    region:
+      overrideConfig.region !== undefined
+        ? overrideConfig.region
+        : dbConfig.BACKUP_S3_REGION || process.env.S3_REGION,
+    endpoint:
+      overrideConfig.endpoint !== undefined
+        ? overrideConfig.endpoint
+        : dbConfig.BACKUP_S3_ENDPOINT || process.env.S3_ENDPOINT,
+    accessKeyId:
+      overrideConfig.access_key ||
+      overrideConfig.accessKeyId ||
+      dbConfig.BACKUP_S3_ACCESS_KEY ||
+      process.env.S3_ACCESS_KEY,
+    secretAccessKey:
+      overrideConfig.secret_key ||
+      overrideConfig.secretAccessKey ||
+      dbConfig.BACKUP_S3_SECRET_KEY ||
+      process.env.S3_SECRET_KEY,
+  };
+
+  return runS3CompatibleConnectionTest(merged, "s3", "AWS S3");
+}
+
+/**
+ * Test Backblaze B2 credentials, bucket access, and write permissions (used by Backup Settings UI).
+ */
+export async function testBackblazeConnection(overrideConfig = {}) {
+  const dbConfig = await loadBackupDbConfig();
+  const merged = {
+    bucket:
+      overrideConfig.bucket ||
+      dbConfig.BACKUP_B2_BUCKET ||
+      process.env.B2_BUCKET,
+    endpoint:
+      overrideConfig.endpoint ||
+      dbConfig.BACKUP_B2_ENDPOINT ||
+      process.env.B2_ENDPOINT,
+    accessKeyId:
+      overrideConfig.access_key ||
+      overrideConfig.accessKeyId ||
+      dbConfig.BACKUP_B2_ACCESS_KEY ||
+      process.env.B2_ACCESS_KEY,
+    secretAccessKey:
+      overrideConfig.secret_key ||
+      overrideConfig.secretAccessKey ||
+      dbConfig.BACKUP_B2_SECRET_KEY ||
+      process.env.B2_SECRET_KEY,
+  };
+
+  return runS3CompatibleConnectionTest(merged, "b2", "Backblaze B2");
 }
 
 async function cleanupOldBackups(retentionDays = DEFAULT_RETENTION_DAYS) {
@@ -256,41 +814,34 @@ function compressFile(sourceFile, outPath) {
 }
 
 // Upload to S3 or Backblaze B2 (Generic S3 compatible upload)
-async function uploadToS3Compatible(filePath, fileName, config, providerName) {
+async function uploadToS3Compatible(
+  filePath,
+  fileName,
+  rawConfig,
+  providerName,
+  providerType = "s3",
+) {
+  let normalizedConfig = rawConfig;
   try {
-    if (!config.bucket || !config.accessKeyId || !config.secretAccessKey) {
-      throw new Error(
-        `[Backup] ${providerName} configuration missing or incomplete. Please check your cloud storage settings.`,
-      );
-    }
+    const { s3Client, config } = buildS3CompatibleClient(
+      rawConfig,
+      providerType,
+      providerName,
+    );
+    normalizedConfig = config;
 
-    const s3Config = {
-      region: config.region || "us-east-1",
-      credentials: {
-        accessKeyId: config.accessKeyId,
-        secretAccessKey: config.secretAccessKey,
-      },
-      forcePathStyle: true,
-    };
-
-    if (config.endpoint) {
-      let endpointUrl = config.endpoint;
-      if (!/^https?:\/\//i.test(endpointUrl)) {
-        endpointUrl = "https://" + endpointUrl;
-      }
-      s3Config.endpoint = endpointUrl;
-    }
-
-    const s3Client = new S3Client(s3Config);
+    const fileStat = await fsPromises.stat(filePath);
     const fileStream = fs.createReadStream(filePath);
     const command = new PutObjectCommand({
       Bucket: config.bucket,
       Key: `backups/${fileName}`,
       Body: fileStream,
+      ContentLength: fileStat.size,
+      ContentType: "application/zip",
     });
 
     console.log(
-      `[Backup] Uploading ${fileName} to ${providerName} bucket ${config.bucket}...`,
+      `[Backup] Uploading ${fileName} (${fileStat.size} bytes) to ${providerName} bucket ${config.bucket} (region=${config.region}${config.endpoint ? `, endpoint=${config.endpoint}` : ""})...`,
     );
     await s3Client.send(command);
     console.log(
@@ -298,8 +849,9 @@ async function uploadToS3Compatible(filePath, fileName, config, providerName) {
     );
     return true;
   } catch (err) {
-    console.error(`[Backup] Failed to upload to ${providerName}:`, err.message);
-    throw new Error(`Failed to upload to ${providerName}: ${err.message}`);
+    const friendly = formatS3Error(err, normalizedConfig, providerName);
+    console.error(`[Backup] Failed to upload to ${providerName}:`, friendly);
+    throw new Error(`Failed to upload to ${providerName}: ${friendly}`);
   }
 }
 
@@ -327,11 +879,24 @@ async function uploadToGoogleDrive(filePath, fileName, config) {
     return true;
   } catch (err) {
     const apiMsg =
-      err?.response?.data?.error?.message || err?.message || String(err);
+      err?.response?.data?.error?.message ||
+      err?.response?.data?.error_description ||
+      err?.message ||
+      String(err);
     console.error(`[Backup] Failed to upload to Google Drive:`, apiMsg);
     if (String(apiMsg).toLowerCase().includes("file not found")) {
       throw new Error(
-        `Failed to upload to Google Drive: Folder not found or not shared with service account. Share the folder with Editor access.`,
+        `Failed to upload to Google Drive: Folder not found or not accessible. Check the Folder ID and permissions.`,
+      );
+    }
+    if (String(apiMsg).toLowerCase().includes("storage quota")) {
+      throw new Error(
+        `Failed to upload to Google Drive: ${apiMsg} — Switch Google Drive Auth Mode to OAuth 2.0 (Personal Gmail / My Drive) in Backup Settings, or use a Google Workspace Shared Drive.`,
+      );
+    }
+    if (String(apiMsg).toLowerCase().includes("invalid_grant")) {
+      throw new Error(
+        `Failed to upload to Google Drive: OAuth refresh token expired or revoked. Re-connect Google Drive in Backup Settings.`,
       );
     }
     throw new Error(`Failed to upload to Google Drive: ${apiMsg}`);
@@ -340,28 +905,19 @@ async function uploadToGoogleDrive(filePath, fileName, config) {
 
 // Cleanup S3 / Backblaze B2 backups older than retentionDays (default 7 days)
 async function cleanupS3CompatibleOldFiles(
-  config,
+  rawConfig,
   providerName,
   retentionDays = DEFAULT_RETENTION_DAYS,
+  providerType = "s3",
 ) {
   try {
-    if (!config.bucket || !config.accessKeyId || !config.secretAccessKey) return;
+    if (!rawConfig.bucket || !rawConfig.accessKeyId || !rawConfig.secretAccessKey) return;
 
-    const s3Config = {
-      region: config.region || "us-east-1",
-      credentials: {
-        accessKeyId: config.accessKeyId,
-        secretAccessKey: config.secretAccessKey,
-      },
-      forcePathStyle: true,
-    };
-    if (config.endpoint) {
-      let endpointUrl = config.endpoint;
-      if (!/^https?:\/\//i.test(endpointUrl)) endpointUrl = "https://" + endpointUrl;
-      s3Config.endpoint = endpointUrl;
-    }
-
-    const s3Client = new S3Client(s3Config);
+    const { s3Client, config } = buildS3CompatibleClient(
+      rawConfig,
+      providerType,
+      providerName,
+    );
     const listCommand = new ListObjectsV2Command({
       Bucket: config.bucket,
       Prefix: "backups/",
@@ -478,8 +1034,20 @@ export async function runBackup(
     secretAccessKey: dbConfig.BACKUP_B2_SECRET_KEY || process.env.B2_SECRET_KEY,
   };
 
-  // Google Drive config
+  // Google Drive config (supports both OAuth 2.0 and Service Account)
   const gdriveConfig = {
+    authMode:
+      dbConfig.BACKUP_GDRIVE_AUTH_MODE || process.env.GDRIVE_AUTH_MODE || "",
+    oauthClientId:
+      dbConfig.BACKUP_GDRIVE_OAUTH_CLIENT_ID ||
+      process.env.GDRIVE_OAUTH_CLIENT_ID,
+    oauthClientSecret:
+      dbConfig.BACKUP_GDRIVE_OAUTH_CLIENT_SECRET ||
+      process.env.GDRIVE_OAUTH_CLIENT_SECRET,
+    oauthRefreshToken:
+      dbConfig.BACKUP_GDRIVE_OAUTH_REFRESH_TOKEN ||
+      process.env.GDRIVE_OAUTH_REFRESH_TOKEN,
+    oauthEmail: dbConfig.BACKUP_GDRIVE_OAUTH_EMAIL || "",
     clientEmail:
       dbConfig.BACKUP_GDRIVE_CLIENT_EMAIL || process.env.GDRIVE_CLIENT_EMAIL,
     folderId: dbConfig.BACKUP_GDRIVE_FOLDER_ID || process.env.GDRIVE_FOLDER_ID,
@@ -504,50 +1072,47 @@ export async function runBackup(
 
     successFiles.push(dbZipName);
 
-    // 1b. Upload DB to each configured Cloud Provider independently
+    // 1b. Upload DB to each configured Cloud Provider in parallel
     if (!localOnly) {
-      let configuredCount = 0;
+      const uploadTasks = [];
 
       if (s3Config.bucket && s3Config.accessKeyId) {
-        configuredCount++;
-        try {
-          await uploadToS3Compatible(sqlZipFile, dbZipName, s3Config, "AWS S3");
-          uploadedProviders.push("AWS S3");
-        } catch (err) {
-          providerErrors.push(err.message);
-        }
+        uploadTasks.push(
+          uploadToS3Compatible(sqlZipFile, dbZipName, s3Config, "AWS S3", "s3")
+            .then(() => uploadedProviders.push("AWS S3"))
+            .catch((err) => providerErrors.push(err.message)),
+        );
       }
 
       if (b2Config.bucket && b2Config.accessKeyId) {
-        configuredCount++;
-        try {
-          await uploadToS3Compatible(
+        uploadTasks.push(
+          uploadToS3Compatible(
             sqlZipFile,
             dbZipName,
             b2Config,
             "Backblaze B2",
-          );
-          uploadedProviders.push("Backblaze B2");
-        } catch (err) {
-          providerErrors.push(err.message);
-        }
+            "b2",
+          )
+            .then(() => uploadedProviders.push("Backblaze B2"))
+            .catch((err) => providerErrors.push(err.message)),
+        );
       }
 
-      if (gdriveConfig.clientEmail && gdriveConfig.folderId) {
-        configuredCount++;
-        try {
-          await uploadToGoogleDrive(sqlZipFile, dbZipName, gdriveConfig);
-          uploadedProviders.push("Google Drive");
-        } catch (err) {
-          providerErrors.push(err.message);
-        }
+      if (isGoogleDriveConfigured(gdriveConfig)) {
+        uploadTasks.push(
+          uploadToGoogleDrive(sqlZipFile, dbZipName, gdriveConfig)
+            .then(() => uploadedProviders.push("Google Drive"))
+            .catch((err) => providerErrors.push(err.message)),
+        );
       }
 
-      if (configuredCount === 0) {
+      if (uploadTasks.length === 0) {
         throw new Error(
           "No cloud storage configurations found. Please configure at least one cloud provider in Backup Settings.",
         );
       }
+
+      await Promise.all(uploadTasks);
 
       if (uploadedProviders.length === 0 && providerErrors.length > 0) {
         throw new Error(providerErrors.join(" | "));
@@ -563,45 +1128,60 @@ export async function runBackup(
       await cleanupOldBackups(retentionDays);
     }
 
-    // 3. Cleanup cloud backups older than retentionDays (default 7 days)
+    // 3. Cleanup cloud backups older than retentionDays (default 7 days) & send notification email
+    const postTasks = [];
     if (!localOnly) {
       console.log(
         `[Backup] Checking for cloud backups older than ${retentionDays} days to delete...`,
       );
       if (s3Config.bucket && s3Config.accessKeyId) {
-        await cleanupS3CompatibleOldFiles(s3Config, "AWS S3", retentionDays);
-      }
-      if (b2Config.bucket && b2Config.accessKeyId) {
-        await cleanupS3CompatibleOldFiles(
-          b2Config,
-          "Backblaze B2",
-          retentionDays,
+        postTasks.push(
+          cleanupS3CompatibleOldFiles(s3Config, "AWS S3", retentionDays, "s3"),
         );
       }
-      if (gdriveConfig.clientEmail && gdriveConfig.folderId) {
-        await cleanupGoogleDriveOldFiles(gdriveConfig, retentionDays);
+      if (b2Config.bucket && b2Config.accessKeyId) {
+        postTasks.push(
+          cleanupS3CompatibleOldFiles(
+            b2Config,
+            "Backblaze B2",
+            retentionDays,
+            "b2",
+          ),
+        );
+      }
+      if (isGoogleDriveConfigured(gdriveConfig)) {
+        postTasks.push(
+          cleanupGoogleDriveOldFiles(gdriveConfig, retentionDays),
+        );
+      }
+    }
+
+    if (process.env.ADMIN_EMAIL) {
+      postTasks.push(
+        sendMail({
+          to: process.env.ADMIN_EMAIL,
+          subject: `[Success] ${triggerType} System Backup`,
+          text: `The ${triggerType.toLowerCase()} system backup completed at ${new Date().toLocaleString()}.\n\nFiles backed up:\n- ${successFiles.join("\n- ")}\n\nCloud Providers: ${uploadedProviders.join(", ") || "Local Only"}${providerErrors.length ? `\n\nWarnings:\n- ${providerErrors.join("\n- ")}` : ""}`,
+        }).catch((mailErr) => {
+          console.error(
+            `[Backup] Failed to send success email:`,
+            mailErr.message,
+          );
+        }),
+      );
+    }
+
+    if (postTasks.length > 0) {
+      const runPost = Promise.allSettled(postTasks);
+      // For manual HTTP-triggered backups, don't block the response on retention cleanup & email
+      if (!isManual) {
+        await runPost;
       }
     }
 
     console.log(
       `[Backup] ${triggerType} completed. Providers: ${uploadedProviders.join(", ") || "Local Only"}`,
     );
-
-    // 4. Send Success Email
-    if (process.env.ADMIN_EMAIL) {
-      try {
-        await sendMail({
-          to: process.env.ADMIN_EMAIL,
-          subject: `[Success] ${triggerType} System Backup`,
-          text: `The ${triggerType.toLowerCase()} system backup completed at ${new Date().toLocaleString()}.\n\nFiles backed up:\n- ${successFiles.join("\n- ")}\n\nCloud Providers: ${uploadedProviders.join(", ") || "Local Only"}${providerErrors.length ? `\n\nWarnings:\n- ${providerErrors.join("\n- ")}` : ""}`,
-        });
-      } catch (mailErr) {
-        console.error(
-          `[Backup] Failed to send success email:`,
-          mailErr.message,
-        );
-      }
-    }
 
     return {
       success: true,

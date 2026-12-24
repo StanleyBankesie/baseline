@@ -377,6 +377,7 @@ export default function AdministrationHome() {
         path="/access/exceptional-permissions"
         element={<ExceptionalPermissionsList />}
       />
+        <Route path="/backups" element={<Navigate to="/system-configuration/backup-management" replace />} />
       </Routes>
       </React.Suspense>
     </ModuleLayout>

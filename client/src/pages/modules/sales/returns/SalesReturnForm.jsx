@@ -3,6 +3,7 @@
  * Provides functionality for SalesReturnForm.
  */
 
+import { ArrowLeft } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 import { promptUnitConversionIfApplicable } from "@/utils/unitConversionPrompt.js";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
@@ -673,24 +674,30 @@ export default function SalesReturnForm() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                {readOnly ? "View Sales Return" : "New Sales Return"}
-              </h1>
-              <p className="text-sm mt-1">
-                Record returned goods and auto-create a Credit Note
-              </p>
-            </div>
-            <button onClick={() => window.history.back()} className="btn-success">
-              Back to List
-            </button>
+    <div className="space-y-4 w-full">
+      {/* Canonical Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+              {readOnly ? "View Sales Return" : "New Sales Return"}
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
+              Record returned goods and auto-create a Credit Note
+            </p>
           </div>
         </div>
-        <div className="card-body p-6">
+      </div>
+
+      <div className="card">
+        <div className="card-body">
           <form onSubmit={handleSubmit} className="space-y-6">
             {error ? (
               <div className="text-sm text-red-600 bg-red-50 p-3 rounded">
@@ -1134,7 +1141,7 @@ export default function SalesReturnForm() {
                             <td className="text-center">
                               <button
                                 type="button"
-                                className="btn btn-ghost btn-sm text-red-600"
+                                className="btn btn-secondary btn-sm text-red-600"
                                 onClick={() => removeLine(ln.id)}
                               >
                                 <Trash2 className="w-4 h-4" />

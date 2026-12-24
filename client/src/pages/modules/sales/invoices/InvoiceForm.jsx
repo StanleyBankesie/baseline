@@ -3,6 +3,7 @@
  * Provides functionality for InvoiceForm.
  */
 
+import { ArrowLeft } from "lucide-react";
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import { promptUnitConversionIfApplicable } from "@/utils/unitConversionPrompt.js";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
@@ -60,6 +61,7 @@ export default function InvoiceForm() {
   const [currencies, setCurrencies] = useState([]);
   const [taxes, setTaxes] = useState([]);
   const [priceTypes, setPriceTypes] = useState([]);
+  const [defaultPaymentDays, setDefaultPaymentDays] = useState(null);
   const [accounts, setAccounts] = useState([]);
   const [form, setForm] = useState({
     invoice_no: "",
@@ -559,7 +561,28 @@ export default function InvoiceForm() {
 
   const fetchPriceTypes = async () => {
     try {
-      const response = await api.get("/sales/price-types");
+      const [response, setupRes] = await Promise.all([
+        api.get("/sales/price-types"),
+        api.get("/sales/setup").catch(() => ({ data: {} })),
+      ]);
+      const days = setupRes?.data?.default_payment_days;
+      if (days !== null && days !== undefined && days !== "") {
+        const numDays = Number(days);
+        setDefaultPaymentDays(numDays);
+        if (!isEdit) {
+          setForm((prev) => {
+            const base = prev.invoice_date ? new Date(prev.invoice_date + "T12:00:00") : new Date();
+            if (Number.isNaN(base.getTime())) return prev;
+            base.setDate(base.getDate() + numDays);
+            const computed = base.toISOString().slice(0, 10);
+            return {
+              ...prev,
+              due_date: prev.due_date || computed,
+              payment_terms: computed,
+            };
+          });
+        }
+      }
       const list = Array.isArray(response.data?.items)
         ? response.data.items
         : [];
@@ -1574,6 +1597,9 @@ export default function InvoiceForm() {
   }
 
   function calcDueDate(dateStr, terms) {
+    if (typeof terms === "string" && /^\d{4}-\d{2}-\d{2}$/.test(terms.trim())) {
+      return terms.trim();
+    }
     if (!dateStr) return "";
     const d = new Date(dateStr);
     let days = 0;
@@ -1949,23 +1975,23 @@ export default function InvoiceForm() {
           }
         }
       `}</style>
-      <div className="card print:hidden">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                {isEdit ? "Edit Invoice" : "New Invoice"}
-              </h1>
-              <p className="text-sm mt-1">Create and manage sales invoices</p>
-            </div>
-            <div className="flex gap-2 items-center">
-              <button
-                onClick={() => window.history.back()}
-                className="btn-success"
-              >
-                Back
-              </button>
-            </div>
+      {/* Canonical Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+              {isEdit ? "Edit Invoice" : "New Invoice"}
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
+              Create and manage sales invoices
+            </p>
           </div>
         </div>
       </div>
@@ -1988,7 +2014,7 @@ export default function InvoiceForm() {
               <div>
                 <label className="label">Invoice Date *</label>
                 <AntDateTimeInput
-                  className="input w-56"
+                  className="input w-[21rem] max-w-full"
                   type="date"
                   value={form.invoice_date}
                   onChange={(e) => update("invoice_date", e.target.value)}
@@ -2003,7 +2029,7 @@ export default function InvoiceForm() {
                 <label className="label">Customer *</label>
                 <input
                   type="text"
-                  className="input w-56"
+                  className="input w-[21rem] max-w-full"
                   placeholder="Search customer..."
                   required={!form.customer_id}
                   disabled={readOnly}
@@ -2078,7 +2104,7 @@ export default function InvoiceForm() {
               <div>
                 <label className="label">Warehouse</label>
                 <select
-                  className="input w-56"
+                  className="input w-[21rem] max-w-full"
                   value={form.warehouse_id}
                   onChange={(e) => update("warehouse_id", e.target.value)}
                   required
@@ -2096,7 +2122,7 @@ export default function InvoiceForm() {
                 <div>
                   <label className="label">Project</label>
                   <select
-                    className="input w-56"
+                    className="input w-[21rem] max-w-full"
                     value={form.project_id}
                     onChange={(e) => update("project_id", e.target.value)}
                     disabled={readOnly || !canAccessProjects}
@@ -2113,7 +2139,7 @@ export default function InvoiceForm() {
               <div>
                 <label className="label">Salesperson</label>
                 <select
-                  className="input w-56"
+                  className="input w-[21rem] max-w-full"
                   value={form.salesperson || ""}
                   onChange={(e) => update("salesperson", e.target.value)}
                   disabled={readOnly}
@@ -2129,7 +2155,7 @@ export default function InvoiceForm() {
               <div>
                 <label className="label">Order</label>
                 <select
-                  className="input w-56"
+                  className="input w-[21rem] max-w-full"
                   value={form.sales_order_id}
                   onChange={(e) => update("sales_order_id", e.target.value)}
                   disabled={readOnly}
@@ -2151,7 +2177,7 @@ export default function InvoiceForm() {
               <div>
                 <label className="label">Price Type</label>
                 <select
-                  className="input w-56"
+                  className="input w-[21rem] max-w-full"
                   value={form.price_type}
                   onChange={(e) => update("price_type", e.target.value)}
                   disabled={readOnly}
@@ -2193,57 +2219,68 @@ export default function InvoiceForm() {
               </div>
               {form.payment_type === "CREDIT" && (
                 <div>
-                  <label className="label">Payment Terms</label>
-                  <select
-                    className="input w-56"
-                    value={form.payment_terms || "Net 30"}
-                    onChange={(e) => update("payment_terms", e.target.value)}
+                  <label className="label">Payment Terms (Due Date)</label>
+                  <AntDateTimeInput
+                    type="date"
+                    className="input w-[21rem] max-w-full"
+                    value={form.due_date || (/^\d{4}-\d{2}-\d{2}$/.test(String(form.payment_terms || "")) ? form.payment_terms : "")}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setForm((prev) => ({
+                        ...prev,
+                        due_date: val,
+                        payment_terms: val,
+                      }));
+                    }}
                     disabled={readOnly}
-                  >
-                    <option value="Immediate">Immediate</option>
-                    <option value="Net 15">Net 15</option>
-                    <option value="Net 30">Net 30</option>
-                    <option value="Net 45">Net 45</option>
-                    <option value="Net 60">Net 60</option>
-                  </select>
+                  />
                 </div>
               )}
-              <div>
-                <label className="label">Currency</label>
-                <select
-                  className="input w-56"
-                  value={form.currency_id}
-                  onChange={(e) => update("currency_id", e.target.value)}
-                  disabled={readOnly}
-                >
-                  <option value="">Select Currency</option>
-                  {currencies.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.code} - {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="label">
-                  Exchange Rate{" "}
-                  {selectedCurrencyCode
-                    ? `(${baseCurrencyCode} per ${selectedCurrencyCode})`
-                    : ""}
-                </label>
-                <input
-                  type="number"
-                  step="0.000001"
-                  className="input w-56"
-                  value={form.exchange_rate}
-                  onChange={(e) => update("exchange_rate", e.target.value)}
-                  readOnly
-                />
+              <div className="grid grid-cols-2 gap-2 w-[21rem] max-w-full">
+                <div>
+                  <label className="label">Currency</label>
+                  <select
+                    className="select w-full"
+                    value={form.currency_id}
+                    onChange={(e) => update("currency_id", e.target.value)}
+                    disabled={readOnly}
+                  >
+                    <option value="">Select Currency</option>
+                    {currencies.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.code} - {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label
+                    className="label truncate"
+                    title={
+                      selectedCurrencyCode
+                        ? `Exchange Rate (${baseCurrencyCode} per ${selectedCurrencyCode})`
+                        : "Exchange Rate"
+                    }
+                  >
+                    Exch. Rate{" "}
+                    {selectedCurrencyCode
+                      ? `(${baseCurrencyCode}/${selectedCurrencyCode})`
+                      : ""}
+                  </label>
+                  <input
+                    type="number"
+                    step="0.000001"
+                    className="input w-full"
+                    value={form.exchange_rate}
+                    onChange={(e) => update("exchange_rate", e.target.value)}
+                    readOnly
+                  />
+                </div>
               </div>
               <div className="hidden">
                 <label className="label">City</label>
                 <input
-                  className="input bg-white dark:bg-slate-900 w-56"
+                  className="input bg-white dark:bg-slate-900 w-[21rem] max-w-full"
                   value={form.city}
                   onChange={(e) => update("city", e.target.value)}
                   placeholder="Auto"
@@ -2253,7 +2290,7 @@ export default function InvoiceForm() {
               <div className="hidden">
                 <label className="label">State</label>
                 <input
-                  className="input bg-white dark:bg-slate-900 w-56"
+                  className="input bg-white dark:bg-slate-900 w-[21rem] max-w-full"
                   value={form.state}
                   onChange={(e) => update("state", e.target.value)}
                   placeholder="Auto"
@@ -2263,7 +2300,7 @@ export default function InvoiceForm() {
               <div className="hidden">
                 <label className="label">Country</label>
                 <input
-                  className="input bg-white dark:bg-slate-900 w-56"
+                  className="input bg-white dark:bg-slate-900 w-[21rem] max-w-full"
                   value={form.country}
                   onChange={(e) => update("country", e.target.value)}
                   placeholder="Auto"
@@ -2273,7 +2310,7 @@ export default function InvoiceForm() {
               <div className="hidden">
                 <label className="label">Phone</label>
                 <input
-                  className="input bg-white dark:bg-slate-900 w-56"
+                  className="input bg-white dark:bg-slate-900 w-[21rem] max-w-full"
                   value={form.phone}
                   onChange={(e) => update("phone", e.target.value)}
                   placeholder="Auto"
@@ -3309,7 +3346,7 @@ export default function InvoiceForm() {
                     .join(", ")}
                 </div>
               )}
-              <div className="flex gap-3 w-56">
+              <div className="flex gap-3 w-[21rem] max-w-full">
                 {companyInfo.phone && <span>{companyInfo.phone}</span>}
                 {companyInfo.email && <span>{companyInfo.email}</span>}
               </div>

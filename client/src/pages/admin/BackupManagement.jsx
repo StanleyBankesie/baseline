@@ -19,6 +19,7 @@ import {
   AlertCircle,
   CheckCircle,
   ArrowLeft,
+  Settings,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { api } from "../../api/client.js";
@@ -56,8 +57,24 @@ export default function BackupManagement() {
       toast.info(
         `Triggering ${localOnly ? "local" : "cloud"} backup... This may take a few minutes.`,
       );
-      await api.post("/backups/trigger", { localOnly, cloudOnly });
-      toast.success("Backup completed successfully!");
+      const res = await api.post(
+        "/backups/trigger",
+        { localOnly, cloudOnly },
+        { timeout: 10 * 60 * 1000 },
+      );
+      const warnings = res?.data?.warnings || [];
+      const providers = res?.data?.providers || [];
+      if (warnings.length > 0) {
+        toast.warning(
+          `Backup completed (${providers.join(", ") || "Local"}), with warnings: ${warnings.join(" | ")}`,
+        );
+      } else {
+        toast.success(
+          providers.length > 0
+            ? `Backup completed successfully (${providers.join(", ")})!`
+            : "Backup completed successfully!",
+        );
+      }
       fetchBackups();
     } catch (err) {
       toast.error(err?.response?.data?.details || err?.response?.data?.error || err?.message || "Failed to trigger backup");
@@ -144,7 +161,7 @@ export default function BackupManagement() {
         <Button
           type="text"
           icon={<ArrowLeft size={16} />}
-          onClick={() => navigate("/administration")}
+          onClick={() => navigate("/system-configuration")}
           style={{
             paddingLeft: 0,
             display: "flex",
@@ -153,7 +170,7 @@ export default function BackupManagement() {
             color: "#64748b",
           }}
         >
-          Back to Administration
+          Back to System Configuration
         </Button>
       </div>
       <div
@@ -171,6 +188,13 @@ export default function BackupManagement() {
           <Text type="secondary">Manage your local and cloud backups.</Text>
         </div>
         <Space>
+          <Button
+            type="default"
+            icon={<Settings size={16} />}
+            onClick={() => navigate("/system-configuration/backups")}
+          >
+            Cloud Storage Settings
+          </Button>
           <Button
             type="default"
             icon={<HardDrive size={16} />}

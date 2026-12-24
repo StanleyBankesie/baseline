@@ -137,6 +137,193 @@ router.delete(
   },
 );
 
+async function ensureSalesSetupTable() {
+  await query(`
+    CREATE TABLE IF NOT EXISTS sal_setup_settings (
+      company_id BIGINT UNSIGNED PRIMARY KEY,
+      default_payment_days INT NULL DEFAULT 30,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+}
+
+router.get(
+  "/setup",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureSalesSetupTable();
+      const companyId = req.scope?.companyId || req.user?.companyId || req.user?.company_id || 1;
+      const rows = await query(
+        `SELECT default_payment_days FROM sal_setup_settings WHERE company_id = :companyId LIMIT 1`,
+        { companyId },
+      );
+      const default_payment_days =
+        rows && rows.length > 0 ? rows[0].default_payment_days : 30;
+      res.json({ default_payment_days });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+router.put(
+  "/setup",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureSalesSetupTable();
+      const companyId = req.scope?.companyId || req.user?.companyId || req.user?.company_id || 1;
+      const raw = req.body?.default_payment_days;
+      const days =
+        raw === "" || raw === null || raw === undefined
+          ? null
+          : Math.max(0, Number(raw) || 0);
+      await query(
+        `INSERT INTO sal_setup_settings (company_id, default_payment_days)
+         VALUES (:companyId, :days)
+         ON DUPLICATE KEY UPDATE default_payment_days = :days`,
+        { companyId, days },
+      );
+      res.json({ default_payment_days: days, message: "Sales setup updated successfully" });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+async function ensurePaymentDatesTable() {
+  await query(`
+    CREATE TABLE IF NOT EXISTS sal_payment_dates (
+      id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+      company_id BIGINT UNSIGNED NOT NULL,
+      name VARCHAR(100) NOT NULL,
+      days INT NOT NULL DEFAULT 0,
+      description VARCHAR(255) NULL,
+      is_active TINYINT(1) NOT NULL DEFAULT 1,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uq_sal_payment_dates_company_name (company_id, name)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+}
+
+async function seedDefaultPaymentDates(companyId) {
+  const existing = await query(
+    `SELECT COUNT(*) AS cnt FROM sal_payment_dates WHERE company_id = :companyId`,
+    { companyId },
+  );
+  if (Number(existing?.[0]?.cnt || 0) > 0) return;
+  const defaults = [
+    { name: "Immediate", days: 0, description: "Due on receipt" },
+    { name: "Net 15", days: 15, description: "Due within 15 days" },
+    { name: "Net 30", days: 30, description: "Due within 30 days" },
+    { name: "Net 45", days: 45, description: "Due within 45 days" },
+    { name: "Net 60", days: 60, description: "Due within 60 days" },
+  ];
+  for (const d of defaults) {
+    await query(
+      `INSERT IGNORE INTO sal_payment_dates (company_id, name, days, description, is_active)
+       VALUES (:companyId, :name, :days, :description, 1)`,
+      { companyId, name: d.name, days: d.days, description: d.description },
+    );
+  }
+}
+
+router.get(
+  "/payment-dates",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensurePaymentDatesTable();
+      const companyId = req.scope?.companyId || req.user?.companyId || req.user?.company_id || 1;
+      await seedDefaultPaymentDates(companyId);
+      const items = await query(
+        `SELECT id, name, days, description, is_active
+         FROM sal_payment_dates
+         WHERE company_id = :companyId
+         ORDER BY days ASC, name ASC`,
+        { companyId },
+      );
+      res.json({ items: items || [] });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+router.post(
+  "/payment-dates",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensurePaymentDatesTable();
+      const companyId = req.scope?.companyId || req.user?.companyId || req.user?.company_id || 1;
+      const list = Array.isArray(req.body?.paymentDates)
+        ? req.body.paymentDates
+        : Array.isArray(req.body?.items)
+          ? req.body.items
+          : req.body?.name
+            ? [req.body]
+            : [];
+      if (!list.length) {
+        return res.status(400).json({ message: "No payment dates provided" });
+      }
+      for (const pd of list) {
+        if (!pd.name?.trim()) continue;
+        const name = pd.name.trim();
+        const days = Math.max(0, Number(pd.days || 0) || 0);
+        const description = pd.description || null;
+        const isActive = pd.is_active === 0 || pd.is_active === false || pd.is_active === "0" ? 0 : 1;
+        if (pd.id && /^\d+$/.test(String(pd.id))) {
+          await query(
+            `UPDATE sal_payment_dates
+             SET name = :name, days = :days, description = :description, is_active = :isActive
+             WHERE id = :id AND company_id = :companyId`,
+            { id: Number(pd.id), companyId, name, days, description, isActive },
+          );
+        } else {
+          await query(
+            `INSERT INTO sal_payment_dates (company_id, name, days, description, is_active)
+             VALUES (:companyId, :name, :days, :description, :isActive)
+             ON DUPLICATE KEY UPDATE days = :days, description = :description, is_active = :isActive`,
+            { companyId, name, days, description, isActive },
+          );
+        }
+      }
+      res.json({ message: "Payment dates saved successfully" });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+router.delete(
+  "/payment-dates/:id",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensurePaymentDatesTable();
+      const companyId = req.scope?.companyId || req.user?.companyId || req.user?.company_id || 1;
+      const id = Number(req.params.id);
+      if (!Number.isFinite(id)) {
+        throw httpError(400, "VALIDATION_ERROR", "Invalid id");
+      }
+      await query(
+        `DELETE FROM sal_payment_dates WHERE id = :id AND company_id = :companyId`,
+        { id, companyId },
+      );
+      res.json({ message: "Payment date deleted successfully" });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 router.get(
   "/zones",
   requireAuth,
@@ -3054,9 +3241,10 @@ router.post(
       const ddate = delivery_date ? String(delivery_date).slice(0, 10) : null;
       const custId = Number(customer_id);
       const soId = sales_order_id == null ? null : Number(sales_order_id);
-      const st = String(status || "DRAFT")
+      const rawSt = String(status || "DELIVERED")
         .trim()
         .toUpperCase();
+      const st = !rawSt || rawSt === "DRAFT" ? "DELIVERED" : rawSt;
       if (!ddate || !Number.isFinite(custId)) {
         throw httpError(400, "VALIDATION_ERROR", "Invalid payload");
       }
@@ -3279,9 +3467,10 @@ router.put(
       const custId = Number(customer_id);
       const soId = sales_order_id == null ? null : Number(sales_order_id);
       const invId = invoice_id == null ? null : Number(invoice_id);
-      const st = String(status || "DRAFT")
+      const rawSt = String(status || "DELIVERED")
         .trim()
         .toUpperCase();
+      const st = !rawSt || rawSt === "DRAFT" ? "DELIVERED" : rawSt;
       const [existing] = await query(
         `
         SELECT id,
@@ -4155,7 +4344,6 @@ router.get(
   requireAuth,
   requireCompanyScope,
   requireBranchScope,
-  cacheListResponse(30),
   requirePermission("SAL.ORDER.VIEW"),
   async (req, res, next) => {
     try {
@@ -4198,7 +4386,7 @@ router.get(
             FROM adm_document_workflows dw
             LEFT JOIN adm_users au ON au.id = dw.assigned_to_user_id
             WHERE dw.company_id = o.company_id
-              AND dw.document_type = 'SALES_ORDER'
+              AND dw.document_type IN ('SALES_ORDER', 'Sales Order')
               AND dw.document_id = o.id
               AND dw.status = 'PENDING'
             ORDER BY dw.id DESC
@@ -4955,6 +5143,32 @@ router.post(
         assignedToUserId = Number(allowedUsers[0].approver_user_id);
       }
 
+      // Supersede any existing PENDING workflow instances for this Sales Order to prevent duplicates
+      const existingPending = await query(
+        `SELECT id FROM adm_document_workflows
+         WHERE company_id = :companyId
+           AND document_id = :documentId
+           AND document_type IN ('SALES_ORDER', 'Sales Order')
+           AND status = 'PENDING'`,
+        { companyId, documentId: id },
+      ).catch(() => []);
+      if (existingPending.length > 0) {
+        const oldIds = existingPending.map((r) => r.id);
+        await query(
+          `UPDATE adm_document_workflows
+           SET status = 'SUPERSEDED', assigned_to_user_id = NULL
+           WHERE id IN (${oldIds.map(() => "?").join(",")})`,
+          oldIds,
+        ).catch(() => null);
+        await query(
+          `UPDATE adm_workflow_tasks
+           SET action = 'SUPERSEDED'
+           WHERE document_workflow_id IN (${oldIds.map(() => "?").join(",")})
+             AND action = 'PENDING'`,
+          oldIds,
+        ).catch(() => null);
+      }
+
       const dwRes = await query(
         `
         INSERT INTO adm_document_workflows
@@ -5008,7 +5222,21 @@ router.post(
         { id, companyId, branchId, branchIdsStr },
       );
 
-      res.json({ id, status: "PENDING_APPROVAL" });
+      let forwardedToUsername = null;
+      if (assignedToUserId) {
+        const uRows = await query(
+          `SELECT username FROM adm_users WHERE id = :uid LIMIT 1`,
+          { uid: assignedToUserId },
+        ).catch(() => []);
+        if (uRows.length) forwardedToUsername = uRows[0].username || null;
+      }
+
+      res.json({
+        id,
+        status: "PENDING_APPROVAL",
+        instance_id: instanceId,
+        forwarded_to_username: forwardedToUsername,
+      });
     } catch (e) {
       next(e);
     }
@@ -8458,49 +8686,82 @@ router.get(
   },
 );
 
+const dispatchReportHandler = async (req, res, next) => {
+  try {
+    const { companyId, branchId = null, branchIdsStr = '' } = req.scope || {};
+    const from = req.query.from ? String(req.query.from) : null;
+    const to = req.query.to ? String(req.query.to) : null;
+    const customer = req.query.customer ? String(req.query.customer).trim() : null;
+    const customerId = req.query.customer_id ? Number(req.query.customer_id) || null : null;
+    const items = await query(
+      `
+      SELECT
+        dd.id AS line_id,
+        d.id,
+        d.delivery_date,
+        d.delivery_no,
+        d.customer_id,
+        COALESCE(c.customer_name, '') AS customer_name,
+        d.sales_order_id,
+        so.order_no,
+        d.invoice_id,
+        inv.invoice_no,
+        w.warehouse_name,
+        CASE WHEN UPPER(COALESCE(d.status, '')) IN ('', 'DRAFT') THEN 'DELIVERED' ELSE d.status END AS status,
+        it.item_code,
+        it.item_name,
+        dd.quantity AS qty,
+        d.created_at,
+        u.username AS created_by_name
+       FROM sal_deliveries d
+      LEFT JOIN sal_delivery_details dd ON dd.delivery_id = d.id
+      LEFT JOIN sal_customers c ON c.id = d.customer_id AND c.company_id = d.company_id
+      LEFT JOIN sal_orders so ON so.id = d.sales_order_id AND so.company_id = d.company_id
+      LEFT JOIN sal_invoices inv ON inv.id = d.invoice_id AND inv.company_id = d.company_id
+      LEFT JOIN inv_warehouses w ON w.id = COALESCE(inv.warehouse_id, so.warehouse_id) AND w.company_id = d.company_id
+      LEFT JOIN inv_items it ON it.id = dd.item_id AND it.company_id = d.company_id
+      LEFT JOIN adm_users u ON u.id = d.created_by
+       WHERE d.company_id = :companyId
+        AND (:branchIdsStr = '' OR FIND_IN_SET(d.branch_id, :branchIdsStr))
+        AND (:from IS NULL OR DATE(d.delivery_date) >= :from)
+        AND (:to IS NULL OR DATE(d.delivery_date) <= :to)
+        AND (:customerId IS NULL OR d.customer_id = :customerId)
+        AND (:customer IS NULL OR c.customer_name LIKE :customerLike)
+      ORDER BY d.delivery_date DESC, d.id DESC, dd.id ASC
+      `,
+      {
+        companyId,
+        branchId,
+        branchIdsStr,
+        from,
+        to,
+        customerId,
+        customer,
+        customerLike: customer ? `%${customer}%` : null,
+      },
+    ).catch(() => []);
+    res.json({ items: Array.isArray(items) ? items : [] });
+  } catch (e) {
+    next(e);
+  }
+};
+
 router.get(
   "/reports/delivery-register",
   requireAuth,
   requireCompanyScope,
   requireBranchScope,
   requireAnyPermission(["SAL.INVOICE.VIEW", "SAL.ORDER.VIEW"]),
-  async (req, res, next) => {
-    try {
-      const { companyId, branchId = null, branchIdsStr = '' } = req.scope || {};
-      const from = req.query.from ? String(req.query.from) : null;
-      const to = req.query.to ? String(req.query.to) : null;
-      const customer = req.query.customer ? String(req.query.customer) : null;
-      const items = await query(
-        `
-        SELECT
-          d.id,
-          d.delivery_date,
-          d.delivery_no,
-          COALESCE(c.customer_name, '') AS customer_name,
-          it.item_code,
-          it.item_name,
-          dd.quantity AS qty,
-          d.created_at,
-          u.username AS created_by_name
-         FROM sal_deliveries d
-        JOIN sal_delivery_details dd ON dd.delivery_id = d.id
-        LEFT JOIN sal_customers c ON c.id = d.customer_id AND c.company_id = d.company_id
-        LEFT JOIN inv_items it ON it.id = dd.item_id AND it.company_id = d.company_id
-        LEFT JOIN adm_users u ON u.id = d.created_by
-         WHERE d.company_id = :companyId
-          AND (:branchIdsStr = '' OR FIND_IN_SET(d.branch_id, :branchIdsStr))
-          AND (:from IS NULL OR d.delivery_date >= :from)
-          AND (:to IS NULL OR d.delivery_date <= :to)
-          AND (:customer IS NULL OR c.customer_name LIKE :customerLike)
-        ORDER BY d.delivery_date DESC, d.id DESC, dd.id ASC
-        `,
-        { companyId, branchId, branchIdsStr, from, to, customer, customerLike: customer ? `%${customer}%` : null },
-      ).catch(() => []);
-      res.json({ items: Array.isArray(items) ? items : [] });
-    } catch (e) {
-      next(e);
-    }
-  },
+  dispatchReportHandler,
+);
+
+router.get(
+  "/reports/dispatch-report",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requireAnyPermission(["SAL.INVOICE.VIEW", "SAL.ORDER.VIEW"]),
+  dispatchReportHandler,
 );
 
 router.get(
@@ -8557,6 +8818,8 @@ router.get(
     try {
       const { companyId, branchId = null, branchIdsStr = '' } = req.scope || {};
       const asOf = req.query.asOf ? String(req.query.asOf) : null;
+      const from = req.query.from ? String(req.query.from) : null;
+      const to = req.query.to ? String(req.query.to) : null;
       const items = await query(
         `
         SELECT
@@ -8571,13 +8834,15 @@ router.get(
           ON i.customer_id = c.id
          AND i.company_id = c.company_id
          AND (:branchIdsStr = '' OR FIND_IN_SET(i.branch_id, :branchIdsStr))
-         AND (:asOf IS NULL OR i.invoice_date <= :asOf)
+         AND (:asOf IS NULL OR DATE(i.invoice_date) <= :asOf)
+         AND (:from IS NULL OR DATE(i.invoice_date) >= :from)
+         AND (:to IS NULL OR DATE(i.invoice_date) <= :to)
          WHERE c.company_id = :companyId
         GROUP BY c.id, c.customer_name
         HAVING outstanding <> 0 OR invoiced <> 0 OR received <> 0
         ORDER BY c.customer_name ASC
         `,
-        { companyId, branchId, branchIdsStr, asOf },
+        { companyId, branchId, branchIdsStr, asOf, from, to },
       ).catch(() => []);
       res.json({ items: Array.isArray(items) ? items : [] });
     } catch (e) {

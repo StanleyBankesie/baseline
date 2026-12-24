@@ -141,41 +141,31 @@ export default function PendingSalesDocumentationPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={handleRunEscalations} className="btn btn-outline btn-sm gap-1.5">
+          <button type="button" onClick={handleRunEscalations} className="btn btn-secondary btn-sm gap-1.5">
             <Bell className="w-4 h-4" /> Run Escalations
           </button>
-          <button type="button" onClick={handleExportCsv} className="btn btn-outline btn-sm gap-1.5">
+          <button type="button" onClick={handleExportCsv} className="btn btn-secondary btn-sm gap-1.5">
             <Download className="w-4 h-4" /> Export Excel/CSV
           </button>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
-        <div className="relative">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search SIN #, customer..."
             value={filters.search}
             onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-            className="input input-bordered input-sm w-full pl-9"
+            className="input w-full pl-9"
           />
         </div>
         <select
-          value={filters.customer_id}
-          onChange={(e) => setFilters({ ...filters, customer_id: e.target.value })}
-          className="select select-bordered select-sm w-full"
-        >
-          <option value="">All Customers</option>
-          {customers.map((c) => (
-            <option key={c.id} value={c.id}>{c.customer_name}</option>
-          ))}
-        </select>
-        <select
           value={filters.warehouse_id}
           onChange={(e) => setFilters({ ...filters, warehouse_id: e.target.value })}
-          className="select select-bordered select-sm w-full"
+          className="select w-48"
         >
           <option value="">All Warehouses</option>
           {warehouses.map((w) => (
@@ -185,7 +175,7 @@ export default function PendingSalesDocumentationPage() {
         <select
           value={filters.status}
           onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-          className="select select-bordered select-sm w-full"
+          className="select w-52"
         >
           <option value="">All Pending Statuses</option>
           <option value="PENDING_SALES_ORDER">Awaiting Conversion</option>
@@ -195,45 +185,8 @@ export default function PendingSalesDocumentationPage() {
           <option value="OVERDUE">Overdue</option>
           <option value="UNDER_INVESTIGATION">Under Investigation</option>
         </select>
-        <select
-          value={filters.ageing}
-          onChange={(e) => setFilters({ ...filters, ageing: e.target.value })}
-          className="select select-bordered select-sm w-full"
-        >
-          <option value="">All Ageing</option>
-          <option value="0-1">0 - 1 Day</option>
-          <option value="2-3">2 - 3 Days</option>
-          <option value="4-7">4 - 7 Days</option>
-          <option value="7+">Over 7 Days</option>
-        </select>
-        <AntDateTimeInput
-          type="date"
-          value={filters.from}
-          onChange={(e) => setFilters({ ...filters, from: e.target.value })}
-          className="input input-bordered input-sm w-full"
-        />
-        <AntDateTimeInput
-          type="date"
-          value={filters.to}
-          onChange={(e) => setFilters({ ...filters, to: e.target.value })}
-          className="input input-bordered input-sm w-full"
-        />
-        <input
-          type="text"
-          placeholder="Requesting Manager"
-          value={filters.requested_by}
-          onChange={(e) => setFilters({ ...filters, requested_by: e.target.value })}
-          className="input input-bordered input-sm w-full"
-        />
-        <input
-          type="text"
-          placeholder="Warehouse Officer"
-          value={filters.issued_by}
-          onChange={(e) => setFilters({ ...filters, issued_by: e.target.value })}
-          className="input input-bordered input-sm w-full"
-        />
-        <button type="button" onClick={loadData} className="btn btn-primary btn-sm gap-1.5">
-          <RefreshCw className="w-4 h-4" /> Apply Filters
+        <button type="button" onClick={loadData} className="btn btn-primary btn-sm gap-1.5 shrink-0">
+          <RefreshCw className="w-4 h-4" /> Apply
         </button>
       </div>
 

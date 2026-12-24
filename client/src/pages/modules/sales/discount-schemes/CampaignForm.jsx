@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Tag } from "lucide-react";
 import { api } from "../../../../api/client";
 import { toast } from "react-toastify";
 import "./DiscountSchemeList.css";
@@ -165,215 +166,243 @@ export default function CampaignForm() {
   if (loading) return <div className="p-8 text-center">Loading...</div>;
 
   return (
-    <div className="promo-campaign-container">
-      <header className="ds-header">
-        <div className="ds-header-top">
+    <div className="space-y-4 w-full">
+      {/* Canonical Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => navigate("/sales/discount-schemes/discount")}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </button>
           <div>
-            <h1>{isEdit ? "Edit Campaign" : "New Campaign"}</h1>
-            <p>{isEdit ? "Update campaign details" : "Create a new promotional campaign"}</p>
-          </div>
-          <div className="ds-header-actions">
-            <button onClick={() => navigate("/sales/discount-schemes/discount")} className="ds-btn ds-btn-secondary">
-              Back to Campaigns
-            </button>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Tag size={24} className="text-brand-900 dark:text-brand-400" />
+              {isEdit ? "Edit Campaign" : "New Campaign"}
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
+              {isEdit ? "Update campaign details" : "Create a new promotional discount campaign"}
+            </p>
           </div>
         </div>
-      </header>
-
-      <div className="ds-card">
-        <form onSubmit={handleSubmit}>
-          <div className="ds-form-row">
-            <div className="ds-form-group">
-              <label>Campaign Name *</label>
-              <input
-                name="scheme_name"
-                value={formData.scheme_name}
-                onChange={handleChange}
-                required
-              />
-            </div>
-          </div>
-
-          <div className="ds-form-row">
-            <div className="ds-form-group">
-              <label>Discount Type *</label>
-              <select
-                name="discount_type"
-                value={formData.discount_type}
-                onChange={handleChange}
-                required
-              >
-                <option value="">Select Type</option>
-                <option value="PERCENTAGE">Percentage</option>
-                <option value="FIXED">Fixed Amount</option>
-              </select>
-            </div>
-            <div className="ds-form-group">
-              <label>Discount Value *</label>
-              <input
-                type="number"
-                name="discount_value"
-                value={formData.discount_value}
-                onChange={handleChange}
-                step="0.01"
-                min="0"
-                required
-              />
-            </div>
-          </div>
-
-          <div className="ds-form-row">
-            <div className="ds-form-group">
-              <label>Valid From *</label>
-              <AntDateTimeInput
-                type="date"
-                name="effective_from"
-                value={formData.effective_from}
-                onChange={handleChange}
-                required
-              
-                disabled={isEdit && !hasExceptional("DOCUMENT.EDIT_DATE")}
-              />
-            </div>
-            <div className="ds-form-group">
-              <label>Valid To</label>
-              <AntDateTimeInput
-                type="date"
-                name="effective_to"
-                value={formData.effective_to}
-                onChange={handleChange}
-              
-                disabled={isEdit && !hasExceptional("DOCUMENT.EDIT_DATE")}
-              />
-            </div>
-          </div>
-
-          <div className="ds-form-row">
-            <div className="ds-form-group">
-              <label>Min Quantity</label>
-              <input
-                type="number"
-                name="min_quantity"
-                value={formData.min_quantity}
-                onChange={handleChange}
-                step="0.01"
-                min="0"
-              />
-            </div>
-            <div className="ds-form-group">
-              <label>Max Quantity</label>
-              <input
-                type="number"
-                name="max_quantity"
-                value={formData.max_quantity}
-                onChange={handleChange}
-                step="0.01"
-                min="0"
-              />
-            </div>
-          </div>
-
-          <div className="ds-form-group">
-            <label>Description</label>
-            <textarea
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              rows="3"
-            ></textarea>
-          </div>
-
-          <div className="ds-form-group">
-            <label>Status *</label>
-            <select
-              name="status"
-              value={formData.status}
-              onChange={handleChange}
-              required
-            >
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-            </select>
-          </div>
-
-          <div className="ds-form-group">
-            <label>Item Group</label>
-            <select
-              value={selectedGroupId}
-              onChange={(e) => { setSelectedGroupId(e.target.value); setItemSearch(""); }}
-            >
-              <option value="">Select Group</option>
-              {itemGroups.map((g) => (
-                <option key={g.id} value={g.id}>{g.group_name}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="ds-form-group">
-            <label>Linked Items</label>
-            {selectedGroupId ? (
-              <>
-                <input
-                  type="text"
-                  placeholder="Search items..."
-                  value={itemSearch}
-                  onChange={(e) => setItemSearch(e.target.value)}
-                  className="mb-2"
-                />
-                <label className="ds-select-all">
-                  <input
-                    type="checkbox"
-                    checked={selectAll}
-                    onChange={(e) => setSelectAll(e.target.checked)}
-                  />
-                  Select All ({filteredItems.length} items)
-                </label>
-                <div className="ds-item-selection">
-                  {filteredItems.length === 0 ? (
-                    <div className="p-2 text-gray-500 italic">No items in this group</div>
-                  ) : (
-                    filteredItems.slice(0, 100).map((item) => (
-                      <div key={item.id} className="ds-item-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={formData.itemIds.includes(item.id)}
-                          onChange={() => { toggleItem(item.id); setSelectAll(false); }}
-                        />
-                        <span>
-                          {item.item_code} - {item.item_name}
-                        </span>
-                      </div>
-                    ))
-                  )}
-                  {filteredItems.length > 100 && (
-                    <div className="p-2 text-gray-500 italic">
-                      Showing first 100 matches...
-                    </div>
-                  )}
-                </div>
-                <div className="text-sm text-gray-500 mt-1">
-                  Selected: {formData.itemIds.length} items
-                </div>
-              </>
-            ) : (
-              <div className="p-2 text-gray-500 italic">Select an Item Group to view and select items</div>
-            )}
-          </div>
-
-          <div className="ds-action-buttons">
-            <button type="submit" className="ds-btn ds-btn-success" disabled={saving}>
-              {saving ? "Saving..." : "💾 Save Campaign"}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("/sales/discount-schemes/discount")}
-              className="ds-btn ds-btn-secondary"
-            >
-              ✖ Cancel
-            </button>
-          </div>
-        </form>
       </div>
+
+      <form onSubmit={handleSubmit}>
+        <div className="card">
+          <div className="card-body space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="md:col-span-2">
+                <label className="label">Campaign Name *</label>
+                <input
+                  className="input w-full"
+                  name="scheme_name"
+                  value={formData.scheme_name}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+              <div>
+                <label className="label">Status *</label>
+                <select
+                  className="select w-full"
+                  name="status"
+                  value={formData.status}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label className="label">Discount Type *</label>
+                <select
+                  className="select w-full"
+                  name="discount_type"
+                  value={formData.discount_type}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="">Select Type</option>
+                  <option value="PERCENTAGE">Percentage</option>
+                  <option value="FIXED">Fixed Amount</option>
+                </select>
+              </div>
+              <div>
+                <label className="label">Discount Value *</label>
+                <input
+                  className="input w-full"
+                  type="number"
+                  name="discount_value"
+                  value={formData.discount_value}
+                  onChange={handleChange}
+                  step="0.01"
+                  min="0"
+                  required
+                />
+              </div>
+              <div>
+                <label className="label">Valid From *</label>
+                <AntDateTimeInput
+                  type="date"
+                  className="input w-full"
+                  name="effective_from"
+                  value={formData.effective_from}
+                  onChange={handleChange}
+                  required
+                  disabled={isEdit && !hasExceptional("DOCUMENT.EDIT_DATE")}
+                />
+              </div>
+              <div>
+                <label className="label">Valid To</label>
+                <AntDateTimeInput
+                  type="date"
+                  className="input w-full"
+                  name="effective_to"
+                  value={formData.effective_to}
+                  onChange={handleChange}
+                  disabled={isEdit && !hasExceptional("DOCUMENT.EDIT_DATE")}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="label">Min Quantity</label>
+                <input
+                  className="input w-full"
+                  type="number"
+                  name="min_quantity"
+                  value={formData.min_quantity}
+                  onChange={handleChange}
+                  step="0.01"
+                  min="0"
+                />
+              </div>
+              <div>
+                <label className="label">Max Quantity</label>
+                <input
+                  className="input w-full"
+                  type="number"
+                  name="max_quantity"
+                  value={formData.max_quantity}
+                  onChange={handleChange}
+                  step="0.01"
+                  min="0"
+                />
+              </div>
+              <div>
+                <label className="label">Item Group</label>
+                <select
+                  className="select w-full"
+                  value={selectedGroupId}
+                  onChange={(e) => {
+                    setSelectedGroupId(e.target.value);
+                    setItemSearch("");
+                  }}
+                >
+                  <option value="">Select Group</option>
+                  {itemGroups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.group_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="label">Description</label>
+              <textarea
+                className="input w-full min-h-[84px] py-2"
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                rows="3"
+              />
+            </div>
+
+            <div>
+              <label className="label">Linked Items</label>
+              {selectedGroupId ? (
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    className="input w-full"
+                    placeholder="Search items..."
+                    value={itemSearch}
+                    onChange={(e) => setItemSearch(e.target.value)}
+                  />
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="w-4 h-4 accent-[#0E3646]"
+                      checked={selectAll}
+                      onChange={(e) => setSelectAll(e.target.checked)}
+                    />
+                    Select All ({filteredItems.length} items)
+                  </label>
+                  <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-800">
+                    {filteredItems.length === 0 ? (
+                      <div className="p-3 text-xs text-slate-500 italic">No items in this group</div>
+                    ) : (
+                      filteredItems.slice(0, 100).map((item) => (
+                        <label
+                          key={item.id}
+                          className="flex items-center gap-2.5 px-3 py-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            className="w-4 h-4 accent-[#0E3646]"
+                            checked={formData.itemIds.includes(item.id)}
+                            onChange={() => {
+                              toggleItem(item.id);
+                              setSelectAll(false);
+                            }}
+                          />
+                          <span>
+                            {item.item_code} - {item.item_name}
+                          </span>
+                        </label>
+                      ))
+                    )}
+                    {filteredItems.length > 100 && (
+                      <div className="p-2.5 text-xs text-slate-500 italic">
+                        Showing first 100 matches...
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-xs text-slate-500">
+                    Selected: <strong>{formData.itemIds.length}</strong> items
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-500 italic">
+                  Select an Item Group above to view and select items
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => navigate("/sales/discount-schemes/discount")}
+                className="btn btn-secondary"
+              >
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary" disabled={saving}>
+                {saving ? "Saving..." : "Save Campaign"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
     </div>
   );
 }

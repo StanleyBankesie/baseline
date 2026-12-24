@@ -1,23 +1,18 @@
 /**
  * @fileoverview PurchaseRewardCampaignList component.
- * Provides functionality for PurchaseRewardCampaignList.
+ * Lists purchase reward campaigns using OmniSuite standard UI design.
  */
 
 import React, { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import { ArrowLeft, Gift, Plus } from "lucide-react";
 import { api } from "../../../../api/client";
 import { toast } from "react-toastify";
-import "./DiscountSchemeList.css";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { useViewMode } from "@/hooks/useViewMode";
 import ViewToggle from "@/components/ViewToggle";
 
-/**
- *  component
- * 
- * @returns {JSX.Element} The rendered component
- */
 export default function PurchaseRewardCampaignList() {
   const [viewMode, setViewMode] = useViewMode();
   const navigate = useNavigate();
@@ -54,199 +49,226 @@ export default function PurchaseRewardCampaignList() {
     "desc",
   );
 
-  if (loading && !campaigns.length)
-    return <div className="p-8 text-center">Loading...</div>;
+  if (loading && !campaigns.length) {
+    return (
+      <div className="text-center py-12">
+        <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-brand" />
+        <p className="mt-2 text-slate-500">Loading purchase reward campaigns...</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="promo-campaign-container">
-      <header className="ds-header">
-        <div className="ds-header-top">
+    <div className="space-y-4">
+      {/* Canonical List Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => navigate("/sales/discount-schemes")}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </button>
           <div>
-            <h1>🎁 Purchase Reward Campaigns</h1>
-            <p>
-              Manage purchase reward campaigns — buy X items, get the same or
-              another item free
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Gift size={24} className="text-brand-900 dark:text-brand-400" />
+              Purchase Reward Campaigns
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
+              Buy X items and get the same or another item free
             </p>
           </div>
-          <div className="ds-header-actions">
-            <button onClick={() => navigate("/sales/discount-schemes")} className="ds-btn ds-btn-secondary"
-            >
-              Back to Campaign Types
-            </button>
-            <button
-              className="ds-btn ds-btn-primary"
-              onClick={() =>
-                navigate("/sales/discount-schemes/purchase-reward/new")
-              }
-            >
-              ➕ New Purchase Reward Campaign
-            </button>
-          </div>
         </div>
-      </header>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            className="btn btn-primary inline-flex items-center gap-2"
+            onClick={() =>
+              navigate("/sales/discount-schemes/purchase-reward/new")
+            }
+          >
+            <Plus size={16} /> New Purchase Reward Campaign
+          </button>
+        </div>
+      </div>
 
-      <div className="ds-card">
-        <div className="ds-action-bar">
-          <div className="ds-search-box">
+      <div className="card">
+        <div className="card-body space-y-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <input
               type="text"
+              className="input flex-1 max-w-md"
               placeholder="Search campaigns..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
-          </div>
-        </div>
-
-        <div style={{ overflowX: "auto" }}>
-          <div className="flex justify-end mb-4">
             <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
           </div>
-          <table className={"ds-table " + (viewMode === 'grid' ? 'table-grid-mode' : '')}>
-            <thead>
-              <tr>
-                <SortableHeader
-                  label="Name"
-                  sortKey="campaign_name"
-                  currentKey={sortKey}
-                  direction={sortDir}
-                  onToggle={toggle}
-                />
-                <SortableHeader
-                  label="Total Qty"
-                  sortKey="campaign_qty"
-                  currentKey={sortKey}
-                  direction={sortDir}
-                  onToggle={toggle}
-                />
-                <SortableHeader
-                  label="Used Qty"
-                  sortKey="used_qty"
-                  currentKey={sortKey}
-                  direction={sortDir}
-                  onToggle={toggle}
-                />
-                <SortableHeader
-                  label="Remaining"
-                  sortKey="remaining_qty"
-                  currentKey={sortKey}
-                  direction={sortDir}
-                  onToggle={toggle}
-                />
-                <SortableHeader
-                  label="Valid From"
-                  sortKey="effective_from"
-                  currentKey={sortKey}
-                  direction={sortDir}
-                  onToggle={toggle}
-                />
-                <SortableHeader
-                  label="Valid To"
-                  sortKey="effective_to"
-                  currentKey={sortKey}
-                  direction={sortDir}
-                  onToggle={toggle}
-                />
-                <SortableHeader
-                  label="Status"
-                  sortKey="is_active"
-                  currentKey={sortKey}
-                  direction={sortDir}
-                  onToggle={toggle}
-                />
-                <th>Edit</th>
-                <SortableHeader
-                  label="Created By"
-                  sortKey="created_by_name"
-                  currentKey={sortKey}
-                  direction={sortDir}
-                  onToggle={toggle}
-                />
-                <SortableHeader
-                  label="Created Date"
-                  sortKey="created_at"
-                  currentKey={sortKey}
-                  direction={sortDir}
-                  onToggle={toggle}
-                />
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.length === 0 ? (
+
+          <div className="overflow-x-auto">
+            <table
+              className={
+                "table w-full " + (viewMode === "grid" ? "table-grid-mode" : "")
+              }
+            >
+              <thead>
                 <tr>
-                  <td colSpan="10" className="ds-empty-state">
-                    No purchase reward campaigns found
-                  </td>
+                  <SortableHeader
+                    label="Name"
+                    sortKey="campaign_name"
+                    currentKey={sortKey}
+                    direction={sortDir}
+                    onToggle={toggle}
+                  />
+                  <SortableHeader
+                    label="Total Qty"
+                    sortKey="campaign_qty"
+                    currentKey={sortKey}
+                    direction={sortDir}
+                    onToggle={toggle}
+                  />
+                  <SortableHeader
+                    label="Used Qty"
+                    sortKey="used_qty"
+                    currentKey={sortKey}
+                    direction={sortDir}
+                    onToggle={toggle}
+                  />
+                  <SortableHeader
+                    label="Remaining"
+                    sortKey="remaining_qty"
+                    currentKey={sortKey}
+                    direction={sortDir}
+                    onToggle={toggle}
+                  />
+                  <SortableHeader
+                    label="Valid From"
+                    sortKey="effective_from"
+                    currentKey={sortKey}
+                    direction={sortDir}
+                    onToggle={toggle}
+                  />
+                  <SortableHeader
+                    label="Valid To"
+                    sortKey="effective_to"
+                    currentKey={sortKey}
+                    direction={sortDir}
+                    onToggle={toggle}
+                  />
+                  <SortableHeader
+                    label="Status"
+                    sortKey="is_active"
+                    currentKey={sortKey}
+                    direction={sortDir}
+                    onToggle={toggle}
+                  />
+                  <th>Action</th>
+                  <SortableHeader
+                    label="Created By"
+                    sortKey="created_by_name"
+                    currentKey={sortKey}
+                    direction={sortDir}
+                    onToggle={toggle}
+                  />
+                  <SortableHeader
+                    label="Created Date"
+                    sortKey="created_at"
+                    currentKey={sortKey}
+                    direction={sortDir}
+                    onToggle={toggle}
+                  />
                 </tr>
-              ) : (
-                sorted.map((c) => {
-                  const remaining =
-                    Number(c.campaign_qty || 0) - Number(c.used_qty || 0);
-                  const isExpired =
-                    c.effective_to && new Date(c.effective_to) < new Date();
-                  const isExhausted = remaining <= 0;
-                  const active = c.is_active && !isExpired && !isExhausted;
-                  return (
-                    <tr
-                      key={c.id}
-                      onClick={() =>
-                        navigate(
-                          `/sales/discount-schemes/purchase-reward/${c.id}`,
-                        )
-                      }
-                      style={{ cursor: "pointer" }}
+              </thead>
+              <tbody>
+                {sorted.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan="10"
+                      className="text-center py-10 text-slate-500 dark:text-slate-400"
                     >
-                      <td>
-                        <strong>{c.campaign_name}</strong>
-                      </td>
-                      <td>{Number(c.campaign_qty).toFixed(0)}</td>
-                      <td>{Number(c.used_qty || 0).toFixed(0)}</td>
-                      <td>
-                        <span
-                          className={`ds-badge ds-badge-${remaining > 0 ? "active" : "inactive"}`}
-                        >
-                          {remaining > 0 ? remaining.toFixed(0) : "Exhausted"}
-                        </span>
-                      </td>
-                      <td>{new Date(c.effective_from).toLocaleDateString()}</td>
-                      <td>
-                        {c.effective_to
-                          ? new Date(c.effective_to).toLocaleDateString()
-                          : "No expiry"}
-                      </td>
-                      <td>
-                        <span
-                          className={`ds-badge ds-badge-${active ? "active" : "inactive"}`}
-                        >
-                          {active
-                            ? "ACTIVE"
-                            : isExpired
-                              ? "EXPIRED"
-                              : isExhausted
-                                ? "EXHAUSTED"
-                                : "INACTIVE"}
-                        </span>
-                      </td>
-                      <td>
-                        <Link
-                          to={`/sales/discount-schemes/purchase-reward/${c.id}`}
-                          className="ds-btn ds-btn-sm ds-btn-primary"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          Edit
-                        </Link>
-                      </td>
-                      <td>{c.created_by_name || "-"}</td>
-                      <td>
-                        {c.created_at
-                          ? new Date(c.created_at).toLocaleDateString()
-                          : "-"}
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                      No purchase reward campaigns found
+                    </td>
+                  </tr>
+                ) : (
+                  sorted.map((c) => {
+                    const remaining =
+                      Number(c.campaign_qty || 0) - Number(c.used_qty || 0);
+                    const isExpired =
+                      c.effective_to && new Date(c.effective_to) < new Date();
+                    const isExhausted = remaining <= 0;
+                    const active = c.is_active && !isExpired && !isExhausted;
+                    return (
+                      <tr
+                        key={c.id}
+                        onClick={() =>
+                          navigate(
+                            `/sales/discount-schemes/purchase-reward/${c.id}`,
+                          )
+                        }
+                        className="cursor-pointer"
+                      >
+                        <td className="font-semibold">{c.campaign_name}</td>
+                        <td className="tabular-nums">
+                          {Number(c.campaign_qty).toFixed(0)}
+                        </td>
+                        <td className="tabular-nums">
+                          {Number(c.used_qty || 0).toFixed(0)}
+                        </td>
+                        <td>
+                          <span
+                            className={`badge ${
+                              remaining > 0 ? "badge-success" : "badge-secondary"
+                            }`}
+                          >
+                            {remaining > 0 ? remaining.toFixed(0) : "Exhausted"}
+                          </span>
+                        </td>
+                        <td>
+                          {new Date(c.effective_from).toLocaleDateString()}
+                        </td>
+                        <td>
+                          {c.effective_to
+                            ? new Date(c.effective_to).toLocaleDateString()
+                            : "No expiry"}
+                        </td>
+                        <td>
+                          <span
+                            className={`badge ${
+                              active ? "badge-success" : "badge-secondary"
+                            }`}
+                          >
+                            {active
+                              ? "ACTIVE"
+                              : isExpired
+                                ? "EXPIRED"
+                                : isExhausted
+                                  ? "EXHAUSTED"
+                                  : "INACTIVE"}
+                          </span>
+                        </td>
+                        <td>
+                          <Link
+                            to={`/sales/discount-schemes/purchase-reward/${c.id}`}
+                            className="btn btn-secondary btn-sm"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            Edit
+                          </Link>
+                        </td>
+                        <td>{c.created_by_name || "-"}</td>
+                        <td>
+                          {c.created_at
+                            ? new Date(c.created_at).toLocaleDateString()
+                            : "-"}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>

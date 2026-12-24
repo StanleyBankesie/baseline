@@ -45,6 +45,8 @@ const SalesReturnReportPage = React.lazy(() => import("./reports/SalesReturnRepo
 const SalesRegisterReportPage = React.lazy(() => import("./reports/SalesRegisterReportPage.jsx"));
 const DeliveryRegisterReportPage = React.lazy(() => import("./reports/DeliveryRegisterReportPage.jsx"));
 const DebtorsBalanceReportPage = React.lazy(() => import("./reports/DebtorsBalanceReportPage.jsx"));
+const CustomerListReportPage = React.lazy(() => import("./reports/CustomerListReportPage.jsx"));
+const ProspectiveCustomerListReportPage = React.lazy(() => import("./reports/ProspectiveCustomerListReportPage.jsx"));
 const SalesProfitabilityReportPage = React.lazy(() => import("./reports/SalesProfitabilityReportPage.jsx"));
 const SalesTrackingReportPage = React.lazy(() => import("./reports/SalesTrackingReportPage.jsx"));
 const SalesUploadPage = React.lazy(() => import("./SalesUploadPage.jsx"));
@@ -111,7 +113,7 @@ export const salesFeatures = [
   },
   {
     module_key: "sales",
-    label: "Delivery Notes",
+    label: "Dispatch",
     path: "/sales/delivery",
         actions: [
           { label: "View", path: "/sales/delivery", type: "outline" },
@@ -187,7 +189,7 @@ export const salesFeatures = [
   },
   {
     module_key: "sales",
-    label: "Delivery Register",
+    label: "Dispatch Report",
     path: "/sales/reports/delivery-register",
         actions: [
           { label: "View", path: "/sales/reports/delivery-register", type: "outline" }
@@ -205,7 +207,7 @@ export const salesFeatures = [
   },
   {
     module_key: "sales",
-    label: "Debtors Balance",
+    label: "Customer's Debt",
     path: "/sales/reports/debtors-balance",
         actions: [
           { label: "View", path: "/sales/reports/debtors-balance", type: "outline" }
@@ -541,11 +543,11 @@ export const salesModuleSections = [
           ],
         },
         {
-          title: "Delivery Notes",
+          title: "Dispatch",
           path: "/sales/delivery",
         
           feature_key: "delivery",
-          description: "Track product deliveries to customers",
+          description: "Track product dispatches to customers",
           icon: "🚚",
           actions: [
             <ActionButton
@@ -588,23 +590,6 @@ export const salesModuleSections = [
               type="primary"
               featureKey="sales:sales-orders"
               action="create"
-            />,
-          ],
-        },
-        {
-          title: "Pending Sales Documentation",
-          path: "/sales/pending-documentation",
-          feature_key: "pending-documentation",
-          description: "Monitor posted SINs awaiting formal Sales Orders or Invoices",
-          icon: "⏳",
-          actions: [
-            <ActionButton
-              key="view"
-              label="View"
-              path="/sales/pending-documentation"
-              type="outline"
-              featureKey="sales:sales-orders"
-              action="view"
             />,
           ],
         },
@@ -737,7 +722,7 @@ export const salesModuleSections = [
           icon: "🧾",
         },
         {
-          title: "Delivery Register",
+          title: "Dispatch Report",
           path: "/sales/reports/delivery-register",
         
           description: "Deliveries made to customers",
@@ -751,7 +736,7 @@ export const salesModuleSections = [
           icon: "↩️",
         },
         {
-          title: "Debtors Balance",
+          title: "Customer's Debt",
           path: "/sales/reports/debtors-balance",
         
           description: "Customer balances and outstanding",
@@ -876,6 +861,18 @@ export const salesModuleSections = [
           description: "Identify revenue loss",
           icon: "🛑",
         },
+        {
+          title: "Pending Sales Documentation",
+          path: "/sales/pending-documentation",
+          description: "Posted SINs awaiting formal Sales Orders or Invoices",
+          icon: "⏳",
+        },
+        {
+          title: "Sales Issue Control Report",
+          path: "/sales/sin-dashboard",
+          description: "SIN reconciliation metrics and audit reports",
+          icon: "📊",
+        },
       ],
     },
   ];
@@ -960,14 +957,12 @@ export default function SalesHome() {
         <Route path="/bulk-upload" element={<BulkCustomerUpload />} />
         <Route path="/setup" element={<SalesSetupPage />} />
         <Route
+          path="/reports/customer-list"
+          element={<CustomerListReportPage />}
+        />
+        <Route
           path="/reports/prospect-customer-list"
-          element={
-            <React.Suspense fallback={<div className="p-4">Loading...</div>}>
-              {React.createElement(
-                React.lazy(() => import("./reports/CustomerListReportPage.jsx")),
-              )}
-            </React.Suspense>
-          }
+          element={<ProspectiveCustomerListReportPage />}
         />
         <Route
           path="/reports/quotation-summary"
@@ -1130,6 +1125,10 @@ export default function SalesHome() {
         />
         <Route
           path="/reports/delivery-register"
+          element={<DeliveryRegisterReportPage />}
+        />
+        <Route
+          path="/reports/dispatch-report"
           element={<DeliveryRegisterReportPage />}
         />
         <Route

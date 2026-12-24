@@ -1,24 +1,34 @@
 /**
  * @fileoverview PdcPostingForm component.
- * Provides functionality for PdcPostingForm.
+ * Follows OmniSuite canonical form page header, card, and control standards.
  */
 
 import React, { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
+import { ArrowLeft, FileText, Save, Search } from "lucide-react";
 import { api } from "api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
-/**
- *  component
- * 
- * @returns {JSX.Element} The rendered component
- */
+function StatusBadge({ status }) {
+  const s = String(status || "").trim().toUpperCase();
+  const cls =
+    s === "POSTED"
+      ? "badge badge-success"
+      : s === "CANCELLED"
+        ? "badge badge-error"
+        : "badge badge-warning";
+
+  return <span className={cls}>{s || "HELD"}</span>;
+}
+
 export default function PdcPostingForm() {
   const { hasExceptional } = usePermission();
   const { id } = useParams();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [item, setItem] = useState(null);
   const [bankAccounts, setBankAccounts] = useState([]);
   const [draft, setDraft] = useState({});
@@ -33,7 +43,7 @@ export default function PdcPostingForm() {
         api.get("/finance/bank-accounts"),
       ]);
       const found = (pRes.data?.items || []).find(
-        (x) => Number(x.id) === Number(id)
+        (x) => Number(x.id) === Number(id),
       );
       setItem(found || null);
       setDraft({});
@@ -47,6 +57,7 @@ export default function PdcPostingForm() {
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   useEffect(() => {
@@ -60,13 +71,14 @@ export default function PdcPostingForm() {
     })();
   }, []);
 
-  async function save() {
+  async function save(e) {
+    if (e) e.preventDefault();
     if (
       (draft.instrument_date !== undefined &&
         !String(draft.instrument_date).trim()) ||
       (!item?.instrument_date && draft.instrument_date === undefined)
     ) {
-      toast.error("Instrument Date is required");
+      toast.error("Cheque Date is required");
       return;
     }
     const effVoucherId =
@@ -84,12 +96,13 @@ export default function PdcPostingForm() {
         const iDate = new Date(effInstrumentDate);
         const vDate = new Date(v.voucher_date);
         if (iDate < vDate) {
-          toast.error("Instrument Date must be on or after voucher date");
+          toast.error("Cheque Date must be on or after voucher date");
           return;
         }
       }
     }
     try {
+      setSaving(true);
       await api.put(`/finance/pdc-postings/${id}`, {
         voucherId:
           draft.voucher_id === undefined ? undefined : Number(draft.voucher_id),
@@ -99,192 +112,246 @@ export default function PdcPostingForm() {
           draft.bank_account_id === undefined
             ? undefined
             : draft.bank_account_id
-            ? Number(draft.bank_account_id)
-            : null,
+              ? Number(draft.bank_account_id)
+              : null,
         status: draft.status || undefined,
       });
       toast.success("PDC updated");
       load();
-    } catch (e) {
-      toast.error(e?.response?.data?.message || "Failed to update PDC");
+    } catch (e2) {
+      toast.error(e2?.response?.data?.message || "Failed to update PDC");
+    } finally {
+      setSaving(false);
     }
   }
 
-  if (!item && !loading) {
+  if (loading) {
     return (
-      <div className="p-4">
-        <div className="alert alert-error shadow-sm">
-          <div>
-            <svg xmlns="http://www.w3.org/2000/svg" className="stroke-current flex-shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-            <span>PDC Posting not found or has been deleted.</span>
+      <div className="space-y-4 w-full">
+        <div className="card">
+          <div className="card-body text-center py-12">
+            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-brand" />
+            <div className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+              Loading PDC posting...
+            </div>
           </div>
         </div>
-        <button onClick={() => window.history.back()} className="btn btn-primary mt-6">
-          Back to PDC Registry
-        </button>
+      </div>
+    );
+  }
+
+  if (!item) {
+    return (
+      <div className="space-y-4 w-full">
+        <div className="flex items-center gap-4">
+          <Link
+            to="/finance/pdc-postings"
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+            PDC Posting Not Found
+          </h1>
+        </div>
+        <div className="card">
+          <div className="card-body text-center py-12 space-y-4">
+            <p className="text-slate-600 dark:text-slate-400">
+              PDC Posting not found or has been deleted.
+            </p>
+            <Link to="/finance/pdc-postings" className="btn btn-primary">
+              Back to PDC Registry
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="w-full">
-      <div className="card p-6 space-y-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-700">
-          <div className="flex items-center gap-3">
-            <button type="button" onClick={() => window.history.back()} className="btn btn-secondary inline-flex items-center gap-1.5">
-              ← Back
-            </button>
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-                Edit PDC Posting
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Instrument: {item?.instrument_no} | Status: {item?.status}
-              </p>
+    <div className="space-y-4 w-full">
+      {/* Canonical Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <Link
+            to="/finance/pdc-postings"
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <FileText
+                size={24}
+                className="text-brand-900 dark:text-brand-400"
+              />
+              Edit PDC Posting
+            </h1>
+            <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              <span>Instrument: {item.instrument_no}</span>
+              <span>•</span>
+              <StatusBadge status={item.status} />
             </div>
           </div>
         </div>
+      </div>
 
-      {item && (
-        <div className="card bg-base-100 shadow-sm border border-slate-200">
-          <div className="card-header bg-slate-50 p-4 border-b border-slate-200">
-            <h2 className="text-lg font-bold text-slate-700">Posting Details</h2>
-          </div>
-          <div className="card-body p-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <div className="form-control">
-                <label className="label text-xs font-semibold text-slate-500 uppercase">
-                  Voucher Search
-                </label>
+      {/* Posting Details Card */}
+      <div className="card">
+        <div className="card-header flex items-center justify-between gap-2">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
+            Posting Details
+          </h2>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            ID: {item.id}
+          </span>
+        </div>
+        <form onSubmit={save} className="card-body space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div>
+              <label className="label">Voucher Search</label>
+              <div className="relative">
+                <Search
+                  size={15}
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                />
                 <input
-                  className="input input-bordered w-full"
+                  className="input pl-9 w-full"
                   placeholder="Search voucher no..."
                   value={voucherSearch}
                   onChange={(e) => setVoucherSearch(e.target.value)}
                 />
               </div>
-              <div className="form-control">
-                <label className="label text-xs font-semibold text-slate-500 uppercase">
-                  Voucher *
-                </label>
-                <select
-                  className="select select-bordered w-full"
-                  value={
-                    draft.voucher_id === undefined
-                      ? item.voucher_id ?? ""
-                      : draft.voucher_id
-                  }
-                  onChange={(e) =>
-                    setDraft((p) => ({ ...p, voucher_id: e.target.value }))
-                  }
-                >
-                  <option value="">-- Select Voucher --</option>
-                  {(voucherSearch
-                    ? vouchers.filter((v) =>
-                        String(v.voucher_no || "")
-                          .toLowerCase()
-                          .includes(voucherSearch.toLowerCase())
-                      )
-                    : vouchers
-                  )
-                    .slice(0, 50)
-                    .map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.voucher_no} ({v.voucher_type_code})
-                      </option>
-                    ))}
-                </select>
-              </div>
-              <div className="form-control">
-                <label className="label text-xs font-semibold text-slate-500 uppercase">
-                  Cheque No *
-                </label>
-                <input
-                  className="input input-bordered w-full"
-                  value={
-                    draft.instrument_no === undefined
-                      ? item.instrument_no ?? ""
-                      : draft.instrument_no
-                  }
-                  onChange={(e) =>
-                    setDraft((p) => ({ ...p, instrument_no: e.target.value }))
-                  }
-                  placeholder="Cheque / Reference No."
-                />
-              </div>
-              <div className="form-control">
-                <label className="label text-xs font-semibold text-slate-500 uppercase">
-                  Cheque Date *
-                </label>
-                <AntDateTimeInput
-                  className="input input-bordered w-full"
-                  type="date"
-                  value={
-                    draft.instrument_date === undefined
-                      ? item.instrument_date?.slice(0, 10)
-                      : draft.instrument_date
-                  }
-                  onChange={(e) =>
-                    setDraft((p) => ({ ...p, instrument_date: e.target.value }))
-                  }
-                
-                  disabled={!!id && !hasExceptional("DOCUMENT.EDIT_DATE")}
-                />
-              </div>
-              <div className="form-control">
-                <label className="label text-xs font-semibold text-slate-500 uppercase">
-                  Bank Account
-                </label>
-                <select
-                  className="select select-bordered w-full"
-                  value={
-                    draft.bank_account_id === undefined
-                      ? item.bank_account_id ?? ""
-                      : draft.bank_account_id
-                  }
-                  onChange={(e) =>
-                    setDraft((p) => ({ ...p, bank_account_id: e.target.value }))
-                  }
-                >
-                  <option value="">-- Select Bank --</option>
-                  {bankAccounts.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name} ({b.account_number || "No Acc"})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="form-control">
-                <label className="label text-xs font-semibold text-slate-500 uppercase">
-                  Status
-                </label>
-                <select
-                  className="select select-bordered w-full"
-                  value={
-                    draft.status === undefined ? item.status : draft.status
-                  }
-                  onChange={(e) =>
-                    setDraft((p) => ({ ...p, status: e.target.value }))
-                  }
-                >
-                  <option value="HELD">Held</option>
-                  <option value="POSTED">Posted</option>
-                  <option value="CANCELLED">Cancelled</option>
-                </select>
-              </div>
             </div>
 
-            <div className="mt-8 flex justify-end gap-3">
-              <button onClick={() => window.history.back()} className="btn btn-outline">
-                Cancel
-              </button>
-              <button className="btn btn-primary text-white px-8" onClick={save}>
-                Save Changes
-              </button>
+            <div>
+              <label className="label">
+                Voucher <span className="text-rose-500">*</span>
+              </label>
+              <select
+                className="select w-full"
+                value={
+                  draft.voucher_id === undefined
+                    ? (item.voucher_id ?? "")
+                    : draft.voucher_id
+                }
+                onChange={(e) =>
+                  setDraft((p) => ({ ...p, voucher_id: e.target.value }))
+                }
+              >
+                <option value="">-- Select Voucher --</option>
+                {(voucherSearch
+                  ? vouchers.filter((v) =>
+                      String(v.voucher_no || "")
+                        .toLowerCase()
+                        .includes(voucherSearch.toLowerCase()),
+                    )
+                  : vouchers
+                )
+                  .slice(0, 50)
+                  .map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.voucher_no} ({v.voucher_type_code})
+                    </option>
+                  ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="label">
+                Cheque No <span className="text-rose-500">*</span>
+              </label>
+              <input
+                className="input w-full"
+                value={
+                  draft.instrument_no === undefined
+                    ? (item.instrument_no ?? "")
+                    : draft.instrument_no
+                }
+                onChange={(e) =>
+                  setDraft((p) => ({ ...p, instrument_no: e.target.value }))
+                }
+                placeholder="Cheque / Reference No."
+              />
+            </div>
+
+            <div>
+              <label className="label">
+                Cheque Date <span className="text-rose-500">*</span>
+              </label>
+              <AntDateTimeInput
+                className="input w-full"
+                type="date"
+                value={
+                  draft.instrument_date === undefined
+                    ? item.instrument_date?.slice(0, 10)
+                    : draft.instrument_date
+                }
+                onChange={(e) =>
+                  setDraft((p) => ({ ...p, instrument_date: e.target.value }))
+                }
+                disabled={!!id && !hasExceptional("DOCUMENT.EDIT_DATE")}
+              />
+            </div>
+
+            <div>
+              <label className="label">Bank Account</label>
+              <select
+                className="select w-full"
+                value={
+                  draft.bank_account_id === undefined
+                    ? (item.bank_account_id ?? "")
+                    : draft.bank_account_id
+                }
+                onChange={(e) =>
+                  setDraft((p) => ({ ...p, bank_account_id: e.target.value }))
+                }
+              >
+                <option value="">-- Select Bank --</option>
+                {bankAccounts.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name} ({b.account_number || "No Acc"})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="label">Status</label>
+              <select
+                className="select w-full"
+                value={
+                  draft.status === undefined ? item.status : draft.status
+                }
+                onChange={(e) =>
+                  setDraft((p) => ({ ...p, status: e.target.value }))
+                }
+              >
+                <option value="HELD">Held</option>
+                <option value="POSTED">Posted</option>
+                <option value="CANCELLED">Cancelled</option>
+              </select>
             </div>
           </div>
-        </div>
-      )}
+
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => navigate("/finance/pdc-postings")}
+              className="btn btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="btn btn-primary inline-flex items-center gap-2"
+            >
+              <Save size={16} />
+              {saving ? "Saving..." : "Save Changes"}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

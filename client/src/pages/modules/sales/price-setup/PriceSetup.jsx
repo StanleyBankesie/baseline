@@ -11,6 +11,7 @@ import { api } from "../../../../api/client";
 import { toast } from "react-toastify";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+import { ArrowLeft, Tag, Users, BarChart3, Download, Upload, Plus, ChevronRight, Percent, X } from "lucide-react";
 import "./PriceSetup.css";
 
 /**
@@ -854,8 +855,8 @@ export default function PriceSetup() {
   };
 
   const renderStandardPrices = (tableData) => (
-    <div className="table-container">
-      <table>
+    <div className="overflow-x-auto">
+      <table className="table w-full">
         <thead>
           <tr>
             <th className="sortable" onClick={() => handleSort("product")}>
@@ -916,8 +917,8 @@ export default function PriceSetup() {
   );
 
   const renderCustomerPrices = (tableData) => (
-    <div className="table-container">
-      <table>
+    <div className="overflow-x-auto">
+      <table className="table w-full">
         <thead>
           <tr>
             <th className="sortable" onClick={() => handleSort("customer")}>
@@ -977,8 +978,8 @@ export default function PriceSetup() {
   );
 
   const renderCostTable = () => (
-    <div className="table-container">
-      <table>
+    <div className="overflow-x-auto">
+      <table className="table w-full">
         <thead>
           <tr>
             <th>Item Code</th>
@@ -1740,7 +1741,7 @@ export default function PriceSetup() {
   );
 
   return (
-    <div className="price-setup-container">
+    <div className="space-y-4">
       <input
         type="file"
         ref={fileInputRef}
@@ -1758,115 +1759,92 @@ export default function PriceSetup() {
 
       {section === "selector" && (
         <>
-          <div className="flex items-center justify-between px-8 pt-8 pb-2">
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight text-slate-800">
-                Price Setup
-              </h1>
-              <p className="text-slate-500 mt-1 text-sm">
-                Manage standard, customer, and cost pricing
-              </p>
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => navigate("/sales?section=Pricing%20%26%20Discounts")}
+                className="btn btn-secondary inline-flex items-center gap-1.5"
+              >
+                <ArrowLeft size={16} /> Back
+              </button>
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <Tag size={24} className="text-brand-900 dark:text-brand-400" />
+                  Price Setup
+                </h1>
+                <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
+                  Manage standard, customer, and cost pricing
+                </p>
+              </div>
             </div>
-            <button onClick={() => window.history.back()} className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 hover:text-slate-800 transition-colors shrink-0"
-            >
-              ← Back to Menu
-            </button>
           </div>
-          <div className="p-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <button
-                onClick={() => {
-                  setSection("selling");
-                  setSellingView("picker");
-                }}
-                className="group relative flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 text-left"
-              >
-                <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 to-emerald-500" />
-                <div className="p-6 flex flex-col gap-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-3xl">💰</span>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-full bg-slate-100 text-slate-500">
-                      Selling
-                    </span>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <button
+              type="button"
+              onClick={() => {
+                setSection("selling");
+                setSellingView("picker");
+              }}
+              className="card p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand dark:hover:border-brand-500 shadow-sm hover:shadow-md transition-all group flex flex-col justify-between text-left"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="w-12 h-12 rounded-full flex items-center justify-center bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
+                    <span className="text-2xl font-bold leading-none">₵</span>
                   </div>
-                  <div>
-                    <h2 className="text-lg font-bold text-slate-800 group-hover:text-emerald-600 transition-colors">
-                      Selling Price Setup
-                    </h2>
-                    <p className="text-sm text-slate-500 mt-1 leading-relaxed">
-                      Manage standard and customer selling prices, apply
-                      discounts, and set price lists
-                    </p>
-                  </div>
-                  <div className="mt-auto pt-2 flex items-center gap-1.5 text-sm font-semibold text-emerald-600">
-                    Open
-                    <svg
-                      className="w-4 h-4 group-hover:translate-x-1 transition-transform"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                    >
-                      <path d="M9 5l7 7-7 7" />
-                    </svg>
-                  </div>
+                  <span className="badge badge-success">Selling</span>
                 </div>
-              </button>
-              <button
-                onClick={() => setSection("cost")}
-                className="group relative flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 text-left"
-              >
-                <div className="h-1.5 w-full bg-gradient-to-r from-blue-500 to-blue-500" />
-                <div className="p-6 flex flex-col gap-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-3xl">📊</span>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-full bg-slate-100 text-slate-500">
-                      Cost
-                    </span>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 group-hover:text-brand transition-colors">
+                  Selling Price Setup
+                </h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Manage standard and customer selling prices, apply discounts,
+                  and set price lists
+                </p>
+              </div>
+              <div className="pt-4 mt-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-sm font-semibold text-brand">
+                <span>Open Selling Price Setup</span>
+                <ChevronRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSection("cost")}
+              className="card p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand dark:hover:border-brand-500 shadow-sm hover:shadow-md transition-all group flex flex-col justify-between text-left"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="w-12 h-12 rounded-full flex items-center justify-center bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400">
+                    <BarChart3 size={24} />
                   </div>
-                  <div>
-                    <h2 className="text-lg font-bold text-slate-800 group-hover:text-blue-600 transition-colors">
-                      Cost Price Setup
-                    </h2>
-                    <p className="text-sm text-slate-500 mt-1 leading-relaxed">
-                      Set and update item cost prices individually or via bulk
-                      upload
-                    </p>
-                  </div>
-                  <div className="mt-auto pt-2 flex items-center gap-1.5 text-sm font-semibold text-blue-600">
-                    Open
-                    <svg
-                      className="w-4 h-4 group-hover:translate-x-1 transition-transform"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                    >
-                      <path d="M9 5l7 7-7 7" />
-                    </svg>
-                  </div>
+                  <span className="badge badge-info">Cost</span>
                 </div>
-              </button>
-            </div>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 group-hover:text-brand transition-colors">
+                  Cost Price Setup
+                </h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Set and update item cost prices individually or via bulk
+                  upload
+                </p>
+              </div>
+              <div className="pt-4 mt-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-sm font-semibold text-brand">
+                <span>Open Cost Price Setup</span>
+                <ChevronRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
+              </div>
+            </button>
           </div>
         </>
       )}
 
       {section !== "selector" && (
-        <div className="price-setup-header">
-          <h1>
-            <span>{section === "selling" ? "💰" : "📊"}</span>
-            {section === "selling"
-              ? sellingView === "picker"
-                ? "Selling Price Setup"
-                : sellingView === "standard"
-                  ? "Standard Prices"
-                  : "Customer Specific Prices"
-              : "Cost Price Setup"}
-          </h1>
-          <div className="header-actions">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
             <button
-              className="btn btn-secondary"
+              type="button"
+              className="btn btn-secondary inline-flex items-center gap-1.5"
               onClick={() => {
                 if (section === "selling" && sellingView !== "picker") {
                   setSellingView("picker");
@@ -1877,66 +1855,106 @@ export default function PriceSetup() {
                 }
               }}
             >
-              ← Back
+              <ArrowLeft size={16} /> Back
             </button>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                {section === "selling" ? (
+                  sellingView === "customer" ? (
+                    <Users size={24} className="text-brand-900 dark:text-brand-400" />
+                  ) : (
+                    <span className="text-2xl font-bold text-brand-900 dark:text-brand-400 leading-none">₵</span>
+                  )
+                ) : (
+                  <BarChart3 size={24} className="text-brand-900 dark:text-brand-400" />
+                )}
+                {section === "selling"
+                  ? sellingView === "picker"
+                    ? "Selling Price Setup"
+                    : sellingView === "standard"
+                      ? "Standard Prices"
+                      : "Customer Specific Prices"
+                  : "Cost Price Setup"}
+              </h1>
+              <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
+                {section === "selling"
+                  ? sellingView === "picker"
+                    ? "Choose standard or customer-specific selling price management"
+                    : sellingView === "standard"
+                      ? "Configure default product selling prices and margins"
+                      : "Configure custom pricing and discounts per customer"
+                  : "Manage item cost prices individually or via spreadsheet upload"}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
             {section === "selling" && sellingView !== "picker" ? (
               <>
                 <button
-                  className="btn btn-secondary"
+                  type="button"
+                  className="btn btn-secondary inline-flex items-center gap-1.5"
                   onClick={handleDownloadTemplate}
                 >
-                  📥 Download Template
+                  <Download size={15} /> Template
                 </button>
                 <button
-                  className="btn btn-secondary"
+                  type="button"
+                  className="btn btn-secondary inline-flex items-center gap-1.5"
                   onClick={handleUploadClick}
                 >
-                  📤 Upload Prices
+                  <Upload size={15} /> Upload Prices
                 </button>
                 {sellingView === "standard" && (
                   <button
-                    className="btn btn-secondary"
+                    type="button"
+                    className="btn btn-secondary inline-flex items-center gap-1.5"
                     onClick={handleExportStandardPrices}
                   >
-                    📤 Export Prices
+                    <Download size={15} /> Export
                   </button>
                 )}
                 <button
-                  className="btn btn-primary"
+                  type="button"
+                  className="btn btn-primary inline-flex items-center gap-1.5"
                   onClick={() =>
                     activeTab === "customer"
                       ? setShowPriceTypeSelector(true)
                       : handleOpenModal(activeTab)
                   }
                 >
-                  ➕ New Price
+                  <Plus size={16} /> New Price
                 </button>
               </>
             ) : section === "cost" ? (
               <>
                 <button
-                  className="btn btn-secondary"
+                  type="button"
+                  className="btn btn-secondary inline-flex items-center gap-1.5"
                   onClick={handleCostDownloadTemplate}
                 >
-                  📥 Download Template
+                  <Download size={15} /> Template
                 </button>
                 <button
-                  className="btn btn-secondary"
+                  type="button"
+                  className="btn btn-secondary inline-flex items-center gap-1.5"
                   onClick={handleOpenCostUpload}
                 >
-                  📤 Upload Cost Prices
+                  <Upload size={15} /> Upload Costs
                 </button>
                 <button
-                  className="btn btn-secondary"
+                  type="button"
+                  className="btn btn-secondary inline-flex items-center gap-1.5"
                   onClick={handleExportCostPrices}
                 >
-                  📤 Export Cost Prices
+                  <Download size={15} /> Export
                 </button>
                 <button
-                  className="btn btn-primary"
+                  type="button"
+                  className="btn btn-primary inline-flex items-center gap-1.5"
                   onClick={handleOpenCostModal}
                 >
-                  ➕ New Cost
+                  <Plus size={16} /> New Cost
                 </button>
               </>
             ) : null}
@@ -1945,101 +1963,79 @@ export default function PriceSetup() {
       )}
 
       {section === "selling" && sellingView === "picker" && (
-        <div className="content">
-          <div className="p-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <button
-                onClick={() => {
-                  setActiveTab("standard");
-                  setSellingView("standard");
-                  navigate("/sales/price-setup/standard");
-                }}
-                className="group relative flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 text-left"
-              >
-                <div className="h-1.5 w-full bg-gradient-to-r from-amber-500 to-amber-500" />
-                <div className="p-6 flex flex-col gap-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-3xl">💵</span>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-full bg-slate-100 text-slate-500">
-                      Standard
-                    </span>
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-bold text-slate-800 group-hover:text-amber-600 transition-colors">
-                      Standard Prices
-                    </h2>
-                    <p className="text-sm text-slate-500 mt-1 leading-relaxed">
-                      View and manage standard selling prices for all products
-                    </p>
-                  </div>
-                  <div className="mt-auto pt-2 flex items-center gap-1.5 text-sm font-semibold text-amber-600">
-                    Open
-                    <svg
-                      className="w-4 h-4 group-hover:translate-x-1 transition-transform"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                    >
-                      <path d="M9 5l7 7-7 7" />
-                    </svg>
-                  </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("standard");
+              setSellingView("standard");
+              navigate("/sales/price-setup/standard");
+            }}
+            className="card p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand dark:hover:border-brand-500 shadow-sm hover:shadow-md transition-all group flex flex-col justify-between text-left"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-12 h-12 rounded-full flex items-center justify-center bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">
+                  <span className="text-2xl font-bold leading-none">₵</span>
                 </div>
-              </button>
-              <button
-                onClick={() => {
-                  setActiveTab("customer");
-                  setSellingView("customer");
-                  navigate("/sales/price-setup/customer");
-                }}
-                className="group relative flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 text-left"
-              >
-                <div className="h-1.5 w-full bg-gradient-to-r from-purple-500 to-purple-500" />
-                <div className="p-6 flex flex-col gap-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-3xl">👥</span>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-full bg-slate-100 text-slate-500">
-                      Customer
-                    </span>
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-bold text-slate-800 group-hover:text-purple-600 transition-colors">
-                      Customer Specific Prices
-                    </h2>
-                    <p className="text-sm text-slate-500 mt-1 leading-relaxed">
-                      Set and manage customer-specific prices and discounts
-                    </p>
-                  </div>
-                  <div className="mt-auto pt-2 flex items-center gap-1.5 text-sm font-semibold text-purple-600">
-                    Open
-                    <svg
-                      className="w-4 h-4 group-hover:translate-x-1 transition-transform"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                    >
-                      <path d="M9 5l7 7-7 7" />
-                    </svg>
-                  </div>
-                </div>
-              </button>
+                <span className="badge badge-warning">Standard</span>
+              </div>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 group-hover:text-brand transition-colors">
+                Standard Prices
+              </h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                View and manage standard selling prices for all products
+              </p>
             </div>
-          </div>
+            <div className="pt-4 mt-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-sm font-semibold text-brand">
+              <span>Open Standard Prices</span>
+              <ChevronRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("customer");
+              setSellingView("customer");
+              navigate("/sales/price-setup/customer");
+            }}
+            className="card p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand dark:hover:border-brand-500 shadow-sm hover:shadow-md transition-all group flex flex-col justify-between text-left"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="w-12 h-12 rounded-full flex items-center justify-center bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400">
+                  <Users size={24} />
+                </div>
+                <span className="badge badge-info">Customer</span>
+              </div>
+              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 group-hover:text-brand transition-colors">
+                Customer Specific Prices
+              </h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                Set and manage customer-specific prices and discounts
+              </p>
+            </div>
+            <div className="pt-4 mt-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-sm font-semibold text-brand">
+              <span>Open Customer Prices</span>
+              <ChevronRight size={16} className="group-hover:translate-x-0.5 transition-transform" />
+            </div>
+          </button>
         </div>
       )}
 
       {section === "selling" && sellingView !== "picker" && (
-        <div className="content">
-          {sellingView === "standard" && (
-            <div className="tab-content active">
-              <div className="filter-section">
-                <div className="filter-grid">
-                  <div className="form-group">
-                    <label>Search Product</label>
+        <div className="card">
+          <div className="card-body space-y-4">
+            {sellingView === "standard" && (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="label">Search Product</label>
                     <input
                       type="text"
-                      placeholder="Search by code or name"
+                      className="input w-full"
+                      placeholder="Search by code or name..."
                       value={filters.product}
                       onChange={(e) =>
                         setFilters({ ...filters, product: e.target.value })
@@ -2047,38 +2043,37 @@ export default function PriceSetup() {
                     />
                   </div>
                 </div>
-              </div>
-              {loading ? (
-                <div className="text-center py-8 text-gray-500">Loading...</div>
-              ) : data.length === 0 ? (
-                <div className="text-center py-8 text-gray-500">
-                  No standard prices found. Click "New Price" to add one.
-                </div>
-              ) : (() => {
-                const filteredData = filters.product
-                  ? data.filter((item) => {
-                      const prod = products.find((p) => p.id === item.product_id);
-                      if (!prod) return false;
-                      const q = filters.product.toLowerCase();
-                      return (
-                        prod.item_name?.toLowerCase().includes(q) ||
-                        prod.item_code?.toLowerCase().includes(q) ||
-                        prod.barcode?.toLowerCase().includes(q)
-                      );
-                    })
-                  : data;
-                return renderStandardPrices(getSortedData(filteredData));
-              })()}
-            </div>
-          )}
+                {loading ? (
+                  <div className="text-center py-10 text-slate-500">Loading...</div>
+                ) : data.length === 0 ? (
+                  <div className="text-center py-10 text-slate-500">
+                    No standard prices found. Click "New Price" to add one.
+                  </div>
+                ) : (() => {
+                  const filteredData = filters.product
+                    ? data.filter((item) => {
+                        const prod = products.find((p) => p.id === item.product_id);
+                        if (!prod) return false;
+                        const q = filters.product.toLowerCase();
+                        return (
+                          prod.item_name?.toLowerCase().includes(q) ||
+                          prod.item_code?.toLowerCase().includes(q) ||
+                          prod.barcode?.toLowerCase().includes(q)
+                        );
+                      })
+                    : data;
+                  return renderStandardPrices(getSortedData(filteredData));
+                })()}
+              </>
+            )}
 
-          {sellingView === "customer" && (
-            <div className="tab-content active">
-              <div className="filter-section">
-                <div className="filter-grid grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="form-group">
-                    <label>Select Customer</label>
+            {sellingView === "customer" && (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="label">Select Customer</label>
                     <select
+                      className="select w-full"
                       value={filters.customer}
                       onChange={(e) =>
                         setFilters({ ...filters, customer: e.target.value })
@@ -2092,8 +2087,8 @@ export default function PriceSetup() {
                       ))}
                     </select>
                   </div>
-                  <div className="form-group">
-                    <label>Filter by Item Group(s)</label>
+                  <div>
+                    <label className="label">Filter by Item Group(s)</label>
                     <MultiSelectItemGroup
                       itemGroups={itemGroups}
                       selectedIds={customerFilterGroupIds}
@@ -2102,11 +2097,12 @@ export default function PriceSetup() {
                       placeholder="All Item Groups"
                     />
                   </div>
-                  <div className="form-group">
-                    <label>Search Product</label>
+                  <div>
+                    <label className="label">Search Product</label>
                     <input
                       type="text"
-                      placeholder="Search by code or name"
+                      className="input w-full"
+                      placeholder="Search by code or name..."
                       value={filters.product}
                       onChange={(e) =>
                         setFilters({ ...filters, product: e.target.value })
@@ -2114,56 +2110,58 @@ export default function PriceSetup() {
                     />
                   </div>
                 </div>
-              </div>
 
-              {loading ? (
-                <div className="text-center py-8 text-gray-500">Loading...</div>
-              ) : (() => {
-                let filteredData = data;
-                if (customerFilterGroupIds.length > 0) {
-                  const allowedSet = new Set(customerFilterGroupIds.map(Number));
-                  filteredData = filteredData.filter((item) => {
-                    const prod = products.find((p) => p.id === item.product_id);
-                    return prod && allowedSet.has(Number(prod.item_group_id));
-                  });
-                }
-                if (filters.product) {
-                  const q = filters.product.toLowerCase();
-                  filteredData = filteredData.filter((item) => {
-                    const prod = products.find((p) => p.id === item.product_id);
-                    if (!prod) return false;
-                    return (
-                      prod.item_name?.toLowerCase().includes(q) ||
-                      prod.item_code?.toLowerCase().includes(q) ||
-                      prod.barcode?.toLowerCase().includes(q)
-                    );
-                  });
-                }
-                const sorted = getSortedData(filteredData);
-                return sorted.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500">
-                    No customer prices found matching the criteria. Click "New Price" to add one.
-                  </div>
-                ) : (
-                  renderCustomerPrices(sorted)
-                );
-              })()}
-            </div>
-          )}
+                {loading ? (
+                  <div className="text-center py-10 text-slate-500">Loading...</div>
+                ) : (() => {
+                  let filteredData = data;
+                  if (customerFilterGroupIds.length > 0) {
+                    const allowedSet = new Set(customerFilterGroupIds.map(Number));
+                    filteredData = filteredData.filter((item) => {
+                      const prod = products.find((p) => p.id === item.product_id);
+                      return prod && allowedSet.has(Number(prod.item_group_id));
+                    });
+                  }
+                  if (filters.product) {
+                    const q = filters.product.toLowerCase();
+                    filteredData = filteredData.filter((item) => {
+                      const prod = products.find((p) => p.id === item.product_id);
+                      if (!prod) return false;
+                      return (
+                        prod.item_name?.toLowerCase().includes(q) ||
+                        prod.item_code?.toLowerCase().includes(q) ||
+                        prod.barcode?.toLowerCase().includes(q)
+                      );
+                    });
+                  }
+                  const sorted = getSortedData(filteredData);
+                  return sorted.length === 0 ? (
+                    <div className="text-center py-10 text-slate-500">
+                      No customer prices found matching the criteria. Click "New Price" to add one.
+                    </div>
+                  ) : (
+                    renderCustomerPrices(sorted)
+                  );
+                })()}
+              </>
+            )}
+          </div>
         </div>
       )}
 
       {section === "cost" && (
-        <div className="content">
-          {costLoading ? (
-            <div className="text-center py-8 text-gray-500">Loading...</div>
-          ) : costData.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">
-              No items found. Add items first in the item master.
-            </div>
-          ) : (
-            renderCostTable()
-          )}
+        <div className="card">
+          <div className="card-body">
+            {costLoading ? (
+              <div className="text-center py-10 text-slate-500">Loading...</div>
+            ) : costData.length === 0 ? (
+              <div className="text-center py-10 text-slate-500">
+                No items found. Add items first in the item master.
+              </div>
+            ) : (
+              renderCostTable()
+            )}
+          </div>
         </div>
       )}
 
@@ -2171,12 +2169,26 @@ export default function PriceSetup() {
         <div className="price-modal-overlay">
           <div className={`price-modal-content ${modalType === "customer" ? "wide" : ""}`}>
             <div className="modal-header">
-              <h2>
-                {modalType === "standard" && "💰 Standard Price Setup"}
-                {modalType === "customer" && "👥 Customer Price Setup"}
+              <h2 className="flex items-center gap-2.5">
+                {modalType === "standard" && (
+                  <>
+                    <span className="w-8 h-8 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 inline-flex items-center justify-center text-base font-bold">
+                      ₵
+                    </span>
+                    <span>Standard Price Setup</span>
+                  </>
+                )}
+                {modalType === "customer" && (
+                  <>
+                    <span className="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 inline-flex items-center justify-center">
+                      <Users size={16} />
+                    </span>
+                    <span>Customer Price Setup</span>
+                  </>
+                )}
               </h2>
-              <button className="close-btn" onClick={handleCloseModal}>
-                &times;
+              <button type="button" className="close-btn" onClick={handleCloseModal}>
+                <X size={18} />
               </button>
             </div>
             <div className="modal-body">{renderModalContent()}</div>
@@ -2204,67 +2216,66 @@ export default function PriceSetup() {
 
       {showPriceTypeSelector && (
         <div className="price-modal-overlay">
-          <div className="price-modal-content" style={{ maxWidth: "500px" }}>
+          <div className="price-modal-content" style={{ maxWidth: "560px" }}>
             <div className="modal-header">
-              <h2>👥 Customer Price Setup</h2>
+              <h2 className="flex items-center gap-2.5">
+                <span className="w-8 h-8 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 inline-flex items-center justify-center">
+                  <Users size={16} />
+                </span>
+                <span>Customer Price Setup</span>
+              </h2>
               <button
+                type="button"
                 className="close-btn"
                 onClick={() => setShowPriceTypeSelector(false)}
               >
-                &times;
+                <X size={18} />
               </button>
             </div>
             <div className="modal-body">
-              <p className="text-sm text-slate-500 mb-6">
+              <p className="text-sm text-slate-500 dark:text-slate-400 mb-5">
                 Choose how you want to set prices for this customer
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <button
+                  type="button"
                   onClick={() => {
                     setShowPriceTypeSelector(false);
                     handleOpenModal("customer");
                   }}
-                  className="group relative flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 text-left"
+                  className="card p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand dark:hover:border-brand-500 shadow-sm hover:shadow-md transition-all group flex flex-col justify-between text-left"
                 >
-                  <div className="h-1.5 w-full bg-gradient-to-r from-amber-500 to-amber-500" />
-                  <div className="p-5 flex flex-col gap-3">
+                  <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-2xl">💰</span>
-                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-full bg-slate-100 text-slate-500">
-                        Amount
-                      </span>
+                      <div className="w-11 h-11 rounded-full flex items-center justify-center bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">
+                        <span className="text-xl font-bold leading-none">₵</span>
+                      </div>
+                      <span className="badge badge-warning">Amount</span>
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-slate-800 group-hover:text-amber-600 transition-colors">
+                      <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-brand transition-colors">
                         Amount
                       </h3>
-                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
                         Set a specific price for a single item
                       </p>
                     </div>
-                    <div className="mt-auto pt-1 flex items-center gap-1 text-sm font-semibold text-amber-600">
-                      Open
-                      <svg
-                        className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                      >
-                        <path d="M9 5l7 7-7 7" />
-                      </svg>
-                    </div>
+                  </div>
+                  <div className="pt-3 mt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-brand">
+                    <span>Open</span>
+                    <ChevronRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     setShowPriceTypeSelector(false);
                     setCustomerModalSubType("bulk");
                     setModalType("customer");
                     setBulkCustomerId("");
                     setBulkGroupIds([]);
-    setBulkItemSearch("");
-    setSingleFilterGroupIds([]);
+                    setBulkItemSearch("");
+                    setSingleFilterGroupIds([]);
                     setBulkPriceTypeId("");
                     setBulkPercentage("");
                     setBulkOperator("+");
@@ -2273,42 +2284,34 @@ export default function PriceSetup() {
                     setBulkSelectAll(false);
                     setModalOpen(true);
                   }}
-                  className="group relative flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 text-left"
+                  className="card p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-brand dark:hover:border-brand-500 shadow-sm hover:shadow-md transition-all group flex flex-col justify-between text-left"
                 >
-                  <div className="h-1.5 w-full bg-gradient-to-r from-purple-500 to-purple-500" />
-                  <div className="p-5 flex flex-col gap-3">
+                  <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-2xl">📊</span>
-                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-full bg-slate-100 text-slate-500">
-                        Percentage
-                      </span>
+                      <div className="w-11 h-11 rounded-full flex items-center justify-center bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400">
+                        <Percent size={20} />
+                      </div>
+                      <span className="badge badge-info">Percentage</span>
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-slate-800 group-hover:text-purple-600 transition-colors">
+                      <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 group-hover:text-brand transition-colors">
                         Percentage
                       </h3>
-                      <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
                         Apply a +/- percentage to multiple items at once
                       </p>
                     </div>
-                    <div className="mt-auto pt-1 flex items-center gap-1 text-sm font-semibold text-purple-600">
-                      Open
-                      <svg
-                        className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                      >
-                        <path d="M9 5l7 7-7 7" />
-                      </svg>
-                    </div>
+                  </div>
+                  <div className="pt-3 mt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-brand">
+                    <span>Open</span>
+                    <ChevronRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
                   </div>
                 </button>
               </div>
             </div>
             <div className="modal-footer">
               <button
+                type="button"
                 className="btn btn-secondary"
                 onClick={() => setShowPriceTypeSelector(false)}
               >
@@ -2323,9 +2326,14 @@ export default function PriceSetup() {
         <div className="price-modal-overlay">
           <div className="price-modal-content" style={{ maxWidth: "600px" }}>
             <div className="modal-header">
-              <h2>📊 Set Cost Price</h2>
-              <button className="close-btn" onClick={handleCloseCostModal}>
-                &times;
+              <h2 className="flex items-center gap-2.5">
+                <span className="w-8 h-8 rounded-full bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 inline-flex items-center justify-center">
+                  <BarChart3 size={16} />
+                </span>
+                <span>Set Cost Price</span>
+              </h2>
+              <button type="button" className="close-btn" onClick={handleCloseCostModal}>
+                <X size={18} />
               </button>
             </div>
             <div className="modal-body">{renderCostModalContent()}</div>

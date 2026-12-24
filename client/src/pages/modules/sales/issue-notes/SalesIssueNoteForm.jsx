@@ -661,13 +661,13 @@ export default function SalesIssueNoteForm() {
     );
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="space-y-4 w-full">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
         <div className="flex items-center gap-3">
           <Link
             to="/sales/issue-notes"
-            className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"
+            className="btn btn-secondary inline-flex items-center gap-1.5"
           >
             <ArrowLeft className="w-4 h-4" /> Back
           </Link>
@@ -698,7 +698,7 @@ export default function SalesIssueNoteForm() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="btn btn-outline btn-sm gap-1.5"
+              className="btn btn-secondary btn-sm gap-1.5"
             >
               <Printer className="w-4 h-4" /> Print
             </button>
@@ -780,7 +780,7 @@ export default function SalesIssueNoteForm() {
             <button
               type="button"
               onClick={() => setShowReverseModal(true)}
-              className="btn btn-outline btn-error btn-sm gap-1.5"
+              className="btn btn-secondary btn-error btn-sm gap-1.5"
             >
               <RotateCcw className="w-4 h-4" /> Reverse
             </button>
@@ -803,7 +803,7 @@ export default function SalesIssueNoteForm() {
               value={form.issue_date}
               disabled={!isEditable}
               onChange={(e) => setForm({ ...form, issue_date: e.target.value })}
-              className="input input-bordered input-sm w-full mt-1"
+              className="input  input-sm w-full mt-1"
               required
             />
           </div>
@@ -815,7 +815,7 @@ export default function SalesIssueNoteForm() {
               value={form.customer_id}
               disabled={!isEditable}
               onChange={(e) => handleCustomerChange(e.target.value)}
-              className="select select-bordered select-sm w-full mt-1"
+              className="select  select-sm w-full mt-1"
             >
               <option value="">Select Customer</option>
               {customers.map((c) => (
@@ -835,7 +835,7 @@ export default function SalesIssueNoteForm() {
               onChange={(e) =>
                 setForm({ ...form, warehouse_id: e.target.value })
               }
-              className="select select-bordered select-sm w-full mt-1"
+              className="select  select-sm w-full mt-1"
               required
             >
               <option value="">Select Warehouse</option>
@@ -857,7 +857,7 @@ export default function SalesIssueNoteForm() {
               onChange={(e) =>
                 setForm({ ...form, received_by: e.target.value })
               }
-              className="input input-bordered input-sm w-full mt-1"
+              className="input  input-sm w-full mt-1"
             />
           </div>
           <div>
@@ -869,7 +869,7 @@ export default function SalesIssueNoteForm() {
               value={form.reason}
               disabled={!isEditable}
               onChange={(e) => setForm({ ...form, reason: e.target.value })}
-              className="input input-bordered input-sm w-full mt-1"
+              className="input  input-sm w-full mt-1"
             />
           </div>
           <div>
@@ -881,7 +881,7 @@ export default function SalesIssueNoteForm() {
               value={form.remarks}
               disabled={!isEditable}
               onChange={(e) => setForm({ ...form, remarks: e.target.value })}
-              className="input input-bordered input-sm w-full mt-1"
+              className="input  input-sm w-full mt-1"
             />
           </div>
         </div>
@@ -896,7 +896,7 @@ export default function SalesIssueNoteForm() {
               <button
                 type="button"
                 onClick={handleAddLine}
-                className="btn btn-xs btn-outline gap-1"
+                className="btn btn-sm btn-secondary gap-1"
               >
                 <Plus className="w-3.5 h-3.5" /> Add Item
               </button>
@@ -933,7 +933,7 @@ export default function SalesIssueNoteForm() {
                           name="item_id"
                           autoComplete="off"
                           disabled={!isEditable}
-                          className="input input-bordered input-xs w-full"
+                          className="input  input-xs w-full"
                           placeholder="Scan barcode or type item name"
                           value={
                             l.itemQuery !== undefined
@@ -1038,7 +1038,7 @@ export default function SalesIssueNoteForm() {
                         onChange={(e) =>
                           handleLineChange(idx, "uom", e.target.value)
                         }
-                        className="input input-bordered input-xs w-full"
+                        className="input  input-xs w-full"
                       />
                     </td>
                     <td className="text-right font-mono">
@@ -1053,7 +1053,7 @@ export default function SalesIssueNoteForm() {
                         onChange={(e) =>
                           handleLineChange(idx, "qty_issued", e.target.value)
                         }
-                        className="input input-bordered input-xs w-full text-right font-semibold"
+                        className="input  input-xs w-full text-right font-semibold"
                       />
                     </td>
                     <td>
@@ -1065,7 +1065,7 @@ export default function SalesIssueNoteForm() {
                         onChange={(e) =>
                           handleLineChange(idx, "unit_price", e.target.value)
                         }
-                        className="input input-bordered input-xs w-full text-right"
+                        className="input  input-xs w-full text-right"
                       />
                     </td>
                     <td>
@@ -1075,7 +1075,7 @@ export default function SalesIssueNoteForm() {
                         onChange={(e) =>
                           handleLineChange(idx, "tax_id", e.target.value)
                         }
-                        className="select select-bordered select-xs w-full"
+                        className="select  select-xs w-full"
                       >
                         <option value="">No Tax</option>
                         {taxes.map((t) => (
@@ -1094,7 +1094,7 @@ export default function SalesIssueNoteForm() {
                         onChange={(e) =>
                           handleLineChange(idx, "tax_amount", e.target.value)
                         }
-                        className="input input-bordered input-xs w-full text-right"
+                        className="input  input-xs w-full text-right"
                       />
                     </td>
                     <td className="text-right font-mono font-semibold">
@@ -1118,7 +1118,7 @@ export default function SalesIssueNoteForm() {
                         onChange={(e) =>
                           handleLineChange(idx, "remarks", e.target.value)
                         }
-                        className="input input-bordered input-xs w-full"
+                        className="input  input-xs w-full"
                       />
                     </td>
                     {isEditable && (
@@ -1145,7 +1145,7 @@ export default function SalesIssueNoteForm() {
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-t border-gray-100 dark:border-gray-700 pt-4">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <label className="btn btn-xs btn-outline gap-1 cursor-pointer">
+              <label className="btn btn-sm btn-secondary gap-1 cursor-pointer">
                 <Upload className="w-3.5 h-3.5" /> Attach Document
                 <input
                   type="file"
@@ -1319,7 +1319,7 @@ export default function SalesIssueNoteForm() {
                       price_type: e.target.value,
                     }))
                   }
-                  className="select select-bordered select-xs w-full"
+                  className="select  select-xs w-full"
                 >
                   {priceTypes.length === 0 ? (
                     <option value="RETAIL">RETAIL</option>
@@ -1344,7 +1344,7 @@ export default function SalesIssueNoteForm() {
                       payment_type: e.target.value,
                     }))
                   }
-                  className="select select-bordered select-xs w-full"
+                  className="select  select-xs w-full"
                 >
                   <option value="CASH">Cash</option>
                   <option value="CREDIT">Credit</option>
@@ -1362,7 +1362,7 @@ export default function SalesIssueNoteForm() {
                       currency_id: e.target.value,
                     }))
                   }
-                  className="select select-bordered select-xs w-full"
+                  className="select  select-xs w-full"
                 >
                   {currencies.map((c) => (
                     <option key={c.id} value={String(c.id)}>
@@ -1386,7 +1386,7 @@ export default function SalesIssueNoteForm() {
                       exchange_rate: e.target.value,
                     }))
                   }
-                  className="input input-bordered input-xs w-full text-right"
+                  className="input  input-xs w-full text-right"
                 />
               </div>
             </div>
@@ -1417,7 +1417,7 @@ export default function SalesIssueNoteForm() {
                             next[idx].unit_price = e.target.value;
                             setConvertLines(next);
                           }}
-                          className="input input-bordered input-xs w-24 text-right"
+                          className="input  input-xs w-24 text-right"
                         />
                       </td>
                       <td>
@@ -1430,7 +1430,7 @@ export default function SalesIssueNoteForm() {
                             next[idx].tax_amount = e.target.value;
                             setConvertLines(next);
                           }}
-                          className="input input-bordered input-xs w-24 text-right"
+                          className="input  input-xs w-24 text-right"
                         />
                       </td>
                     </tr>
@@ -1472,7 +1472,7 @@ export default function SalesIssueNoteForm() {
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               placeholder="Enter rejection reason..."
-              className="textarea textarea-bordered w-full h-24 text-sm"
+              className="textarea  w-full h-24 text-sm"
             />
             <div className="flex justify-end gap-2">
               <button
@@ -1510,7 +1510,7 @@ export default function SalesIssueNoteForm() {
               value={reverseReason}
               onChange={(e) => setReverseReason(e.target.value)}
               placeholder="Enter reversal reason..."
-              className="textarea textarea-bordered w-full h-24 text-sm"
+              className="textarea  w-full h-24 text-sm"
             />
             <div className="flex justify-end gap-2">
               <button

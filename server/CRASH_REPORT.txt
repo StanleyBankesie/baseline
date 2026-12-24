@@ -53371,3 +53371,266 @@ Error: Invalid id
     at Channel.runStores (node:diagnostics_channel:171:12)
     at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
 --------------------------------------------------------------------------------
+
+[2026-12-23T19:57:21.092Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/sales/quotations/next-no (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/sales/quotations/next-no
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/routes/sales.route.js:3549:15
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-23T20:26:48.948Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/sales/invoices/next-no (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/sales/invoices/next-no
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/routes/sales.route.js:5286:15
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T20:34:40.376Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/sales/invoices/next-no (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/sales/invoices/next-no
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/routes/sales.route.js:5286:15
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T21:01:41.946Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/sales/invoices/next-no (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/sales/invoices/next-no
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/routes/sales.route.js:5416:15
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T23:23:21.461Z] HTTP_403
+Summary: You are not authorized to approve this step (Assigned to someone else)
+Request: POST /api/workflows/300/action (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/workflows/300/action
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"action":"APPROVE","comments":"","target_user_id":null}
+query: {}
+Technical details:
+Error: You are not authorized to approve this step (Assigned to someone else)
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at performAction (file:///C:/Users/stanl/demo/server/controllers/workflow.controller.js:1845:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-23T23:29:01.509Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/sales/invoices/next-no (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/sales/invoices/next-no
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/routes/sales.route.js:5473:15
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-23T23:46:58.347Z] CLIENT_ERROR
+Summary: read ECONNRESET
+Context:
+remoteAddress: ::ffff:127.0.0.1
+remotePort: 53891
+Technical details:
+Error: read ECONNRESET
+    at TCP.onStreamRead (node:internal/stream_base_commons:216:20)
+    at TCP.callbackTrampoline (node:internal/async_hooks:130:17)
+--------------------------------------------------------------------------------
+
+[2026-12-24T00:06:59.502Z] HTTP_404
+Summary: Delivery not found
+Request: GET /api/sales/deliveries/61 (status 404)
+Context:
+status: 404
+code: NOT_FOUND
+method: GET
+url: /api/sales/deliveries/61
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Delivery not found
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/routes/sales.route.js:7210:15
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-24T08:31:17.438Z] HTTP_400
+Summary: Request failed with status 400
+Request: POST /api/backups/test-gdrive (status 400)
+Context:
+requestId: my1ayeu3-t742u01v
+durationMs: 34
+method: POST
+url: /api/backups/test-gdrive
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 400
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-24T08:34:15.347Z] HTTP_400
+Summary: Request failed with status 400
+Request: POST /api/backups/test-gdrive (status 400)
+Context:
+requestId: my1b281y-bm1hdxa2
+durationMs: 107
+method: POST
+url: /api/backups/test-gdrive
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 400
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-24T09:07:35.681Z] UncaughtException
+Summary: ENOSPC: no space left on device, write
+Technical details:
+Error: ENOSPC: no space left on device, write
+--------------------------------------------------------------------------------
+
+[2026-12-24T10:16:29.563Z] HTTP_400
+Summary: Request failed with status 400
+Request: POST /api/backups/gdrive/oauth/url (status 400)
+Context:
+requestId: my1eppay-nq6mfu20
+durationMs: 32
+method: POST
+url: /api/backups/gdrive/oauth/url
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 400
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------

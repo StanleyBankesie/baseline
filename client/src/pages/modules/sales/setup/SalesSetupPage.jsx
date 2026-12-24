@@ -1,24 +1,30 @@
 /**
  * @fileoverview Setup and configuration page for the Sales module.
- * Provides tabbed management for sales zones, return reasons, and price types.
+ * Provides tabbed management for sales zones, return reasons, price types,
+ * payment days (default due date), and salespersons.
  */
 
 import React, { useState, useEffect } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { Guard } from "../../../../hooks/usePermissions.jsx";
 
-/**
- * SalesSetupPage component
- * Loads list data based on the active tab and provides basic CRUD capabilities via a unified form.
- * 
- * @returns {JSX.Element} The sales setup interface.
- */
+const TABS = [
+  { key: "zones", label: "Zones" },
+  { key: "reasons", label: "Return Reasons" },
+  { key: "price-types", label: "Price Types" },
+  { key: "payment-days", label: "Payment Days" },
+  { key: "salespersons", label: "Salespersons" },
+];
+
 export default function SalesSetupPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const currentTab = searchParams.get("tab") || "zones";
-  const [activeTab, setActiveTab] = useState(currentTab);
+  const initialTab = searchParams.get("tab") || "zones";
+  const [activeTab, setActiveTab] = useState(
+    initialTab === "payment-dates" ? "payment-days" : initialTab,
+  );
   const [loading, setLoading] = useState(false);
   const [items, setItems] = useState([]);
   const [form, setForm] = useState({});
@@ -32,6 +38,17 @@ export default function SalesSetupPage() {
   const loadData = async () => {
     setLoading(true);
     try {
+      if (activeTab === "payment-days") {
+        const res = await api.get("/sales/setup");
+        const days = res?.data?.default_payment_days;
+        setForm({
+          default_payment_days:
+            days !== null && days !== undefined ? String(days) : "",
+        });
+        setItems([]);
+        return;
+      }
+
       let endpoint = "";
       if (activeTab === "salespersons") endpoint = "/sales/sales-persons";
       else if (activeTab === "zones") endpoint = "/sales/zones";
@@ -55,28 +72,41 @@ export default function SalesSetupPage() {
   };
 
   useEffect(() => {
-    loadData();
     setForm({});
     setIsEditing(false);
+    loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      let endpoint = "";
-      if (activeTab === "salespersons") endpoint = "/sales/sales-persons";
-      else if (activeTab === "zones") endpoint = "/sales/zones";
-      else if (activeTab === "reasons") endpoint = "/sales/return-reasons";
-      else if (activeTab === "price-types") endpoint = "/sales/price-types";
+      if (activeTab === "payment-days") {
+        await api.put("/sales/setup", {
+          default_payment_days:
+            form.default_payment_days === "" ||
+            form.default_payment_days === undefined
+              ? null
+              : Number(form.default_payment_days),
+        });
+        toast.success("Default payment days updated successfully");
+        loadData();
+        return;
+      }
 
+      let endpoint = "";
       let payload = {};
       if (activeTab === "salespersons") {
+        endpoint = "/sales/sales-persons";
         payload = { salespersons: [form] };
       } else if (activeTab === "zones") {
+        endpoint = "/sales/zones";
         payload = { zones: [form] };
       } else if (activeTab === "reasons") {
+        endpoint = "/sales/return-reasons";
         payload = { reasons: [form] };
       } else if (activeTab === "price-types") {
+        endpoint = "/sales/price-types";
         payload = { priceTypes: [form] };
       }
 
@@ -87,7 +117,7 @@ export default function SalesSetupPage() {
       loadData();
     } catch (err) {
       console.error("Sales setup save error:", err);
-      toast.error("Failed to save");
+      toast.error(err?.response?.data?.message || "Failed to save");
     }
   };
 
@@ -96,48 +126,83 @@ export default function SalesSetupPage() {
     setIsEditing(true);
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this item?")) return;
+  const handleToggleActive = async (item) => {
+    const nextActive = item.is_active ? 0 : 1;
+    const actionLabel = nextActive ? "enable" : "disable";
+    if (!window.confirm(`Are you sure you want to ${actionLabel} this item?`))
+      return;
     try {
+      const updated = { ...item, is_active: nextActive };
       let endpoint = "";
-      if (activeTab === "zones") endpoint = `/sales/zones/${id}`;
-      else if (activeTab === "reasons") endpoint = `/sales/return-reasons/${id}`;
-      else if (activeTab === "price-types") endpoint = `/sales/price-types/${id}`;
-      else if (activeTab === "salespersons") endpoint = `/sales/sales-persons/${id}`;
+      let payload = {};
+      if (activeTab === "salespersons") {
+        endpoint = "/sales/sales-persons";
+        payload = { salespersons: [updated] };
+      } else if (activeTab === "zones") {
+        endpoint = "/sales/zones";
+        payload = { zones: [updated] };
+      } else if (activeTab === "reasons") {
+        endpoint = "/sales/return-reasons";
+        payload = { reasons: [updated] };
+      } else if (activeTab === "price-types") {
+        endpoint = "/sales/price-types";
+        payload = { priceTypes: [updated] };
+      }
 
       if (endpoint) {
-        await api.delete(endpoint);
-        toast.success("Deleted successfully");
+        await api.post(endpoint, payload);
+        toast.success(
+          nextActive ? "Enabled successfully" : "Disabled successfully",
+        );
         loadData();
       }
     } catch (err) {
-      console.error("Sales setup delete error:", err);
-      toast.error("Failed to delete item");
+      console.error("Sales setup toggle error:", err);
+      toast.error(`Failed to ${actionLabel} item`);
     }
   };
 
+  const activeTabLabel =
+    TABS.find((t) => t.key === activeTab)?.label || activeTab;
+
   return (
     <Guard moduleKey="sales">
-      <div className="p-4">
-        <div className="flex items-center gap-2 mb-4">
-          <button onClick={() => window.history.back()} className="btn-secondary text-sm">
-            Back to Menu
-          </button>
-          <h2 className="text-lg font-semibold">Sales Setup & Parameters</h2>
+      <div className="space-y-4 w-full">
+        {/* Canonical Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => window.history.back()}
+              className="btn btn-secondary inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft size={16} /> Back
+            </button>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+                Sales Setup &amp; Parameters
+              </h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                Configure sales zones, return reasons, price types, default payment days, and salespersons
+              </p>
+            </div>
+          </div>
         </div>
 
-        <div className="flex border-b mb-6 overflow-x-auto">
-          {["zones", "reasons", "price-types", "salespersons"].map((tab) => (
+        {/* Tabs */}
+        <div className="flex border-b border-slate-200 dark:border-slate-800 overflow-x-auto">
+          {TABS.map((tab) => (
             <button
-              key={tab}
-              onClick={() => changeTab(tab)}
-              className={`px-4 py-2 text-sm font-medium capitalize whitespace-nowrap ${
-                activeTab === tab
-                  ? "border-b-2 border-brand text-brand"
-                  : "text-slate-500 hover:text-slate-700"
+              key={tab.key}
+              type="button"
+              onClick={() => changeTab(tab.key)}
+              className={`px-4 py-2.5 text-sm font-medium whitespace-nowrap transition-colors ${
+                activeTab === tab.key
+                  ? "border-b-2 border-[#0E3646] text-[#0E3646] dark:border-sky-400 dark:text-sky-400 font-semibold"
+                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
               }`}
             >
-              {tab.replace("-", " ")}
+              {tab.label}
             </button>
           ))}
         </div>
@@ -145,82 +210,140 @@ export default function SalesSetupPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Form Section */}
           <div className="lg:col-span-1">
-            <div className="bg-white dark:bg-slate-800 p-4 rounded shadow-sm">
-              <h3 className="font-medium mb-4">
-                {(isEditing ? "Edit" : "Add New") + " " + activeTab.replace("-", " ")}
-              </h3>
+            <div className="card">
+              <div className="card-header">
+                <h3 className="font-semibold text-slate-800 dark:text-slate-100">
+                  {activeTab === "payment-days"
+                    ? "Payment Days Configuration"
+                    : `${isEditing ? "Edit" : "Add New"} ${activeTabLabel}`}
+                </h3>
+              </div>
+              <form onSubmit={handleSubmit} className="card-body space-y-4">
+                {activeTab === "payment-days" && (
+                  <div>
+                    <label className="label">Default Due Date (Days)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      className="input w-full"
+                      placeholder="e.g. 30"
+                      value={form.default_payment_days ?? ""}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          default_payment_days: e.target.value,
+                        }))
+                      }
+                    />
+                    <p className="text-xs text-slate-500 mt-1.5">
+                      Number of days added to Order Date or Invoice Date to auto-populate the Payment Date in Sales Orders and Invoices.
+                    </p>
+                  </div>
+                )}
 
-              <form onSubmit={handleSubmit} className="space-y-4">
                 {activeTab === "salespersons" && (
                   <>
                     <div>
-                      <label className="label">Name</label>
-                      <input type="text" className="input" required value={form.name || ""} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+                      <label className="label">Name *</label>
+                      <input
+                        type="text"
+                        className="input w-full"
+                        required
+                        value={form.name || ""}
+                        onChange={(e) =>
+                          setForm({ ...form, name: e.target.value })
+                        }
+                      />
                     </div>
                     <div>
                       <label className="label">Email</label>
-                      <input type="email" className="input" value={form.email || ""} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+                      <input
+                        type="email"
+                        className="input w-full"
+                        value={form.email || ""}
+                        onChange={(e) =>
+                          setForm({ ...form, email: e.target.value })
+                        }
+                      />
                     </div>
                   </>
                 )}
 
-                        {activeTab === "zones" && (
+                {activeTab === "zones" && (
                   <>
                     <div>
-                      <label className="block text-sm mb-1">Zone Name *</label>
+                      <label className="label">Zone Name *</label>
                       <input
-                        className="input"
+                        className="input w-full"
                         placeholder="e.g. NORTH"
                         value={form.zone_name || ""}
                         onChange={(e) =>
-                          setForm({ ...form, zone_name: e.target.value.toUpperCase().replace(/\s+/g, "_") })
+                          setForm({
+                            ...form,
+                            zone_name: e.target.value
+                              .toUpperCase()
+                              .replace(/\s+/g, "_"),
+                          })
                         }
                         required
                       />
                     </div>
                     <div>
-                      <label className="block text-sm mb-1">Description</label>
+                      <label className="label">Description</label>
                       <input
-                        className="input"
+                        className="input w-full"
                         placeholder="e.g. Northern Region"
                         value={form.description || ""}
-                        onChange={(e) => setForm({ ...form, description: e.target.value })}
+                        onChange={(e) =>
+                          setForm({ ...form, description: e.target.value })
+                        }
                       />
                     </div>
                   </>
                 )}
+
                 {activeTab === "reasons" && (
                   <>
                     <div>
-                      <label className="block text-sm mb-1">Reason Code *</label>
+                      <label className="label">Reason Code *</label>
                       <input
-                        className="input"
+                        className="input w-full"
                         placeholder="e.g. DAMAGED"
                         value={form.reason_code || ""}
                         onChange={(e) =>
-                          setForm({ ...form, reason_code: e.target.value.toUpperCase().replace(/\s+/g, "_") })
+                          setForm({
+                            ...form,
+                            reason_code: e.target.value
+                              .toUpperCase()
+                              .replace(/\s+/g, "_"),
+                          })
                         }
                         required
                       />
                     </div>
                     <div>
-                      <label className="block text-sm mb-1">Reason Name / Description *</label>
+                      <label className="label">
+                        Reason Name / Description *
+                      </label>
                       <input
-                        className="input"
+                        className="input w-full"
                         placeholder="e.g. Item Damaged in Transit"
                         value={form.reason_name || ""}
-                        onChange={(e) => setForm({ ...form, reason_name: e.target.value })}
+                        onChange={(e) =>
+                          setForm({ ...form, reason_name: e.target.value })
+                        }
                         required
                       />
                     </div>
                   </>
                 )}
+
                 {activeTab === "price-types" && (
                   <>
                     <div>
-                      <label className="block text-sm mb-1">Price Type Name *</label>
+                      <label className="label">Price Type Name *</label>
                       <input
-                        className="input"
+                        className="input w-full"
                         placeholder="e.g. Wholesale"
                         value={form.name || ""}
                         onChange={(e) =>
@@ -230,45 +353,56 @@ export default function SalesSetupPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm mb-1">Description</label>
+                      <label className="label">Description</label>
                       <input
-                        className="input"
+                        className="input w-full"
                         placeholder="e.g. Wholesale Customer Pricing"
                         value={form.description || ""}
-                        onChange={(e) => setForm({ ...form, description: e.target.value })}
+                        onChange={(e) =>
+                          setForm({ ...form, description: e.target.value })
+                        }
                       />
                     </div>
                   </>
                 )}
-                <div>
-                  <label className="block text-sm mb-1">Status</label>
-                  <select
-                    className="input"
-                    value={form.is_active !== undefined ? (form.is_active ? "1" : "0") : "1"}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        is_active: e.target.value === "1",
-                      })
-                    }
-                  >
-                    <option value="1">Active</option>
-                    <option value="0">Inactive</option>
-                  </select>
-                </div>
 
-                <div className="flex gap-2">
-                  <button type="submit" className="btn-primary flex-1">
+                {activeTab !== "payment-days" && (
+                  <div>
+                    <label className="label">Status</label>
+                    <select
+                      className="select w-full"
+                      value={
+                        form.is_active !== undefined
+                          ? form.is_active
+                            ? "1"
+                            : "0"
+                          : "1"
+                      }
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          is_active: e.target.value === "1" ? 1 : 0,
+                        })
+                      }
+                    >
+                      <option value="1">Active</option>
+                      <option value="0">Inactive</option>
+                    </select>
+                  </div>
+                )}
+
+                <div className="flex gap-2 pt-2">
+                  <button type="submit" className="btn btn-primary flex-1">
                     Save
                   </button>
-                  {isEditing && (
+                  {isEditing && activeTab !== "payment-days" && (
                     <button
                       type="button"
                       onClick={() => {
                         setForm({});
                         setIsEditing(false);
                       }}
-                      className="btn-secondary"
+                      className="btn btn-secondary"
                     >
                       Cancel
                     </button>
@@ -278,116 +412,162 @@ export default function SalesSetupPage() {
             </div>
           </div>
 
-          {/* List Section */}
+          {/* List / Info Section */}
           <div className="lg:col-span-2">
-            <div className="bg-white dark:bg-slate-800 rounded shadow-sm overflow-hidden">
-              <table className="min-w-full">
-                <thead className="bg-slate-50 dark:bg-slate-900/50">
-                  <tr className="text-left font-bold text-xs text-slate-500 uppercase">
-                    {activeTab === "zones" && (
-                      <>
-                        <th className="px-4 py-3">Zone Name</th>
-                        <th className="px-4 py-3">Description</th>
-                      </>
-                    )}
-                    {activeTab === "reasons" && (
-                      <>
-                        <th className="px-4 py-3">Reason Code</th>
-                        <th className="px-4 py-3">Description</th>
-                      </>
-                    )}
-                    {activeTab === "salespersons" && (
-                      <>
-                        <th className="px-4 py-3">Name</th>
-                        <th className="px-4 py-3">Email</th>
-                      </>
-                    )}
-                    {activeTab === "price-types" && (
-                      <>
-                        <th className="px-4 py-3">Price Type Name</th>
-                        <th className="px-4 py-3">Description</th>
-                      </>
-                    )}
-                    <th className="px-4 py-3 text-center">Status</th>
-                    <th className="px-4 py-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {loading ? (
-                    <tr>
-                      <td colSpan={4} className="text-center py-8 text-slate-500">
-                        <div className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-brand" />
-                      </td>
-                    </tr>
-                  ) : items.length === 0 ? (
-                    <tr>
-                      <td colSpan={4} className="text-center py-8 text-slate-500">
-                        No items found.
-                      </td>
-                    </tr>
-                  ) : (
-                    items.map((item) => (
-                      <tr
-                        key={item.id}
-                        className="border-t hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
-                      >
+            {activeTab === "payment-days" ? (
+              <div className="card">
+                <div className="card-body space-y-3">
+                  <h3 className="font-semibold text-slate-800 dark:text-slate-100">
+                    Default Due Date (Days) Help
+                  </h3>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                    Mirrors Purchase Setup&rsquo;s{" "}
+                    <strong>Default Due Date (Days)</strong> setting. When
+                    creating a <strong>Credit</strong> Sales Order or Invoice,
+                    this number of days is automatically added to the Order Date
+                    or Invoice Date to populate the Payment Date field in date
+                    format (<code>YYYY-MM-DD</code>).
+                  </p>
+                  <div className="text-sm text-slate-700 dark:text-slate-200 pt-1">
+                    Current Default:{" "}
+                    <strong className="font-mono">
+                      {form.default_payment_days !== "" &&
+                      form.default_payment_days !== undefined
+                        ? `${form.default_payment_days} days`
+                        : "Not set"}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="card overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="table table-zebra w-full">
+                    <thead>
+                      <tr>
                         {activeTab === "zones" && (
                           <>
-                            <td className="px-4 py-3 font-medium">{item.zone_name}</td>
-                            <td className="px-4 py-3 text-slate-500">{item.description}</td>
+                            <th>Zone Name</th>
+                            <th>Description</th>
                           </>
                         )}
                         {activeTab === "reasons" && (
                           <>
-                            <td className="px-4 py-3 font-medium">{item.reason_code}</td>
-                            <td className="px-4 py-3 text-slate-500">{item.reason_name}</td>
+                            <th>Reason Code</th>
+                            <th>Description</th>
                           </>
                         )}
                         {activeTab === "salespersons" && (
                           <>
-                            <td className="px-4 py-3 font-medium">{item.name}</td>
-                            <td className="px-4 py-3 text-slate-500">{item.email}</td>
+                            <th>Name</th>
+                            <th>Email</th>
                           </>
                         )}
                         {activeTab === "price-types" && (
                           <>
-                            <td className="px-4 py-3 font-medium">{item.name}</td>
-                            <td className="px-4 py-3 text-slate-500">{item.description}</td>
+                            <th>Price Type Name</th>
+                            <th>Description</th>
                           </>
                         )}
-                        <td className="px-4 py-3 text-center">
-                          <span
-                            className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-                              item.is_active
-                                ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
-                                : "bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300"
-                            }`}
-                          >
-                            {item.is_active ? "Active" : "Inactive"}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => handleEdit(item)}
-                            className="text-brand hover:text-brand-600 mr-3 text-sm font-medium"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(item.id)}
-                            className="text-red-500 hover:text-red-700 text-sm font-medium"
-                          >
-                            Delete
-                          </button>
-                        </td>
+                        <th className="text-center">Status</th>
+                        <th className="text-right">Actions</th>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    </thead>
+                    <tbody>
+                      {loading ? (
+                        <tr>
+                          <td
+                            colSpan={4}
+                            className="text-center py-8 text-slate-500"
+                          >
+                            Loading...
+                          </td>
+                        </tr>
+                      ) : items.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={4}
+                            className="text-center py-8 text-slate-500"
+                          >
+                            No items found.
+                          </td>
+                        </tr>
+                      ) : (
+                        items.map((item) => (
+                          <tr key={item.id}>
+                            {activeTab === "zones" && (
+                              <>
+                                <td className="font-medium">
+                                  {item.zone_name}
+                                </td>
+                                <td className="text-slate-500">
+                                  {item.description}
+                                </td>
+                              </>
+                            )}
+                            {activeTab === "reasons" && (
+                              <>
+                                <td className="font-medium font-mono">
+                                  {item.reason_code}
+                                </td>
+                                <td className="text-slate-500">
+                                  {item.reason_name}
+                                </td>
+                              </>
+                            )}
+                            {activeTab === "salespersons" && (
+                              <>
+                                <td className="font-medium">{item.name}</td>
+                                <td className="text-slate-500">{item.email}</td>
+                              </>
+                            )}
+                            {activeTab === "price-types" && (
+                              <>
+                                <td className="font-medium">{item.name}</td>
+                                <td className="text-slate-500">
+                                  {item.description}
+                                </td>
+                              </>
+                            )}
+                            <td className="text-center">
+                              <span
+                                className={`badge badge-sm ${
+                                  item.is_active
+                                    ? "badge-success"
+                                    : "badge-secondary"
+                                }`}
+                              >
+                                {item.is_active ? "Active" : "Inactive"}
+                              </span>
+                            </td>
+                            <td className="text-right whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => handleEdit(item)}
+                                className="text-brand-900 dark:text-sky-400 hover:underline mr-3 text-sm font-medium"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleActive(item)}
+                                className={`text-sm font-medium ${
+                                  item.is_active
+                                    ? "text-amber-600 hover:text-amber-800"
+                                    : "text-emerald-600 hover:text-emerald-800"
+                                }`}
+                              >
+                                {item.is_active ? "Disable" : "Enable"}
+                              </button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

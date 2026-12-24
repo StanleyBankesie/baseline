@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useState } from "react";
+import { ArrowLeft, FileBarChart2 } from "lucide-react";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { Link } from "react-router-dom";
@@ -144,54 +145,67 @@ export default function SalesOrderStatusReportPage() {
 
   return (
     <div className="space-y-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center">
+      {/* Canonical Report Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </button>
           <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <FileBarChart2 size={24} className="text-brand-900 dark:text-brand-400" />
               Sales Order Status
             </h1>
-            <p className="text-sm mt-1">Monitor active orders</p>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
+              Monitor active orders
+            </p>
           </div>
-          <div className="flex gap-2">
-            <div className="flex items-center gap-3"><div className="flex items-center gap-2" title="Live Auto-Refresh Active"><span className="relative flex h-3 w-3"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span></span><span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Live</span></div><button onClick={() => window.history.back()} className="btn btn-secondary">Back</button></div>
-            <button className="btn-success" onClick={exportCSV} disabled={loading || items.length === 0}>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button className="btn btn-secondary" onClick={exportCSV} disabled={loading || items.length === 0}>
               Export CSV
             </button>
-            <button className="btn-secondary" onClick={exportExcel} disabled={loading || items.length === 0}>
+            <button className="btn btn-secondary" onClick={exportExcel} disabled={loading || items.length === 0}>
               Export Excel
             </button>
-            <button className="btn-primary" onClick={exportPDF} disabled={loading || items.length === 0}>
+            <button className="btn btn-primary" onClick={exportPDF} disabled={loading || items.length === 0}>
               Export PDF
             </button>
           </div>
-        </div>
+      </div>
+
+      <div className="card">
         <div className="card-body">
           {error ? <div className="text-red-600 text-sm mb-3">{error}</div> : null}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
             <div>
               <label className="label">From</label>
-              <AntDateTimeInput className="input" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+              <AntDateTimeInput className="input w-full" type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
             </div>
             <div>
               <label className="label">To</label>
-              <AntDateTimeInput className="input" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+              <AntDateTimeInput className="input w-full" type="date" value={to} onChange={(e) => setTo(e.target.value)} />
             </div>
             <div>
               <label className="label">Status</label>
-              <input className="input" value={status} onChange={(e) => setStatus(e.target.value)} placeholder="Status..." />
+              <input className="input w-full" value={status} onChange={(e) => setStatus(e.target.value)} placeholder="Status..." />
             </div>
             <div>
               <label className="label">Customer</label>
-              <input className="input" value={customer} onChange={(e) => setCustomer(e.target.value)} placeholder="Customer..." />
+              <input className="input w-full" value={customer} onChange={(e) => setCustomer(e.target.value)} placeholder="Customer..." />
             </div>
             <div>
               <label className="label">Salesperson</label>
-              <input className="input" value={salesperson} onChange={(e) => setSalesperson(e.target.value)} placeholder="Username..." />
+              <input className="input w-full" value={salesperson} onChange={(e) => setSalesperson(e.target.value)} placeholder="Username..." />
             </div>
             
           </div>
           <div className="overflow-x-auto">
-            <table className="table w-full table-fixed">
+            <table className="table w-full">
               <thead>
                 <tr>
                   <SortableHeader label="Sales Order No" sortKey="sales_order_no" currentKey={sortKey} direction={sortDir} onToggle={toggle} />
@@ -224,10 +238,9 @@ export default function SalesOrderStatusReportPage() {
                 ) : null}
               </tbody>
             </table>
-          </div>
         </div>
+      </div>
       </div>
     </div>
   );
 }
-

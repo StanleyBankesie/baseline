@@ -125,7 +125,7 @@ export async function getSalesOrderReconciliation(companyId, orderId, conn = nul
   const orderLines = await exec(
     `SELECT sod.*, i.item_code, i.item_name, i.uom AS master_uom
        FROM sal_order_details sod
-       JOIN inv_items i ON i.id = sod.item_id
+       LEFT JOIN inv_items i ON i.id = sod.item_id
       WHERE sod.order_id = :orderId
       ORDER BY sod.id ASC`,
     { orderId },

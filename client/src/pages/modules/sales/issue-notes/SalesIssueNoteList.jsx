@@ -109,18 +109,6 @@ export default function SalesIssueNoteList() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link
-                to="/sales/pending-documentation"
-                className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"
-              >
-                <Clock className="w-4 h-4" /> Pending Documentation
-              </Link>
-          <Link
-                to="/sales/sin-dashboard"
-                className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"
-              >
-                <BarChart2 className="w-4 h-4" /> Control Dashboard
-              </Link>
-          <Link
                 to="/sales/issue-notes/new"
                 className="btn btn-primary inline-flex items-center gap-2"
               >

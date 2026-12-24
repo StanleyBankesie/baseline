@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useState } from "react";
+import { ArrowLeft, FileBarChart2 } from "lucide-react";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { Link } from "react-router-dom";
@@ -76,25 +77,38 @@ export default function CustomerListReportPage() {
 
   return (
     <div className="space-y-4">
-      <div className="card shadow-sm border-0">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center py-3">
+      {/* Canonical Report Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </button>
           <div>
-            <h1 className="text-xl font-bold">Customer List Report</h1>
-            <p className="text-xs opacity-90">Export all active customers to Excel</p>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <FileBarChart2 size={24} className="text-brand-900 dark:text-brand-400" />
+              Customer List Report
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
+              Export all active customers to Excel
+            </p>
           </div>
-          <div className="flex gap-2">
-            <button onClick={() => window.history.back()} className="btn btn-sm bg-white/10 hover:bg-white/20 text-white border-white/20">
-              Back
-            </button>
-            <button
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
               onClick={exportExcel}
               disabled={loading || items.length === 0}
-              className="btn btn-sm btn-success"
+              className="btn btn-primary"
             >
               Export to Excel
             </button>
           </div>
-        </div>
+      </div>
+
+      <div className="card">
         <div className="card-body p-4 bg-slate-50 dark:bg-slate-900/50">
           {error && <div className="alert alert-error mb-4">{error}</div>}
 
@@ -150,8 +164,8 @@ export default function CustomerListReportPage() {
                 )}
               </tbody>
             </table>
-          </div>
         </div>
+      </div>
       </div>
     </div>
   );

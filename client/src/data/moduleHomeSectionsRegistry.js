@@ -826,6 +826,7 @@ export const MODULE_HOME_SECTIONS = [
         items: [
           { title: "Admin Permissions", path: "/system-configuration/admin-permissions", feature_key: "admin-permissions", icon: "🔒" },
           { title: "Backup Settings", path: "/system-configuration/backups", feature_key: "backups", icon: "💾" },
+          { title: "Backup Management", path: "/system-configuration/backup-management", feature_key: "backups", icon: "🗄️" },
         ],
       },
       {

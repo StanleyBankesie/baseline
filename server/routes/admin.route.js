@@ -4656,6 +4656,11 @@ const BACKUP_SETTING_KEYS = [
   "BACKUP_S3_ENDPOINT",
   "BACKUP_S3_ACCESS_KEY",
   "BACKUP_S3_SECRET_KEY",
+  "BACKUP_GDRIVE_AUTH_MODE",
+  "BACKUP_GDRIVE_OAUTH_CLIENT_ID",
+  "BACKUP_GDRIVE_OAUTH_CLIENT_SECRET",
+  "BACKUP_GDRIVE_OAUTH_REFRESH_TOKEN",
+  "BACKUP_GDRIVE_OAUTH_EMAIL",
   "BACKUP_GDRIVE_CLIENT_EMAIL",
   "BACKUP_GDRIVE_PRIVATE_KEY",
   "BACKUP_GDRIVE_FOLDER_ID",
@@ -4758,6 +4763,16 @@ router.get(
             has_secret: !!map.BACKUP_S3_SECRET_KEY,
           },
           gdrive: {
+            auth_mode:
+              map.BACKUP_GDRIVE_AUTH_MODE ||
+              (map.BACKUP_GDRIVE_OAUTH_CLIENT_ID ||
+              map.BACKUP_GDRIVE_OAUTH_REFRESH_TOKEN
+                ? "oauth"
+                : "service_account"),
+            oauth_client_id: map.BACKUP_GDRIVE_OAUTH_CLIENT_ID || "",
+            has_oauth_client_secret: !!map.BACKUP_GDRIVE_OAUTH_CLIENT_SECRET,
+            has_oauth_refresh_token: !!map.BACKUP_GDRIVE_OAUTH_REFRESH_TOKEN,
+            oauth_email: map.BACKUP_GDRIVE_OAUTH_EMAIL || "",
             client_email: map.BACKUP_GDRIVE_CLIENT_EMAIL || "",
             folder_id: map.BACKUP_GDRIVE_FOLDER_ID || "",
             has_private_key: !!map.BACKUP_GDRIVE_PRIVATE_KEY,
@@ -4814,25 +4829,55 @@ router.post(
         addUpdate("BACKUP_S3_SECRET_KEY", s3.secret_key);
       }
 
-      // Google Drive (auto-normalize folder URL -> ID and full JSON service account -> email + key)
+      // Google Drive (supports OAuth 2.0 for personal Gmail/My Drive & Service Account for Shared Drives)
+      const gdriveNorm = normalizeGoogleDriveCredentials({
+        authMode: gdrive.auth_mode,
+        oauthClientId: gdrive.oauth_client_id,
+        oauthClientSecret: gdrive.oauth_client_secret,
+        oauthRefreshToken: gdrive.oauth_refresh_token,
+        clientEmail: gdrive.client_email,
+        privateKey: gdrive.private_key,
+        folderId: gdrive.folder_id,
+      });
+
+      if (gdrive.auth_mode !== undefined) {
+        addUpdate(
+          "BACKUP_GDRIVE_AUTH_MODE",
+          gdriveNorm.authMode === "oauth" ? "oauth" : "service_account",
+        );
+      }
+      if (gdrive.oauth_client_id !== undefined) {
+        addUpdate("BACKUP_GDRIVE_OAUTH_CLIENT_ID", gdriveNorm.oauthClientId);
+      }
+      if (gdriveNorm.oauthClientSecret) {
+        updates.push([
+          "BACKUP_GDRIVE_OAUTH_CLIENT_SECRET",
+          gdriveNorm.oauthClientSecret,
+        ]);
+      }
+      if (gdriveNorm.oauthRefreshToken) {
+        updates.push([
+          "BACKUP_GDRIVE_OAUTH_REFRESH_TOKEN",
+          gdriveNorm.oauthRefreshToken,
+        ]);
+      }
+
       let gdriveEmail = gdrive.client_email;
       let gdriveKey = gdrive.private_key;
       if (gdriveKey && String(gdriveKey).trim()) {
-        const normalized = normalizeGoogleDriveCredentials({
-          clientEmail: gdriveEmail,
-          privateKey: gdriveKey,
-          folderId: gdrive.folder_id,
-        });
-        if (normalized.clientEmail && !String(gdriveEmail || "").trim()) {
-          gdriveEmail = normalized.clientEmail;
+        if (gdriveNorm.clientEmail && !String(gdriveEmail || "").trim()) {
+          gdriveEmail = gdriveNorm.clientEmail;
         }
-        gdriveKey = normalized.privateKey || gdriveKey;
+        gdriveKey = gdriveNorm.privateKey || gdriveKey;
       }
       if (gdriveEmail !== undefined) {
         addUpdate("BACKUP_GDRIVE_CLIENT_EMAIL", gdriveEmail);
       }
       if (gdrive.folder_id !== undefined) {
-        addUpdate("BACKUP_GDRIVE_FOLDER_ID", normalizeGoogleDriveFolderId(gdrive.folder_id));
+        addUpdate(
+          "BACKUP_GDRIVE_FOLDER_ID",
+          normalizeGoogleDriveFolderId(gdrive.folder_id),
+        );
       }
       if (gdriveKey && String(gdriveKey).trim()) {
         updates.push(["BACKUP_GDRIVE_PRIVATE_KEY", String(gdriveKey).trim()]);

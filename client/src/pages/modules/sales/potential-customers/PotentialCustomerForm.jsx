@@ -10,6 +10,7 @@ import {
   useParams,
   useSearchParams,
 } from "react-router-dom";
+import { ArrowLeft, UserPlus } from "lucide-react";
 import { api } from "../../../../api/client";
 import { useDispatch } from "react-redux";
 import { setRefresh } from "../../../../store/ui/refreshSlice.js";
@@ -170,35 +171,26 @@ export default function PotentialCustomerForm() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center">
+    <div className="space-y-4 w-full">
+      {/* Canonical Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => (returnUrl ? navigate(returnUrl) : window.history.back())}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </button>
           <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <UserPlus size={24} className="text-brand-900 dark:text-brand-400" />
               {isEdit
                 ? isViewOnly
                   ? "View Prospective Customer"
                   : "Edit Prospective Customer"
                 : "New Prospective Customer"}
             </h1>
-          </div>
-          <div className="flex gap-2">
-            {returnUrl ? (
-              <button
-                type="button"
-                onClick={() => navigate(returnUrl)}
-                className="btn btn-secondary"
-              >
-                Back to Origin
-              </button>
-            ) : (
-              <button onClick={() => window.history.back()} className="btn btn-secondary">
-                Back to Quotation
-              </button>
-            )}
-            <button onClick={() => window.history.back()} className="btn-success">
-              Back
-            </button>
           </div>
         </div>
       </div>
@@ -393,11 +385,10 @@ export default function PotentialCustomerForm() {
                 </fieldset>
                 {!isViewOnly && (
                 <div className="flex justify-end gap-3 pt-4">
-                  <button onClick={() => window.history.back()} className="btn btn-secondary"
-                  >
+                  <button type="button" onClick={() => window.history.back()} className="btn btn-secondary">
                     Cancel
                   </button>
-                  <button className="btn-success" disabled={loading}>
+                  <button type="submit" className="btn btn-primary" disabled={loading}>
                     {loading ? "Saving..." : "Save Potential Customer"}
                   </button>
                 </div>

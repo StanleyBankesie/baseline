@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, FileBarChart2 } from "lucide-react";
 import useSort from "@/hooks/useSort.js";
 import SortableHeader from "@/components/SortableHeader.jsx";
 import { toast } from "react-toastify";
@@ -25,7 +26,8 @@ export default function DebtorsBalanceReportPage() {
     return () => clearInterval(__pollId);
   }, [pollingCounter]);
 
-  const [asOf, setAsOf] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -44,7 +46,7 @@ export default function DebtorsBalanceReportPage() {
     try {
       setLoading(true);
       const res = await api.get("/sales/reports/debtors-balance", {
-        params: { asOf: asOf || null },
+        params: { from: from || undefined, to: to || undefined },
       });
       setItems(res.data?.items || []);
     } catch (e) {
@@ -74,7 +76,7 @@ export default function DebtorsBalanceReportPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "debtors_balance.csv";
+    a.download = "customers_debt.csv";
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -90,14 +92,14 @@ export default function DebtorsBalanceReportPage() {
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "DebtorsBalance");
-    XLSX.writeFile(wb, "debtors-balance.xlsx");
+    XLSX.writeFile(wb, "customers-debt.xlsx");
   }
 
   function exportPDF() {
     const doc = new jsPDF("p", "mm", "a4");
     let y = 15;
     doc.setFontSize(14);
-    doc.text("Debtors Balance", 10, y);
+    doc.text("Customer's Debt", 10, y);
     y += 8;
     doc.setFontSize(10);
     const headers = [
@@ -132,30 +134,41 @@ export default function DebtorsBalanceReportPage() {
       doc.text(outstanding, 190, y, { align: "right" });
       y += 5;
     });
-    doc.save("debtors-balance.pdf");
+    doc.save("customers-debt.pdf");
   }
   useEffect(() => {
     run();
-  }, [pollingCounter]);
+  }, [from, to, pollingCounter]);
 
 
   const { sorted: sorted_items, sortKey, sortDir, toggle } = useSort(items, "date", "desc");
 
   return (
     <div className="space-y-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center">
+      {/* Canonical Report Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </button>
           <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300">
-              Debtors Balance
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <FileBarChart2 size={24} className="text-brand-900 dark:text-brand-400" />
+              Customer's Debt
             </h1>
-            <p className="text-sm mt-1">Customer balances as of a date</p>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
+              Customer balances and outstanding debt within the selected period
+            </p>
           </div>
-          <div className="flex gap-2">
-            <div className="flex items-center gap-3"><div className="flex items-center gap-2" title="Live Auto-Refresh Active"><span className="relative flex h-3 w-3"><span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span></span><span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Live</span></div><button onClick={() => window.history.back()} className="btn btn-secondary">Back</button></div>
-            <button
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
               type="button"
-              className="btn-success"
+              className="btn btn-secondary"
               onClick={exportCSV}
               disabled={loading || items.length === 0}
             >
@@ -163,7 +176,7 @@ export default function DebtorsBalanceReportPage() {
             </button>
             <button
               type="button"
-              className="btn-secondary"
+              className="btn btn-secondary"
               onClick={exportExcel}
               disabled={loading || items.length === 0}
             >
@@ -171,42 +184,43 @@ export default function DebtorsBalanceReportPage() {
             </button>
             <button
               type="button"
-              className="btn-primary"
+              className="btn btn-primary"
               onClick={exportPDF}
               disabled={loading || items.length === 0}
             >
               Export PDF
             </button>
-          </div>
         </div>
       </div>
 
       <div className="card">
         <div className="card-body">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <div>
-              <label className="label">As of Date</label>
+              <label className="label">From Date</label>
               <AntDateTimeInput
-                className="input"
+                className="input w-full"
                 type="date"
-                value={asOf}
-                onChange={(e) => setAsOf(e.target.value)}
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
               />
             </div>
-            <div className="md:col-span-2 flex items-end gap-2">
+            <div>
+              <label className="label">To Date</label>
+              <AntDateTimeInput
+                className="input w-full"
+                type="date"
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+              />
+            </div>
+            <div className="flex items-end">
               <button
                 type="button"
-                className="btn-success"
-                onClick={run}
-                disabled={loading}
-              >
-                {loading ? "Running..." : "Run Report"}
-              </button>
-              <button
-                type="button"
-                className="btn-success"
+                className="btn btn-secondary"
                 onClick={() => {
-                  setAsOf("");
+                  setFrom("");
+                  setTo("");
                 }}
                 disabled={loading}
               >
@@ -216,7 +230,7 @@ export default function DebtorsBalanceReportPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="table w-full table-fixed">
+            <table className="table w-full">
               <thead>
                 <tr>
                   <SortableHeader label="Customer" sortKey="customer_name" currentKey={sortKey} direction={sortDir} onToggle={toggle} />

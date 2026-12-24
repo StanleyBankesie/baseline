@@ -1584,6 +1584,10 @@ export const getPendingApprovals = async (req, res, next) => {
          WHERE dw.company_id = :companyId
            AND dw.status = 'PENDING'
            AND dw.assigned_to_user_id = :userId
+           AND NOT (
+             dw.document_type IN ('SALES_ORDER', 'Sales Order')
+             AND so.status = 'APPROVED'
+           )
          ORDER BY dw.created_at DESC`,
       { companyId, userId },
     );
@@ -2225,6 +2229,35 @@ export const performAction = async (req, res, next) => {
              WHERE document_workflow_id = :dw AND step_order = :cur`,
           { dw: instance.id, cur: instance.current_step_order },
         );
+        // Also close any stale duplicate PENDING workflow instances for the same document
+        await query(
+          `UPDATE adm_document_workflows
+             SET status = 'APPROVED', assigned_to_user_id = NULL
+             WHERE company_id = :companyId
+               AND document_id = :docId
+               AND document_type = :docType
+               AND status = 'PENDING'
+               AND id <> :id`,
+          {
+            companyId: instance.company_id,
+            docId: instance.document_id,
+            docType: instance.document_type,
+            id: instance.id,
+          },
+        ).catch(() => null);
+        await query(
+          `UPDATE adm_workflow_tasks
+             SET action = 'APPROVED'
+             WHERE company_id = :companyId
+               AND document_id = :docId
+               AND document_type = :docType
+               AND action = 'PENDING'`,
+          {
+            companyId: instance.company_id,
+            docId: instance.document_id,
+            docType: instance.document_type,
+          },
+        ).catch(() => null);
         if (
           String(instance.document_type || "").toUpperCase() === "MAINT_REQUEST"
         ) {
@@ -2281,8 +2314,9 @@ export const performAction = async (req, res, next) => {
           );
         }
         if (
-          instance.document_type === "SALES_ORDER" ||
-          instance.document_type === "Sales Order"
+          ["SALES_ORDER", "SALES ORDER"].includes(
+            String(instance.document_type || "").trim().toUpperCase(),
+          )
         ) {
           await query(
             `UPDATE sal_orders SET status = 'APPROVED' WHERE id = :id AND company_id = :companyId`,

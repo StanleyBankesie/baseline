@@ -1188,7 +1188,7 @@ export default function QuotationForm() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden my-6 print:shadow-none print:my-0 print:w-full print:max-w-none">
+    <div className="space-y-4 w-full print:space-y-0">
       <style>{`
         @media print {
           @page { margin: 1cm; }
@@ -1278,55 +1278,55 @@ export default function QuotationForm() {
           }
         }
       `}</style>
-      {/* Header */}
-      <div
-        className="p-6 border-b text-white print:hidden"
-        style={{ backgroundColor: "#0E3646" }}
-      >
-        <div className="flex justify-between items-center">
+      {/* Canonical Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
+        <div className="flex items-center gap-4">
+          <Link
+            to="/sales/quotations"
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </Link>
           <div>
-            <h2 className="text-xl font-bold">
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
               {isEditMode ? "Edit" : "New"} Quotation
-            </h2>
-            <p className="text-sm opacity-80">
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
               {isEditMode
                 ? "Update quotation details"
                 : "Create a new sales quotation"}
             </p>
           </div>
-          <div className="flex gap-4 print:hidden items-center">
-            <Link
-              to="/sales/prospect-customers/new"
-              className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-lg transition-colors text-sm font-medium border border-green-500"
-            >
-              <Plus className="w-4 h-4" />
-              Create Prospect
-            </Link>
-            <button
-              onClick={handleDownload}
-              className="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg transition-colors text-sm font-medium border border-white/20"
-              title="Save as PDF"
-            >
-              <Download className="w-4 h-4" />
-              Download PDF
-            </button>
-            <button
-              onClick={handlePrint}
-              className="text-white hover:text-gray-200"
-              title="Print"
-            >
-              <Printer className="w-6 h-6" />
-            </button>
-            <Link
-              to="/sales/quotations"
-              className="text-white hover:text-gray-200"
-            >
-              <ArrowLeft className="w-6 h-6" />
-            </Link>
-          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <Link
+            to="/sales/prospect-customers/new"
+            className="btn btn-success btn-sm inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" />
+            Create Prospect
+          </Link>
+          <button
+            type="button"
+            onClick={handleDownload}
+            className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"
+            title="Save as PDF"
+          >
+            <Download className="w-4 h-4" />
+            Download PDF
+          </button>
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="btn btn-secondary btn-sm inline-flex items-center gap-1.5"
+            title="Print"
+          >
+            <Printer className="w-4 h-4" />
+            Print
+          </button>
         </div>
       </div>
-      <div className="p-6 print:hidden">
+      <div className="card p-6 print:hidden">
         {successMessage ? (
           <div className="alert alert-success mb-4">
             <span>{successMessage}</span>

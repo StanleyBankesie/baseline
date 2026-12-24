@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Gift, Plus, Trash2 } from "lucide-react";
 import { api } from "../../../../api/client";
 import { toast } from "react-toastify";
 import { filterByPrefix } from "../../../../utils/searchUtils";
@@ -218,121 +219,189 @@ export default function PurchaseRewardCampaignForm() {
   if (loading) return <div className="p-8 text-center">Loading...</div>;
 
   return (
-    <div className="promo-campaign-container">
-      <header className="ds-header">
-        <div className="ds-header-top">
+    <div className="space-y-4 w-full">
+      {/* Canonical Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => navigate("/sales/discount-schemes/purchase-reward")}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </button>
           <div>
-            <h1>{isEdit ? "Edit Purchase Reward Campaign" : "New Purchase Reward Campaign"}</h1>
-            <p>Buy X items, get the same or another item free as a reward</p>
-          </div>
-          <div className="ds-header-actions">
-            <button onClick={() => navigate("/sales/discount-schemes/purchase-reward")} className="ds-btn ds-btn-secondary">
-              Back to Campaigns
-            </button>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Gift size={24} className="text-brand-900 dark:text-brand-400" />
+              {isEdit ? "Edit Purchase Reward Campaign" : "New Purchase Reward Campaign"}
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
+              Buy X items, get the same or another item free as a reward
+            </p>
           </div>
         </div>
-      </header>
+      </div>
 
-      <div className="ds-card">
-        <form onSubmit={handleSubmit}>
-          <div className="ds-form-row">
-            <div className="ds-form-group">
-              <label>Campaign Name *</label>
-              <input name="campaign_name" value={formData.campaign_name} onChange={handleChange} required />
+      <form onSubmit={handleSubmit}>
+        <div className="card">
+          <div className="card-body space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="label">Campaign Name *</label>
+                <input
+                  className="input w-full"
+                  name="campaign_name"
+                  value={formData.campaign_name}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+              <div>
+                <label className="label">Campaign Qty *</label>
+                <input
+                  className="input w-full"
+                  type="number"
+                  name="campaign_qty"
+                  value={formData.campaign_qty}
+                  onChange={handleChange}
+                  step="0.01"
+                  min="0"
+                  required
+                />
+              </div>
+              <div>
+                <label className="label">Status *</label>
+                <select
+                  className="select w-full"
+                  name="status"
+                  value={formData.status}
+                  onChange={handleChange}
+                  required
+                >
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
+                </select>
+              </div>
             </div>
-            <div className="ds-form-group">
-              <label>Campaign Qty *</label>
-              <input type="number" name="campaign_qty" value={formData.campaign_qty} onChange={handleChange} step="0.01" min="0" required />
-            </div>
-          </div>
 
-          <div className="ds-form-row">
-            <div className="ds-form-group">
-              <label>Valid From *</label>
-              <AntDateTimeInput type="date" name="effective_from" value={formData.effective_from} onChange={handleChange} required 
-                disabled={isEdit && !hasExceptional("DOCUMENT.EDIT_DATE")}
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="label">Valid From *</label>
+                <AntDateTimeInput
+                  type="date"
+                  className="input w-full"
+                  name="effective_from"
+                  value={formData.effective_from}
+                  onChange={handleChange}
+                  required
+                  disabled={isEdit && !hasExceptional("DOCUMENT.EDIT_DATE")}
+                />
+              </div>
+              <div>
+                <label className="label">Valid To</label>
+                <AntDateTimeInput
+                  type="date"
+                  className="input w-full"
+                  name="effective_to"
+                  value={formData.effective_to}
+                  onChange={handleChange}
+                  disabled={isEdit && !hasExceptional("DOCUMENT.EDIT_DATE")}
+                />
+              </div>
             </div>
-            <div className="ds-form-group">
-              <label>Valid To</label>
-              <AntDateTimeInput type="date" name="effective_to" value={formData.effective_to} onChange={handleChange} 
-                disabled={isEdit && !hasExceptional("DOCUMENT.EDIT_DATE")}
-              />
+
+            <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider">
+                  Campaign Items
+                </h2>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm inline-flex items-center gap-1.5"
+                  onClick={addRow}
+                >
+                  <Plus size={14} /> Add Row
+                </button>
+              </div>
+              {formData.rows.map((row, index) => (
+                <div
+                  key={index}
+                  className="p-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40"
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                    <div className="md:col-span-4">
+                      <label className="label">Purchase Items</label>
+                      <ItemPicker
+                        items={allItems}
+                        selectedIds={row.item_ids ? row.item_ids.split(",").filter(Boolean) : []}
+                        onChange={(val) => handleRowChange(index, "item_ids", val)}
+                        label="Purchase Items"
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="label">Purchase Qty</label>
+                      <input
+                        className="input w-full"
+                        type="number"
+                        value={row.item_qty}
+                        onChange={(e) => handleRowChange(index, "item_qty", e.target.value)}
+                        step="0.01"
+                        min="0"
+                        required
+                      />
+                    </div>
+                    <div className="md:col-span-3">
+                      <label className="label">Free Items</label>
+                      <ItemPicker
+                        items={allItems}
+                        selectedIds={row.free_item_ids ? row.free_item_ids.split(",").filter(Boolean) : []}
+                        onChange={(val) => handleRowChange(index, "free_item_ids", val)}
+                        label="Free Items"
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="label">Free Qty</label>
+                      <input
+                        className="input w-full"
+                        type="number"
+                        value={row.free_qty}
+                        onChange={(e) => handleRowChange(index, "free_qty", e.target.value)}
+                        step="0.01"
+                        min="0"
+                        required
+                      />
+                    </div>
+                    <div className="md:col-span-1 flex justify-end">
+                      <button
+                        type="button"
+                        className="btn btn-danger btn-sm btn-icon"
+                        onClick={() => removeRow(index)}
+                        disabled={formData.rows.length === 1}
+                        title="Remove row"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
-          </div>
 
-          <div className="ds-form-group">
-            <label>Status *</label>
-            <select name="status" value={formData.status} onChange={handleChange} required>
-              <option value="ACTIVE">Active</option>
-              <option value="INACTIVE">Inactive</option>
-            </select>
-          </div>
-
-          <div className="ds-form-group">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <label style={{ margin: 0 }}>Campaign Items</label>
-              <button type="button" className="ds-btn ds-btn-primary" onClick={addRow}>
-                + Add Row
+            <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => navigate("/sales/discount-schemes/purchase-reward")}
+                className="btn btn-secondary"
+              >
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary" disabled={saving}>
+                {saving ? "Saving..." : "Save Campaign"}
               </button>
             </div>
-            {formData.rows.map((row, index) => (
-              <div key={index} className="ds-purchase-reward-row">
-                <div className="ds-purchase-reward-row-inner">
-                  <div className="ds-form-group" style={{ marginBottom: 0 }}>
-                    <label>Purchase Items</label>
-                    <ItemPicker
-                      items={allItems}
-                      selectedIds={row.item_ids ? row.item_ids.split(",").filter(Boolean) : []}
-                      onChange={(val) => handleRowChange(index, "item_ids", val)}
-                      label="Purchase Items"
-                    />
-                  </div>
-                  <div className="ds-form-group" style={{ marginBottom: 0 }}>
-                    <label>Purchase Qty</label>
-                    <input type="number" value={row.item_qty} onChange={(e) => handleRowChange(index, "item_qty", e.target.value)} step="0.01" min="0" required />
-                  </div>
-                  <div className="ds-form-group" style={{ marginBottom: 0 }}>
-                    <label>Free Items</label>
-                    <ItemPicker
-                      items={allItems}
-                      selectedIds={row.free_item_ids ? row.free_item_ids.split(",").filter(Boolean) : []}
-                      onChange={(val) => handleRowChange(index, "free_item_ids", val)}
-                      label="Free Items"
-                    />
-                  </div>
-                  <div className="ds-form-group" style={{ marginBottom: 0 }}>
-                    <label>Free Qty</label>
-                    <input type="number" value={row.free_qty} onChange={(e) => handleRowChange(index, "free_qty", e.target.value)} step="0.01" min="0" required />
-                  </div>
-                  <button
-                    type="button"
-                    className="ds-btn ds-btn-danger"
-                    style={{ alignSelf: "flex-end", padding: "8px 12px" }}
-                    onClick={() => removeRow(index)}
-                    disabled={formData.rows.length === 1}
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
-            ))}
           </div>
-
-          <div className="ds-action-buttons">
-            <button type="submit" className="ds-btn ds-btn-success" disabled={saving}>
-              {saving ? "Saving..." : "💾 Save Campaign"}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("/sales/discount-schemes/purchase-reward")}
-              className="ds-btn ds-btn-secondary"
-            >
-              ✖ Cancel
-            </button>
-          </div>
-        </form>
-      </div>
+        </div>
+      </form>
     </div>
   );
 }

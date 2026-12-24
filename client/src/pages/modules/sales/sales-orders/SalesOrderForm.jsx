@@ -107,6 +107,7 @@ export default function SalesOrderForm() {
     );
   }, [currencies]);
 
+
   const selectedCurrencyCode = useMemo(() => {
     return (
       currencies.find((c) => String(c.id) === String(formData.currency_id))
@@ -123,6 +124,26 @@ export default function SalesOrderForm() {
   );
   const [taxes, setTaxes] = useState([]);
   const [priceTypes, setPriceTypes] = useState([]);
+  const [defaultPaymentDays, setDefaultPaymentDays] = useState(null);
+
+  const computeDueDate = (baseDateStr, days) => {
+    const base = baseDateStr ? new Date(baseDateStr + "T12:00:00") : new Date();
+    if (Number.isNaN(base.getTime())) return "";
+    base.setDate(base.getDate() + (Number(days) || 0));
+    return base.toISOString().slice(0, 10);
+  };
+
+  useEffect(() => {
+    // autoPopulatePaymentDateFromSetup
+    if (formData.payment_type !== "CREDIT") return;
+    if (defaultPaymentDays === null || defaultPaymentDays === undefined) return;
+    if (formData.payment_date) return;
+    setFormData((prev) => ({
+      ...prev,
+      payment_date: computeDueDate(prev.order_date, defaultPaymentDays),
+    }));
+  }, [formData.payment_type, formData.order_date, defaultPaymentDays]);
+
   const pdfRef = useRef(null);
   const [taxComponentsByCode, setTaxComponentsByCode] = useState({});
   const [companyInfo, setCompanyInfo] = useState({
@@ -507,7 +528,14 @@ export default function SalesOrderForm() {
 
   const fetchPriceTypes = async () => {
     try {
-      const response = await api.get("/sales/price-types");
+      const [response, setupRes] = await Promise.all([
+        api.get("/sales/price-types"),
+        api.get("/sales/setup").catch(() => ({ data: {} })),
+      ]);
+      const days = setupRes?.data?.default_payment_days;
+      if (days !== null && days !== undefined && days !== "") {
+        setDefaultPaymentDays(Number(days));
+      }
       const list = Array.isArray(response.data?.items)
         ? response.data.items
         : [];
@@ -1263,7 +1291,7 @@ export default function SalesOrderForm() {
   return (
     <>
       <div
-        className={`max-w-7xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden my-6 print:shadow-none print:my-0 print:w-full print:max-w-none`}
+        className="space-y-4 w-full print:space-y-0"
       >
         <style>{`
         @media print {
@@ -1358,39 +1386,28 @@ export default function SalesOrderForm() {
         }
       `}</style>
 
-        {/* Header */}
-        <div
-          className="p-6 border-b text-white print:hidden"
-          style={{ backgroundColor: "#0E3646" }}
-        >
-          <div className="flex justify-between items-center">
+        {/* Canonical Page Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
+          <div className="flex items-center gap-4">
+            <Link
+              to="/sales/sales-orders"
+              className="btn btn-secondary inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft size={16} /> Back
+            </Link>
             <div>
-              <h2 className="text-xl font-bold">
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
                 {isEditMode ? "Edit" : "New"} Sales Order
-              </h2>
-              <p className="text-sm opacity-80">
+              </h1>
+              <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
                 {isEditMode
                   ? "Update order details"
                   : "Create a new sales order"}
               </p>
             </div>
-            <div className="flex gap-4 print:hidden items-center">
-              <button
-                onClick={handlePrint}
-                className="text-white hover:text-gray-200"
-              >
-                <Printer className="w-6 h-6" />
-              </button>
-              <Link
-                to="/sales/sales-orders"
-                className="text-white hover:text-gray-200"
-              >
-                <ArrowLeft className="w-6 h-6" />
-              </Link>
-            </div>
           </div>
         </div>
-        <div className={`p-6 print:hidden`}>
+        <div className="card p-6 print:hidden">
           <form onSubmit={handleSubmit}>
             {/* Tabs */}
             <div className="flex gap-4 border-b mb-6 print:hidden">
@@ -1615,7 +1632,7 @@ export default function SalesOrderForm() {
                       ))}
                     </select>
                   </div>
-                  <div>
+                  <div className="hidden">
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Priority
                     </label>
@@ -1687,7 +1704,7 @@ export default function SalesOrderForm() {
                         name="payment_date"
                         value={formData.payment_date || ""}
                         onChange={handleInputChange}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0E3646]"
+                        className="input w-full"
                         required={formData.payment_type === "CREDIT"}
                         disabled={
                           isViewMode ||
@@ -1696,40 +1713,42 @@ export default function SalesOrderForm() {
                       />
                     </div>
                   )}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Currency
-                    </label>
-                    <select
-                      name="currency_id"
-                      value={formData.currency_id}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0E3646]"
-                    >
-                      {currencies.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.code || c.currency_code} -{" "}
-                          {c.name || c.currency_name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Exchange Rate{" "}
-                      {selectedCurrencyCode
-                        ? `(${baseCurrencyCode} per ${selectedCurrencyCode})`
-                        : ""}
-                    </label>
-                    <input
-                      type="number"
-                      step="0.000001"
-                      name="exchange_rate"
-                      value={formData.exchange_rate}
-                      onChange={handleInputChange}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0E3646]"
-                      readOnly
-                    />
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Currency
+                      </label>
+                      <select
+                        name="currency_id"
+                        value={formData.currency_id}
+                        onChange={handleInputChange}
+                        className="select w-full"
+                      >
+                        {currencies.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.code || c.currency_code} -{" "}
+                            {c.name || c.currency_name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1 truncate" title={selectedCurrencyCode ? `Exchange Rate (${baseCurrencyCode} per ${selectedCurrencyCode})` : "Exchange Rate"}>
+                        Exch. Rate{" "}
+                        {selectedCurrencyCode
+                          ? `(${baseCurrencyCode}/${selectedCurrencyCode})`
+                          : ""}
+                      </label>
+                      <input
+                        type="number"
+                        step="0.000001"
+                        name="exchange_rate"
+                        value={formData.exchange_rate}
+                        onChange={handleInputChange}
+                        className="input w-full"
+                        readOnly
+                      />
+                    </div>
                   </div>
                 </div>
 

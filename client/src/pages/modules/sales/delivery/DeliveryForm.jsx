@@ -39,7 +39,7 @@ export default function DeliveryForm() {
     sales_order_id: "",
     invoice_id: "",
     warehouse_id: "",
-    status: "DRAFT",
+    status: "DELIVERED",
     remarks: "",
     delivery_instructions: "",
     terms_and_conditions: "",
@@ -70,8 +70,11 @@ export default function DeliveryForm() {
       loadDelivery(id);
     } else {
       const soParam = searchParams.get("sales_order_id");
+      const invParam = searchParams.get("invoice_id");
       if (soParam) {
         handleSalesOrderSelect(soParam);
+      } else if (invParam) {
+        handleInvoiceSelect(invParam);
       }
       (async () => {
         try {
@@ -135,7 +138,9 @@ export default function DeliveryForm() {
       const res = await api.get("/sales/orders");
       const all = Array.isArray(res.data?.items) ? res.data.items : [];
       setSalesOrders(
-        all.filter((o) => !["CANCELLED", "REJECTED"].includes(String(o.status || "").toUpperCase())),
+        all.filter((o) =>
+          ["CONFIRMED", "APPROVED"].includes(String(o.status || "").toUpperCase()),
+        ),
       );
     } catch (err) {
       console.error("Failed to load sales orders", err);
@@ -143,30 +148,76 @@ export default function DeliveryForm() {
   }
 
   async function handleSalesOrderSelect(orderId) {
-    if (!orderId) return;
+    if (!orderId) {
+      setFormData((prev) => ({ ...prev, sales_order_id: "", items: [] }));
+      setSearchOrderNo("");
+      return;
+    }
     try {
-      const res = await api.get(`/sales/orders/${orderId}/reconciliation`);
-      const { order, lines } = res.data || {};
+      setLoading(true);
+      setError("");
+      setSuccess("");
+      const [reconRes, orderRes] = await Promise.all([
+        api.get(`/sales/orders/${orderId}/reconciliation`).catch(() => null),
+        api.get(`/sales/orders/${orderId}`).catch(() => null),
+      ]);
+
+      const order = reconRes?.data?.order || orderRes?.data?.item || null;
       if (!order) return;
-      const deliverableLines = (lines || [])
+
+      const reconLines = Array.isArray(reconRes?.data?.lines)
+        ? reconRes.data.lines
+        : [];
+      const orderDetails = Array.isArray(orderRes?.data?.details)
+        ? orderRes.data.details
+        : [];
+
+      let deliverableLines = reconLines
         .filter((l) => Number(l.outstanding_to_deliver || 0) > 0)
         .map((l) => ({
           item_id: l.item_id,
-          item_name: l.item_name,
-          item_code: l.item_code,
+          item_name: l.item_name || l.description || `Item #${l.item_id}`,
+          item_code: l.item_code || "",
           quantity: Number(l.outstanding_to_deliver),
           unit_price: Number(l.unit_price || 0),
           uom: l.uom || "PCS",
+          batch_id: "",
         }));
+
+      // Fallback to raw order details if reconciliation returned no outstanding lines
+      if (deliverableLines.length === 0) {
+        const sourceLines = orderDetails.length > 0 ? orderDetails : reconLines;
+        deliverableLines = sourceLines
+          .filter((l) => Number(l.qty ?? l.quantity ?? l.ordered_qty ?? 0) > 0)
+          .map((l) => ({
+            item_id: l.item_id,
+            item_name: l.item_name || l.description || `Item #${l.item_id}`,
+            item_code: l.item_code || "",
+            quantity: Number(l.qty ?? l.quantity ?? l.ordered_qty ?? 0),
+            unit_price: Number(l.unit_price || 0),
+            uom: l.uom || "PCS",
+            batch_id: "",
+          }));
+      }
+
+      setSearchOrderNo(order.order_no || "");
       setFormData((prev) => ({
         ...prev,
         customer_id: String(order.customer_id || ""),
         sales_order_id: String(order.id),
+        invoice_id: "",
         warehouse_id: order.warehouse_id ? String(order.warehouse_id) : prev.warehouse_id,
+        total_tax: Number(order.tax_amount || 0),
+        invoice_amount: Number(order.total_amount || order.net_amount || 0),
+        delivery_instructions: order.remarks || prev.delivery_instructions || "",
         items: deliverableLines,
       }));
+      setSuccess(`Loaded ${deliverableLines.length} item(s) from Sales Order ${order.order_no || orderId}`);
     } catch (err) {
-      console.error("Failed to load sales order reconciliation", err);
+      console.error("Failed to load sales order details", err);
+      setError("Failed to load sales order details");
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -235,7 +286,10 @@ export default function DeliveryForm() {
         sales_order_id: header.sales_order_id || "",
         invoice_id: header.invoice_id || "",
         warehouse_id: header.warehouse_id || "",
-        status: header.status || prev.status,
+        status:
+          header.status && String(header.status).toUpperCase() !== "DRAFT"
+            ? header.status
+            : "DELIVERED",
         remarks: header.remarks || "",
         delivery_instructions: header.delivery_instructions || "",
         terms_and_conditions: header.terms_and_conditions || "",
@@ -253,7 +307,7 @@ export default function DeliveryForm() {
       }));
       setLoading(false);
     } catch (err) {
-      setError("Failed to load delivery");
+      setError("Failed to load dispatch");
       setLoading(false);
     }
   }
@@ -378,14 +432,14 @@ export default function DeliveryForm() {
       } else {
         await api.post("/sales/deliveries", payload);
       }
-      setSuccess("Delivery saved successfully");
+      setSuccess("Dispatch saved successfully");
       setTimeout(() => navigate("/sales/delivery"), 1500);
     } catch (err) {
       const serverMessage =
         err?.response?.data?.message ||
         err?.response?.data?.error ||
         err?.message ||
-        "Failed to save delivery";
+        "Failed to save dispatch";
       setError(serverMessage);
     } finally {
       setSaving(false);
@@ -415,20 +469,27 @@ export default function DeliveryForm() {
     return <div className="p-8">Loading...</div>;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+    <div className="space-y-4 w-full">
+      {/* Canonical Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <button
+            type="button"
             onClick={() => navigate(-1)}
-            className="p-2 hover:bg-gray-100 rounded-full"
+            className="btn btn-secondary inline-flex items-center gap-1.5"
           >
-            <ArrowLeft className="w-6 h-6" />
+            <ArrowLeft size={16} /> Back
           </button>
-          <h1 className="text-2xl font-bold">
-            {isEdit ? "Edit Delivery" : "New Delivery"}
-          </h1>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+              {isEdit ? "Edit Dispatch" : "New Dispatch"}
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Select a source document or customer, confirm quantities and batches, and dispatch
+            </p>
+          </div>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() => updateStatus("DELIVERED")}
@@ -437,82 +498,76 @@ export default function DeliveryForm() {
               saving ||
               String(formData.status || "").toUpperCase() === "DELIVERED"
             }
-            className="btn-success flex items-center gap-2"
+            className="btn btn-success inline-flex items-center gap-2"
           >
             <CheckCircle className="w-4 h-4" />
-            Auto Delivery
+            Auto Dispatch
           </button>
           <button
+            type="button"
             onClick={handleSubmit}
             disabled={saving}
-            className="btn-primary flex items-center gap-2"
+            className="btn btn-primary inline-flex items-center gap-2"
           >
             <Save className="w-4 h-4" />
-            Save Delivery
+            {saving ? "Saving..." : "Save Dispatch"}
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="bg-red-50 text-red-600 p-4 rounded mb-6">{error}</div>
+        <div className="px-4 py-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm">
+          {error}
+        </div>
       )}
       {success && (
-        <div className="bg-green-50 text-green-600 p-4 rounded mb-6">
+        <div className="px-4 py-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-sm">
           {success}
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Form */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white p-6 rounded shadow-sm border">
-            <h2 className="text-lg font-semibold mb-4">Delivery Details</h2>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Date
-                </label>
-                <AntDateTimeInput
-                  type="date"
-                  value={formData.delivery_date}
-                  onChange={(e) =>
-                    setFormData({ ...formData, delivery_date: e.target.value })
-                  }
-                  className="w-full border rounded p-2"
-                  disabled={isEdit && !hasExceptional("DOCUMENT.EDIT_DATE")}
-                />
+      {/* Unified Apple-HIG Grouped Form Card */}
+      <div className="card">
+        <div className="card-body space-y-6">
+          {/* Group 1: Dispatch & Source Document (Reading order: Source / Customer -> Date / Warehouse) */}
+          <section className="space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                Dispatch Details
+              </h2>
+              <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+                <span>
+                  Tax:{" "}
+                  <strong className="font-mono text-slate-800 dark:text-slate-100">
+                    {Number(formData.total_tax || 0).toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </strong>
+                </span>
+                <span>
+                  Invoice Total:{" "}
+                  <strong className="font-mono text-slate-900 dark:text-white">
+                    {Number(formData.invoice_amount || 0).toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </strong>
+                </span>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Warehouse <span className="text-red-500">*</span>
-                </label>
-                <select
-                  className="w-full border rounded p-2"
-                  required
-                  value={formData.warehouse_id || ""}
-                  onChange={(e) =>
-                    setFormData({ ...formData, warehouse_id: e.target.value })
-                  }
-                >
-                  <option value="">-- Select Warehouse --</option>
-                  {warehouses.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.warehouse_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="col-span-2 relative">
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Customer
-                </label>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Row 1: Customer, Date, Warehouse */}
+              <div className="relative">
+                <label className="label">Customer</label>
                 <input
                   type="text"
-                  className="w-full border rounded p-2"
+                  className="input w-full"
                   placeholder="Search customer..."
                   value={
-                    customers.find((c) => String(c.id) === String(formData.customer_id))?.customer_name ||
-                    customerSearch
+                    customers.find((c) => String(c.id) === String(formData.customer_id))
+                      ?.customer_name || customerSearch
                   }
                   onChange={(e) => {
                     const val = e.target.value;
@@ -521,35 +576,37 @@ export default function DeliveryForm() {
                       ...formData,
                       customer_id: "",
                       invoice_id: "",
-    warehouse_id: "",
+                      warehouse_id: "",
                       sales_order_id: "",
                       items: [],
                     });
                     setSearchOrderNo("");
                   }}
                 />
-                {customerSearch && (
+                {customerSearch &&
                   (() => {
                     const q = customerSearch.toLowerCase();
-                    const matched = customers.filter(
-                      (c) =>
-                        String(c.customer_name || "").toLowerCase().includes(q) ||
-                        String(c.customer_code || "").toLowerCase().includes(q)
-                    ).slice(0, 10);
+                    const matched = customers
+                      .filter(
+                        (c) =>
+                          String(c.customer_name || "").toLowerCase().includes(q) ||
+                          String(c.customer_code || "").toLowerCase().includes(q),
+                      )
+                      .slice(0, 10);
                     return matched.length > 0 ? (
-                      <div className="absolute z-30 w-full bg-white border border-gray-300 rounded-lg shadow-lg mt-1 max-h-52 overflow-y-auto">
+                      <div className="absolute z-30 w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg mt-1 max-h-52 overflow-y-auto">
                         {matched.map((c) => (
                           <button
                             key={c.id}
                             type="button"
-                            className="w-full text-left px-3 py-2 hover:bg-gray-100 border-b border-gray-100 last:border-b-0"
+                            className="w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-700 border-b border-slate-100 dark:border-slate-700 last:border-b-0"
                             onMouseDown={(e) => e.preventDefault()}
                             onClick={() => {
                               setFormData({
                                 ...formData,
                                 customer_id: String(c.id),
                                 invoice_id: "",
-    warehouse_id: "",
+                                warehouse_id: "",
                                 sales_order_id: "",
                                 items: [],
                               });
@@ -557,53 +614,62 @@ export default function DeliveryForm() {
                               setCustomerSearch("");
                             }}
                           >
-                            <div className="font-medium text-slate-800 text-sm">{c.customer_name}</div>
-                            {c.customer_code && <div className="text-xs text-slate-500">{c.customer_code}</div>}
+                            <div className="font-medium text-slate-800 dark:text-slate-100 text-sm">
+                              {c.customer_name}
+                            </div>
+                            {c.customer_code && (
+                              <div className="text-xs text-slate-500">{c.customer_code}</div>
+                            )}
                           </button>
                         ))}
                       </div>
                     ) : null;
-                  })()
-                )}
+                  })()}
               </div>
-            </div>
-          </div>
 
-          <div className="bg-white p-6 rounded shadow-sm border">
-            <h2 className="text-lg font-semibold mb-4">Load Items</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-              {/* Sales Order Selection (Workflow 2: Delivery Before Invoice) */}
-              <div className={`p-4 rounded border ${salesFlow === "DELIVERY_BEFORE_INVOICE" ? "bg-amber-50 border-amber-300" : "bg-gray-50"}`}>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Select Sales Order {salesFlow === "DELIVERY_BEFORE_INVOICE" ? "(Workflow 2 Default)" : "(Optional)"}
+              <div>
+                <label className="label">Dispatch Date</label>
+                <AntDateTimeInput
+                  type="date"
+                  value={formData.delivery_date}
+                  onChange={(e) =>
+                    setFormData({ ...formData, delivery_date: e.target.value })
+                  }
+                  className="input w-full"
+                  disabled={isEdit && !hasExceptional("DOCUMENT.EDIT_DATE")}
+                />
+              </div>
+
+              <div>
+                <label className="label">
+                  Warehouse <span className="text-rose-500">*</span>
                 </label>
                 <select
-                  className="w-full border rounded p-2"
-                  onChange={(e) => handleSalesOrderSelect(e.target.value)}
-                  value={formData.sales_order_id || ""}
+                  className="select w-full"
+                  required
+                  value={formData.warehouse_id || ""}
+                  onChange={(e) =>
+                    setFormData({ ...formData, warehouse_id: e.target.value })
+                  }
                 >
-                  <option value="">Select a Sales Order...</option>
-                  {salesOrders
-                    .filter((so) => !formData.customer_id || String(so.customer_id) === String(formData.customer_id))
-                    .map((so) => (
-                      <option key={so.id} value={so.id}>
-                        {so.order_no} - {so.customer_name} ({so.status})
-                      </option>
-                    ))}
+                  <option value="">Select warehouse...</option>
+                  {warehouses.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.warehouse_name}
+                    </option>
+                  ))}
                 </select>
               </div>
 
-              {/* Invoice Selection */}
-              <div className="p-4 bg-gray-50 rounded border">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Select Invoice
-                </label>
+              {/* Row 2: Source Invoice & Source Sales Order (Pre-fills customer, warehouse & items) */}
+              <div>
+                <label className="label">Invoice</label>
                 <select
-                  className="w-full border rounded p-2"
+                  className="select w-full"
                   onChange={(e) => handleInvoiceSelect(e.target.value)}
                   value={formData.invoice_id || ""}
                 >
-                  <option value="">Select an Invoice...</option>
+                  <option value="">Select an invoice...</option>
                   {invoices
                     .filter((inv) =>
                       formData.customer_id
@@ -612,188 +678,184 @@ export default function DeliveryForm() {
                     )
                     .map((inv) => (
                       <option key={inv.id} value={inv.id}>
-                        {inv.invoice_no} - {new Date(inv.invoice_date).toLocaleDateString()} (
-                        {inv.total_amount})
+                        {inv.invoice_no} — {new Date(inv.invoice_date).toLocaleDateString()} ({inv.total_amount})
                       </option>
                     ))}
                 </select>
-                <p className="text-xs text-gray-500 mt-1">
-                  Selecting an invoice will populate customer and order details.
-                </p>
               </div>
 
-              {/* Sales Order Display */}
-              <div className="p-4 bg-gray-50 rounded border col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Sales Order Number
+              <div>
+                <label className="label">
+                  Sales Order{" "}
+                  <span className="text-xs font-normal text-slate-400">
+                    {salesFlow === "DELIVERY_BEFORE_INVOICE" ? "(Default)" : "(Optional)"}
+                  </span>
                 </label>
-                <input
-                  type="text"
-                  placeholder="Sales Order No"
-                  value={searchOrderNo}
-                  readOnly
-                  className="w-full border rounded p-2 bg-white dark:bg-slate-900 text-gray-500 cursor-not-allowed"
-                />
+                <select
+                  className="select w-full"
+                  onChange={(e) => handleSalesOrderSelect(e.target.value)}
+                  value={formData.sales_order_id || ""}
+                >
+                  <option value="">Select a sales order...</option>
+                  {salesOrders
+                    .filter(
+                      (so) =>
+                        !formData.customer_id ||
+                        String(so.customer_id) === String(formData.customer_id),
+                    )
+                    .map((so) => (
+                      <option key={so.id} value={so.id}>
+                        {so.order_no} — {so.customer_name} ({so.status})
+                      </option>
+                    ))}
+                </select>
               </div>
+
+            </div>
+          </section>
+
+          {/* Group 2: Deliverable Items (Full Width) */}
+          <section className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                Items ({formData.items.length})
+              </h2>
+              {formData.items.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setFormData((prev) => ({
+                      ...prev,
+                      items: prev.items.map((item) => ({ ...item, batch_id: "" })),
+                    }));
+                  }}
+                >
+                  Auto Allocate (FIFO)
+                </button>
+              )}
             </div>
 
-            <div className="flex justify-end mb-2">
-              <button
-                type="button"
-                className="btn-primary text-sm"
-                onClick={() => {
-                  setFormData((prev) => ({
-                    ...prev,
-                    items: prev.items.map((item) => ({ ...item, batch_id: "" })),
-                  }));
-                }}
-              >
-                Auto Allocate (FIFO)
-              </button>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm text-left">
-                <thead className="bg-gray-50 text-gray-700">
+            <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table className="table table-zebra w-full">
+                <thead>
                   <tr>
-                    <th className="p-3 w-[40%]">Item</th>
-                    <th className="p-3 w-28">Qty</th>
-                    <th className="p-3 w-24">UOM</th>
-                    <th className="p-3 w-48">Batch</th>
-                    <th className="p-3 w-12"></th>
+                    <th className="w-[42%]">Item</th>
+                    <th className="w-28 text-right">Quantity</th>
+                    <th className="w-24">UOM</th>
+                    <th className="w-56">Batch</th>
+                    <th className="w-12 text-center"></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
-                  {formData.items.map((item, idx) => (
-                    <tr key={idx}>
-                      <td className="p-3 font-medium">{item.item_name}</td>
-                      <td className="p-3">
-                        <input
-                          type="number"
-                          value={item.quantity}
-                          onChange={(e) => {
-                            const newItems = [...formData.items];
-                            newItems[idx].quantity = parseFloat(e.target.value) || 0;
-                            setFormData({ ...formData, items: newItems });
-                          }}
-                          className="w-full border rounded p-1"
-                        />
-                      </td>
-                      <td className="p-3">
-                        <input
-                          type="text"
-                          readOnly
-                          value={item.uom || ""}
-                          className="w-full border-none p-1 text-sm bg-transparent text-gray-600"
-                        />
-                      </td>
-                      <td className="p-3">
-                        <select
-                          value={item.batch_id || ""}
-                          onFocus={() => fetchItemBatches(item.item_id, idx)}
-                          onChange={(e) => handleItemChange(idx, "batch_id", e.target.value)}
-                          className="w-full border rounded p-1 text-sm"
-                        >
-                          <option value="">AUTO (FIFO)</option>
-                          {item.available_batches?.map((b) => (
-                            <option key={b.id} value={b.id}>
-                              {b.batch_no} ({b.qty} avail) {b.expiry_date ? `exp ${b.expiry_date.slice(0, 10)}` : ""}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td className="p-3 text-center">
-                        <button
-                          onClick={() => {
-                            const newItems = formData.items.filter((_, i) => i !== idx);
-                            setFormData({ ...formData, items: newItems });
-                          }}
-                          className="text-red-500 hover:text-red-700"
-                        >
-                          &times;
-                        </button>
+                <tbody>
+                  {formData.items.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="text-center py-8 text-slate-400 text-sm">
+                        Select an Invoice or Sales Order above to load items for dispatch.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    formData.items.map((item, idx) => (
+                      <tr key={idx}>
+                        <td className="font-medium text-slate-800 dark:text-slate-100">
+                          {item.item_name}
+                        </td>
+                        <td>
+                          <input
+                            type="number"
+                            value={item.quantity}
+                            onChange={(e) => {
+                              const newItems = [...formData.items];
+                              newItems[idx].quantity = parseFloat(e.target.value) || 0;
+                              setFormData({ ...formData, items: newItems });
+                            }}
+                            className="input w-full text-right font-mono"
+                          />
+                        </td>
+                        <td className="text-slate-500">{item.uom || "—"}</td>
+                        <td>
+                          <select
+                            value={item.batch_id || ""}
+                            onFocus={() => fetchItemBatches(item.item_id, idx)}
+                            onChange={(e) =>
+                              handleItemChange(idx, "batch_id", e.target.value)
+                            }
+                            className="select w-full"
+                          >
+                            <option value="">AUTO (FIFO)</option>
+                            {item.available_batches?.map((b) => (
+                              <option key={b.id} value={b.id}>
+                                {b.batch_no} ({b.qty} avail){" "}
+                                {b.expiry_date ? `exp ${b.expiry_date.slice(0, 10)}` : ""}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="text-center">
+                          <button
+                            type="button"
+                            aria-label="Remove item"
+                            onClick={() => {
+                              const newItems = formData.items.filter((_, i) => i !== idx);
+                              setFormData({ ...formData, items: newItems });
+                            }}
+                            className="btn btn-secondary btn-sm p-2 text-rose-600 hover:text-rose-700"
+                          >
+                            &times;
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
-          </div>
-        </div>
+          </section>
 
-        {/* Sidebar */}
-        <div className="space-y-6">
-          <div className="bg-white p-6 rounded shadow-sm border">
-            <h2 className="text-lg font-semibold mb-4">Financial Summary</h2>
-            <div className="space-y-4">
+          {/* Group 3: Instructions, Terms & Remarks (Aligned 3-column secondary notes) */}
+          <section className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+              Notes &amp; Instructions
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Tax Amount
-                </label>
-                <input
-                  type="number"
-                  readOnly
-                  value={formData.total_tax}
-                  className="w-full border rounded p-2 bg-white dark:bg-slate-900"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Invoice Amount
-                </label>
-                <input
-                  type="number"
-                  readOnly
-                  value={formData.invoice_amount}
-                  className="w-full border rounded p-2 bg-white dark:bg-slate-900 font-semibold"
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white p-6 rounded shadow-sm border">
-            <h2 className="text-lg font-semibold mb-4">Instructions & Terms</h2>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  DELIVERY INSTRUCTIONS
-                </label>
+                <label className="label">Dispatch Instructions</label>
                 <textarea
                   value={formData.delivery_instructions}
                   onChange={(e) =>
                     setFormData({ ...formData, delivery_instructions: e.target.value })
                   }
-                  rows="3"
-                  className="w-full border rounded p-2"
+                  rows={2}
+                  placeholder="Special handling or drop-off details..."
+                  className="input w-full min-h-[72px] py-2"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  TERMS AND CONDITIONS
-                </label>
+                <label className="label">Terms &amp; Conditions</label>
                 <textarea
                   value={formData.terms_and_conditions}
                   onChange={(e) =>
                     setFormData({ ...formData, terms_and_conditions: e.target.value })
                   }
-                  rows="3"
-                  className="w-full border rounded p-2"
+                  rows={2}
+                  placeholder="Dispatch terms..."
+                  className="input w-full min-h-[72px] py-2"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Remarks
-                </label>
+                <label className="label">Remarks</label>
                 <textarea
                   value={formData.remarks}
                   onChange={(e) =>
                     setFormData({ ...formData, remarks: e.target.value })
                   }
-                  rows="2"
-                  className="w-full border rounded p-2"
+                  rows={2}
+                  placeholder="Internal remarks..."
+                  className="input w-full min-h-[72px] py-2"
                 />
               </div>
             </div>
-          </div>
+          </section>
         </div>
       </div>
     </div>

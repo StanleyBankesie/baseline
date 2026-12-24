@@ -13,6 +13,7 @@ import CompanyForm from "../administration/companies/CompanyForm.jsx";
 import BranchList from "../administration/branches/BranchList.jsx";
 import BranchForm from "../administration/branches/BranchForm.jsx";
 import BackupPage from "../administration/BackupPage.jsx";
+import BackupManagement from "../../admin/BackupManagement.jsx";
 import AdminPermissionsPage from "../../admin/AdminPermissionsPage.jsx";
 import LicenseManagement from "../../admin/LicenseManagement.jsx";
 import PaymentPackages from "../../admin/PaymentPackages.jsx";
@@ -74,7 +75,16 @@ export const systemConfigurationSections = [
         icon: "💾",
         actions: [
           { label: "View", path: "/system-configuration/backups", type: "outline" },
-          { label: "New", path: "/system-configuration/backups/new", type: "primary" }
+          { label: "Manage Backups", path: "/system-configuration/backup-management", type: "primary" }
+        ],
+      },
+      {
+        title: "Backup Management",
+        description: "Trigger manual backups and manage cloud/local archives",
+        path: "/system-configuration/backup-management",
+        icon: "🗄️",
+        actions: [
+          { label: "View", path: "/system-configuration/backup-management", type: "outline" }
         ],
       },
     ],
@@ -132,6 +142,8 @@ export default function SystemConfigurationHome() {
         <Route path="/branches/:id" element={<BranchForm />} />
         <Route path="/admin-permissions" element={<AdminPermissionsPage />} />
         <Route path="/backups" element={<BackupPage />} />
+        <Route path="/backups/*" element={<BackupPage />} />
+        <Route path="/backup-management" element={<BackupManagement />} />
         <Route path="/licenses" element={<LicenseManagement />} />
         <Route path="/payment-packages" element={<PaymentPackages />} />
         <Route path="/general-settings" element={<GeneralSettingsPage />} />
