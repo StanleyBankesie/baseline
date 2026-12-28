@@ -1466,7 +1466,8 @@ export default function DebitNoteList() {
 
                           {/* Slot 2: Edit */}
                           <div className="min-w-[80px]">
-                            {canPerformAction("finance:vouchers", "edit") &&
+                            {(canPerformAction(`finance:${basePath}`, "edit") ||
+                              canPerformAction("finance:vouchers", "edit")) &&
                             !isPV &&
                             !["APPROVED", "POSTED"].includes(
                               String(v.status || "").toUpperCase(),

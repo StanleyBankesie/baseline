@@ -32248,3 +32248,79 @@ status: 500
 Technical details:
 (no stack)
 --------------------------------------------------------------------------------
+
+[2026-12-28T10:03:02.423Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: my73zle7-7x4vghpb
+durationMs: 10120
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T10:56:56.658Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: my75wwr3-thqr898a
+durationMs: 10371
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T10:57:06.095Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: my75x483-wb235k3a
+durationMs: 10124
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T11:09:31.711Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: my76db9q-gmz18rtn
+durationMs: 113
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------

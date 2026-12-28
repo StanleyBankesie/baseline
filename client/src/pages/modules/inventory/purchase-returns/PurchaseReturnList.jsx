@@ -471,7 +471,8 @@ export default function PurchaseReturnList() {
                       <td className="text-right">
                         <div className="flex items-center justify-end gap-2 whitespace-nowrap">
                           <div className="min-w-[80px]">
-                            {canPerformAction("inventory:purchase-returns", "view") ? (
+                            {canPerformAction("purchase:purchase-returns", "view") ||
+                            canPerformAction("inventory:purchase-returns", "view") ? (
                               <Link
                                 to={`/purchase/purchase-returns/${r.id}?mode=view`}
                                 className="w-full inline-flex items-center justify-center px-4 py-1.5 text-sm font-medium text-slate-700 bg-slate-100 border border-slate-200 rounded-lg hover:bg-slate-200 transition-colors h-9"

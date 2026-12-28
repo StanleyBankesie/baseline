@@ -1492,7 +1492,8 @@ export default function PaymentVoucherList() {
                           </Link>
 
                           {/* Slot 2: Edit */}
-                          {canPerformAction("finance:vouchers", "edit") &&
+                          {(canPerformAction(`finance:${basePath}`, "edit") ||
+                            canPerformAction("finance:vouchers", "edit")) &&
                           !isPV &&
                           !["APPROVED", "POSTED"].includes(
                             String(v.status || "").toUpperCase(),

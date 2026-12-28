@@ -806,17 +806,34 @@ export const PermissionProvider = ({ children }) => {
     if (parts.length === 0) return "/";
 
     const last = parts[parts.length - 1];
-    if (last === "new" || last === "create") {
+    if (last === "new" || last === "create" || last === "edit") {
       parts = parts.slice(0, parts.length - 1);
     } else if (/^[0-9]+$/.test(last) || /^[0-9a-fA-F-]{8,}$/.test(last)) {
       parts = parts.slice(0, parts.length - 1);
     }
 
-    if(
-      parts[0] === "administration" &&
-      parts[1] === "access" &&
-      parts.length >= 3
-    ) {
+    const GROUP_SEGMENTS = new Set([
+      "access",
+      "setup",
+      "leave",
+      "payroll",
+      "performance",
+      "training",
+      "exit",
+      "planning",
+      "execution",
+      "safety",
+      "space-occupancy",
+      "alerts",
+      "settings",
+      "workflows",
+      "reports",
+      "attendance",
+      "budgets",
+      "inventory",
+      "vouchers",
+    ]);
+    if (parts.length >= 3 && GROUP_SEGMENTS.has(parts[1])) {
       return `/${parts.slice(0, 3).join("/")}`;
     }
     if (parts.length >= 2) {
@@ -1605,6 +1622,30 @@ export const PermissionProvider = ({ children }) => {
         perm = permByFeatureKey.get("inventory:item-groups");
       } else if (fk === "inventory:item-groups") {
         perm = permByFeatureKey.get("inventory:item-classification");
+      } else if (fk === "finance:accounts") {
+        perm = permByFeatureKey.get("finance:chart-of-accounts");
+      } else if (fk === "finance:chart-of-accounts") {
+        perm = permByFeatureKey.get("finance:accounts") || permByFeatureKey.get("finance:setup");
+      } else if (fk === "finance:account-groups") {
+        perm = permByFeatureKey.get("finance:setup");
+      } else if (fk === "finance:setup") {
+        perm =
+          permByFeatureKey.get("finance:chart-of-accounts") ||
+          permByFeatureKey.get("finance:account-groups");
+      } else if (fk === "sales:quotation") {
+        perm = permByFeatureKey.get("sales:quotations");
+      } else if (fk === "sales:quotations") {
+        perm = permByFeatureKey.get("sales:quotation");
+      } else if (fk === "transport:fuel-bills") {
+        perm =
+          permByFeatureKey.get("transport:fuel_expenses") ||
+          permByFeatureKey.get("transport:fuel") ||
+          permByFeatureKey.get("transport:billing");
+      } else if (fk === "maintenance:maintenance-bills" || fk === "maintenance:bills") {
+        perm =
+          permByFeatureKey.get("maintenance:maintenance-bills") ||
+          permByFeatureKey.get("maintenance:bills") ||
+          permByFeatureKey.get("maintenance:work-orders");
       }
     }
     if (!perm) return false;
@@ -1623,18 +1664,64 @@ export const PermissionProvider = ({ children }) => {
   };
 
   /**
-   * Derive feature key from a URL path (e.g. /sales/invoices/new -> sales:invoices)
+   * Resolve all candidate feature keys for a URL path using MODULES_REGISTRY
    */
-  const featureKeyFromPath = (path) => {
+  const resolveFeatureKeysForPath = (path, search = "") => {
     const base = basePathFrom(path || window?.location?.pathname || "/");
     const parts = String(base || "/")
       .split("/")
       .filter(Boolean);
-    if (parts.length < 2) return null;
-    if (parts[0] === "administration" && parts[1] === "access" && parts[2]) {
-      return `administration:${parts[2]}`;
+    if (parts.length < 2) return [];
+    const mod = parts[0];
+    const modDef = MODULES_REGISTRY?.[mod];
+    const features = Array.isArray(modDef?.features) ? modDef.features : [];
+    const featureKeySet = new Set(features.map((f) => String(f.key || "").trim()));
+    const keys = [];
+
+    // 1. Exact or prefix match against custom `path` declarations in MODULES_REGISTRY
+    for (const f of features) {
+      if (!f.path) continue;
+      const fp = String(f.path).replace(/\/+$/, "");
+      if (base === fp || base.startsWith(`${fp}/`)) {
+        keys.push(`${mod}:${f.key}`);
+      }
     }
-    return `${parts[0]}:${parts[1]}`;
+
+    // 2. Finance setup tab-specific feature keys
+    if (mod === "finance" && parts[1] === "setup" && parts[2] === "finance") {
+      const tab = new URLSearchParams(search || "").get("tab");
+      if (tab === "accounts") keys.push("finance:chart-of-accounts");
+      else if (tab === "groups") keys.push("finance:account-groups");
+      else if (tab === "petty-cash") keys.push("finance:petty-cash");
+      keys.push("finance:setup", "finance:chart-of-accounts", "finance:account-groups");
+    }
+
+    // 3. Multi-segment paths: check `${seg1}-${seg2}` and `${seg2}` against registry
+    if (parts.length >= 3) {
+      const combined = `${parts[1]}-${parts[2]}`;
+      if (featureKeySet.has(combined)) keys.push(`${mod}:${combined}`);
+      if (featureKeySet.has(parts[2])) keys.push(`${mod}:${parts[2]}`);
+      if (mod === "finance" && parts[1] === "setup" && parts[2] === "accounts") {
+        keys.push("finance:chart-of-accounts", "finance:setup");
+      } else if (mod === "finance" && parts[1] === "budgets" && parts[2] === "dashboard") {
+        keys.push("finance:budget-dashboard", "finance:budget");
+      } else if (mod === "human-resources" && parts[1] === "leave") {
+        if (parts[2] === "types") keys.push("human-resources:leave-setup");
+        keys.push("human-resources:leave-management");
+      }
+    }
+
+    // 4. Standard 2-segment key
+    keys.push(`${mod}:${parts[1]}`);
+    return Array.from(new Set(keys));
+  };
+
+  /**
+   * Derive primary feature key from a URL path (e.g. /sales/invoices/new -> sales:invoices)
+   */
+  const featureKeyFromPath = (path) => {
+    const keys = resolveFeatureKeysForPath(path);
+    return keys.length > 0 ? keys[0] : null;
   };
 
   /**
@@ -2071,6 +2158,7 @@ export const PermissionProvider = ({ children }) => {
     canCreateOnPage,
     canDeleteOnPage,
     featureKeyFromPath,
+    resolveFeatureKeysForPath,
     getEnabledModules,
     getEnabledFeatures,
     getEnabledDashboards,

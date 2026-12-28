@@ -818,6 +818,7 @@ export default function AppShell() {
     canPerformPageAction,
     ensurePagePerms,
     basePathFrom,
+    resolveFeatureKeysForPath,
     canAccessFeatureKey,
     canAccessPath,
     canViewDashboardElement,
@@ -2207,11 +2208,14 @@ export default function AppShell() {
       }
       return false;
     };
-    const resolveFeatureKey = () => {
+    const resolveFeatureKeys = () => {
       const path = (window.location && window.location.pathname) || "/";
+      const search = (window.location && window.location.search) || "";
+      if (typeof resolveFeatureKeysForPath === "function") {
+        return resolveFeatureKeysForPath(path, search);
+      }
       const parts = path.split("/").filter(Boolean);
-      if (parts.length >= 2) return `${parts[0]}:${parts[1]}`;
-      return null;
+      return parts.length >= 2 ? [`${parts[0]}:${parts[1]}`] : [];
     };
     const resolveBasePath = () => {
       const path = (window.location && window.location.pathname) || "/";
@@ -2225,7 +2229,7 @@ export default function AppShell() {
       }
     };
     const apply = () => {
-      const fk = resolveFeatureKey();
+      const fks = resolveFeatureKeys();
       const go = globalOverrides || {
         view: false,
         create: false,
@@ -2254,31 +2258,22 @@ export default function AppShell() {
           ensurePagePerms(base);
         } catch {}
       }
+      const featureAllows = (action) => {
+        if (!fks.length) return null;
+        return fks.some((k) => canPerformAction(k, action));
+      };
+      const resolveAllow = (action) => {
+        const feat = featureAllows(action);
+        if (feat === true) return true;
+        if (pageAllow[action] !== null) return pageAllow[action];
+        if (feat !== null) return feat;
+        return true;
+      };
       const allow = {
-        view:
-          pageAllow.view !== null
-            ? pageAllow.view
-            : fk
-              ? canPerformAction(fk, "view")
-              : true,
-        create:
-          pageAllow.create !== null
-            ? pageAllow.create
-            : fk
-              ? canPerformAction(fk, "create")
-              : true,
-        edit:
-          pageAllow.edit !== null
-            ? pageAllow.edit
-            : fk
-              ? canPerformAction(fk, "edit")
-              : true,
-        delete:
-          pageAllow.delete !== null
-            ? pageAllow.delete
-            : fk
-              ? canPerformAction(fk, "delete")
-              : true,
+        view: resolveAllow("view"),
+        create: resolveAllow("create"),
+        edit: resolveAllow("edit"),
+        delete: resolveAllow("delete"),
       };
       const nodes = Array.from(
         document.querySelectorAll(
@@ -2410,7 +2405,7 @@ export default function AppShell() {
       window.removeEventListener("rbac:updated", onRbac);
       window.removeEventListener("storage", onStorage);
     };
-  }, [location.pathname, canPerformAction, globalOverrides]);
+  }, [location.pathname, location.search, canPerformAction, canPerformPageAction, globalOverrides]);
 
   // Track page visits for auto-generating frequently visited pages in Favorites section
   useEffect(() => {
@@ -3542,7 +3537,9 @@ export default function AppShell() {
             resolvedBg.isSolid
               ? resolvedBg.isSolidDark
                 ? "bg-[#0b0f19]"
-                : "bg-white"
+                : location.pathname === "/"
+                  ? "bg-[#fbfcfd]"
+                  : "bg-white"
               : "bg-slate-100 dark:bg-[#0b0f19]"
           }`}
         >
@@ -3553,7 +3550,10 @@ export default function AppShell() {
               className="fixed top-[56px] bottom-0 right-0 pointer-events-none z-0 transition-colors duration-300 ease-in-out"
               style={{
                 left: "0px",
-                backgroundColor: resolvedBg.color,
+                backgroundColor:
+                  location.pathname === "/" && !resolvedBg.isSolidDark
+                    ? "#fbfcfd"
+                    : resolvedBg.color,
               }}
             />
           ) : resolvedBg.url ? (
@@ -3582,7 +3582,9 @@ export default function AppShell() {
 
           <div
             ref={listPageContentRef}
-            className="relative z-10 w-full max-w-full 2xl:max-w-[1600px] mx-auto p-2 md:p-2 lg:p-3"
+            className={`relative z-10 w-full max-w-full 2xl:max-w-[1600px] mx-auto ${
+              location.pathname === "/" ? "p-0" : "p-2 md:p-2 lg:p-3"
+            }`}
           >
             {pushPromptAllowed ? (
               <div

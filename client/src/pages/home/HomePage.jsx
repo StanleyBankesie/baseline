@@ -1609,7 +1609,7 @@ export default function HomePage() {
     <div
       data-layout-mode={isBasicMode ? "basic" : "standard"}
       data-app-mode={isBasicMode ? "BASIC" : "STANDARD"}
-      className={`min-h-screen px-2.5 pb-6 md:px-4 md:pb-8 pt-2 md:pt-2.5 font-sans text-slate-900 bg-slate-100/80 dark:bg-slate-950/60 ${
+      className={`min-h-screen px-2.5 pb-6 md:px-4 md:pb-8 pt-2 md:pt-2.5 font-sans text-slate-900 bg-[#fbfcfd] dark:bg-slate-950/60 ${
         !isBasicMode ? "homepage-standard-mode" : "homepage-basic-mode"
       }`}
     >

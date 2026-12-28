@@ -1958,7 +1958,9 @@ export default function ProjectQuotationList() {
 
                         <div className="min-w-[80px]">
 
-                          {canPerformAction("sales:quotation", "edit") ? (
+                          {canPerformAction("project-management:quotations", "edit") ||
+                          canPerformAction("sales:quotations", "edit") ||
+                          canPerformAction("sales:quotation", "edit") ? (
 
                             <button
 

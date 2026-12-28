@@ -93,10 +93,10 @@ export default function MaintenanceBillList() {
                     <td className="whitespace-nowrap">
                       <div className="flex items-center gap-1">
                         <button type="button" className="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded transition-colors" title="View" onClick={() => navigate(`/maintenance/bills/${r.id}?mode=view`)}><Eye size={15} /></button>
-                        {canPerformAction("maintenance:maintenance-bills", "edit") && String(r.payment_status || "").toUpperCase() !== "PAID" && (
+                        {(canPerformAction("maintenance:maintenance-bills", "edit") || canPerformAction("maintenance:bills", "edit") || canPerformAction("maintenance:work-orders", "edit")) && String(r.payment_status || "").toUpperCase() !== "PAID" && (
                           <button type="button" className="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded transition-colors" title="Edit" onClick={() => navigate(`/maintenance/bills/${r.id}`)}><Edit size={15} /></button>
                         )}
-                        {canPerformAction("maintenance:maintenance-bills", "cancel") && String(r.payment_status || "").toUpperCase() !== "PAID" && exceptionalPerms?.has?.("MAINTENANCE.BILL.CANCEL") && (
+                        {(canPerformAction("maintenance:maintenance-bills", "cancel") || canPerformAction("maintenance:bills", "cancel") || canPerformAction("maintenance:work-orders", "cancel")) && String(r.payment_status || "").toUpperCase() !== "PAID" && exceptionalPerms?.has?.("MAINTENANCE.BILL.CANCEL") && (
                           <button 
                             type="button" 
                             className="inline-flex items-center px-3 py-1.5 rounded bg-red-600 hover:bg-red-700 text-white text-xs font-semibold ml-1" 

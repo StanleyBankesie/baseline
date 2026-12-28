@@ -1883,7 +1883,8 @@ export default function QuotationList() {
 
                         <div className="min-w-[80px]">
 
-                          {canPerformAction("sales:quotation", "edit") ? (
+                          {canPerformAction("sales:quotations", "edit") ||
+                          canPerformAction("sales:quotation", "edit") ? (
 
                             <button
 

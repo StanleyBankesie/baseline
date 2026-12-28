@@ -1558,16 +1558,33 @@ function basePathFromRequestPath(p) {
   let parts = raw.split("/").filter(Boolean);
   if (parts.length === 0) return "/";
   const last = parts[parts.length - 1];
-  if (last === "new" || last === "create") {
+  if (last === "new" || last === "create" || last === "edit") {
     parts = parts.slice(0, parts.length - 1);
   } else if (/^[0-9]+$/.test(last) || /^[0-9a-fA-F-]{8,}$/.test(last)) {
     parts = parts.slice(0, parts.length - 1);
   }
-  if (
-    parts[0] === "administration" &&
-    parts[1] === "access" &&
-    parts.length >= 3
-  ) {
+  const GROUP_SEGMENTS = new Set([
+    "access",
+    "setup",
+    "leave",
+    "payroll",
+    "performance",
+    "training",
+    "exit",
+    "planning",
+    "execution",
+    "safety",
+    "space-occupancy",
+    "alerts",
+    "settings",
+    "workflows",
+    "reports",
+    "attendance",
+    "budgets",
+    "inventory",
+    "vouchers",
+  ]);
+  if (parts.length >= 3 && GROUP_SEGMENTS.has(parts[1])) {
     return `/${parts.slice(0, 3).join("/")}`;
   }
   if (parts.length >= 2) return `/${parts.slice(0, 2).join("/")}`;
@@ -2309,49 +2326,39 @@ router.get("/page-permissions", requireAuth, async (req, res, next) => {
     }
     const reqPath = String(req.query?.path || "").trim() || "/";
     const base = basePathFromRequestPath(reqPath);
-    let pages = await query(
-      `SELECT id, path, feature_key,
-          created_at,
-          u.username AS created_by_name
-         FROM adm_pages
-        LEFT JOIN adm_users u ON u.id = created_by
-         WHERE path = :path AND is_active = 1 LIMIT 1`,
-      { path: base },
-    );
-    if (!pages.length) {
-      const parts = base.split("/").filter(Boolean);
-      const fallbackFeatureKey =
-        parts[0] === "administration" && parts[1] === "access" && parts[2]
-          ? `administration:${parts[2]}`
+    const parts = base.split("/").filter(Boolean);
+    const fallbackFeatureKey =
+      parts[0] === "administration" && parts[1] === "access" && parts[2]
+        ? `administration:${parts[2]}`
+        : parts[0] === "finance" && parts[1] === "setup" && parts[2]
+          ? parts[2] === "finance"
+            ? "finance:setup"
+            : parts[2] === "accounts"
+              ? "finance:chart-of-accounts"
+              : `finance:${parts[2]}`
           : parts.length >= 2
             ? `${parts[0]}:${parts[1]}`
             : null;
-      if (fallbackFeatureKey) {
-        pages = await query(
-          `SELECT id, path, feature_key,
-              created_at,
-              u.username AS created_by_name
-             FROM adm_pages
-            LEFT JOIN adm_users u ON u.id = created_by
-            WHERE feature_key = :featureKey
-              AND is_active = 1
-            ORDER BY CASE WHEN path = :path THEN 0 ELSE 1 END,
-                     LENGTH(COALESCE(path, '')) DESC
-            LIMIT 1`,
-          { featureKey: fallbackFeatureKey, path: base },
-        );
-      }
+    let pages = await query(
+      `SELECT id, path, feature_key
+         FROM adm_pages
+        WHERE path = :path AND is_active = 1 LIMIT 1`,
+      { path: base },
+    );
+    if (!pages.length && fallbackFeatureKey) {
+      pages = await query(
+        `SELECT id, path, feature_key
+           FROM adm_pages
+          WHERE feature_key = :featureKey
+            AND is_active = 1
+          ORDER BY CASE WHEN path = :path THEN 0 ELSE 1 END,
+                   LENGTH(COALESCE(path, '')) DESC
+          LIMIT 1`,
+        { featureKey: fallbackFeatureKey, path: base },
+      );
     }
-    if (!pages.length) {
-      return res.json({
-        path: base,
-        can_view: 0,
-        can_create: 0,
-        can_edit: 0,
-        can_delete: 0,
-      });
-    }
-    const page = pages[0];
+    const page = pages[0] || null;
+    const fk = String(page?.feature_key || fallbackFeatureKey || "").trim() || null;
     // Start with role-level defaults using feature_key (if present)
     let roleDefaults = {
       can_view: 0,
@@ -2360,22 +2367,17 @@ router.get("/page-permissions", requireAuth, async (req, res, next) => {
       can_delete: 0,
     };
     try {
-      const fk = String(page?.feature_key || "").trim() || null;
       if (fk) {
         const agg = await query(
-          `SELECT 
+          `SELECT
              MAX(rp.can_view)   AS can_view,
              MAX(rp.can_create) AS can_create,
              MAX(rp.can_edit)   AS can_edit,
-             MAX(rp.can_delete) AS can_delete,
-          rp.created_at,
-          uc.username AS created_by_name
-         FROM adm_role_permissions rp
+             MAX(rp.can_delete) AS can_delete
+           FROM adm_role_permissions rp
            JOIN adm_users u ON u.role_id = rp.role_id
-        LEFT JOIN adm_users uc ON uc.id = rp.created_by
-         WHERE u.id = :uid
-             AND (rp.feature_key = :fk OR rp.feature_key LIKE CONCAT(:fk, ':%'))
-           LIMIT 1`,
+           WHERE u.id = :uid
+             AND (rp.feature_key = :fk OR rp.feature_key LIKE CONCAT(:fk, ':%'))`,
           { uid: userId, fk },
         );
         if (agg.length) {
@@ -2386,21 +2388,45 @@ router.get("/page-permissions", requireAuth, async (req, res, next) => {
             can_delete: Number(agg[0].can_delete) ? 1 : 0,
           };
         }
+        // Check user-specific feature permission overrides (highest precedence for feature_key)
+        try {
+          const ufp = await query(
+            `SELECT can_view, can_create, can_edit, can_delete
+               FROM adm_user_feature_permissions
+              WHERE user_id = :uid AND feature_key = :fk
+              LIMIT 1`,
+            { uid: userId, fk },
+          );
+          if (ufp.length) {
+            roleDefaults = {
+              can_view: Number(ufp[0].can_view) ? 1 : 0,
+              can_create: Number(ufp[0].can_create) ? 1 : 0,
+              can_edit: Number(ufp[0].can_edit) ? 1 : 0,
+              can_delete: Number(ufp[0].can_delete) ? 1 : 0,
+            };
+          }
+        } catch {}
       }
     } catch (e) {
       console.error("Error calculating role defaults:", e);
+    }
+    if (!page) {
+      return res.json({
+        path: base,
+        can_view: roleDefaults.can_view,
+        can_create: roleDefaults.can_create,
+        can_edit: roleDefaults.can_edit,
+        can_delete: roleDefaults.can_delete,
+      });
     }
     // Prefer the effective cache table for performance; override role defaults if user-specific exists
     let row = null;
     try {
       const eff = await query(
-        `SELECT can_view, can_create, can_edit, can_delete,
-          created_at,
-          u.username AS created_by_name
-         FROM adm_page_permission_effective
-        LEFT JOIN adm_users u ON u.id = created_by
-         WHERE user_id = :uid AND page_id = :pid
-         LIMIT 1`,
+        `SELECT can_view, can_create, can_edit, can_delete
+           FROM adm_page_permission_effective
+          WHERE user_id = :uid AND page_id = :pid
+          LIMIT 1`,
         { uid: userId, pid: page.id },
       );
       if (eff.length) row = eff[0];
@@ -2410,13 +2436,10 @@ router.get("/page-permissions", requireAuth, async (req, res, next) => {
     if (!row) {
       try {
         const ups = await query(
-          `SELECT can_view, can_create, can_edit, can_delete,
-          created_at,
-          u.username AS created_by_name
-         FROM adm_user_permissions
-        LEFT JOIN adm_users u ON u.id = created_by
-         WHERE user_id = :uid AND page_id = :pid
-           LIMIT 1`,
+          `SELECT can_view, can_create, can_edit, can_delete
+             FROM adm_user_permissions
+            WHERE user_id = :uid AND page_id = :pid
+            LIMIT 1`,
           { uid: userId, pid: page.id },
         );
         row = ups[0] || null;

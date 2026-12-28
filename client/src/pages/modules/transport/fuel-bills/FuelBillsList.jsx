@@ -263,7 +263,7 @@ export default function FuelBillsList() {
 
                         {/* Slot 2: Edit */}
                         <div className="min-w-[80px]">
-                          {canPerformAction("transport:fuel-bills", "edit") && String(r.payment_status || "").toUpperCase() !== "PAID" && String(r.status || "").toUpperCase() !== "POSTED" ? (
+                          {(canPerformAction("transport:fuel-bills", "edit") || canPerformAction("transport:fuel_expenses", "edit") || canPerformAction("transport:fuel", "edit") || canPerformAction("transport:billing", "edit")) && String(r.payment_status || "").toUpperCase() !== "PAID" && String(r.status || "").toUpperCase() !== "POSTED" ? (
                             <Link
                               to={`/transport/fuel-bills/${r.id}?mode=edit`}
                               className="w-full inline-flex items-center justify-center px-4 py-1.5 text-sm font-medium text-slate-700 bg-slate-100 border border-slate-200 rounded-lg hover:bg-slate-200 transition-colors h-9"
@@ -290,7 +290,7 @@ export default function FuelBillsList() {
 
                         {/* Slot 7: Cancel */}
                         <div className="min-w-[80px]">
-                          {canPerformAction("transport:fuel-bills", "cancel") && String(r.payment_status || "").toUpperCase() !== "PAID" ? (
+                          {(canPerformAction("transport:fuel-bills", "cancel") || canPerformAction("transport:fuel_expenses", "cancel") || canPerformAction("transport:fuel", "cancel") || canPerformAction("transport:billing", "cancel")) && String(r.payment_status || "").toUpperCase() !== "PAID" ? (
                             <button
                               type="button"
                               className="w-full inline-flex items-center justify-center px-4 py-1.5 text-sm font-medium text-white bg-[#990000] rounded-lg hover:bg-[#770000] transition-colors h-9"
