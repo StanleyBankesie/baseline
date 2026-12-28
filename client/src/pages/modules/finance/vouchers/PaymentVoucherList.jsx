@@ -1315,7 +1315,7 @@ export default function PaymentVoucherList() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link to={`./create`} className="btn btn-primary inline-flex items-center gap-2">
-              Create New
+              New Payment
             </Link>
         </div>
       </div>

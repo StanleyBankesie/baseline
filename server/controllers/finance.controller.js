@@ -3458,6 +3458,210 @@ export const voucherRegisterReport = async (req, res, next) => {
   }
 };
 
+export const taxAndDeductionsReport = async (req, res, next) => {
+  try {
+    await ensureTaxTables().catch(() => null);
+    const companyId = Number(req.scope?.companyId || req.user?.company_id || 1);
+    const branchId = req.scope?.branchId ?? null;
+    const branchIdsStr = String(req.scope?.branchIdsStr || "");
+    const from = req.query.from ? String(req.query.from).trim() : null;
+    const to = req.query.to ? String(req.query.to).trim() : null;
+    const taxCodeId =
+      req.query.tax_code_id && req.query.tax_code_id !== "ALL"
+        ? Number(req.query.tax_code_id)
+        : null;
+    const taxComponentId =
+      req.query.tax_component_id && req.query.tax_component_id !== "ALL"
+        ? Number(req.query.tax_component_id)
+        : null;
+    const taxType =
+      req.query.tax_type && req.query.tax_type !== "ALL"
+        ? String(req.query.tax_type).trim().toUpperCase()
+        : null;
+    const search = req.query.search ? String(req.query.search).trim() : null;
+
+    const taxCodes = await query(
+      `SELECT id, code, name, rate_percent, COALESCE(type, 'TAX') AS type,
+              is_sales_tax, is_purchase_tax, is_service_tax, is_active
+         FROM fin_tax_codes
+        WHERE (company_id = :companyId OR company_id = 1 OR company_id IS NULL OR company_id = 0)
+        ORDER BY is_active DESC, name ASC`,
+      { companyId },
+    ).catch(() => []);
+
+    const taxComponents = taxCodeId
+      ? await query(
+          `SELECT d.id,
+                  COALESCE(c.tax_code_id, d.tax_code_id) AS tax_code_id,
+                  d.component_name,
+                  COALESCE(c.rate_percent, d.rate_percent, 0) AS rate_percent,
+                  d.account_id
+             FROM fin_tax_details d
+             LEFT JOIN fin_tax_components c
+               ON c.tax_detail_id = d.id
+              AND c.company_id = d.company_id
+            WHERE d.company_id = :companyId
+              AND COALESCE(d.is_active, 1) = 1
+              AND (c.tax_code_id = :taxCodeId OR d.tax_code_id = :taxCodeId)
+            ORDER BY COALESCE(c.sort_order, 999) ASC, d.id ASC`,
+          { companyId, taxCodeId },
+        ).catch(() => [])
+      : [];
+
+    let compAccountId = null;
+    let compName = null;
+    if (taxComponentId) {
+      const compRows = await query(
+        `SELECT id, account_id, component_name FROM fin_tax_details WHERE id = :taxComponentId LIMIT 1`,
+        { taxComponentId },
+      ).catch(() => []);
+      compAccountId = compRows?.[0]?.account_id ? Number(compRows[0].account_id) : null;
+      compName = compRows?.[0]?.component_name || null;
+    }
+
+    const rows = await query(
+      `SELECT
+          l.id AS line_id,
+          v.id AS voucher_id,
+          v.voucher_no,
+          v.voucher_date,
+          COALESCE(NULLIF(TRIM(v.status), ''), 'APPROVED') AS status,
+          v.narration,
+          vt.code AS voucher_type_code,
+          vt.name AS voucher_type_name,
+          l.line_no,
+          l.description,
+          l.reference_no,
+          COALESCE(l.debit, 0) AS debit,
+          COALESCE(l.credit, 0) AS credit,
+          a.code AS account_code,
+          a.name AS account_name,
+          COALESCE(l.tax_code_id, td.tax_code_id) AS tax_code_id,
+          td.tax_detail_id AS tax_component_id,
+          COALESCE(tc.code, tc_acc.code, a.code) AS tax_code,
+          COALESCE(tc.name, tc_acc.name, td.component_name, a.name) AS tax_name,
+          COALESCE(tc.type, tc_acc.type, 'TAX') AS tax_type,
+          COALESCE(td.component_name, tc.name, tc_acc.name, a.name) AS component_name,
+          COALESCE(td.rate_percent, tc.rate_percent, tc_acc.rate_percent, 0) AS rate_percent
+       FROM fin_voucher_lines l
+       JOIN fin_vouchers v ON v.id = l.voucher_id
+       LEFT JOIN fin_voucher_types vt ON vt.id = v.voucher_type_id
+       LEFT JOIN fin_accounts a ON a.id = l.account_id
+       LEFT JOIN (
+         SELECT account_id,
+                MIN(id) AS tax_detail_id,
+                MIN(tax_code_id) AS tax_code_id,
+                MIN(component_name) AS component_name,
+                MAX(rate_percent) AS rate_percent
+           FROM fin_tax_details
+          WHERE company_id = :companyId AND account_id IS NOT NULL
+          GROUP BY account_id
+       ) td ON td.account_id = l.account_id
+       LEFT JOIN fin_tax_codes tc ON tc.id = l.tax_code_id
+       LEFT JOIN fin_tax_codes tc_acc ON tc_acc.id = td.tax_code_id
+      WHERE v.company_id = :companyId
+        AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(v.branch_id, :branchIdsStr)) OR v.branch_id IS NULL)
+        AND COALESCE(NULLIF(TRIM(v.status), ''), 'APPROVED') NOT IN ('REVERSED', 'CANCELLED', 'REJECTED')
+        AND (:from IS NULL OR v.voucher_date >= :from)
+        AND (:to IS NULL OR v.voucher_date <= :to)
+        AND (
+          td.account_id IS NOT NULL
+          OR (
+            l.tax_code_id IS NOT NULL
+            AND NOT EXISTS (
+              SELECT 1
+                FROM fin_voucher_lines l2
+                JOIN fin_tax_details td2
+                  ON td2.account_id = l2.account_id
+                 AND td2.company_id = l2.company_id
+               WHERE l2.voucher_id = l.voucher_id
+                 AND l2.tax_code_id = l.tax_code_id
+            )
+          )
+        )
+        AND (:taxCodeId IS NULL OR COALESCE(l.tax_code_id, td.tax_code_id) = :taxCodeId)
+        AND (
+          :taxComponentId IS NULL
+          OR td.tax_detail_id = :taxComponentId
+          OR (:compAccountId IS NOT NULL AND l.account_id = :compAccountId)
+          OR (:compName IS NOT NULL AND l.description LIKE :compNameLike)
+        )
+        AND (:taxType IS NULL OR UPPER(COALESCE(tc.type, tc_acc.type, 'TAX')) = :taxType)
+        AND (
+          :search IS NULL
+          OR v.voucher_no LIKE :searchLike
+          OR l.description LIKE :searchLike
+          OR v.narration LIKE :searchLike
+          OR l.reference_no LIKE :searchLike
+          OR COALESCE(tc.code, tc_acc.code, '') LIKE :searchLike
+          OR COALESCE(tc.name, tc_acc.name, td.component_name, '') LIKE :searchLike
+        )
+      ORDER BY v.voucher_date DESC, v.id DESC, l.line_no ASC`,
+      {
+        companyId,
+        branchId,
+        branchIdsStr,
+        from,
+        to,
+        taxCodeId,
+        taxComponentId,
+        compAccountId,
+        compName,
+        compNameLike: compName ? `%${compName}%` : null,
+        taxType,
+        search,
+        searchLike: search ? `%${search}%` : null,
+      },
+    );
+
+    const items = (Array.isArray(rows) ? rows : []).map((r) => {
+      const debit = Number(r.debit || 0);
+      const credit = Number(r.credit || 0);
+      return {
+        ...r,
+        debit,
+        credit,
+        net_amount: credit - debit,
+        tax_amount: Math.max(debit, credit),
+      };
+    });
+
+    const summary = items.reduce(
+      (acc, r) => {
+        acc.transaction_count += 1;
+        acc.total_debit += r.debit;
+        acc.total_credit += r.credit;
+        acc.net_payable += r.credit - r.debit;
+        acc.total_tax_amount += r.tax_amount;
+        if (String(r.tax_type || "").toUpperCase() === "DEDUCTION") {
+          acc.total_deductions += r.tax_amount;
+        } else {
+          acc.total_taxes += r.tax_amount;
+        }
+        return acc;
+      },
+      {
+        transaction_count: 0,
+        total_debit: 0,
+        total_credit: 0,
+        net_payable: 0,
+        total_tax_amount: 0,
+        total_taxes: 0,
+        total_deductions: 0,
+      },
+    );
+
+    res.json({
+      items,
+      summary,
+      tax_codes: Array.isArray(taxCodes) ? taxCodes : [],
+      tax_components: Array.isArray(taxComponents) ? taxComponents : [],
+    });
+  } catch (e) {
+    next(e);
+  }
+};
+
 export const paymentDueReport = async (req, res, next) => {
   try {
     await ensurePurBillsPaymentStatusObjects().catch(() => null);
@@ -6867,6 +7071,70 @@ export const createBankReconciliation = async (req, res, next) => {
   }
 };
 
+export const getErpOpeningBalance = async (req, res, next) => {
+  try {
+    const companyId = req.scope.companyId;
+    const branchId = req.scope.branchId || null;
+    const branchIdsStr = req.scope.branchIdsStr || "";
+    const bankAccountId = Number(req.query.bankAccountId || 0);
+    const statementFrom = req.query.statementFrom ? String(req.query.statementFrom).trim() : null;
+    const statementTo = req.query.statementTo ? String(req.query.statementTo).trim() : statementFrom;
+
+    if (!bankAccountId) {
+      return res.json({ erpOpeningBalance: 0, erpClosingBalance: 0, accountId: null });
+    }
+
+    const bankRows = await query(
+      `SELECT id, gl_account_id
+         FROM fin_bank_accounts
+        WHERE id = :bankAccountId AND company_id = :companyId
+        LIMIT 1`,
+      { bankAccountId, companyId },
+    );
+    const glAccountId = bankRows?.[0]?.gl_account_id ? Number(bankRows[0].gl_account_id) : null;
+    if (!glAccountId) {
+      return res.json({ erpOpeningBalance: 0, erpClosingBalance: 0, accountId: null });
+    }
+
+    let erpOpeningBalance = 0;
+    if (statementFrom) {
+      const openingRows = await query(
+        `SELECT COALESCE(SUM(vl.debit - vl.credit), 0) AS bal
+           FROM fin_voucher_lines vl
+           JOIN fin_vouchers v ON v.id = vl.voucher_id
+          WHERE v.company_id = :companyId
+            AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(v.branch_id, :branchIdsStr)) OR v.branch_id IS NULL)
+            AND vl.account_id = :accountId
+            AND v.voucher_date < :statementFrom
+            AND COALESCE(v.status, 'DRAFT') NOT IN ('CANCELLED', 'REVERSED')`,
+        { companyId, branchId, branchIdsStr, accountId: glAccountId, statementFrom },
+      );
+      erpOpeningBalance = Number(openingRows?.[0]?.bal || 0);
+    }
+
+    const closingRows = await query(
+      `SELECT COALESCE(SUM(vl.debit - vl.credit), 0) AS bal
+         FROM fin_voucher_lines vl
+         JOIN fin_vouchers v ON v.id = vl.voucher_id
+        WHERE v.company_id = :companyId
+          AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(v.branch_id, :branchIdsStr)) OR v.branch_id IS NULL)
+          AND vl.account_id = :accountId
+          AND (:statementTo IS NULL OR v.voucher_date <= :statementTo)
+          AND COALESCE(v.status, 'DRAFT') NOT IN ('CANCELLED', 'REVERSED')`,
+      { companyId, branchId, branchIdsStr, accountId: glAccountId, statementTo },
+    );
+    const erpClosingBalance = Number(closingRows?.[0]?.bal || 0);
+
+    res.json({
+      erpOpeningBalance,
+      erpClosingBalance,
+      accountId: glAccountId,
+    });
+  } catch (e) {
+    next(e);
+  }
+};
+
 export const getBankReconciliation = async (req, res, next) => {
   try {
     const companyId = req.scope.companyId;
@@ -7009,7 +7277,7 @@ export const getBankReconciliationTransactions = async (req, res, next) => {
     if (!id)
       throw httpError(400, "VALIDATION_ERROR", "Invalid reconciliation id");
     const rows = await query(
-      `SELECT r.id, r.bank_account_id, r.statement_to, ba.gl_account_id
+      `SELECT r.id, r.bank_account_id, r.statement_from, r.statement_to, ba.gl_account_id
          FROM fin_bank_reconciliations r
          JOIN fin_bank_accounts ba ON ba.id = r.bank_account_id
         WHERE r.id = :id
@@ -7047,6 +7315,7 @@ export const getBankReconciliationTransactions = async (req, res, next) => {
         WHERE v.company_id = :companyId
           AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(v.branch_id, :branchIdsStr)))
           AND vl.account_id = :accountId
+          AND (:fromDate IS NULL OR DATE(v.voucher_date) >= DATE(:fromDate))
           AND DATE(v.voucher_date) <= DATE(:asOfDate)
           ${statusFilter}
         ORDER BY v.voucher_date ASC, v.id ASC, vl.id ASC`,
@@ -7055,6 +7324,7 @@ export const getBankReconciliationTransactions = async (req, res, next) => {
         companyId,
         branchId: branchId || null, branchIdsStr: branchIdsStr || '',
         accountId: Number(rec.gl_account_id),
+        fromDate: rec.statement_from || null,
         asOfDate: rec.statement_to,
       },
     );

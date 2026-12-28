@@ -7,6 +7,9 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import { CalendarClock, Save } from "lucide-react";
+import { Button } from "@/components/ui";
+import { HrFormHeader, HrSectionCard } from "../components/HrFormLayout.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
@@ -83,15 +86,14 @@ export default function InterviewForm() {
   }
 
   return (
-    <div className="p-4">
-      <div className="flex items-center gap-2 mb-4">
-        <button onClick={() => window.history.back()} className="btn-secondary text-sm">
-          Back
-        </button>
-        <h2 className="text-lg font-semibold">{isEdit ? "Edit Interview" : "Schedule Interview"}</h2>
-      </div>
-
-      <form onSubmit={submit} className="bg-white dark:bg-slate-800 p-4 rounded shadow-sm">
+    <div className="space-y-6 w-full">
+      <HrFormHeader
+        icon={CalendarClock}
+        title={isEdit ? "Edit Interview" : "Schedule Interview"}
+        subtitle="Assign interviewer, schedule date/time, and capture interview feedback"
+      />
+      <form onSubmit={submit} className="space-y-6">
+        <HrSectionCard icon={CalendarClock} title="Interview Schedule" description="Requisition, candidate, interviewer, and notes">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="label">Job Requisition *</label>
@@ -172,13 +174,12 @@ export default function InterviewForm() {
             />
           </div>
         </div>
-        <div className="flex justify-end gap-3 mt-6 border-t pt-4">
-          <button type="button" className="btn-secondary" onClick={() => navigate("/human-resources/interviews")}>
-            Cancel
-          </button>
-          <button type="submit" className="btn-primary" disabled={loading}>
+        </HrSectionCard>
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <Button type="button" variant="secondary" size="md" onClick={() => navigate("/human-resources/interviews")} disabled={loading}>Cancel</Button>
+          <Button type="submit" variant="prominent" size="md" icon={<Save className="w-4 h-4" />} loading={loading}>
             {loading ? "Saving..." : "Save Interview"}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

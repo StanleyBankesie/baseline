@@ -1057,14 +1057,20 @@ export default function AppShell() {
     return allMobileSections.filter((s) => (s.label || "").toLowerCase().includes(q));
   }, [allMobileSections, mobileMenuSearch]);
 
+  const entitledModules = useMemo(() => {
+    return modules.filter((m) => {
+      if (m.key === "system-configuration") {
+        return Number(user?.id) === 1 || (Number(user?.id) === 2 && canViewModule(m.key));
+      }
+      return canViewModule(m.key);
+    });
+  }, [user?.id, canViewModule]);
+
   const filteredMobileModules = useMemo(() => {
-    const allowed = modules.filter(
-      (m) => m.key !== "system-configuration" || Number(user?.id) === 1 || Number(user?.id) === 2
-    );
-    if (!mobileMenuSearch.trim()) return allowed;
+    if (!mobileMenuSearch.trim()) return entitledModules;
     const q = mobileMenuSearch.toLowerCase().trim();
-    return allowed.filter((m) => (m.label || "").toLowerCase().includes(q));
-  }, [user?.id, mobileMenuSearch]);
+    return entitledModules.filter((m) => (m.label || "").toLowerCase().includes(q));
+  }, [entitledModules, mobileMenuSearch]);
 
   useEffect(() => {
     if (mobileNavScrollRef.current) {
@@ -1809,7 +1815,10 @@ export default function AppShell() {
           "/workflows/notifications",
           BACKGROUND_GET_CONFIG,
         );
-        const items = Array.isArray(res.data?.items) ? res.data.items : [];
+        const rawItems = Array.isArray(res.data?.items) ? res.data.items : [];
+        const items = rawItems.filter(
+          (n) => !String(n.link || "").startsWith("/chat"),
+        );
         const unread = items.filter((n) => Number(n.is_read) !== 1).length;
         setUnreadCount(unread);
         try {
@@ -3126,7 +3135,7 @@ export default function AppShell() {
                       ? `${allMobilePages.length} pages`
                       : activeSidebarDisplayMode === "SECTIONS"
                       ? `${allMobileSections.length} sections`
-                      : `${modules.length} modules`
+                      : `${entitledModules.length} modules`
                   }...`}
                   className="w-full text-base sm:text-xs rounded-xl pl-9 pr-8 py-2 border transition-all"
                   style={{
@@ -3254,7 +3263,9 @@ export default function AppShell() {
                     ))
                   ) : (
                     <div className="col-span-4 py-8 text-center text-xs text-slate-400">
-                      No modules matching &ldquo;{mobileMenuSearch}&rdquo;
+                      {mobileMenuSearch.trim()
+                        ? <>No modules matching &ldquo;{mobileMenuSearch}&rdquo;</>
+                        : "No modules assigned to your organization"}
                     </div>
                   )
                 ) : (
@@ -3333,7 +3344,7 @@ export default function AppShell() {
                       ? (mobileMenuSearch ? `${filteredMobilePages.length} of ${allMobilePages.length}` : `${allMobilePages.length + 1} items`)
                       : activeSidebarDisplayMode === "SECTIONS"
                       ? (mobileMenuSearch ? `${filteredMobileSections.length} of ${allMobileSections.length}` : `${allMobileSections.length + 1} items`)
-                      : (mobileMenuSearch ? `${filteredMobileModules.length} of ${modules.length}` : `${modules.filter((m) => m.key !== "system-configuration" || Number(user?.id) === 1 || Number(user?.id) === 2).length + 1} items`)}
+                      : (mobileMenuSearch ? `${filteredMobileModules.length} of ${entitledModules.length}` : `${entitledModules.length + 1} items`)}
                   </span>
                 </div>
 
@@ -3350,7 +3361,7 @@ export default function AppShell() {
                         ? `${allMobilePages.length} pages`
                         : activeSidebarDisplayMode === "SECTIONS"
                         ? `${allMobileSections.length} sections`
-                        : `${modules.length} modules`
+                        : `${entitledModules.length} modules`
                     }...`}
                     className="w-full text-xs rounded-xl pl-9 pr-8 py-2 border transition-all"
                     style={{
@@ -3482,7 +3493,9 @@ export default function AppShell() {
                     })
                   ) : (
                     <div className="col-span-8 py-8 text-center text-sm text-slate-400">
-                      No modules matching &ldquo;{mobileMenuSearch}&rdquo;
+                      {mobileMenuSearch.trim()
+                        ? <>No modules matching &ldquo;{mobileMenuSearch}&rdquo;</>
+                        : "No modules assigned to your organization"}
                     </div>
                   )
                 ) : (

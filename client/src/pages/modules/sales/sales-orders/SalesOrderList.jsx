@@ -1654,7 +1654,6 @@ export default function SalesOrderList() {
         docType="sales-order"
         docId={activeDocId} />
       {showSinModal && <ConvertSinModal mode="order" onClose={() => setShowSinModal(false)} onConverted={() => fetchOrders()} />}
-      />
     </div>
   );
 }

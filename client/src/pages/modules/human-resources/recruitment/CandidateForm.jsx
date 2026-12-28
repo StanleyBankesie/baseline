@@ -7,6 +7,9 @@ import React from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import { UserPlus, Save } from "lucide-react";
+import { Button } from "@/components/ui";
+import { HrFormHeader, HrSectionCard } from "../components/HrFormLayout.jsx";
 
 /**
  *  component
@@ -130,21 +133,14 @@ export default function CandidateForm() {
   };
 
   return (
-    <div className="p-4">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <button onClick={() => window.history.back()} className="btn-secondary text-sm">
-            Back
-          </button>
-          <h2 className="text-lg font-semibold">
-            {id ? "Edit Candidate" : "New Candidate"}
-          </h2>
-        </div>
-      </div>
-      <form
-        onSubmit={onSubmit}
-        className="bg-white dark:bg-slate-800 p-4 rounded shadow-sm"
-      >
+    <div className="space-y-6 w-full">
+      <HrFormHeader
+        icon={UserPlus}
+        title={id ? "Edit Candidate" : "New Candidate"}
+        subtitle="Record applicant profile, linked requisition, resume, and hiring stage"
+      />
+      <form onSubmit={onSubmit} className="space-y-6">
+        <HrSectionCard icon={UserPlus} title="Candidate Profile" description="Applicant contact details, requisition, and resume upload">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-1">First Name *</label>
@@ -271,17 +267,12 @@ export default function CandidateForm() {
             </select>
           </div>
         </div>
-        <div className="flex justify-end gap-3 mt-6 border-t pt-4">
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => navigate("/human-resources/candidates")}
-          >
-            Cancel
-          </button>
-          <button type="submit" className="btn-primary" disabled={loading || uploading}>
+        </HrSectionCard>
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <Button type="button" variant="secondary" size="md" onClick={() => navigate("/human-resources/candidates")} disabled={loading || uploading}>Cancel</Button>
+          <Button type="submit" variant="prominent" size="md" icon={<Save className="w-4 h-4" />} loading={loading || uploading}>
             {loading ? "Saving..." : "Save Candidate"}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

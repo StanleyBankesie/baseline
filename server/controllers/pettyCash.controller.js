@@ -1325,6 +1325,40 @@ export async function getPettyCashReports(req, res, next) {
 
     switch (report_type) {
       case 'STATEMENT': {
+        // Opening balance from petty cash accounts
+        const accParams = [companyId];
+        let accWhere = 'WHERE company_id = ? AND is_active = 1';
+        if (account_id && account_id !== 'ALL') {
+          accWhere += ' AND account_id = ?';
+          accParams.push(Number(account_id));
+        }
+        const [accRows] = await pool.query(
+          `SELECT COALESCE(SUM(opening_balance), 0) AS base_opening FROM fin_petty_cash_accounts ${accWhere}`,
+          accParams
+        );
+        let openingBalance = Number(accRows[0]?.base_opening || 0);
+
+        // Add net completed movements strictly prior to start_date
+        if (start_date) {
+          const priorParams = [companyId, start_date];
+          let priorAccFilter = '';
+          if (account_id && account_id !== 'ALL') {
+            priorAccFilter = ' AND petty_cash_account_id = ?';
+            priorParams.push(Number(account_id));
+          }
+          const [priorRows] = await pool.query(
+            `SELECT
+               COALESCE(SUM(CASE WHEN transaction_type IN ('FUNDING', 'REVERSAL') AND status = 'COMPLETED' THEN amount ELSE 0 END), 0) AS prior_inflow,
+               COALESCE(SUM(CASE WHEN transaction_type = 'DISBURSEMENT' AND status = 'COMPLETED' THEN amount ELSE 0 END), 0) AS prior_outflow
+             FROM fin_petty_cash_transactions
+             WHERE company_id = ? AND transaction_date < ? ${priorAccFilter}`,
+            priorParams
+          );
+          openingBalance +=
+            Number(priorRows[0]?.prior_inflow || 0) -
+            Number(priorRows[0]?.prior_outflow || 0);
+        }
+
         // Detailed statement showing chronologically all movements with opening balance
         const [statementRows] = await pool.query(
           `SELECT t.*, 
@@ -1337,7 +1371,53 @@ export async function getPettyCashReports(req, res, next) {
            ORDER BY t.transaction_date ASC, t.id ASC`,
           params
         );
-        reportData = { type: 'STATEMENT', rows: statementRows };
+
+        let runningBalance = openingBalance;
+        let totalInflow = 0;
+        let totalOutflow = 0;
+        let inflowCount = 0;
+        let outflowCount = 0;
+
+        const enrichedRows = statementRows.map((row) => {
+          const amt = Number(row.amount || 0);
+          const isReversed = row.status === 'REVERSED';
+          const isInflow = row.transaction_type === 'FUNDING' || row.transaction_type === 'REVERSAL';
+          const inflow = isInflow && !isReversed ? amt : 0;
+          const outflow = !isInflow && !isReversed ? amt : 0;
+
+          if (inflow > 0) {
+            totalInflow += inflow;
+            inflowCount += 1;
+            runningBalance += inflow;
+          } else if (outflow > 0) {
+            totalOutflow += outflow;
+            outflowCount += 1;
+            runningBalance -= outflow;
+          }
+
+          return {
+            ...row,
+            inflow,
+            outflow,
+            running_balance: runningBalance,
+          };
+        });
+
+        reportData = {
+          type: 'STATEMENT',
+          opening_balance: openingBalance,
+          summary: {
+            opening_balance: openingBalance,
+            total_inflow: totalInflow,
+            total_outflow: totalOutflow,
+            net_movement: totalInflow - totalOutflow,
+            closing_balance: openingBalance + totalInflow - totalOutflow,
+            inflow_count: inflowCount,
+            outflow_count: outflowCount,
+            total_count: enrichedRows.length,
+          },
+          rows: enrichedRows,
+        };
         break;
       }
 

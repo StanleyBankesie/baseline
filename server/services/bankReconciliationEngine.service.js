@@ -13,6 +13,21 @@ function round2(n) {
   return Math.round(Number(n || 0) * 100) / 100;
 }
 
+function toIsoDateStr(d) {
+  if (!d) return "";
+  if (d instanceof Date && !Number.isNaN(d.getTime())) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+  const s = String(d).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const parsed = new Date(s);
+  if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+  return "";
+}
+
 export function maskAccountNumber(accNo = "") {
   const s = String(accNo || "").trim();
   if (!s) return "";
@@ -78,13 +93,23 @@ export async function recordReconAudit({
 }
 
 /**
- * Validate period continuity against the previous approved reconciliation for the same bank account.
+ * Validate period continuity and compare statement opening balance against
+ * the ERP ledger opening balance as of statement_from (not the previous reconciled closing).
  */
-export async function checkPeriodContinuity(reconciliationId, companyId) {
+export async function checkPeriodContinuity(
+  reconciliationId,
+  companyId,
+  branchId = null,
+  branchIdsStr = "",
+) {
   const rows = await query(
-    `SELECT r.id, r.bank_account_id, r.statement_from, r.statement_to,
-            r.statement_opening_balance, r.statement_ending_balance, r.currency_code
+    `SELECT r.id, r.bank_account_id, r.branch_id,
+            DATE_FORMAT(r.statement_from, '%Y-%m-%d') AS statement_from,
+            DATE_FORMAT(r.statement_to, '%Y-%m-%d') AS statement_to,
+            r.statement_opening_balance, r.statement_ending_balance, r.currency_code,
+            ba.gl_account_id
        FROM fin_bank_reconciliations r
+       LEFT JOIN fin_bank_accounts ba ON ba.id = r.bank_account_id
       WHERE r.id = :reconciliationId AND r.company_id = :companyId
       LIMIT 1`,
     { reconciliationId, companyId },
@@ -93,7 +118,10 @@ export async function checkPeriodContinuity(reconciliationId, companyId) {
   if (!cur) return { ok: true, warnings: [], previous: null };
 
   const prevRows = await query(
-    `SELECT id, statement_from, statement_to, statement_ending_balance, status, workflow_status
+    `SELECT id,
+            DATE_FORMAT(statement_from, '%Y-%m-%d') AS statement_from,
+            DATE_FORMAT(statement_to, '%Y-%m-%d') AS statement_to,
+            statement_ending_balance, status, workflow_status
        FROM fin_bank_reconciliations
       WHERE company_id = :companyId
         AND bank_account_id = :bankAccountId
@@ -120,14 +148,59 @@ export async function checkPeriodContinuity(reconciliationId, companyId) {
         `Possible missing period (${gapDays - 1} day gap between previous approved closing ${String(prev.statement_to).slice(0, 10)} and this statement start ${String(cur.statement_from).slice(0, 10)})`,
       );
     }
+  }
 
-    if (cur.statement_opening_balance !== null && cur.statement_opening_balance !== undefined) {
-      const openDiff = round2(Number(cur.statement_opening_balance) - Number(prev.statement_ending_balance || 0));
-      if (Math.abs(openDiff) > 0.02) {
-        warnings.push(
-          `Opening balance mismatch: statement opening (${Number(cur.statement_opening_balance).toFixed(2)}) differs from previous approved closing (${Number(prev.statement_ending_balance).toFixed(2)}) by ${openDiff.toFixed(2)}`,
-        );
-      }
+  // Compare statement opening balance against ERP ledger opening balance as of statement_from
+  if (
+    cur.statement_opening_balance !== null &&
+    cur.statement_opening_balance !== undefined &&
+    cur.gl_account_id &&
+    cur.statement_from
+  ) {
+    const effBranchId = branchId ?? cur.branch_id ?? null;
+    const [initObRows, priorVoucherRows] = await Promise.all([
+      query(
+        `SELECT COALESCE(SUM((ob.opening_debit - ob.opening_credit) * COALESCE(ob.exchange_rate, 1)), 0) AS init_ob
+           FROM fin_account_opening_balances ob
+           LEFT JOIN fin_fiscal_years fy ON fy.id = ob.fiscal_year_id
+          WHERE ob.company_id = :companyId
+            AND ob.account_id = :glAccountId
+            AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(ob.branch_id, :branchIdsStr)) OR ob.branch_id IS NULL)
+            AND COALESCE(ob.opening_date, fy.start_date) <= DATE(:statementFrom)`,
+        {
+          companyId,
+          branchId: effBranchId,
+          branchIdsStr: branchIdsStr || "",
+          glAccountId: Number(cur.gl_account_id),
+          statementFrom: cur.statement_from,
+        },
+      ).catch(() => [{ init_ob: 0 }]),
+      query(
+        `SELECT COALESCE(SUM(vl.debit - vl.credit), 0) AS net_bal
+           FROM fin_voucher_lines vl
+           JOIN fin_vouchers v ON v.id = vl.voucher_id
+          WHERE v.company_id = :companyId
+            AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(v.branch_id, :branchIdsStr)) OR v.branch_id IS NULL)
+            AND vl.account_id = :glAccountId
+            AND COALESCE(v.status, 'DRAFT') IN ('POSTED', 'APPROVED')
+            AND DATE(v.voucher_date) < DATE(:statementFrom)`,
+        {
+          companyId,
+          branchId: effBranchId,
+          branchIdsStr: branchIdsStr || "",
+          glAccountId: Number(cur.gl_account_id),
+          statementFrom: cur.statement_from,
+        },
+      ).catch(() => [{ net_bal: 0 }]),
+    ]);
+    const erpOpeningBalance = round2(
+      Number(initObRows?.[0]?.init_ob || 0) + Number(priorVoucherRows?.[0]?.net_bal || 0),
+    );
+    const openDiff = round2(Number(cur.statement_opening_balance) - erpOpeningBalance);
+    if (Math.abs(openDiff) > 0.02) {
+      warnings.push(
+        `Opening balance mismatch: statement opening (${Number(cur.statement_opening_balance).toFixed(2)}) differs from ERP opening as of ${cur.statement_from} (${erpOpeningBalance.toFixed(2)}) by ${openDiff.toFixed(2)}`,
+      );
     }
   }
 
@@ -154,7 +227,10 @@ export async function computeReconciliationDashboard(
   branchIdsStr = "",
 ) {
   const recRows = await query(
-    `SELECT r.*, ba.name AS bank_account_name, ba.bank_name, ba.account_number,
+    `SELECT r.*,
+            DATE_FORMAT(r.statement_from, '%Y-%m-%d') AS statement_from,
+            DATE_FORMAT(r.statement_to, '%Y-%m-%d') AS statement_to,
+            ba.name AS bank_account_name, ba.bank_name, ba.account_number,
             ba.gl_account_id, COALESCE(c.code, r.currency_code, 'GHS') AS currency_code,
             u_sub.username AS submitted_by_name,
             u_app.username AS approved_by_name,
@@ -172,7 +248,7 @@ export async function computeReconciliationDashboard(
   const rec = recRows?.[0];
   if (!rec) throw new Error("Reconciliation not found");
 
-  const [activeUploads, stmtTxns, erpTxns, exceptions, adjustments, continuity] = await Promise.all([
+  const [activeUploads, stmtTxns, uploadScopeRows, erpTxns, exceptions, adjustments, continuity] = await Promise.all([
     query(
       `SELECT * FROM fin_bank_statement_uploads
         WHERE reconciliation_id = :reconciliationId AND is_active_version = 1
@@ -180,13 +256,34 @@ export async function computeReconciliationDashboard(
       { reconciliationId },
     ),
     query(
-      `SELECT t.*
+      `SELECT t.*, DATE_FORMAT(t.txn_date, '%Y-%m-%d') AS txn_date
          FROM fin_bank_statement_transactions t
          JOIN fin_bank_statement_uploads u ON u.id = t.statement_upload_id
-        WHERE t.reconciliation_id = :reconciliationId AND u.is_active_version = 1
+        WHERE t.reconciliation_id = :reconciliationId
+          AND u.is_active_version = 1
+          AND (:statementFrom IS NULL OR DATE(t.txn_date) >= DATE(:statementFrom))
+          AND (:statementTo IS NULL OR DATE(t.txn_date) <= DATE(:statementTo))
         ORDER BY t.txn_date ASC, t.line_seq ASC`,
-      { reconciliationId },
+      {
+        reconciliationId,
+        statementFrom: rec.statement_from || null,
+        statementTo: rec.statement_to || null,
+      },
     ),
+    query(
+      `SELECT COUNT(*) AS total_count,
+              SUM(CASE WHEN :statementFrom IS NOT NULL AND DATE(t.txn_date) < DATE(:statementFrom) THEN 1 ELSE 0 END) AS before_count,
+              SUM(CASE WHEN :statementTo IS NOT NULL AND DATE(t.txn_date) > DATE(:statementTo) THEN 1 ELSE 0 END) AS after_count
+         FROM fin_bank_statement_transactions t
+         JOIN fin_bank_statement_uploads u ON u.id = t.statement_upload_id
+        WHERE t.reconciliation_id = :reconciliationId
+          AND u.is_active_version = 1`,
+      {
+        reconciliationId,
+        statementFrom: rec.statement_from || null,
+        statementTo: rec.statement_to || null,
+      },
+    ).catch(() => [{ total_count: 0, before_count: 0, after_count: 0 }]),
     getEligibleErpTransactions(reconciliationId, companyId, branchId, branchIdsStr),
     query(
       `SELECT * FROM fin_bank_reconciliation_exceptions
@@ -204,7 +301,7 @@ export async function computeReconciliationDashboard(
         ORDER BY adj.created_at DESC`,
       { reconciliationId },
     ),
-    checkPeriodContinuity(reconciliationId, companyId),
+    checkPeriodContinuity(reconciliationId, companyId, branchId, branchIdsStr),
   ]);
 
   const activeUpload = activeUploads?.[0] || null;
@@ -220,6 +317,13 @@ export async function computeReconciliationDashboard(
   let reviewRequiredCount = 0;
   let unrecordedBankCredits = 0;
   let unrecordedBankDebits = 0;
+
+  // Track which statement txns have a POSTED/APPROVED adjustment JV (DRAFT JVs are not yet in ERP closing balance)
+  const postedAdjustedStmtIds = new Set(
+    (adjustments || [])
+      .filter((a) => a.statement_txn_id && ["POSTED", "APPROVED"].includes(String(a.jv_status || "").toUpperCase()))
+      .map((a) => Number(a.statement_txn_id)),
+  );
 
   for (const t of stmtTxns) {
     const dr = round2(t.debit_amount);
@@ -245,8 +349,10 @@ export async function computeReconciliationDashboard(
     }
 
     // Unmatched bank-side items not yet posted in ERP -> book-side reconciling items
+    const isPostedAdjustment =
+      t.matching_status === "ADJUSTED" && postedAdjustedStmtIds.has(Number(t.id));
     const unalloc = Math.max(0, round2(amt - alloc));
-    if (unalloc > 0.009 && t.matching_status !== "ADJUSTED" && t.matching_status !== "EXCLUDED") {
+    if (unalloc > 0.009 && !isPostedAdjustment && t.matching_status !== "EXCLUDED") {
       if (cr > 0) unrecordedBankCredits = round2(unrecordedBankCredits + unalloc);
       if (dr > 0) unrecordedBankDebits = round2(unrecordedBankDebits + unalloc);
     }
@@ -271,42 +377,120 @@ export async function computeReconciliationDashboard(
     }
   }
 
-  // Compute authoritative ERP Bank Ledger Closing Balance as of statement_to (including opening balances)
-  const [initObRows, erpClosingRows] = await Promise.all([
+  // Compute authoritative ERP Bank Ledger Opening Balance (as of statement_from) and Closing Balance (as of statement_to)
+  const statementFromDate = rec.statement_from || rec.statement_to;
+  const [initObOpeningRows, erpOpeningRows, initObRows, erpClosingRows] = await Promise.all([
     query(
       `SELECT COALESCE(SUM((ob.opening_debit - ob.opening_credit) * COALESCE(ob.exchange_rate, 1)), 0) AS init_ob
          FROM fin_account_opening_balances ob
-        WHERE ob.company_id = :companyId AND ob.account_id = :glAccountId`,
-      { companyId, glAccountId: Number(rec.gl_account_id) },
+         LEFT JOIN fin_fiscal_years fy ON fy.id = ob.fiscal_year_id
+        WHERE ob.company_id = :companyId
+          AND ob.account_id = :glAccountId
+          AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(ob.branch_id, :branchIdsStr)) OR ob.branch_id IS NULL)
+          AND (:asOfDate IS NULL OR COALESCE(ob.opening_date, fy.start_date) <= DATE(:asOfDate))`,
+      { companyId, branchId: branchId || null, branchIdsStr: branchIdsStr || "", glAccountId: Number(rec.gl_account_id), asOfDate: statementFromDate },
     ).catch(() => [{ init_ob: 0 }]),
     query(
       `SELECT COALESCE(SUM(vl.debit - vl.credit), 0) AS net_bal
          FROM fin_voucher_lines vl
          JOIN fin_vouchers v ON v.id = vl.voucher_id
         WHERE v.company_id = :companyId
+          AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(v.branch_id, :branchIdsStr)) OR v.branch_id IS NULL)
+          AND vl.account_id = :glAccountId
+          AND COALESCE(v.status, 'DRAFT') IN ('POSTED', 'APPROVED')
+          AND DATE(v.voucher_date) < DATE(:asOfDate)`,
+      { companyId, branchId: branchId || null, branchIdsStr: branchIdsStr || "", glAccountId: Number(rec.gl_account_id), asOfDate: statementFromDate },
+    ).catch(() => [{ net_bal: 0 }]),
+    query(
+      `SELECT COALESCE(SUM((ob.opening_debit - ob.opening_credit) * COALESCE(ob.exchange_rate, 1)), 0) AS init_ob
+         FROM fin_account_opening_balances ob
+         LEFT JOIN fin_fiscal_years fy ON fy.id = ob.fiscal_year_id
+        WHERE ob.company_id = :companyId
+          AND ob.account_id = :glAccountId
+          AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(ob.branch_id, :branchIdsStr)) OR ob.branch_id IS NULL)
+          AND (:asOfDate IS NULL OR COALESCE(ob.opening_date, fy.start_date) <= DATE(:asOfDate))`,
+      { companyId, branchId: branchId || null, branchIdsStr: branchIdsStr || "", glAccountId: Number(rec.gl_account_id), asOfDate: rec.statement_to },
+    ).catch(() => [{ init_ob: 0 }]),
+    query(
+      `SELECT COALESCE(SUM(vl.debit - vl.credit), 0) AS net_bal
+         FROM fin_voucher_lines vl
+         JOIN fin_vouchers v ON v.id = vl.voucher_id
+        WHERE v.company_id = :companyId
+          AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(v.branch_id, :branchIdsStr)) OR v.branch_id IS NULL)
           AND vl.account_id = :glAccountId
           AND COALESCE(v.status, 'DRAFT') IN ('POSTED', 'APPROVED')
           AND DATE(v.voucher_date) <= DATE(:asOfDate)`,
-      { companyId, glAccountId: Number(rec.gl_account_id), asOfDate: rec.statement_to },
+      { companyId, branchId: branchId || null, branchIdsStr: branchIdsStr || "", glAccountId: Number(rec.gl_account_id), asOfDate: rec.statement_to },
     ).catch(() => [{ net_bal: 0 }]),
   ]);
+
+  const erpLedgerOpeningBalance = round2(
+    Number(initObOpeningRows?.[0]?.init_ob || 0) + Number(erpOpeningRows?.[0]?.net_bal || 0),
+  );
 
   const erpLedgerClosingBalance = round2(
     Number(initObRows?.[0]?.init_ob || 0) + Number(erpClosingRows?.[0]?.net_bal || 0),
   );
 
-  const statementOpeningBalance =
+  const uploadScope = uploadScopeRows?.[0] || {};
+  const hasTxnsBeforePeriod = Number(uploadScope.before_count || 0) > 0;
+  const hasTxnsAfterPeriod = Number(uploadScope.after_count || 0) > 0;
+  const hasOutOfPeriodTxns = hasTxnsBeforePeriod || hasTxnsAfterPeriod;
+
+  // Derive period-scoped statement opening balance (strictly for [statement_from, statement_to])
+  const firstPeriodTxn = stmtTxns.length > 0 ? stmtTxns[0] : null;
+  const lastPeriodTxn = stmtTxns.length > 0 ? stmtTxns[stmtTxns.length - 1] : null;
+
+  let statementOpeningBalance =
     rec.statement_opening_balance !== null && rec.statement_opening_balance !== undefined
       ? round2(rec.statement_opening_balance)
       : activeUpload?.extracted_opening_balance !== null && activeUpload?.extracted_opening_balance !== undefined
         ? round2(activeUpload.extracted_opening_balance)
         : 0;
 
-  const statementClosingBalance = round2(
-    rec.statement_ending_balance ?? activeUpload?.extracted_closing_balance ?? 0,
-  );
+  if (
+    hasTxnsBeforePeriod &&
+    firstPeriodTxn &&
+    firstPeriodTxn.running_balance !== null &&
+    firstPeriodTxn.running_balance !== undefined &&
+    (rec.statement_opening_balance === null ||
+      rec.statement_opening_balance === undefined ||
+      (activeUpload?.extracted_opening_balance !== null &&
+        activeUpload?.extracted_opening_balance !== undefined &&
+        Math.abs(Number(rec.statement_opening_balance) - Number(activeUpload.extracted_opening_balance)) <= 0.02))
+  ) {
+    statementOpeningBalance = round2(
+      Number(firstPeriodTxn.running_balance) -
+        Number(firstPeriodTxn.credit_amount || 0) +
+        Number(firstPeriodTxn.debit_amount || 0),
+    );
+  }
 
   const statementCalculatedClosing = round2(statementOpeningBalance + totalBankCredits - totalBankDebits);
+
+  // Derive period-scoped statement closing balance (strictly for [statement_from, statement_to])
+  let statementClosingBalance = round2(
+    rec.statement_ending_balance ?? activeUpload?.extracted_closing_balance ?? statementCalculatedClosing,
+  );
+
+  if (
+    hasOutOfPeriodTxns &&
+    stmtTxns.length > 0 &&
+    (rec.statement_ending_balance === null ||
+      rec.statement_ending_balance === undefined ||
+      Number(rec.statement_ending_balance) === 0 ||
+      (activeUpload?.extracted_closing_balance !== null &&
+        activeUpload?.extracted_closing_balance !== undefined &&
+        Math.abs(Number(rec.statement_ending_balance) - Number(activeUpload.extracted_closing_balance)) <= 0.02))
+  ) {
+    statementClosingBalance =
+      lastPeriodTxn &&
+      lastPeriodTxn.running_balance !== null &&
+      lastPeriodTxn.running_balance !== undefined
+        ? round2(lastPeriodTxn.running_balance)
+        : statementCalculatedClosing;
+  }
+
   const statementBalanceDifference = round2(statementClosingBalance - statementCalculatedClosing);
   const statementBalanceValid = stmtTxns.length > 0 ? Math.abs(statementBalanceDifference) <= 0.02 : true;
 
@@ -363,6 +547,7 @@ export async function computeReconciliationDashboard(
       statementCalculatedClosing,
       statementBalanceDifference,
       statementBalanceValid,
+      erpLedgerOpeningBalance,
       erpLedgerClosingBalance,
       depositsInTransit,
       outstandingPayments,
@@ -413,7 +598,7 @@ export async function initiateAdjustmentJournalVoucher({
     if (Number(rec.is_locked) === 1) throw new Error("Reconciliation is locked");
 
     const [stRows] = await conn.query(
-      `SELECT * FROM fin_bank_statement_transactions
+      `SELECT *, DATE_FORMAT(txn_date, '%Y-%m-%d') AS txn_date FROM fin_bank_statement_transactions
         WHERE id = ? AND reconciliation_id = ? FOR UPDATE`,
       [statementTxnId, reconciliationId],
     );
@@ -479,7 +664,7 @@ export async function initiateAdjustmentJournalVoucher({
       [nextNum + 1, vt.id],
     );
 
-    const voucherDate = st.txn_date ? String(st.txn_date).slice(0, 10) : new Date().toISOString().slice(0, 10);
+    const voucherDate = toIsoDateStr(st.txn_date) || new Date().toISOString().slice(0, 10);
     const finalNarration =
       String(narration || "").trim() ||
       `Bank Recon Adj (${adjustmentType}): ${String(st.description || "").slice(0, 160)}`;

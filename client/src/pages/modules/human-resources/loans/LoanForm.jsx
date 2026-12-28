@@ -8,6 +8,9 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { Guard } from "../../../../hooks/usePermissions.jsx";
+import { Landmark } from "lucide-react";
+import { Button } from "@/components/ui";
+import { HrFormHeader } from "../components/HrFormLayout.jsx";
 import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import { DollarSign, SkipForward, History } from "lucide-react";
 import ManualRepaymentModal from "./ManualRepaymentModal";
@@ -158,56 +161,35 @@ export default function LoanForm() {
 
   return (
     <Guard moduleKey="human-resources">
-      <div className="p-4 space-y-4">
-        {/* Top Header & Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div>
-            <h1 className="text-2xl font-bold">
-              {isEdit ? "Edit Loan Facility" : "New Loan Request"}
-            </h1>
-            <p className="text-sm text-slate-500">
-              {isEdit
-                ? "Manage loan details, skip monthly deductions, or record manual payments"
-                : "Create a new employee staff loan facility"}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {isEdit && !isCompleted && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setShowManualPay(true)}
-                  className="btn-primary text-xs flex items-center gap-1.5 bg-amber-600 hover:bg-amber-700 border-amber-600"
-                >
-                  <DollarSign className="w-4 h-4" /> Record Manual Payment
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowSkipModal(true)}
-                  className="btn-secondary text-xs flex items-center gap-1.5"
-                >
-                  <SkipForward className="w-4 h-4" /> Skip Month
-                </button>
-              </>
-            )}
-            {isEdit && (
-              <button
-                type="button"
-                onClick={() => setShowHistoryModal(true)}
-                className="btn-secondary text-xs flex items-center gap-1.5"
-              >
-                <History className="w-4 h-4" /> Payment Ledger
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => window.history.back()}
-              className="btn-secondary"
-            >
-              Back
-            </button>
-          </div>
-        </div>
+      <div className="space-y-6 w-full">
+        <HrFormHeader
+          icon={Landmark}
+          title={isEdit ? "Edit Loan Facility" : "New Loan Request"}
+          subtitle={
+            isEdit
+              ? "Manage loan details, skip monthly deductions, or record manual payments"
+              : "Create a new employee staff loan facility"
+          }
+          actions={
+            <>
+              {isEdit && !isCompleted && (
+                <>
+                  <Button type="button" variant="prominent" size="md" icon={<DollarSign className="w-4 h-4" />} onClick={() => setShowManualPay(true)}>
+                    Record Manual Payment
+                  </Button>
+                  <Button type="button" variant="secondary" size="md" icon={<SkipForward className="w-4 h-4" />} onClick={() => setShowSkipModal(true)}>
+                    Skip Month
+                  </Button>
+                </>
+              )}
+              {isEdit && (
+                <Button type="button" variant="secondary" size="md" icon={<History className="w-4 h-4" />} onClick={() => setShowHistoryModal(true)}>
+                  Payment Ledger
+                </Button>
+              )}
+            </>
+          }
+        />
 
         {/* Loan Balance Highlight when editing */}
         {isEdit && (
@@ -239,7 +221,7 @@ export default function LoanForm() {
           </div>
         )}
 
-        <form onSubmit={submit} className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm space-y-6">
+        <form onSubmit={submit} className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="label">Employee *</label>

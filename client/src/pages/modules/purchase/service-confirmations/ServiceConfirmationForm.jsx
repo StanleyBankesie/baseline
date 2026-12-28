@@ -475,7 +475,6 @@ export default function ServiceConfirmationForm() {
                     </p>
                   </div>
                 </div>
-                <LiveDateTimeDisplay variant="card" tone="dark" externalNow={now} />
               </div>
             </div>
 
@@ -492,11 +491,10 @@ export default function ServiceConfirmationForm() {
                 </div>
               )}
 
-              <div className="space-y-6">
+              <div className="divide-y divide-slate-200 dark:divide-slate-800">
                 {/* 1. SERVICE DETAILS SECTION (FIRST SECTION ON THE PAGE) */}
-                <div className="card border border-slate-200 shadow-sm rounded-xl">
-                  <div className="card-body space-y-4">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <section className="pb-6 space-y-4">
+                    <div className="flex items-center justify-between pb-1">
                       <div className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                         <span>Service Details</span>
                       </div>
@@ -607,13 +605,11 @@ export default function ServiceConfirmationForm() {
                         />
                       </div>
                     </div>
-                  </div>
-                </div>
+                </section>
 
                 {/* 2. SERVICE REQUEST REFERENCE (REPLACED SERVICE ORDER) */}
-                <div className="card border border-slate-200 shadow-sm rounded-xl">
-                  <div className="card-body space-y-4">
-                    <div className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between border-b border-slate-100 pb-3">
+                <section className="py-6 space-y-4">
+                    <div className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between pb-1">
                       <span>Service Request Reference</span>
                       <span className="text-xs text-slate-500 font-normal">
                         Select a Procurement Service Request to populate scope and pricing
@@ -678,13 +674,11 @@ export default function ServiceConfirmationForm() {
                         )}
                       </div>
                     )}
-                  </div>
-                </div>
+                </section>
 
                 {/* 3. SERVICE ITEMS & PRICING */}
-                <div className="card border border-slate-200 shadow-sm rounded-xl">
-                  <div className="card-body space-y-4">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                <section className="py-6 space-y-4">
+                    <div className="flex items-center justify-between pb-1">
                       <h4 className="text-lg font-bold text-slate-800 dark:text-slate-100">
                         📋 Service Items
                       </h4>
@@ -824,13 +818,11 @@ export default function ServiceConfirmationForm() {
                         GH₵ {computedTotal.toFixed(2)}
                       </span>
                     </div>
-                  </div>
-                </div>
+                </section>
 
                 {/* 4. SERVICE ACCEPTANCE & QUALITY VERIFICATION */}
-                <div className="card border border-slate-200 shadow-sm rounded-xl">
-                  <div className="card-body space-y-4">
-                    <div className="text-lg font-bold text-slate-800 dark:text-slate-100 border-b border-slate-100 pb-3">
+                <section className="py-6 space-y-4">
+                    <div className="text-lg font-bold text-slate-800 dark:text-slate-100 pb-1">
                       Service Acceptance & Verification Checklist
                     </div>
                     <div className="space-y-2.5">
@@ -961,13 +953,11 @@ export default function ServiceConfirmationForm() {
                         placeholder="Notes on performance, quality, or hand-over observations..."
                       />
                     </div>
-                  </div>
-                </div>
+                </section>
 
                 {/* 5. BILLING & INVOICING */}
-                <div className="card border border-slate-200 shadow-sm rounded-xl">
-                  <div className="card-body space-y-3">
-                    <div className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between border-b border-slate-100 pb-3">
+                <section className="py-6 space-y-3">
+                    <div className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center justify-between pb-1">
                       <span>Billing & Invoicing</span>
                       {linkedBillNo && (
                         <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
@@ -989,13 +979,11 @@ export default function ServiceConfirmationForm() {
                         </span>
                       </label>
                     </div>
-                  </div>
-                </div>
+                </section>
 
                 {/* 6. ADDITIONAL INFORMATION (WARRANTY AND FOLLOW-UP REMOVED AS REQUESTED) */}
-                <div className="card border border-slate-200 shadow-sm rounded-xl">
-                  <div className="card-body space-y-3">
-                    <div className="text-lg font-bold text-slate-800 dark:text-slate-100 border-b border-slate-100 pb-3">
+                <section className="pt-6 space-y-3">
+                    <div className="text-lg font-bold text-slate-800 dark:text-slate-100 pb-1">
                       Additional Information
                     </div>
                     <div>
@@ -1017,8 +1005,7 @@ export default function ServiceConfirmationForm() {
                         placeholder="Internal procurement notes, reference terms, or observations..."
                       />
                     </div>
-                  </div>
-                </div>
+                </section>
               </div>
             </div>
           </div>

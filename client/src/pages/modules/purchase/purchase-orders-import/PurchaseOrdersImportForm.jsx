@@ -13,7 +13,7 @@ import { useAuth } from "../../../../auth/AuthContext.jsx";
 import defaultLogo from "../../../../assets/resources/OMNISUITE_LOGO_FILL.png";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
-import {} from "lucide-react";
+import { Send, X } from "lucide-react";
 import useSocket from "../../../../hooks/useSocket.js";
 import { usePermission } from "../../../../auth/PermissionContext.jsx";
 import { useExchangeRate } from "../../../../hooks/useExchangeRate";
@@ -2417,7 +2417,7 @@ export default function PurchaseOrdersImportForm() {
               </div>
               <button
                 type="button"
-                
+                onClick={() => setShowForwardModal(false)}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               >
                 <X size={18} />

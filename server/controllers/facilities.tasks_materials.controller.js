@@ -9,6 +9,7 @@ import { query, pool } from "../db/pool.js";
 import {
   resolveWorkflowSelection,
   getInactiveWorkflowBehavior,
+  shouldAutoApproveOnSave,
 } from "../utils/workflowResolution.js";
 import { httpError } from "../utils/httpError.js";
 
@@ -633,7 +634,16 @@ export async function createFMPurchaseRequisition(req, res, next) {
       } catch (err) {}
     }
     const requisition_no = await getNextPurchaseReqNo(companyId, branchId);
-    const finalStatus = status === "SUBMITTED" ? "PENDING_APPROVAL" : "DRAFT";
+    let finalStatus = status === "SUBMITTED" ? "PENDING_APPROVAL" : "DRAFT";
+    if (finalStatus === "DRAFT") {
+      const autoApproveFmPr = await shouldAutoApproveOnSave({
+        companyId,
+        docRouteBase: "/facilities-management/purchase-requisitions",
+        typeSynonyms: ["FM_PURCHASE_REQUISITION", "PURCHASE_REQUISITION", "Facilities Purchase Requisition"],
+        amount: null,
+      });
+      if (autoApproveFmPr) finalStatus = "APPROVED";
+    }
 
     const [hdrResult] = await conn.execute(
       `INSERT INTO fm_purchase_requisitions (
@@ -1114,6 +1124,16 @@ export async function createFMMaterialRequisition(req, res, next) {
     }
 
     const requisition_no = await getNextMaterialReqNo(companyId, branchId);
+    let finalMrStatus = status || "DRAFT";
+    if (String(finalMrStatus).toUpperCase() === "DRAFT") {
+      const autoApproveFmMr = await shouldAutoApproveOnSave({
+        companyId,
+        docRouteBase: "/facilities-management/material-requisitions",
+        typeSynonyms: ["FM_MATERIAL_REQUISITION", "MATERIAL_REQUISITION", "Facilities Material Requisition"],
+        amount: null,
+      });
+      if (autoApproveFmMr) finalMrStatus = "APPROVED";
+    }
 
     const [hdrResult] = await conn.execute(
       `INSERT INTO fm_material_requisitions (
@@ -1125,7 +1145,7 @@ export async function createFMMaterialRequisition(req, res, next) {
         :companyId, :branchId, :requisition_no, :requisition_date,
         :propertyId, :property_name, :taskId, :task_name,
         :warehouseId, :departmentId, :priority, :requestedBy, :remarks,
-        :status, :userId
+        :finalMrStatus, :userId
       )`,
       {
         companyId,
@@ -1141,7 +1161,7 @@ export async function createFMMaterialRequisition(req, res, next) {
         priority: priority || "MEDIUM",
         requestedBy: requestedBy || null,
         remarks: remarks || null,
-        status: status || "DRAFT",
+        finalMrStatus,
         userId,
       }
     );

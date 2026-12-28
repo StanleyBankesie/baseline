@@ -34,6 +34,7 @@ export default function ChartOfAccountsReportPage() {
         String(r.code || "").toLowerCase().includes(q) ||
         String(r.name || "").toLowerCase().includes(q) ||
         String(r.group_name || "").toLowerCase().includes(q) ||
+        String(r.sub_group_name || "").toLowerCase().includes(q) ||
         String(r.parent_group_name || "").toLowerCase().includes(q),
     );
   }, [items, search]);
@@ -59,13 +60,15 @@ export default function ChartOfAccountsReportPage() {
 
   const exportExcel = () => {
     const rows = filtered.map((r) => ({
-      Code: r.code,
-      Name: r.name,
-      Group: r.group_name,
-      GroupNature: r.nature,
-      ParentGroup: r.parent_group_name || "",
+      "Nature / Class": r.nature || "",
+      "Group Name": r.group_name || "",
+      "Sub-Group Name": r.sub_group_name || "",
+      "Account Name": r.name,
+      "Account Code": r.code,
+      Currency: r.currency_code || "GHS",
       Postable: r.is_postable ? "Yes" : "No",
-      Active: r.is_active ? "Yes" : "No",
+      "Balance Type": r.balance_type || "",
+      Active: r.is_active ? "Active" : "Inactive",
     }));
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.json_to_sheet(rows);
@@ -116,9 +119,10 @@ export default function ChartOfAccountsReportPage() {
                 <tr className="text-left text-[10px] font-bold uppercase text-slate-500 border-b">
                   <th className="px-4 py-3">Code</th>
                   <th className="px-4 py-3">Name</th>
-                  <th className="px-4 py-3">Group</th>
                   <th className="px-4 py-3">Nature</th>
-                  <th className="px-4 py-3">Parent Group</th>
+                  <th className="px-4 py-3">Group</th>
+                  <th className="px-4 py-3">Sub-Group</th>
+                  <th className="px-4 py-3">Currency</th>
                   <th className="px-4 py-3">Postable</th>
                   <th className="px-4 py-3">Active</th>
                 </tr>
@@ -127,17 +131,26 @@ export default function ChartOfAccountsReportPage() {
                 {filtered.map((r) => (
                   <tr key={r.id}>
                     <td className="px-4 py-3 font-mono">{r.code}</td>
-                    <td className="px-4 py-3">{r.name}</td>
-                    <td className="px-4 py-3">{r.group_name}</td>
+                    <td className="px-4 py-3 font-medium">{r.name}</td>
                     <td className="px-4 py-3">{r.nature}</td>
-                    <td className="px-4 py-3">{r.parent_group_name || "-"}</td>
+                    <td className="px-4 py-3">{r.group_name || "-"}</td>
+                    <td className="px-4 py-3">
+                      {r.sub_group_name ? (
+                        <span className="px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 text-xs font-medium">
+                          {r.sub_group_name}
+                        </span>
+                      ) : (
+                        "-"
+                      )}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs">{r.currency_code || "GHS"}</td>
                     <td className="px-4 py-3">{r.is_postable ? "Yes" : "No"}</td>
                     <td className="px-4 py-3">{r.is_active ? "Yes" : "No"}</td>
                   </tr>
                 ))}
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-12 text-center text-slate-500 italic">
+                    <td colSpan={8} className="px-4 py-12 text-center text-slate-500 italic">
                       No accounts match the search.
                     </td>
                   </tr>

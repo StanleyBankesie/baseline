@@ -11,7 +11,6 @@ import { useAuth } from "../auth/AuthContext.jsx";
 import * as authStorage from "../auth/authStorage.js";
 import api from "../api/client.js";
 import logoClear from "../assets/resources/OMNISUITE_LOGO_CLEAR.png";
-import backgroundImage from "../assets/resources/BACKGROUND.jpg";
 import {
   Eye,
   EyeOff,
@@ -48,9 +47,9 @@ export default function LoginPage() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [loginBackgroundUrl, setLoginBackgroundUrl] = useState(backgroundImage);
+  const [loginBackgroundUrl, setLoginBackgroundUrl] = useState(null);
   const [loginBackgroundOpacity, setLoginBackgroundOpacity] = useState(20);
-  const [loginHeroImageUrl, setLoginHeroImageUrl] = useState(backgroundImage);
+  const [loginHeroImageUrl, setLoginHeroImageUrl] = useState(null);
   const [rememberMe, setRememberMe] = useState(() =>
     authStorage.readRememberMePreference(),
   );
@@ -499,72 +498,83 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center relative overflow-y-auto bg-slate-100 dark:bg-slate-950 p-0 sm:p-4 md:p-6">
+    <div className="min-h-dvh w-full flex items-stretch md:items-center justify-center relative overflow-y-auto bg-white dark:bg-slate-950 p-0 md:p-6">
       {/* Small devices (< md): Background image is the Login Hero Image updated in System Administration Settings */}
-      <div
-        className="block md:hidden fixed inset-0 pointer-events-none z-0 bg-cover bg-center transition-all duration-300"
-        style={{
-          backgroundImage: `url(${loginHeroImageUrl || backgroundImage})`,
-        }}
-      />
-      {/* Mobile contrast & readability overlay */}
-      <div className="block md:hidden fixed inset-0 pointer-events-none z-0 bg-slate-950/30 backdrop-blur-[1px]" />
+      {loginHeroImageUrl && (
+        <>
+          <div
+            className="block md:hidden fixed inset-0 pointer-events-none z-0 bg-cover bg-center transition-all duration-300"
+            style={{
+              backgroundImage: `url(${loginHeroImageUrl})`,
+            }}
+          />
+          {/* Mobile contrast & readability overlay */}
+          <div className="block md:hidden fixed inset-0 pointer-events-none z-0 bg-slate-950/30 backdrop-blur-[1px]" />
+        </>
+      )}
 
       {/* Desktop (md+): Full-device background layer with configured portal background */}
-      <div
-        className="hidden md:block fixed inset-0 pointer-events-none z-0 bg-cover bg-center transition-opacity duration-300"
-        style={{
-          backgroundImage: `url(${loginBackgroundUrl || backgroundImage})`,
-          opacity: Math.max(0, Math.min(100, Number(loginBackgroundOpacity ?? 20))) / 100,
-        }}
-      />
+      {loginBackgroundUrl && (
+        <div
+          className="hidden md:block fixed inset-0 pointer-events-none z-0 bg-cover bg-center transition-opacity duration-300"
+          style={{
+            backgroundImage: `url(${loginBackgroundUrl})`,
+            opacity: Math.max(0, Math.min(100, Number(loginBackgroundOpacity ?? 20))) / 100,
+          }}
+        />
+      )}
 
-      <div className="w-full min-h-screen sm:min-h-0 max-w-md sm:max-w-lg md:max-w-3xl lg:max-w-4xl bg-white/90 sm:bg-white/95 md:bg-white dark:bg-slate-900/90 dark:sm:bg-slate-900/95 dark:md:bg-slate-900 backdrop-blur-xl md:backdrop-blur-none rounded-none sm:rounded-3xl shadow-none sm:shadow-2xl overflow-hidden flex flex-col md:flex-row sm:max-h-[calc(100vh-1.5rem)] my-auto transition-all relative z-10 border-0 sm:border border-slate-200/60 dark:border-slate-800/60">
+      <div className="w-full min-h-dvh md:min-h-0 md:max-w-3xl lg:max-w-4xl bg-white/90 md:bg-white dark:bg-slate-900/90 dark:md:bg-slate-900 backdrop-blur-xl md:backdrop-blur-none rounded-none md:rounded-3xl shadow-none md:shadow-2xl overflow-hidden flex flex-col md:flex-row md:max-h-[calc(100vh-1.5rem)] md:my-auto transition-all relative z-10 border-0 md:border border-slate-200/60 dark:border-slate-800/60">
         {/* Left Side: Form */}
         <div
-          className="w-full md:w-1/2 p-5 sm:p-6 md:p-6 flex flex-col justify-between relative bg-transparent overflow-y-auto [scrollbar-width:thin] min-h-screen sm:min-h-0"
+          className="w-full md:w-1/2 flex-1 md:flex-none px-5 py-6 sm:px-8 sm:py-8 md:p-6 flex flex-col relative bg-transparent overflow-y-auto [scrollbar-width:thin] min-h-dvh md:min-h-0"
         >
           {/* Inner background on small devices (< md): Login Hero Image */}
-          <div
-            className="block md:hidden absolute inset-0 pointer-events-none z-0 bg-cover bg-center"
-            style={{
-              backgroundImage: `url(${loginHeroImageUrl || backgroundImage})`,
-              opacity: 0.08,
-            }}
-          />
+          {loginHeroImageUrl && (
+            <div
+              className="block md:hidden absolute inset-0 pointer-events-none z-0 bg-cover bg-center"
+              style={{
+                backgroundImage: `url(${loginHeroImageUrl})`,
+                opacity: 0.08,
+              }}
+            />
+          )}
 
           {/* Subtle inner background for desktop contrast */}
-          <div
-            className="hidden md:block absolute inset-0 pointer-events-none transition-opacity duration-300 z-0 bg-cover bg-center"
-            style={{
-              backgroundImage: `url(${loginBackgroundUrl || backgroundImage})`,
-              opacity: Math.max(0, Math.min(100, Number(loginBackgroundOpacity ?? 20))) / 100,
-            }}
-          />
+          {loginBackgroundUrl && (
+            <div
+              className="hidden md:block absolute inset-0 pointer-events-none transition-opacity duration-300 z-0 bg-cover bg-center"
+              style={{
+                backgroundImage: `url(${loginBackgroundUrl})`,
+                opacity: Math.max(0, Math.min(100, Number(loginBackgroundOpacity ?? 20))) / 100,
+              }}
+            />
+          )}
 
-          <div className="max-w-md w-full mx-auto relative z-10 my-auto flex flex-col justify-between py-1">
-            {/* Logo on top for all devices */}
-            <div className="flex justify-center mb-2.5 sm:mb-3.5">
-              <div className="bg-white/95 backdrop-blur-md px-4 sm:px-5 py-1.5 sm:py-2 rounded-full shadow-sm flex items-center gap-2.5 border border-slate-200">
+          <div className="max-w-md w-full mx-auto relative z-10 flex-1 flex flex-col justify-between md:flex-none md:my-auto md:py-1">
+            {/* Logo pinned to top on mobile/small devices */}
+            <div className="flex justify-center pt-2 pb-4 md:pt-0 md:pb-0 md:mb-3.5">
+              <div className="w-full max-w-[260px] md:w-auto md:max-w-none justify-center bg-white/95 backdrop-blur-md px-6 py-2.5 md:px-5 md:py-2 rounded-full shadow-sm flex items-center gap-2.5 border border-slate-200">
                 <img
                   src="/OMNISUITE_ICON_CLEAR.png"
                   alt="OmniSuite ERP"
-                  className="h-6 sm:h-7 w-auto object-contain"
+                  className="h-7 w-auto object-contain"
                 />
-                <span className="font-bold text-slate-900 text-base sm:text-lg tracking-tight">
+                <span className="font-bold text-slate-900 text-lg tracking-tight">
                   OmniSuite ERP
                 </span>
               </div>
             </div>
 
-            <div className="text-center mb-2.5 sm:mb-3.5">
-              <h1 className="text-2xl sm:text-3xl font-normal text-slate-900 dark:text-white tracking-tight mb-1">
-                {savedProfiles.length > 0 ? "Welcome Back" : "Welcome"}
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-medium">
-                Sign in to manage your enterprise operations.
-              </p>
-            </div>
+            <div className="my-auto w-full py-4 md:my-0 md:py-0">
+              <div className="text-center mb-3 sm:mb-4 md:mb-3.5">
+                <h1 className="text-2xl sm:text-3xl font-normal text-slate-900 dark:text-white tracking-tight mb-1">
+                  {savedProfiles.length > 0 ? "Welcome Back" : "Welcome"}
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-medium">
+                  Sign in to manage your enterprise operations.
+                </p>
+              </div>
 
             {error ? (
               <div className="mb-3 rounded-lg border border-status-error/30 bg-red-50 px-3.5 py-2 text-status-error text-xs sm:text-sm">
@@ -729,8 +739,9 @@ export default function LoginPage() {
                 </Link>
               </div>
             </form>
+            </div>
 
-            <div className="mt-3 sm:mt-4 pt-2.5 border-t border-amber-200/60 flex flex-col items-center gap-1 text-xs font-medium text-slate-600">
+            <div className="mt-auto pt-4 pb-1 md:mt-4 md:pt-2.5 md:pb-0 border-t border-amber-200/60 flex flex-col items-center gap-1 text-xs font-medium text-slate-600">
               <div>
                 Powered by{" "}
                 <a
@@ -756,28 +767,44 @@ export default function LoginPage() {
 
         {/* Right Side: Image and Glassmorphic Elements */}
         <div
-          className="hidden md:flex md:w-1/2 relative bg-slate-900 overflow-hidden flex-col justify-between p-3 sm:p-4 lg:p-5 select-none max-h-[calc(100vh-1rem)] sm:max-h-[calc(100vh-1.5rem)]"
+          className={`hidden md:flex md:w-1/2 relative overflow-hidden flex-col justify-between p-3 sm:p-4 lg:p-5 select-none max-h-[calc(100vh-1rem)] sm:max-h-[calc(100vh-1.5rem)] ${
+            loginHeroImageUrl
+              ? "bg-slate-900"
+              : "bg-white border-l border-slate-200/80 dark:border-slate-800"
+          }`}
         >
-          {/* Full-bleed hero image covering the entire right window */}
-          <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none">
-            <img
-              src={loginHeroImageUrl || backgroundImage}
-              alt="Hero Illustration"
-              className="w-full h-full object-cover object-center transition-all duration-300"
-            />
-          </div>
+          {/* Full-bleed hero image covering the entire right window (only when configured) */}
+          {loginHeroImageUrl && (
+            <>
+              <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none">
+                <img
+                  src={loginHeroImageUrl}
+                  alt="Hero Illustration"
+                  className="w-full h-full object-cover object-center transition-all duration-300"
+                />
+              </div>
 
-          {/* Subtle dimming layer for text contrast */}
-          <div className="absolute inset-0 bg-black/20 pointer-events-none z-[1]" />
+              {/* Subtle dimming layer for text contrast */}
+              <div className="absolute inset-0 bg-black/20 pointer-events-none z-[1]" />
+            </>
+          )}
 
           {/* Glassmorphic Carousel */}
           <div className="w-full flex justify-center z-10 shrink-0">
-            <div className="backdrop-blur-md bg-white/20 border border-white/30 px-3.5 py-2 rounded-xl shadow-lg flex items-center justify-between text-white w-full max-w-md">
+            <div
+              className={`backdrop-blur-md px-3.5 py-2 rounded-xl shadow-sm flex items-center justify-between w-full max-w-md border ${
+                loginHeroImageUrl
+                  ? "bg-white/20 border-white/30 text-white shadow-lg"
+                  : "bg-slate-50 border-slate-200 text-slate-800"
+              }`}
+            >
               <div className="flex-1 overflow-hidden relative h-5">
                 {CAROUSEL_MESSAGES.map((msg, idx) => (
                   <div
                     key={idx}
-                    className="absolute inset-0 w-full flex items-center font-bold transition-all duration-500 ease-in-out text-xs sm:text-sm text-white truncate"
+                    className={`absolute inset-0 w-full flex items-center font-bold transition-all duration-500 ease-in-out text-xs sm:text-sm truncate ${
+                      loginHeroImageUrl ? "text-white" : "text-slate-800"
+                    }`}
                     style={{
                       transform: `translateY(${(idx - carouselIndex) * 100}%)`,
                       opacity: idx === carouselIndex ? 1 : 0,
@@ -794,7 +821,13 @@ export default function LoginPage() {
           {/* Glassmorphic Calendar & Upcoming Events */}
           <div className="w-full flex flex-col gap-2 z-10 mt-auto shrink-0">
             {/* Calendar Strip */}
-            <div className="backdrop-blur-md bg-black/25 border border-white/20 px-3 py-1.5 rounded-2xl text-white">
+            <div
+              className={`backdrop-blur-md px-3 py-1.5 rounded-2xl border ${
+                loginHeroImageUrl
+                  ? "bg-black/25 border-white/20 text-white"
+                  : "bg-slate-50 border-slate-200 text-slate-800"
+              }`}
+            >
               <div className="flex justify-between items-center px-1">
                 {[...Array(7)].map((_, i) => {
                   const d = new Date(currentDate);
@@ -803,7 +836,13 @@ export default function LoginPage() {
                   return (
                     <div
                       key={i}
-                      className={`flex flex-col items-center px-1.5 py-0.5 rounded-lg transition-all ${isToday ? "bg-white/25 scale-105 font-black text-amber-300" : "opacity-75"}`}
+                      className={`flex flex-col items-center px-1.5 py-0.5 rounded-lg transition-all ${
+                        isToday
+                          ? loginHeroImageUrl
+                            ? "bg-white/25 scale-105 font-black text-amber-300"
+                            : "bg-amber-100 scale-105 font-black text-amber-700"
+                          : "opacity-75"
+                      }`}
                     >
                       <span className="text-[10px] font-semibold">
                         {d.toLocaleDateString("en-US", { weekday: "short" })}

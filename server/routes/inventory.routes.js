@@ -17,6 +17,7 @@ import { httpError } from "../utils/httpError.js";
 import {
   getInactiveWorkflowBehavior,
   resolveWorkflowSelection,
+  shouldAutoApproveOnSave,
 } from "../utils/workflowResolution.js";
 import {
   recordMovementTx,
@@ -3641,7 +3642,16 @@ router.post(
       const priority = body.priority || "MEDIUM";
       const requestedBy = body.requested_by || null;
       const remarks = body.remarks || null;
-      const status = body.status || "DRAFT";
+      let status = (body.status ? String(body.status).trim() : null) || "DRAFT";
+      if (status.toUpperCase() === "DRAFT") {
+        const autoApproveMr = await shouldAutoApproveOnSave({
+          companyId,
+          docRouteBase: "/inventory/material-requisitions",
+          typeSynonyms: ["MATERIAL_REQUISITION", "Material Requisition"],
+          amount: null,
+        });
+        if (autoApproveMr) status = "APPROVED";
+      }
       const createdBy = req.user?.sub ? Number(req.user.sub) : null;
       const details = Array.isArray(body.details) ? body.details : [];
 
@@ -4691,6 +4701,16 @@ router.post(
         details,
       } = req.body || {};
       const adjNo = adjustment_no || (await nextAdjustmentNo(companyId));
+      let adjStatus = status || "DRAFT";
+      if (String(adjStatus).toUpperCase() === "DRAFT") {
+        const autoApproveAdj = await shouldAutoApproveOnSave({
+          companyId,
+          docRouteBase: "/inventory/stock-adjustments",
+          typeSynonyms: ["STOCK_ADJUSTMENT", "Stock Adjustment"],
+          amount: null,
+        });
+        if (autoApproveAdj) adjStatus = "APPROVED";
+      }
       await conn.beginTransaction();
       const [hdr] = await conn.execute(
         `
@@ -4708,7 +4728,7 @@ router.post(
           adjustmentType: adjustment_type ? String(adjustment_type) : null,
           referenceDoc: reference_doc ? String(reference_doc) : null,
           reason: reason ? String(reason) : null,
-          status: status || "DRAFT",
+          status: adjStatus,
           remarks: reason ? String(reason) : null,
         },
       );
@@ -4936,6 +4956,16 @@ router.post(
         remarks,
       } = req.body || {};
       const upNo = updation_no || (await nextUpdationNo(companyId, branchId));
+      let upStatus = status || "DRAFT";
+      if (String(upStatus).toUpperCase() === "DRAFT") {
+        const autoApproveUp = await shouldAutoApproveOnSave({
+          companyId,
+          docRouteBase: "/inventory/stock-updation",
+          typeSynonyms: ["STOCK_UPDATION", "Stock Updation"],
+          amount: null,
+        });
+        if (autoApproveUp) upStatus = "APPROVED";
+      }
       await conn.beginTransaction();
       const [hdr] = await conn.execute(
         `
@@ -4951,7 +4981,7 @@ router.post(
           upNo,
           upDate: toDateOnly(updation_date || new Date().toISOString().split("T")[0]),
           reason: reason ? String(reason) : null,
-          status: status || "DRAFT",
+          status: upStatus,
           remarks: remarks || reason ? String(remarks || reason) : null,
         },
       );
@@ -5423,6 +5453,16 @@ router.post(
       } = req.body || {};
       const verNo =
         verification_no || (await nextVerificationNo(companyId, branchId));
+      let verStatus = status || "DRAFT";
+      if (String(verStatus).toUpperCase() === "DRAFT") {
+        const autoApproveVer = await shouldAutoApproveOnSave({
+          companyId,
+          docRouteBase: "/inventory/stock-verification",
+          typeSynonyms: ["STOCK_VERIFICATION", "Stock Verification"],
+          amount: null,
+        });
+        if (autoApproveVer) verStatus = "APPROVED";
+      }
       await conn.beginTransaction();
       const [hdr] = await conn.execute(
         `
@@ -5444,7 +5484,7 @@ router.post(
             : null,
           referenceDoc: reference_doc ? String(reference_doc) : null,
           reason: reason ? String(reason) : null,
-          status: status || "DRAFT",
+          status: verStatus,
           remarks:
             remarks != null
               ? String(remarks)
@@ -7264,7 +7304,22 @@ router.post(
         grn_no = await nextGRNNo(companyId, branchId, grn_type);
       }
 
-      const status = "DRAFT";
+      const autoApproveGrn = await shouldAutoApproveOnSave({
+        companyId,
+        docRouteBase:
+          String(grn_type || "").toUpperCase() === "IMPORT"
+            ? "/inventory/grn-import"
+            : "/inventory/grn-local",
+        typeSynonyms: [
+          "GOODS_RECEIPT",
+          "Goods Receipt",
+          "GRN",
+          "GOODS RECEIPT NOTE",
+          "Goods Receipt Note",
+        ],
+        amount: Number(payload.invoice_amount || 0) || null,
+      });
+      const status = autoApproveGrn ? "APPROVED" : "DRAFT";
       const importShipmentId = toNumber(payload.import_shipment_id) || null;
       let pipelineId = toNumber(payload.pipeline_id) || null;
       if (importShipmentId && !pipelineId) {
@@ -8370,8 +8425,17 @@ router.post(
       const requisitionId = toNumber(body.requisition_id) || null;
       const returnType = body.return_type || "EXCESS";
       const remarks = body.remarks || null;
-      const status =
+      let status =
         (body.status ? String(body.status).trim() : null) || "DRAFT";
+      if (status.toUpperCase() === "DRAFT") {
+        const autoApproveRts = await shouldAutoApproveOnSave({
+          companyId,
+          docRouteBase: "/inventory/return-to-stores",
+          typeSynonyms: ["RETURN_TO_STORES", "Return to Stores"],
+          amount: 0,
+        });
+        if (autoApproveRts) status = "APPROVED";
+      }
       const details = Array.isArray(body.details) ? body.details : [];
 
       await conn.beginTransaction();
@@ -8465,8 +8529,17 @@ router.put(
       const requisitionId = toNumber(body.requisition_id) || null;
       const returnType = body.return_type || "EXCESS";
       const remarks = body.remarks || null;
-      const status =
+      let status =
         (body.status ? String(body.status).trim() : null) || "DRAFT";
+      if (status.toUpperCase() === "DRAFT") {
+        const autoApproveRts = await shouldAutoApproveOnSave({
+          companyId,
+          docRouteBase: "/inventory/return-to-stores",
+          typeSynonyms: ["RETURN_TO_STORES", "Return to Stores"],
+          amount: 0,
+        });
+        if (autoApproveRts) status = "APPROVED";
+      }
       const details = Array.isArray(body.details) ? body.details : [];
 
       await conn.beginTransaction();
@@ -8747,8 +8820,17 @@ router.post(
       const rawTransferType = body.transfer_type
         ? String(body.transfer_type).trim()
         : null;
-      const status =
+      let status =
         (body.status ? String(body.status).trim() : null) || "DRAFT";
+      if (status.toUpperCase() === "DRAFT") {
+        const autoApproveTransfer = await shouldAutoApproveOnSave({
+          companyId,
+          docRouteBase: "/inventory/stock-transfers",
+          typeSynonyms: ["STOCK_TRANSFER", "Stock Transfer"],
+          amount: 0,
+        });
+        if (autoApproveTransfer) status = "APPROVED";
+      }
       const details = Array.isArray(body.details) ? body.details : [];
 
       await conn.beginTransaction();
@@ -8862,8 +8944,17 @@ router.put(
       const rawTransferType = body.transfer_type
         ? String(body.transfer_type).trim()
         : null;
-      const status =
+      let status =
         (body.status ? String(body.status).trim() : null) || "DRAFT";
+      if (status.toUpperCase() === "DRAFT") {
+        const autoApproveTransfer = await shouldAutoApproveOnSave({
+          companyId,
+          docRouteBase: "/inventory/stock-transfers",
+          typeSynonyms: ["STOCK_TRANSFER", "Stock Transfer"],
+          amount: 0,
+        });
+        if (autoApproveTransfer) status = "APPROVED";
+      }
       const details = Array.isArray(body.details) ? body.details : [];
 
       await conn.beginTransaction();

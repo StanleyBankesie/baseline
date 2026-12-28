@@ -6,6 +6,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "api/client";
+import { FileText, Save } from "lucide-react";
+import { Button } from "@/components/ui";
+import { HrFormHeader, HrSectionCard } from "../components/HrFormLayout.jsx";
 
 /**
  *  component
@@ -107,25 +110,14 @@ export default function PayslipForm() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300">
-              {isEdit ? "Edit Payslip" : "New Payslip"}
-            </h1>
-          </div>
-          <div className="flex gap-2">
-            <button onClick={() => window.history.back()} className="btn-success">
-              Back
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <form onSubmit={submit}>
-        <div className="card">
-          <div className="card-body space-y-4">
+    <div className="space-y-6 w-full">
+      <HrFormHeader
+        icon={FileText}
+        title={isEdit ? "Edit Payslip" : "New Payslip"}
+        subtitle="Manage employee payslip period, net pay, and payout status"
+      />
+      <form onSubmit={submit} className="space-y-6">
+        <HrSectionCard icon={FileText} title="Payslip Details" description="Enter pay period, employee, and net pay">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="label">Period *</label>
@@ -169,15 +161,12 @@ export default function PayslipForm() {
                 </select>
               </div>
             </div>
-            <div className="flex justify-end gap-3">
-              <button onClick={() => window.history.back()} className="btn-success">
-                Cancel
-              </button>
-              <button className="btn-success" disabled={loading}>
-                {loading ? "Saving..." : "Save"}
-              </button>
-            </div>
-          </div>
+        </HrSectionCard>
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <Button type="button" variant="secondary" size="md" onClick={() => window.history.back()} disabled={loading}>Cancel</Button>
+          <Button type="submit" variant="prominent" size="md" icon={<Save className="w-4 h-4" />} loading={loading}>
+            {loading ? "Saving..." : "Save Payslip"}
+          </Button>
         </div>
       </form>
     </div>

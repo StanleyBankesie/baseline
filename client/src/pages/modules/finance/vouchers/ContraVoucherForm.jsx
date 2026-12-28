@@ -636,26 +636,34 @@ export default function ContraVoucherForm() {
               : prev.items,
         }));
       } else if (isCV) {
-        const debitLine = mapped.find((l) => Number(l.debit || 0) > 0);
+        const debitLines = mapped.filter((l) => Number(l.debit || 0) > 0);
+        const debitLine = debitLines[0];
         const creditLine = mapped.find((l) => Number(l.credit || 0) > 0);
+        const rawMethod = rawLines.find((l) => l.payment_method)?.payment_method;
+        const rawRef =
+          rawLines.find((l) => l.cheque_number)?.cheque_number ||
+          rawLines.find((l) => l.reference_no)?.reference_no;
+        const rawChequeDate = rawLines.find((l) => l.cheque_date)?.cheque_date;
+        const rawTaxCode = rawLines.find((l) => l.tax_code_id)?.tax_code_id;
+        const loadedCvRate =
+          Number(v.exchange_rate || 0) ||
+          Number(rawLines.find((l) => Number(l.exchange_rate || 0) > 0)?.exchange_rate || 0) ||
+          1;
+        setCvExchangeRate(String(loadedCvRate));
         setCvForm((prev) => ({
           ...prev,
           toAccountId: debitLine?.accountId || "",
           fromAccountId: creditLine?.accountId || "",
-          transferMethod:
-            rawLines.find((l) => l.payment_method)?.payment_method ||
-            token("Method") ||
-            prev.transferMethod,
+          transferMethod: rawMethod || token("Method") || prev.transferMethod,
+          reference: rawRef || token("Ref") || prev.reference,
+          chequeDate: rawChequeDate ? String(rawChequeDate).slice(0, 10) : prev.chequeDate,
+          taxCodeId: rawTaxCode ? String(rawTaxCode) : prev.taxCodeId,
           items:
-            mapped.length > 0
-              ? mapped
-                  .filter(
-                    (l) =>
-                      Number(l.debit || 0) > 0 || Number(l.credit || 0) > 0,
-                  )
-                  .map((l) => ({
-                    amount: Number(l.debit || l.credit || 0),
-                  }))
+            debitLines.length > 0
+              ? debitLines.map((l) => ({
+                  description: l.description || "",
+                  amount: Number(l.debit || 0),
+                }))
               : prev.items,
         }));
       }
@@ -864,13 +872,15 @@ export default function ContraVoucherForm() {
   // Account balance state for RV and PAYV
   const [accountBalances, setAccountBalances] = useState({});
 
-  // Helper function to fetch live account balance (fast & uncached)
+  // Helper function to fetch live account balance as of voucher date (fast & uncached)
   async function fetchAccountBalance(accountId) {
     if (!accountId) return null;
     try {
+      const params = { _t: Date.now() };
+      if (voucherDate) params.asOfDate = String(voucherDate).slice(0, 10);
       const res = await api.get(`/finance/accounts/${accountId}/balance`, {
         __skipWarmCache: true,
-        params: { _t: Date.now() },
+        params,
       });
       const balance =
         res.data?.current_balance ??
@@ -2499,6 +2509,7 @@ export default function ContraVoucherForm() {
   }, [voucherTypes, voucherTypeCode]);
   useEffect(() => {
     if (!isCV) return;
+    if (readOnly || (isEdit && cvExchangeRate)) return;
     const fromCode = cvFromCurrencyCode || "";
     const toCode = cvToCurrencyCode || "";
     if (!fromCode || !toCode) {
@@ -2529,13 +2540,13 @@ export default function ContraVoucherForm() {
     if (isCV && cvForm.fromAccountId) {
       fetchAccountBalance(cvForm.fromAccountId);
     }
-  }, [isCV, cvForm.fromAccountId]);
+  }, [isCV, cvForm.fromAccountId, voucherDate]);
 
   useEffect(() => {
     if (isCV && cvForm.toAccountId) {
       fetchAccountBalance(cvForm.toAccountId);
     }
-  }, [isCV, cvForm.toAccountId]);
+  }, [isCV, cvForm.toAccountId, voucherDate]);
 
   useEffect(() => {
     if (!isRV) return;
@@ -3664,7 +3675,8 @@ export default function ContraVoucherForm() {
               </div>
 
               {(cvForm.transferMethod === "Cheque" ||
-                cvForm.transferMethod === "Bank Transfer") && (
+                cvForm.transferMethod === "Bank Transfer" ||
+                (isEdit && (cvForm.reference || cvForm.chequeDate))) && (
                 <>
                   <div className="w-full md:max-w-[85%]">
                     <label className="label">Cheque Date *</label>
@@ -3709,11 +3721,20 @@ export default function ContraVoucherForm() {
                       disabled={readOnly}
                     >
                       <option value="">Select account</option>
-                      {cvSelectableAccounts.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.name}
-                        </option>
-                      ))}
+                      {(() => {
+                        const list = [...cvSelectableAccounts];
+                        const cur = accounts.find(
+                          (a) => String(a.id) === String(cvForm.fromAccountId || ""),
+                        );
+                        if (cur && !list.some((a) => String(a.id) === String(cur.id))) {
+                          list.unshift(cur);
+                        }
+                        return list.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.name}
+                          </option>
+                        ));
+                      })()}
                     </select>
                   </div>
                   {cvForm.fromAccountId && (
@@ -3768,11 +3789,20 @@ export default function ContraVoucherForm() {
                       disabled={readOnly}
                     >
                       <option value="">Select account</option>
-                      {cvSelectableAccounts.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.name}
-                        </option>
-                      ))}
+                      {(() => {
+                        const list = [...cvSelectableAccounts];
+                        const cur = accounts.find(
+                          (a) => String(a.id) === String(cvForm.toAccountId || ""),
+                        );
+                        if (cur && !list.some((a) => String(a.id) === String(cur.id))) {
+                          list.unshift(cur);
+                        }
+                        return list.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.name}
+                          </option>
+                        ));
+                      })()}
                     </select>
                   </div>
                   {cvForm.toAccountId && (

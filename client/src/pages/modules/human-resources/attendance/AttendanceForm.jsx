@@ -7,6 +7,8 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import { Clock, X, Save } from "lucide-react";
+import { Button } from "@/components/ui";
 import { filterAndSort } from "../../../../utils/searchUtils.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
@@ -93,17 +95,24 @@ export default function AttendanceForm({ isOpen = true, onClose, onSuccess, atte
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-700/60 bg-slate-50/50 dark:bg-slate-900/50">
-          <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-            <span>⏰</span> {isEdit ? 'Edit Attendance Entry' : 'New Attendance Entry'}
-          </h2>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+              <Clock className="w-4 h-4" />
+            </div>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              {isEdit ? 'Edit Attendance Entry' : 'New Attendance Entry'}
+            </h2>
+          </div>
           <button
+            type="button"
             onClick={handleClose}
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xl font-semibold leading-none p-1 rounded-lg hover:bg-slate-200/50 dark:hover:bg-slate-700 transition-colors"
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            aria-label="Close"
           >
-            ✕
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -146,11 +155,11 @@ export default function AttendanceForm({ isOpen = true, onClose, onSuccess, atte
           </div>
 
           {/* Modal Footer */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-700/60 mt-6">
-            <button type="button" onClick={handleClose} className="btn-secondary text-sm">Cancel</button>
-            <button className="btn-primary px-6 text-sm" type="submit" disabled={loading}>
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800 mt-6">
+            <Button type="button" variant="secondary" size="md" onClick={handleClose} disabled={loading}>Cancel</Button>
+            <Button type="submit" variant="prominent" size="md" icon={<Save className="w-4 h-4" />} loading={loading}>
               {loading ? 'Saving...' : 'Save Entry'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

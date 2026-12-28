@@ -8,6 +8,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { Guard } from "../../../../hooks/usePermissions.jsx";
+import { ShieldCheck, Save } from "lucide-react";
+import { Button } from "@/components/ui";
+import { HrFormHeader, HrSectionCard } from "../components/HrFormLayout.jsx";
 
 /**
  *  component
@@ -107,14 +110,15 @@ export default function TaxConfigForm() {
 
   return (
     <Guard moduleKey="human-resources">
-      <div className="p-4 space-y-4">
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-bold">{isEdit ? 'Edit Statutory Configuration' : 'New Statutory Configuration'}</h1>
-          <button onClick={() => window.history.back()} className="btn-secondary">Back</button>
-        </div>
+      <div className="space-y-6 w-full">
+        <HrFormHeader
+          icon={ShieldCheck}
+          title={isEdit ? 'Edit Statutory Configuration' : 'New Statutory Configuration'}
+          subtitle="Configure income tax brackets, social security, and provident fund contributions"
+        />
 
         <form onSubmit={submit} className="space-y-6">
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm space-y-6">
+          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-6">
             <h2 className="text-lg font-semibold border-b pb-2">Basic Information</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
@@ -159,7 +163,7 @@ export default function TaxConfigForm() {
           </div>
 
           {form.tax_type === 'INCOME_TAX' && (
-            <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm space-y-6">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-6">
               <h2 className="text-lg font-semibold border-b pb-2 text-brand">Income Tax Bracket Setup</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
@@ -210,7 +214,7 @@ export default function TaxConfigForm() {
           )}
 
           {(form.tax_type === 'SOCIAL_SECURITY' || form.tax_type === 'PROVIDENCE_FUND' || form.tax_type === 'PROVIDENT_FUND') && (
-            <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm space-y-6">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-6">
               <h2 className="text-lg font-semibold border-b pb-2 text-brand">Fund Contribution Setup</h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
@@ -273,7 +277,7 @@ export default function TaxConfigForm() {
             </div>
           )}
           {form.tax_type === 'INCOME_TAX' && (
-            <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm space-y-4">
+            <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-4">
               <h2 className="text-lg font-semibold border-b pb-2">Taxable Salary Components</h2>
               <div className="space-y-2">
                 <label className="inline-flex items-center gap-2">
@@ -347,11 +351,11 @@ export default function TaxConfigForm() {
             </div>
           )}
 
-          <div className="flex justify-end gap-3 pt-4">
-            <button onClick={() => window.history.back()} className="btn-secondary">Cancel</button>
-            <button className="btn-primary px-8" disabled={loading}>
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <Button type="button" variant="secondary" size="md" onClick={() => window.history.back()} disabled={loading}>Cancel</Button>
+            <Button type="submit" variant="prominent" size="md" icon={<Save className="w-4 h-4" />} loading={loading}>
               {loading ? 'Saving...' : 'Save Configuration'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

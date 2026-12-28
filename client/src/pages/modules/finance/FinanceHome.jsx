@@ -142,7 +142,7 @@ export const financeSections = [
       { title: "Journal Report", path: "/finance/reports/journals", description: "Journal entries by range", icon: "📒" , actions: [
           <ActionButton key="view" label="View" path="/finance/reports/journals" type="outline" featureKey="finance:journals" action="view" />,
         ], },
-      { title: "Bank Reconciliation Detailed", path: "/finance/reports/bank-reconciliation-transactions", description: "Reconciled vs Unreconciled transactions", icon: "🏦" , actions: [
+      { title: "Bank Reconciliation Report", path: "/finance/reports/bank-reconciliation-transactions", description: "Reconciled vs Unreconciled transactions", icon: "🏦" , actions: [
           <ActionButton key="view" label="View" path="/finance/reports/bank-reconciliation-transactions" type="outline" featureKey="finance:bank-reconciliation-transactions" action="view" />,
         ], },
       { title: "Bank Reconciliations Summary", path: "/finance/reports/bank-reconciliations", description: "Summary of completed reconciliations", icon: "📄" , actions: [
@@ -180,6 +180,12 @@ export const financeSections = [
         ], },
       { title: "Budget vs. Actual Report", path: "/finance/reports/budget-vs-actual", description: "General Ledger & Cost Center budget variance analysis", icon: "📈" , actions: [
           <ActionButton key="view" label="View" path="/finance/reports/budget-vs-actual" type="outline" featureKey="finance:budget-vs-actual" action="view" />,
+        ], },
+      { title: "Petty Cash Report", path: "/finance/reports/petty-cash", description: "Imprest inflow and disbursement outflow statement by period", icon: "💵" , actions: [
+          <ActionButton key="view" label="View" path="/finance/reports/petty-cash" type="outline" featureKey="finance:petty-cash" action="view" />,
+        ], },
+      { title: "Tax and Deductions Report", path: "/finance/reports/tax-and-deductions", description: "Filter tax codes and deductions by period with summary totals", icon: "🧾" , actions: [
+          <ActionButton key="view" label="View" path="/finance/reports/tax-and-deductions" type="outline" featureKey="finance:reports" action="view" />,
         ], },
     ],
   },

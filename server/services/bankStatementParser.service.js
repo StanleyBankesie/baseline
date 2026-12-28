@@ -811,7 +811,7 @@ export function parseLinesToTransactions(allLines, options = {}) {
  * - Reports live page-by-page progress via onPageDone(doneCount, totalCount, pageNum)
  */
 async function ocrScannedPages(filePath, scannedPageNums, options = {}) {
-  const { ocrLanguage = DEFAULT_OCR_LANGUAGE, onPageDone = null } = options;
+  const { ocrLanguage = DEFAULT_OCR_LANGUAGE, onPageDone = null, password = "" } = options;
   const results = {}; // pageNum -> { lines: [], confidence: number, engine: string }
   if (!scannedPageNums.length) return results;
 
@@ -896,12 +896,12 @@ async function ocrScannedPages(filePath, scannedPageNums, options = {}) {
       let pngBuf = null;
       try {
         const dataUrl = await page.evaluate(
-          async (b64, pNum, libPath, workerPath) => {
+          async (b64, pNum, libPath, workerPath, pwd) => {
             try {
               const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
               const pdfjs = await import(/* webpackIgnore: true */ "file:///" + libPath.replace(/\\/g, "/"));
               pdfjs.GlobalWorkerOptions.workerSrc = "file:///" + workerPath.replace(/\\/g, "/");
-              const doc = await pdfjs.getDocument({ data: bytes }).promise;
+              const doc = await pdfjs.getDocument({ data: bytes, password: pwd || undefined }).promise;
               const pdfPage = await doc.getPage(pNum);
               const viewport = pdfPage.getViewport({ scale: 2.0 });
               const canvas = document.getElementById("c");
@@ -918,6 +918,7 @@ async function ocrScannedPages(filePath, scannedPageNums, options = {}) {
           pageNum,
           pdfjsPath,
           pdfjsWorkerPath,
+          password || "",
         );
         if (dataUrl) {
           pngBuf = Buffer.from(dataUrl.split(",")[1], "base64");
@@ -1015,14 +1016,35 @@ export async function extractBankStatementPdf(filePath, options = {}) {
   } catch (err) {
     const name = String(err?.name || "");
     const msg = String(err?.message || "");
-    if (name === "PasswordException" || /password/i.test(msg)) {
-      const e = new Error("PDF is password-protected. Please provide the PDF password to process it.");
-      e.code = "PDF_PASSWORD_REQUIRED";
+    const isPasswordErr = name === "PasswordException" || /password/i.test(msg);
+
+    // Some bank PDFs have owner-only print/copy restrictions with an empty user password
+    if (isPasswordErr && !password) {
+      try {
+        pdfDoc = await pdfjs.getDocument({
+          data: new Uint8Array(fs.readFileSync(filePath)),
+          password: "",
+          useSystemFonts: true,
+          disableFontFace: true,
+        }).promise;
+      } catch (emptyPwdErr) {
+        const e = new Error("PDF is password-protected. Please provide the PDF password to process it.");
+        e.code = "PDF_PASSWORD_REQUIRED";
+        throw e;
+      }
+    } else if (isPasswordErr) {
+      const e = new Error(
+        err?.code === 2 || /incorrect/i.test(msg)
+          ? "Incorrect PDF password. Please check the password and try again."
+          : "PDF is password-protected. Please provide the PDF password to process it.",
+      );
+      e.code = err?.code === 2 || /incorrect/i.test(msg) ? "PDF_INCORRECT_PASSWORD" : "PDF_PASSWORD_REQUIRED";
+      throw e;
+    } else {
+      const e = new Error(`Corrupted or unreadable PDF document: ${msg}`);
+      e.code = "PDF_CORRUPTED";
       throw e;
     }
-    const e = new Error(`Corrupted or unreadable PDF document: ${msg}`);
-    e.code = "PDF_CORRUPTED";
-    throw e;
   }
 
   const pageCount = Number(pdfDoc.numPages || 0);
@@ -1067,6 +1089,7 @@ export async function extractBankStatementPdf(filePath, options = {}) {
     }
     const ocrResults = await ocrScannedPages(filePath, scannedPages, {
       ocrLanguage: resolvedOcrLang,
+      password,
       onPageDone: async (done, total, pNum) => {
         if (onProgress) {
           const pct = Math.min(79, Math.round(35 + (done / total) * 44));

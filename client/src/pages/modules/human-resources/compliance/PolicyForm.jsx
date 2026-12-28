@@ -8,6 +8,9 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { Guard } from "../../../../hooks/usePermissions.jsx";
+import { Shield, HeartPulse, Save } from "lucide-react";
+import { Button } from "@/components/ui";
+import { HrFormHeader, HrSectionCard } from "../components/HrFormLayout.jsx";
 
 /**
  *  component
@@ -124,28 +127,22 @@ export default function PolicyForm() {
 
   return (
     <Guard moduleKey="human-resources">
-      <div className="p-4 space-y-4">
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-bold">
-            {isEdit ? "Edit Policy" : "New Policy"}
-          </h1>
-          <div className="flex gap-2">
-            <Link
-              to="/human-resources/medical-policies/new"
-              className="btn-primary"
-            >
-              Medical Policy Form
+      <div className="space-y-6 w-full">
+        <HrFormHeader
+          icon={Shield}
+          title={isEdit ? "Edit Policy" : "New Policy"}
+          subtitle="Publish HR compliance policies and attach official policy documents"
+          actions={
+            <Link to="/human-resources/medical-policies/new">
+              <Button type="button" variant="secondary" size="md" icon={<HeartPulse className="w-4 h-4" />}>
+                Medical Policy Form
+              </Button>
             </Link>
-            <button onClick={() => window.history.back()} className="btn-secondary">
-              Back
-            </button>
-          </div>
-        </div>
-
-        <form
-          onSubmit={submit}
-          className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm space-y-6"
-        >
+          }
+        />
+        <form onSubmit={submit} className="space-y-6">
+          <HrSectionCard icon={Shield} title="Policy Information" description="Define policy title, content, and supporting attachment">
+            <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <input type="hidden" name="code" value={form.code} readOnly />
             <div>
@@ -208,13 +205,13 @@ export default function PolicyForm() {
             )}
           </div>
 
-          <div className="flex justify-end gap-3 pt-4">
-            <button onClick={() => window.history.back()} className="btn-secondary">
-              Cancel
-            </button>
-            <button className="btn-primary" disabled={loading || uploadingFile}>
+            </div>
+          </HrSectionCard>
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <Button type="button" variant="secondary" size="md" onClick={() => window.history.back()} disabled={loading || uploadingFile}>Cancel</Button>
+            <Button type="submit" variant="prominent" size="md" icon={<Save className="w-4 h-4" />} loading={loading || uploadingFile}>
               {loading || uploadingFile ? "Saving..." : "Save Policy"}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

@@ -11,6 +11,18 @@ import { api } from "api/client";
 import { useUoms } from "@/hooks/useUoms";
 import UnitConversionModal from "@/components/UnitConversionModal";
 import { filterByPrefix } from "@/utils/searchUtils.js";
+import {
+  ArrowLeft,
+  PackagePlus,
+  ClipboardList,
+  Package,
+  Plus,
+  Trash2,
+  Calculator,
+  Save,
+  CheckCircle2,
+  X,
+} from "lucide-react";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
@@ -432,147 +444,175 @@ export default function StockUpdationForm({
 
   const formContent = (
     <>
-      <div className="card border-0 shadow-none">
-        <div
-          className={`card-header bg-brand text-white ${isModal ? "" : "rounded-t-lg"}`}
-        >
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                {isNew
-                  ? "New Stock Updation"
-                  : isView
-                    ? "View Stock Updation"
-                    : "Edit Stock Updation"}
-              </h1>
-              <p className="text-sm mt-1">Update stock levels</p>
-            </div>
-            <div className="flex gap-2">
-              {!isModal && (
-                <button onClick={() => window.history.back()} className="btn-success bg-green-600 text-white hover:bg-green-700 px-6 py-2 rounded shadow-sm font-medium"
-                >
-                  ← Back to List
-                </button>
-              )}
-              {isModal && (
-                <button
-                  type="button"
-                  onClick={() => onClose && onClose()}
-                  className="text-white hover:text-slate-200 text-2xl"
-                >
-                  ×
-                </button>
-              )}
-            </div>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3">
+          {!isModal && (
+            <button
+              type="button"
+              onClick={() => window.history.back()}
+              className="btn btn-secondary inline-flex items-center gap-1.5"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back
+            </button>
+          )}
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
+              <PackagePlus className="w-6 h-6 text-brand-900 dark:text-brand-400" />
+              {isNew
+                ? "New Stock Updation"
+                : isView
+                  ? "View Stock Updation"
+                  : "Edit Stock Updation"}
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Update stock levels
+            </p>
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span
+            className={`badge ${
+              formData.status === "DRAFT"
+                ? "badge-neutral"
+                : "badge-success"
+            }`}
+          >
+            {formData.status}
+          </span>
+          {isModal && (
+            <button
+              type="button"
+              onClick={() => onClose && onClose()}
+              className="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              aria-label="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
+      </div>
 
-        <div className="card-body p-6">
-          <form onSubmit={handleSubmit} className="space-y-8">
-            {loading && <div className="text-sm">Loading...</div>}
-            {error && (
-              <div className="p-4 bg-red-50 text-red-600 rounded-md border border-red-200">
-                {error}
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {loading && (
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-3 text-sm text-slate-500 dark:text-slate-400">
+            Loading...
+          </div>
+        )}
+        {error && (
+          <div className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-5 py-3 text-sm text-rose-700 dark:text-rose-300">
+            {error}
+          </div>
+        )}
+
+        <fieldset disabled={isView} className="space-y-6">
+          {/* Updation Information */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+                <ClipboardList className="w-4 h-4" />
               </div>
-            )}
-
-            <fieldset disabled={isView} className="space-y-8">
-              {/* UI for Updation usually doesn't need type selection as it's always additions */}
-
-              {/* Adjustment Information */}
               <div>
-                <h3 className="text-lg font-semibold text-slate-800 mb-4 border-b pb-2">
-                  📋 Updation Information
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div>
-                    <label className="label">
-                      Date <span className="text-red-500">*</span>
-                    </label>
-                    <AntDateTimeInput
-                      type="date"
-                      className="input"
-                      value={formData.updationDate}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          updationDate: e.target.value,
-                        })
-                      }
-                      required
-                    
-                      disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
-                    />
-                  </div>
-                  <div>
-                    <label className="label">Warehouse</label>
-                    <select required
-                      className="input"
-                      value={formData.warehouseId}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          warehouseId: e.target.value,
-                        })
-                      }
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Updation Information
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Date, warehouse, reference, and reason for stock updation
+                </p>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div>
+                  <label className="label">
+                    Date <span className="text-rose-500">*</span>
+                  </label>
+                  <AntDateTimeInput
+                    type="date"
+                    className="input w-full"
+                    value={formData.updationDate}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        updationDate: e.target.value,
+                      })
+                    }
+                    required
+                    disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
+                  />
+                </div>
+                <div>
+                  <label className="label">
+                    Warehouse <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    required
+                    className="input w-full"
+                    value={formData.warehouseId}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        warehouseId: e.target.value,
+                      })
+                    }
+                  >
+                    <option value="">-- Select Warehouse --</option>
+                    {warehouses.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.warehouse_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="label">Updation No</label>
+                  <input
+                    type="text"
+                    className="input w-full bg-slate-50 dark:bg-slate-800/60"
+                    value={formData.updationNo || "NEW"}
+                    readOnly
+                  />
+                </div>
+                <div>
+                  <label className="label">Reference (Optional)</label>
+                  <input
+                    type="text"
+                    className="input w-full"
+                    placeholder="e.g., Opening Balance, Correction"
+                    value={formData.remarks || ""}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        remarks: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+                <div>
+                  <label className="label">Status</label>
+                  <div className="mt-2">
+                    <span
+                      className={`badge ${
+                        formData.status === "DRAFT"
+                          ? "badge-neutral"
+                          : "badge-success"
+                      }`}
                     >
-                      <option value="">-- Select Warehouse --</option>
-                      {warehouses.map((w) => (
-                        <option key={w.id} value={w.id}>
-                          {w.warehouse_name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="label">Updation No</label>
-                    <input
-                      type="text"
-                      className="input bg-white dark:bg-slate-900"
-                      value={formData.updationNo || "NEW"}
-                      readOnly
-                    />
-                  </div>
-                  <div>
-                    <label className="label">Reference (Optional)</label>
-                    <input
-                      type="text"
-                      className="input"
-                      placeholder="e.g., Opening Balance, Correction"
-                      value={formData.remarks || ""}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          remarks: e.target.value,
-                        })
-                      }
-                    />
-                  </div>
-                  <div>
-                    <label className="label">Status</label>
-                    <div className="mt-2">
-                      <span
-                        className={`px-3 py-1 rounded-full text-xs font-bold ${
-                          formData.status === "DRAFT"
-                            ? "bg-slate-200 text-slate-700"
-                            : "bg-green-100 text-green-700"
-                        }`}
-                      >
-                        {formData.status}
-                      </span>
-                    </div>
+                      {formData.status}
+                    </span>
                   </div>
                 </div>
               </div>
 
               {/* Reason */}
-              <div>
+              <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800">
                 <label className="label">
-                  Reason <span className="text-red-500">*</span>
+                  Reason <span className="text-rose-500">*</span>
                 </label>
                 <textarea
-                  className="input w-96"
-                  rows="4"
+                  className="input w-full"
+                  rows="3"
                   placeholder="Provide detailed reason for this stock updation..."
                   value={formData.reason}
                   onChange={(e) =>
@@ -580,7 +620,7 @@ export default function StockUpdationForm({
                   }
                   required
                 ></textarea>
-                <div className="flex flex-wrap gap-2 mt-2">
+                <div className="flex flex-wrap gap-2 mt-2.5">
                   {[
                     "Physical count variance",
                     "Damaged goods",
@@ -594,10 +634,10 @@ export default function StockUpdationForm({
                       key={r}
                       type="button"
                       onClick={() => selectReason(r)}
-                      className={`px-3 py-1 rounded-full text-xs border ${
+                      className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
                         formData.reason === r
-                          ? "bg-brand-500 text-white border-brand-500"
-                          : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
+                          ? "bg-brand-600 text-white border-brand-600"
+                          : "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700"
                       }`}
                     >
                       {r}
@@ -605,343 +645,376 @@ export default function StockUpdationForm({
                   ))}
                 </div>
               </div>
+            </div>
+          </div>
 
-              {/* Items Table */}
-              <div>
-                <div className="flex justify-between items-center mb-4 border-b pb-2">
-                  <h3 className="text-lg font-semibold text-slate-800">
-                    📦 Items
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={addItem}
-                    className="btn-primary text-sm px-3 py-1 rounded bg-brand-600 text-white hover:bg-brand-700"
-                  >
-                    + Add Item
-                  </button>
+          {/* Items Table */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap justify-between items-center gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+                  <Package className="w-4 h-4" />
                 </div>
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Items
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Add items and quantities to update in inventory
+                  </p>
+                </div>
+              </div>
+              {!isView && (
+                <button
+                  type="button"
+                  onClick={addItem}
+                  className="btn btn-primary text-sm inline-flex items-center gap-1.5"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Item
+                </button>
+              )}
+            </div>
 
-                <div className="overflow-x-auto">
-                  <table className="table w-full text-sm text-left">
-                    <thead className="bg-slate-100 text-slate-700 uppercase font-bold">
-                      <tr>
-                        <th className="w-1/2 min-w-[280px] p-3">Item</th>
-                        <th className="w-24 min-w-[90px] p-3 text-center text-blue-600">
-                          Available Qty
-                        </th>
-                        <th className="w-28 min-w-[110px] p-3">Qty to Add</th>
-                        <th className="w-20 min-w-[80px] p-3">UOM</th>
-                        <th className="w-28 min-w-[100px] p-3">Unit Cost</th>
-                        <th className="w-28 min-w-[100px] p-3">Total Value</th>
-                        <th className="w-48 min-w-[200px] p-3">Remarks</th>
-                        <th className="w-16 p-3"></th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200">
-                      {items.map((item) => {
-                        const totalValue =
-                          Number(item.qty || 0) * Number(item.unitCost || 0);
-                        const itemQuery = itemQueries[item.id] || "";
-                        const searchResults = itemQuery.trim()
-                          ? filterByPrefix(availableItems, {
-                              query: itemQuery,
-                              searchFields: [
-                                "item_code",
-                                "item_name",
-                                "barcode",
-                              ],
-                            })
-                          : [];
+            <div className="overflow-x-auto">
+              <table className="table w-full text-sm text-left">
+                <thead>
+                  <tr>
+                    <th className="w-1/2 min-w-[280px]">Item</th>
+                    <th className="w-24 min-w-[90px] text-center text-sky-600 dark:text-sky-400">
+                      Available Qty
+                    </th>
+                    <th className="w-28 min-w-[110px]">Qty to Add</th>
+                    <th className="w-20 min-w-[80px]">UOM</th>
+                    <th className="w-28 min-w-[100px]">Unit Cost</th>
+                    <th className="w-28 min-w-[100px]">Total Value</th>
+                    <th className="w-48 min-w-[200px]">Remarks</th>
+                    <th className="w-16"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {items.map((item) => {
+                    const totalValue =
+                      Number(item.qty || 0) * Number(item.unitCost || 0);
+                    const itemQuery = itemQueries[item.id] || "";
+                    const searchResults = itemQuery.trim()
+                      ? filterByPrefix(availableItems, {
+                          query: itemQuery,
+                          searchFields: [
+                            "item_code",
+                            "item_name",
+                            "barcode",
+                          ],
+                        })
+                      : [];
 
-                        return (
-                          <tr key={item.id} className="hover:bg-slate-50">
-                            <td className="p-2">
-                              <div className="relative">
-                                <input
-                                  id={`su-item-search-${item.id}`} autoComplete="off"
-                                  className="input text-sm py-1 w-full"
-                                  placeholder="Scan barcode or type item name"
-                                  value={itemQueries[item.id] || ""}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setItemQueries((prev) => ({
-                                      ...prev,
-                                      [item.id]: val,
-                                    }));
-                                    if (item.item_id) {
-                                      updateItem(item.id, "item_id", "");
-                                    }
-                                  }}
-                                  onKeyDown={(e) => {
-                                    if (e.key === "Enter") {
-                                      e.preventDefault();
-                                      const query = (
-                                        itemQueries[item.id] || ""
-                                      ).trim();
-                                      if (!query || !searchResults.length)
-                                        return;
-                                      updateItem(
-                                        item.id,
-                                        "item_id",
-                                        String(searchResults[0].id),
-                                      );
-                                      setItemQueries((prev) => ({
-                                        ...prev,
-                                        [item.id]: searchResults[0].item_name,
-                                      }));
-                                    }
-                                  }}
-                                />
-                                {searchResults.length && !item.item_id ? (
-                                  (() => {
-                                    const el = document.getElementById(`su-item-search-${item.id}`);
-                                    const r = el ? el.getBoundingClientRect() : { bottom: 0, left: 0, width: 0 };
-                                    return (
-                                      <div
-                                        className="bg-white border border-slate-200 rounded-lg shadow-lg max-h-48 overflow-auto"
-                                        style={{ position: 'fixed', top: `${r.bottom + 4}px`, left: `${r.left}px`, width: `${r.width}px`, zIndex: 9999 }}
-                                      >
-                                        {searchResults.map((o) => (
-                                          <button
-                                            type="button"
-                                            key={o.id}
-                                            className="block w-full text-left px-3 py-2 hover:bg-slate-50 text-xs"
-                                            onClick={() => {
-                                              updateItem(
-                                                item.id,
-                                                "item_id",
-                                                String(o.id),
-                                              );
-                                              setItemQueries((prev) => ({
-                                                ...prev,
-                                                [item.id]: o.item_name,
-                                              }));
-                                            }}
-                                          >
-                                            {o.item_code} - {o.item_name}
-                                          </button>
-                                        ))}
-                                      </div>
-                                    );
-                                  })()
-                                ) : null}
-                              </div>
-                            </td>
-                            <td className="p-2 text-center">
-                              <span className="font-mono font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded border border-blue-200">
-                                {Number(
-                                  item.currentStock || 0,
-                                ).toLocaleString()}
-                              </span>
-                            </td>
-                            <td className="p-2">
-                              <input
-                                type="number"
-                                className="input text-sm py-1 font-semibold"
-                                value={item.qty}
-                                onChange={(e) =>
-                                  updateItem(item.id, "qty", e.target.value)
+                    return (
+                      <tr
+                        key={item.id}
+                        className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                      >
+                        <td className="p-2">
+                          <div className="relative">
+                            <input
+                              id={`su-item-search-${item.id}`}
+                              autoComplete="off"
+                              className="input text-sm py-1.5 w-full"
+                              placeholder="Scan barcode or type item name"
+                              value={itemQueries[item.id] || ""}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setItemQueries((prev) => ({
+                                  ...prev,
+                                  [item.id]: val,
+                                }));
+                                if (item.item_id) {
+                                  updateItem(item.id, "item_id", "");
                                 }
-                                required
-                              />
-                            </td>
-                            <td className="p-2">
-                              <select
-                                className="input text-sm py-1"
-                                value={item.uom}
-                                onChange={(e) =>
-                                  updateItem(item.id, "uom", e.target.value)
-                                }
-                              >
-                                {uomsLoading ? (
-                                  <option>Loading...</option>
-                                ) : (
-                                  uoms.map((u) => (
-                                    <option key={u.id} value={u.uom_code}>
-                                      {u.uom_code}
-                                    </option>
-                                  ))
-                                )}
-                              </select>
-                            </td>
-                            <td className="p-2">
-                              <input
-                                type="number"
-                                className="input text-sm py-1"
-                                value={item.unitCost}
-                                onChange={(e) =>
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  const query = (
+                                    itemQueries[item.id] || ""
+                                  ).trim();
+                                  if (!query || !searchResults.length)
+                                    return;
                                   updateItem(
                                     item.id,
-                                    "unitCost",
-                                    e.target.value,
-                                  )
+                                    "item_id",
+                                    String(searchResults[0].id),
+                                  );
+                                  setItemQueries((prev) => ({
+                                    ...prev,
+                                    [item.id]: searchResults[0].item_name,
+                                  }));
                                 }
-                              />
-                            </td>
-                            <td className="p-2 font-medium">
-                              {totalValue.toFixed(2)}
-                            </td>
-                            <td className="p-2">
-                              <input
-                                type="text"
-                                className="input text-sm py-1"
-                                placeholder="Optional"
-                                value={item.remarks}
-                                onChange={(e) =>
-                                  updateItem(item.id, "remarks", e.target.value)
-                                }
-                              />
-                            </td>
-                            <td className="p-2 text-center">
-                              <button
-                                type="button"
-                                onClick={() => removeItem(item.id)}
-                                className="text-red-500 hover:text-red-700"
-                              >
-                                🗑️
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                      {items.length === 0 && (
-                        <tr>
-                          <td
-                            className="p-8 text-center text-slate-500"
-                            colSpan="7"
-                          >
-                            No items added. Click "Add Item" to begin.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Summary */}
-              <div className="bg-slate-50 p-4 rounded-lg border border-slate-200">
-                <h4 className="font-bold text-slate-700 mb-2">
-                  🧮 Impact Summary
-                </h4>
-                <div className="flex gap-8 text-sm">
-                  <div>
-                    Total Items:{" "}
-                    <span className="font-bold text-brand-700">
-                      {items.length}
-                    </span>
-                  </div>
-                  <div>
-                    Total Items Count:{" "}
-                    <span className="font-bold text-brand-700">
-                      {items.reduce((acc, i) => acc + Number(i.qty || 0), 0)}
-                    </span>
-                  </div>
-                  <div>
-                    Total Value:{" "}
-                    <span className="font-bold text-brand-700">
-                      {items
-                        .reduce(
-                          (acc, i) =>
-                            acc + Number(i.qty || 0) * Number(i.unitCost || 0),
-                          0,
-                        )
-                        .toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </fieldset>
-
-            <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() =>
-                  isModal ? onClose() : navigate("/inventory/stock-updation")
-                }
-                className="btn-light bg-slate-500 text-white hover:bg-slate-600 px-4 py-2 rounded"
-              >
-                Cancel
-              </button>
-              {!isView ? (
-                <>
-                  <button
-                    type="submit"
-                    className="btn-success bg-green-600 text-white hover:bg-green-700 px-4 py-2 rounded shadow-sm font-medium"
-                  >
-                    {saving ? "Saving..." : "Save"}
-                  </button>
-                  {((!isWfActive && !checkingWf) || id !== "new") &&
-                    (formData.status === "DRAFT" ||
-                      formData.status === "RETURNED") && (
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          try {
-                            setSaving(true);
-                            let currentId = id;
-                            // If new, we must save first
-                            const mapPayload = () => ({
-                              updation_no: isNew ? undefined : formData.updationNo,
-                              updation_date: formData.updationDate,
-                              warehouse_id: formData.warehouseId
-                                ? Number(formData.warehouseId)
-                                : null,
-                              reason: formData.reason,
-                              status: formData.status,
-                              remarks: formData.remarks || null,
-                              details: items
-                                .filter((i) => i.item_id)
-                                .map((r) => ({
-                                  item_id: Number(r.item_id),
-                                  qty: Number(r.qty || 0),
-                                  uom: r.uom || "PCS",
-                                  unit_cost: Number(r.unitCost || 0),
-                                  current_stock: Number(r.currentStock || 0),
-                                  remarks: r.remarks || null,
-                                })),
-                            });
-                            if (isNew) {
-                              const saveRes = await api.post(
-                                "/inventory/stock-updation",
-                                mapPayload(),
-                              );
-                              currentId = saveRes.data?.id;
-                            } else {
-                              await api.put(`/inventory/stock-updation/${id}`, mapPayload());
+                              }}
+                            />
+                            {searchResults.length && !item.item_id ? (
+                              (() => {
+                                const el = document.getElementById(`su-item-search-${item.id}`);
+                                const r = el ? el.getBoundingClientRect() : { bottom: 0, left: 0, width: 0 };
+                                return (
+                                  <div
+                                    className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg max-h-48 overflow-auto"
+                                    style={{ position: 'fixed', top: `${r.bottom + 4}px`, left: `${r.left}px`, width: `${r.width}px`, zIndex: 9999 }}
+                                  >
+                                    {searchResults.map((o) => (
+                                      <button
+                                        type="button"
+                                        key={o.id}
+                                        className="block w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs"
+                                        onClick={() => {
+                                          updateItem(
+                                            item.id,
+                                            "item_id",
+                                            String(o.id),
+                                          );
+                                          setItemQueries((prev) => ({
+                                            ...prev,
+                                            [item.id]: o.item_name,
+                                          }));
+                                        }}
+                                      >
+                                        {o.item_code} - {o.item_name}
+                                      </button>
+                                    ))}
+                                  </div>
+                                );
+                              })()
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="p-2 text-center">
+                          <span className="font-mono font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 px-2.5 py-1 rounded-md border border-sky-200 dark:border-sky-800/70">
+                            {Number(
+                              item.currentStock || 0,
+                            ).toLocaleString()}
+                          </span>
+                        </td>
+                        <td className="p-2">
+                          <input
+                            type="number"
+                            className="input text-sm py-1.5 font-semibold"
+                            value={item.qty}
+                            onChange={(e) =>
+                              updateItem(item.id, "qty", e.target.value)
                             }
-
-                            if (!currentId)
-                              throw new Error("Could not resolve document ID");
-
-                            await api.post(
-                              `/inventory/stock-updation/${currentId}/submit`,
-                            );
-                            toast.success("Stock updation confirmed and approved");
-                            if (isModal) onClose && onClose(true);
-                            else navigate("/inventory/stock-updation");
-                          } catch (e) {
-                            console.error("Confirm Updation error:", e);
-                            setError(
-                              e?.response?.data?.message ||
-                                e?.message ||
-                                "Confirmation failed",
-                            );
-                          } finally {
-                            setSaving(false);
-                          }
-                        }}
-                        className="btn-primary bg-indigo-600 text-white hover:bg-indigo-700 px-4 py-2 rounded shadow-sm font-medium"
+                            required
+                          />
+                        </td>
+                        <td className="p-2">
+                          <select
+                            className="input text-sm py-1.5"
+                            value={item.uom}
+                            onChange={(e) =>
+                              updateItem(item.id, "uom", e.target.value)
+                            }
+                          >
+                            {uomsLoading ? (
+                              <option>Loading...</option>
+                            ) : (
+                              uoms.map((u) => (
+                                <option key={u.id} value={u.uom_code}>
+                                  {u.uom_code}
+                                </option>
+                              ))
+                            )}
+                          </select>
+                        </td>
+                        <td className="p-2">
+                          <input
+                            type="number"
+                            className="input text-sm py-1.5"
+                            value={item.unitCost}
+                            onChange={(e) =>
+                              updateItem(
+                                item.id,
+                                "unitCost",
+                                e.target.value,
+                              )
+                            }
+                          />
+                        </td>
+                        <td className="p-2 font-medium text-slate-800 dark:text-slate-200">
+                          {totalValue.toFixed(2)}
+                        </td>
+                        <td className="p-2">
+                          <input
+                            type="text"
+                            className="input text-sm py-1.5"
+                            placeholder="Optional"
+                            value={item.remarks}
+                            onChange={(e) =>
+                              updateItem(item.id, "remarks", e.target.value)
+                            }
+                          />
+                        </td>
+                        <td className="p-2 text-center">
+                          <button
+                            type="button"
+                            onClick={() => removeItem(item.id)}
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
+                            title="Remove item"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {items.length === 0 && (
+                    <tr>
+                      <td
+                        className="p-8 text-center text-slate-500 dark:text-slate-400"
+                        colSpan="8"
                       >
-                        {saving ? "Confirming..." : "Confirm Updation"}
-                      </button>
-                    )}
-                </>
-              ) : null}
+                        No items added. Click "Add Item" to begin.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
-          </form>
+          </div>
+
+          {/* Summary */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+                <Calculator className="w-4 h-4" />
+              </div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Impact Summary
+              </h2>
+            </div>
+            <div className="p-6 flex flex-wrap gap-8 text-sm">
+              <div>
+                <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400 block">
+                  Total Items
+                </span>
+                <span className="font-bold text-lg text-slate-900 dark:text-slate-100 font-mono">
+                  {items.length}
+                </span>
+              </div>
+              <div>
+                <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400 block">
+                  Total Items Count
+                </span>
+                <span className="font-bold text-lg text-brand-700 dark:text-brand-400 font-mono">
+                  {items.reduce((acc, i) => acc + Number(i.qty || 0), 0)}
+                </span>
+              </div>
+              <div>
+                <span className="text-xs uppercase font-semibold text-slate-500 dark:text-slate-400 block">
+                  Total Value
+                </span>
+                <span className="font-bold text-lg text-brand-700 dark:text-brand-400 font-mono">
+                  {items
+                    .reduce(
+                      (acc, i) =>
+                        acc + Number(i.qty || 0) * Number(i.unitCost || 0),
+                      0,
+                    )
+                    .toFixed(2)}
+                </span>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <div className="border-t border-slate-200 dark:border-slate-800 pt-5 flex flex-wrap justify-end gap-3">
+          <button
+            type="button"
+            onClick={() =>
+              isModal ? onClose() : navigate("/inventory/stock-updation")
+            }
+            className="btn btn-secondary"
+          >
+            Cancel
+          </button>
+          {!isView ? (
+            <>
+              <button
+                type="submit"
+                disabled={saving}
+                className="btn btn-success inline-flex items-center gap-2"
+              >
+                <Save className="w-4 h-4" />
+                {saving ? "Saving..." : "Save"}
+              </button>
+              {((!isWfActive && !checkingWf) || id !== "new") &&
+                (formData.status === "DRAFT" ||
+                  formData.status === "RETURNED") && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={async () => {
+                      try {
+                        setSaving(true);
+                        let currentId = id;
+                        // If new, we must save first
+                        const mapPayload = () => ({
+                          updation_no: isNew ? undefined : formData.updationNo,
+                          updation_date: formData.updationDate,
+                          warehouse_id: formData.warehouseId
+                            ? Number(formData.warehouseId)
+                            : null,
+                          reason: formData.reason,
+                          status: formData.status,
+                          remarks: formData.remarks || null,
+                          details: items
+                            .filter((i) => i.item_id)
+                            .map((r) => ({
+                              item_id: Number(r.item_id),
+                              qty: Number(r.qty || 0),
+                              uom: r.uom || "PCS",
+                              unit_cost: Number(r.unitCost || 0),
+                              current_stock: Number(r.currentStock || 0),
+                              remarks: r.remarks || null,
+                            })),
+                        });
+                        if (isNew) {
+                          const saveRes = await api.post(
+                            "/inventory/stock-updation",
+                            mapPayload(),
+                          );
+                          currentId = saveRes.data?.id;
+                        } else {
+                          await api.put(`/inventory/stock-updation/${id}`, mapPayload());
+                        }
+
+                        if (!currentId)
+                          throw new Error("Could not resolve document ID");
+
+                        await api.post(
+                          `/inventory/stock-updation/${currentId}/submit`,
+                        );
+                        toast.success("Stock updation confirmed and approved");
+                        if (isModal) onClose && onClose(true);
+                        else navigate("/inventory/stock-updation");
+                      } catch (e) {
+                        console.error("Confirm Updation error:", e);
+                        setError(
+                          e?.response?.data?.message ||
+                            e?.message ||
+                            "Confirmation failed",
+                        );
+                      } finally {
+                        setSaving(false);
+                      }
+                    }}
+                    className="btn btn-primary inline-flex items-center gap-2"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    {saving ? "Confirming..." : "Confirm Updation"}
+                  </button>
+                )}
+            </>
+          ) : null}
         </div>
-      </div>
+      </form>
       <UnitConversionModal
         open={convModal.open}
         onClose={() =>
@@ -970,7 +1043,7 @@ export default function StockUpdationForm({
   if (isModal) {
     return (
       <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-        <div className="bg-white rounded-xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-y-auto relative animate-in fade-in zoom-in duration-200">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-y-auto relative p-6 space-y-6 animate-in fade-in zoom-in duration-200">
           {formContent}
         </div>
       </div>

@@ -1142,37 +1142,32 @@ export default function GRNImportForm() {
   return (
     <div className="space-y-6">
       {/* Tier 1: Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
           <button
             type="button"
             onClick={() => window.history.back()}
-            className="btn btn-secondary btn-icon"
+            className="btn btn-secondary inline-flex items-center gap-1.5"
             title="Back to List"
           >
-            <ArrowLeft size={18} />
+            <ArrowLeft className="w-4 h-4" />
+            Back
           </button>
           <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 leading-tight">
-              {isNew
-                ? "New GRN (Import)"
-                : isView
-                  ? "View GRN (Import)"
-                  : "Edit GRN (Import)"}
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
+              <Ship className="w-6 h-6 text-brand-900 dark:text-brand-400" />
+              <span>
+                {isNew
+                  ? "New GRN (Import)"
+                  : isView
+                    ? "View GRN (Import)"
+                    : "Edit GRN (Import)"}
+              </span>
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
               Goods receipt note for import purchases and pipeline shipments
             </p>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => window.history.back()}
-            className="btn btn-secondary"
-          >
-            Back to List
-          </button>
         </div>
       </div>
 

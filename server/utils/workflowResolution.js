@@ -151,12 +151,43 @@ export async function resolveWorkflowSelection({
 
 /**
  * Gets the behavior to fall back on if no active workflow is resolved.
+ * When a workflow is inactive (is_active = 0) or no workflow is configured at all,
+ * always default to AUTO_APPROVE so documents are not stuck waiting for approval.
  * @param {Object|null} workflow - The inactive workflow, if any.
- * @returns {string|null} The fallback behavior, e.g. "AUTO_APPROVE".
+ * @returns {string} The fallback behavior ("AUTO_APPROVE").
  */
 export function getInactiveWorkflowBehavior(workflow) {
-  // Define fallback logic when no valid active workflow is configured
-  if (!workflow) return null;
-  const behavior = String(workflow.default_behavior || "").trim().toUpperCase();
-  return behavior || "AUTO_APPROVE";
+  // Always auto-approve when a workflow is inactive or not configured
+  return "AUTO_APPROVE";
+}
+
+/**
+ * Checks whether a document should be automatically approved upon creation/save.
+ * Returns true whenever there is NO active workflow configured for the document
+ * (either the workflow is inactive / unchecked, or no workflow has been created).
+ * @param {Object} params
+ * @param {number} params.companyId
+ * @param {string|null} [params.docRouteBase]
+ * @param {string[]} [params.typeSynonyms]
+ * @param {number|string|null} [params.amount]
+ * @returns {Promise<boolean>}
+ */
+export async function shouldAutoApproveOnSave({
+  companyId,
+  docRouteBase = null,
+  typeSynonyms = [],
+  amount = null,
+}) {
+  if (!companyId) return false;
+  try {
+    const { activeWorkflow } = await resolveWorkflowSelection({
+      companyId,
+      docRouteBase,
+      typeSynonyms,
+      amount,
+    });
+    return !activeWorkflow;
+  } catch {
+    return false;
+  }
 }

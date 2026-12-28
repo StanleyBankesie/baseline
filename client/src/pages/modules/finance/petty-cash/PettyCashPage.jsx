@@ -62,6 +62,7 @@ export default function PettyCashPage() {
   const { user } = useAuth();
   const [showEmployeeModal, setShowEmployeeModal] = useState(false);
   const [employeeSearch, setEmployeeSearch] = useState("");
+  const [loadingEmployees, setLoadingEmployees] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get("tab") || "ledger";
 
@@ -149,7 +150,9 @@ export default function PettyCashPage() {
   }, [employees, employeeSearch]);
 
   const handleSelectEmployee = (emp) => {
-    const name = `${emp.first_name || ""} ${emp.last_name || ""}`.trim() || emp.full_name || "";
+    const name =
+      `${emp.first_name || ""} ${emp.last_name || ""}`.trim() ||
+      String(emp.full_name || "").replace(/\s+/g, " ").trim();
     setDisburseForm((prev) => ({
       ...prev,
       recipient_name: name,
@@ -159,16 +162,25 @@ export default function PettyCashPage() {
     setEmployeeSearch("");
   };
 
-  const disbursementCount = useMemo(() => {
-    return transactions.filter((t) => t.transaction_type === "DISBURSEMENT").length;
-  }, [transactions]);
-
-  const avgDisbursement = useMemo(() => {
-    const disbursements = transactions.filter((t) => t.transaction_type === "DISBURSEMENT");
-    if (!disbursements.length) return 0;
-    const total = disbursements.reduce((sum, t) => sum + Number(t.credit || t.amount || 0), 0);
-    return total / disbursements.length;
-  }, [transactions]);
+  const fetchEmployees = useCallback(async () => {
+    setLoadingEmployees(true);
+    try {
+      const empRes = await api
+        .get("/hr/employees?status=ACTIVE")
+        .catch(() => api.get("/hr/employees"))
+        .catch(() => ({ data: { items: [] } }));
+      const empItems =
+        empRes.data?.items ||
+        empRes.data?.data ||
+        empRes.data?.employees ||
+        (Array.isArray(empRes.data) ? empRes.data : []);
+      setEmployees(empItems);
+    } catch (err) {
+      console.error("Failed loading employees:", err);
+    } finally {
+      setLoadingEmployees(false);
+    }
+  }, []);
 
   const aggregateStats = useMemo(() => {
     if (!accounts || accounts.length === 0) {
@@ -208,6 +220,63 @@ export default function PettyCashPage() {
     );
   }, [accounts, selectedAccountId, activeAccount]);
 
+  const pettyCashInsights = useMemo(() => {
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth();
+
+    const activeDisbursements = transactions.filter(
+      (t) => t.transaction_type === "DISBURSEMENT" && t.status !== "REVERSED",
+    );
+    const completedDisbursements = activeDisbursements.filter(
+      (t) => t.status === "COMPLETED",
+    );
+
+    const monthlyItems = activeDisbursements.filter((t) => {
+      if (!t.transaction_date) return false;
+      const d = new Date(t.transaction_date);
+      return d.getFullYear() === curYear && d.getMonth() === curMonth;
+    });
+    const monthlySpend = monthlyItems.reduce(
+      (sum, t) => sum + Number(t.credit || t.amount || 0),
+      0,
+    );
+
+    const completedTotal = completedDisbursements.reduce(
+      (sum, t) => sum + Number(t.credit || t.amount || 0),
+      0,
+    );
+    const avgCompleted = completedDisbursements.length
+      ? completedTotal / completedDisbursements.length
+      : 0;
+
+    const totalFloat = Math.max(
+      aggregateStats.available + aggregateStats.disbursed,
+      aggregateStats.funding,
+      0,
+    );
+    const utilizationPct =
+      totalFloat > 0
+        ? Math.min(100, (aggregateStats.disbursed / totalFloat) * 100)
+        : 0;
+
+    const pendingCount = Number(aggregateStats.pending || 0);
+    const complianceRate =
+      activeDisbursements.length > 0
+        ? Math.round((completedDisbursements.length / activeDisbursements.length) * 100)
+        : 100;
+
+    return {
+      totalFloat,
+      utilizationPct,
+      monthlySpend,
+      monthlyCount: monthlyItems.length,
+      avgCompleted,
+      pendingCount,
+      complianceRate,
+    };
+  }, [transactions, aggregateStats]);
+
   // Sync tab with URL
   useEffect(() => {
     const t = searchParams.get("tab");
@@ -229,7 +298,7 @@ export default function PettyCashPage() {
           api.get("/finance/expense-accounts").catch(() => api.get("/finance/accounts?nature=EXPENSE")),
           api.get("/projects/projects").catch(() => ({ data: [] })),
           api.get("/finance/cost-centers").catch(() => ({ data: [] })),
-          api.get("/hr/employees?active=true").catch(() => ({ data: [] })),
+          api.get("/hr/employees?status=ACTIVE").catch(() => api.get("/hr/employees")).catch(() => ({ data: { items: [] } })),
           api.get("/admin/departments").catch(() => ({ data: [] })),
         ]);
 
@@ -283,7 +352,11 @@ export default function PettyCashPage() {
         }
         setDepartments(uniqueDepts);
 
-        const empItems = empRes.data?.data || empRes.data?.employees || (Array.isArray(empRes.data) ? empRes.data : []);
+        const empItems =
+          empRes.data?.items ||
+          empRes.data?.data ||
+          empRes.data?.employees ||
+          (Array.isArray(empRes.data) ? empRes.data : []);
         setEmployees(empItems);
       } catch (err) {
         console.error("Failed loading options:", err);
@@ -716,17 +789,25 @@ export default function PettyCashPage() {
             </div>
           </div>
 
-          {/* Card 2: Disbursed Out */}
+          {/* Card 2: Float Utilization */}
           <div className="card p-6 min-h-[140px] flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
             <div>
               <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Disbursed Out
+                Float Utilization
               </p>
               <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
-                {formatMoney(aggregateStats.disbursed)}
+                {pettyCashInsights.utilizationPct.toFixed(1)}%
               </p>
-              <span className="text-xs text-slate-500 dark:text-slate-400 block mt-1">
-                Automated Journal Vouchers
+              <span
+                className={`text-xs font-medium block mt-1 ${
+                  pettyCashInsights.utilizationPct >= 85
+                    ? "text-rose-600"
+                    : pettyCashInsights.utilizationPct >= 65
+                      ? "text-amber-600"
+                      : "text-slate-500 dark:text-slate-400"
+                }`}
+              >
+                {formatMoney(aggregateStats.disbursed)} of {formatMoney(pettyCashInsights.totalFloat)} Used
               </span>
             </div>
             <div className="p-3 rounded-full bg-brand-900 dark:bg-brand-700 text-white shadow-sm">
@@ -734,39 +815,65 @@ export default function PettyCashPage() {
             </div>
           </div>
 
-          {/* Card 3: Total Disbursements (Count) */}
+          {/* Card 3: Monthly Cash Velocity */}
           <div className="card p-6 min-h-[140px] flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
             <div>
               <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Total Disbursements
+                Monthly Outflow
               </p>
               <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
-                {disbursementCount} {disbursementCount === 1 ? "Voucher" : "Vouchers"}
+                {formatMoney(pettyCashInsights.monthlySpend)}
               </p>
               <span className="text-xs text-slate-500 dark:text-slate-400 block mt-1">
-                Disbursement Entries
-              </span>
-            </div>
-            <div className="p-3 rounded-full bg-amber-500 text-white shadow-sm">
-              <Receipt size={20} className="stroke-[2.5]" />
-            </div>
-          </div>
-
-          {/* Card 4: Average Disbursement */}
-          <div className="card p-6 min-h-[140px] flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm">
-            <div>
-              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Avg. Disbursement
-              </p>
-              <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
-                {formatMoney(avgDisbursement)}
-              </p>
-              <span className="text-xs text-slate-500 dark:text-slate-400 block mt-1">
-                Per Transaction
+                {pettyCashInsights.monthlyCount > 0
+                  ? `${pettyCashInsights.monthlyCount} ${pettyCashInsights.monthlyCount === 1 ? "Voucher" : "Vouchers"} • Avg ${formatMoney(pettyCashInsights.avgCompleted)}`
+                  : "No Spend This Month"}
               </span>
             </div>
             <div className="p-3 rounded-full bg-sky-600 dark:bg-sky-500 text-white shadow-sm">
               <TrendingUp size={20} className="stroke-[2.5]" />
+            </div>
+          </div>
+
+          {/* Card 4: Dual-Control Governance */}
+          <div
+            className={`card p-6 min-h-[140px] flex items-center justify-between bg-white dark:bg-slate-900 border rounded-2xl shadow-sm transition-colors ${
+              pettyCashInsights.pendingCount > 0
+                ? "border-amber-300 dark:border-amber-900/60"
+                : "border-slate-200 dark:border-slate-800"
+            }`}
+          >
+            <div>
+              <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                Sign-off Compliance
+              </p>
+              <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
+                {pettyCashInsights.pendingCount > 0
+                  ? `${pettyCashInsights.pendingCount} Pending`
+                  : `${pettyCashInsights.complianceRate}% Verified`}
+              </p>
+              <span
+                className={`text-xs font-medium block mt-1 ${
+                  pettyCashInsights.pendingCount > 0
+                    ? "text-amber-600"
+                    : "text-emerald-600"
+                }`}
+              >
+                {pettyCashInsights.pendingCount > 0
+                  ? "Awaiting Dual Sign-off"
+                  : "All Vouchers Dual-Authorized"}
+              </span>
+            </div>
+            <div
+              className={`p-3 rounded-full text-white shadow-sm ${
+                pettyCashInsights.pendingCount > 0 ? "bg-amber-500" : "bg-indigo-600"
+              }`}
+            >
+              {pettyCashInsights.pendingCount > 0 ? (
+                <Clock size={20} className="stroke-[2.5]" />
+              ) : (
+                <ShieldCheck size={20} className="stroke-[2.5]" />
+              )}
             </div>
           </div>
         </div>
@@ -1085,8 +1192,8 @@ export default function PettyCashPage() {
                 </select>
               </div>
 
-              {/* Row 1: Transaction Date & Recipient */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Row 1: Transaction Date, Recipient & Department */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="label">Transaction Date *</label>
                   <AntDateTimeInput
@@ -1103,7 +1210,10 @@ export default function PettyCashPage() {
                     <label className="label mb-0">Recipient *</label>
                     <button
                       type="button"
-                      onClick={() => setShowEmployeeModal(true)}
+                      onClick={() => {
+                        setShowEmployeeModal(true);
+                        if (employees.length === 0) fetchEmployees();
+                      }}
                       className="text-xs text-brand-600 dark:text-brand-400 hover:text-brand-800 font-semibold hover:underline inline-flex items-center gap-1"
                     >
                       <Users size={12} /> Select from Employees
@@ -1118,29 +1228,28 @@ export default function PettyCashPage() {
                     className="input"
                   />
                 </div>
+
+                <div>
+                  <label className="label">Department</label>
+                  <select
+                    value={disburseForm.department}
+                    onChange={(e) => setDisburseForm({ ...disburseForm, department: e.target.value })}
+                    className="input"
+                  >
+                    <option value="">-- Select Department --</option>
+                    {departments.map((d) => (
+                      <option key={d.id} value={d.name}>
+                        {d.name}
+                      </option>
+                    ))}
+                    {disburseForm.department && !departments.some((d) => d.name === disburseForm.department) && (
+                      <option value={disburseForm.department}>{disburseForm.department}</option>
+                    )}
+                  </select>
+                </div>
               </div>
 
-              {/* Row 2: Department (Expense Account auto-hidden & preset via Finance Setup) */}
-              <div>
-                <label className="label">Department</label>
-                <select
-                  value={disburseForm.department}
-                  onChange={(e) => setDisburseForm({ ...disburseForm, department: e.target.value })}
-                  className="input"
-                >
-                  <option value="">-- Select Department --</option>
-                  {departments.map((d) => (
-                    <option key={d.id} value={d.name}>
-                      {d.name}
-                    </option>
-                  ))}
-                  {disburseForm.department && !departments.some((d) => d.name === disburseForm.department) && (
-                    <option value={disburseForm.department}>{disburseForm.department}</option>
-                  )}
-                </select>
-              </div>
-
-              {/* Row 3: Amount, Project & Cost Centre */}
+              {/* Row 2: Amount, Project & Cost Centre */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="label">Disbursement Amount (GH₵) *</label>
@@ -1207,190 +1316,127 @@ export default function PettyCashPage() {
                 />
               </div>
 
-              {/* Row 5: Mandatory Dual Sign-Off Station (Type Full Name to Agree) */}
-              <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-700">
-                  <div className="flex items-center gap-2">
-                    <UserCheck size={18} className="text-brand-900 dark:text-brand-400" />
-                    <div>
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider block">
-                        Mandatory Dual Agreement & Confirmation
-                      </span>
-                      <span className="text-[11px] text-slate-500">
-                        Both custodian and recipient must type their full name to confirm agreement to the transaction.
-                      </span>
-                    </div>
+              {/* Row 4: Dual Sign-off Confirmation */}
+              <div className="pt-5 border-t border-slate-200 dark:border-slate-800 space-y-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      Dual Sign-off
+                    </h3>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Both custodian and recipient enter their full name to confirm physical cash handover.
+                    </p>
                   </div>
-                  {((disburseForm.handover_confirmed || disburseForm.custodian_name?.trim()) &&
-                    (disburseForm.recipient_confirmed || disburseForm.recipient_confirm_name?.trim())) ? (
-                    <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 inline-flex items-center gap-1.5 shadow-2xs">
-                      <CheckCircle2 size={13} className="text-emerald-600" /> Dual Sign-off Complete • Ready to Post
-                    </span>
-                  ) : (
-                    <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 inline-flex items-center gap-1.5">
-                      <Clock size={13} className="text-amber-600" /> Full Name Agreement Required
-                    </span>
-                  )}
+                  {disburseForm.custodian_name?.trim().length >= 2 &&
+                    disburseForm.recipient_confirm_name?.trim().length >= 2 && (
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                        <CheckCircle2 size={14} /> Ready to post
+                      </span>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* 1. Custodian / Staff Handover Card */}
-                  <div className="rounded-xl border transition-all p-4 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 shadow-2xs">
-                    {disburseForm.handover_confirmed && disburseForm.custodian_name?.trim() ? (
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
-                            <CheckCircle2 size={18} />
-                          </div>
-                          <div>
-                            <span className="text-xs font-bold text-emerald-900 dark:text-emerald-200 block">
-                              Custodian Handover Signed
-                            </span>
-                            <span className="text-[11px] text-emerald-700 dark:text-emerald-400 block">
-                              Signed by <strong>{disburseForm.custodian_name}</strong> • Cash Handed Over
-                            </span>
-                          </div>
-                        </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label htmlFor="custodian_sign_name" className="label mb-0">
+                        Custodian / Staff Handover *
+                      </label>
+                      {(user?.full_name || user?.username) && !disburseForm.custodian_name?.trim() && (
                         <button
                           type="button"
-                          onClick={() => setDisburseForm({ ...disburseForm, handover_confirmed: false })}
-                          className="text-xs text-slate-400 hover:text-rose-600 font-medium underline px-2 py-1"
+                          onClick={() =>
+                            setDisburseForm({
+                              ...disburseForm,
+                              custodian_name: user?.full_name || user?.username || "",
+                              handover_confirmed: true,
+                            })
+                          }
+                          className="text-xs text-brand-600 dark:text-brand-400 hover:text-brand-800 font-semibold hover:underline"
                         >
-                          Change
+                          Use {user?.full_name || user?.username}
                         </button>
-                      </div>
-                    ) : (
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                            <FileSignature size={14} className="text-brand-900 dark:text-brand-400" />
-                            Custodian / Staff Handover *
-                          </label>
-                          <span className="text-[10px] font-semibold text-amber-600 uppercase tracking-wider">
-                            Type Name to Sign
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-500">
-                          Type your full name to certify physical release of funds:
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            value={disburseForm.custodian_name}
-                            onChange={(e) => setDisburseForm({ ...disburseForm, custodian_name: e.target.value })}
-                            placeholder={user?.full_name || user?.username ? `e.g. ${user?.full_name || user?.username}` : "Type custodian full name..."}
-                            className="form-input text-xs flex-1 py-1.5 px-3 rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800"
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" && disburseForm.custodian_name.trim().length >= 2) {
-                                e.preventDefault();
-                                setDisburseForm({ ...disburseForm, handover_confirmed: true });
-                              }
-                            }}
-                          />
-                          <button
-                            type="button"
-                            disabled={!disburseForm.custodian_name?.trim()}
-                            onClick={() => {
-                              if (disburseForm.custodian_name.trim().length >= 2) {
-                                setDisburseForm({ ...disburseForm, handover_confirmed: true });
-                              } else {
-                                toast.error("Please enter your full name (at least 2 characters).");
-                              }
-                            }}
-                            className="btn btn-primary text-xs shrink-0 py-1.5 px-3 disabled:opacity-40"
-                          >
-                            Sign
-                          </button>
-                        </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
+                    <div className="relative">
+                      <input
+                        id="custodian_sign_name"
+                        type="text"
+                        value={disburseForm.custodian_name}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDisburseForm({
+                            ...disburseForm,
+                            custodian_name: val,
+                            handover_confirmed: val.trim().length >= 2,
+                          });
+                        }}
+                        placeholder={
+                          user?.full_name || user?.username
+                            ? `e.g. ${user?.full_name || user?.username}`
+                            : "Full name of custodian releasing cash"
+                        }
+                        className="input pr-9"
+                      />
+                      {disburseForm.custodian_name?.trim().length >= 2 && (
+                        <CheckCircle2
+                          size={16}
+                          aria-label="Custodian signed"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-600 dark:text-emerald-400 pointer-events-none"
+                        />
+                      )}
+                    </div>
                   </div>
 
-                  {/* 2. Recipient Confirmation Card */}
-                  <div className="rounded-xl border transition-all p-4 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 shadow-2xs">
-                    {disburseForm.recipient_confirmed && disburseForm.recipient_confirm_name?.trim() ? (
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
-                            <CheckCircle2 size={18} />
-                          </div>
-                          <div>
-                            <span className="text-xs font-bold text-emerald-900 dark:text-emerald-200 block">
-                              Recipient Receipt Confirmed
-                            </span>
-                            <span className="text-[11px] text-emerald-700 dark:text-emerald-400 block">
-                              Confirmed by <strong>{disburseForm.recipient_confirm_name}</strong> • Funds Received
-                            </span>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setDisburseForm({ ...disburseForm, recipient_confirmed: false })}
-                          className="text-xs text-slate-400 hover:text-rose-600 font-medium underline px-2 py-1"
-                        >
-                          Change
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                            <BadgeCheck size={14} className="text-brand-900 dark:text-brand-400" />
-                            Recipient Confirmation *
-                          </label>
-                          <span className="text-[10px] font-semibold text-amber-600 uppercase tracking-wider">
-                            Type Name to Confirm
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-500">
-                          Recipient must type their full name to confirm physical receipt of cash:
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            value={disburseForm.recipient_confirm_name}
-                            onChange={(e) => setDisburseForm({ ...disburseForm, recipient_confirm_name: e.target.value })}
-                            placeholder={disburseForm.recipient_name ? `e.g. ${disburseForm.recipient_name}` : "Type recipient full name..."}
-                            className="form-input text-xs flex-1 py-1.5 px-3 rounded-lg border-slate-300 dark:border-slate-700 dark:bg-slate-800"
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter" && disburseForm.recipient_confirm_name.trim().length >= 2) {
-                                e.preventDefault();
-                                setDisburseForm({ ...disburseForm, recipient_confirmed: true });
-                              }
-                            }}
-                          />
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label htmlFor="recipient_sign_name" className="label mb-0">
+                        Recipient Confirmation *
+                      </label>
+                      {disburseForm.recipient_name?.trim() &&
+                        disburseForm.recipient_confirm_name?.trim() !== disburseForm.recipient_name.trim() && (
                           <button
                             type="button"
-                            disabled={!disburseForm.recipient_confirm_name?.trim()}
-                            onClick={() => {
-                              if (disburseForm.recipient_confirm_name.trim().length >= 2) {
-                                setDisburseForm({ ...disburseForm, recipient_confirmed: true });
-                              } else {
-                                toast.error("Please enter recipient full name (at least 2 characters).");
-                              }
-                            }}
-                            className="btn btn-primary text-xs shrink-0 py-1.5 px-3 disabled:opacity-40"
-                          >
-                            Confirm
-                          </button>
-                        </div>
-                        {disburseForm.recipient_name && !disburseForm.recipient_confirm_name && (
-                          <button
-                            type="button"
-                            onClick={() => {
+                            onClick={() =>
                               setDisburseForm({
                                 ...disburseForm,
-                                recipient_confirm_name: disburseForm.recipient_name,
+                                recipient_confirm_name: disburseForm.recipient_name.trim(),
                                 recipient_confirmed: true,
-                              });
-                            }}
-                            className="text-[11px] text-brand-900 dark:text-brand-400 hover:underline flex items-center gap-1 font-semibold"
+                              })
+                            }
+                            className="text-xs text-brand-600 dark:text-brand-400 hover:text-brand-800 font-semibold hover:underline"
                           >
-                            <span>Type as "{disburseForm.recipient_name}"</span>
+                            Use {disburseForm.recipient_name.trim()}
                           </button>
                         )}
-                      </div>
-                    )}
+                    </div>
+                    <div className="relative">
+                      <input
+                        id="recipient_sign_name"
+                        type="text"
+                        value={disburseForm.recipient_confirm_name}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDisburseForm({
+                            ...disburseForm,
+                            recipient_confirm_name: val,
+                            recipient_confirmed: val.trim().length >= 2,
+                          });
+                        }}
+                        placeholder={
+                          disburseForm.recipient_name?.trim()
+                            ? `e.g. ${disburseForm.recipient_name.trim()}`
+                            : "Full name of recipient receiving cash"
+                        }
+                        className="input pr-9"
+                      />
+                      {disburseForm.recipient_confirm_name?.trim().length >= 2 && (
+                        <CheckCircle2
+                          size={16}
+                          aria-label="Recipient confirmed"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-600 dark:text-emerald-400 pointer-events-none"
+                        />
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -2099,26 +2145,27 @@ export default function PettyCashPage() {
       )}
     
       {/* ───────────────────────────────────────────────────────────── */}
-      {/* EMPLOYEE PICKER MODAL (hr_employees)                          */}
+      {/* EMPLOYEE PICKER MODAL                                         */}
       {/* ───────────────────────────────────────────────────────────── */}
       {showEmployeeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 max-w-xl w-full p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                <Users size={18} className="text-brand-900 dark:text-brand-400" /> Select Employee (hr_employees)
+                <Users size={18} className="text-brand-900 dark:text-brand-400" /> Select Employee
               </h3>
               <button
                 type="button"
                 onClick={() => setShowEmployeeModal(false)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg"
+                aria-label="Close employee picker"
               >
                 <X size={18} />
               </button>
             </div>
 
             <div className="relative">
-              <Search size={14} className="absolute left-3 top-3 text-slate-400" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
               <input
                 type="text"
                 value={employeeSearch}
@@ -2130,13 +2177,21 @@ export default function PettyCashPage() {
             </div>
 
             <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl">
-              {filteredEmployees.length === 0 ? (
+              {loadingEmployees ? (
                 <div className="text-center py-8 text-xs text-slate-400">
-                  No matching employees found in hr_employees.
+                  <RefreshCw size={16} className="animate-spin mx-auto mb-2 text-brand-700" />
+                  Loading employees...
+                </div>
+              ) : filteredEmployees.length === 0 ? (
+                <div className="text-center py-8 text-xs text-slate-400">
+                  No matching employees found in Employee database
                 </div>
               ) : (
                 filteredEmployees.map((emp) => {
-                  const name = `${emp.first_name || ""} ${emp.last_name || ""}`.trim() || emp.full_name || "Employee";
+                  const name =
+                    `${emp.first_name || ""} ${emp.last_name || ""}`.trim() ||
+                    String(emp.full_name || "").replace(/\s+/g, " ").trim() ||
+                    "Employee";
                   return (
                     <div
                       key={emp.id}

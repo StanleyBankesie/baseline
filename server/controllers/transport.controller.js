@@ -6,7 +6,11 @@ import { query, pool } from "../db/pool.js";
 import { httpError } from "../utils/httpError.js";
 import { createPostedSalesVoucherForInvoiceTx } from "../routes/sales.route.js";
 import { toNumber } from "../utils/dbUtils.js";
-import { resolveWorkflowSelection, getInactiveWorkflowBehavior } from "../utils/workflowResolution.js";
+import {
+  resolveWorkflowSelection,
+  getInactiveWorkflowBehavior,
+  shouldAutoApproveOnSave,
+} from "../utils/workflowResolution.js";
 import { getIO } from "../utils/socket.js";
 import { sendDocumentForwardNotification } from "../utils/documentNotification.js";
 
@@ -1257,8 +1261,16 @@ export const createBilling = async (req, res, next) => {
     const { companyId, branchIdStr } = req.scope;
     const branchId = toNumber(branchIdStr) || 1;
     const { invoice_no, invoice_date, customer_id, total_amount, items, trip_id } = req.body;
+    const autoApproveTrans = await shouldAutoApproveOnSave({
+      companyId,
+      docRouteBase: "/transport/billing",
+      typeSynonyms: ["TRANSPORT_BILLING", "Transport Billing", "TRANSPORT BILLING"],
+      amount: Number(total_amount || 0),
+    });
     const result = await query(
-      "INSERT INTO trans_invoices (company_id, branch_id, invoice_no, invoice_date, customer_id, total_amount, trip_id) VALUES (:companyId, :branchId, :invoice_no, :invoice_date, :customer_id, :total_amount, :trip_id)",
+      autoApproveTrans
+        ? "INSERT INTO trans_invoices (company_id, branch_id, invoice_no, invoice_date, customer_id, total_amount, trip_id, status) VALUES (:companyId, :branchId, :invoice_no, :invoice_date, :customer_id, :total_amount, :trip_id, 'APPROVED')"
+        : "INSERT INTO trans_invoices (company_id, branch_id, invoice_no, invoice_date, customer_id, total_amount, trip_id) VALUES (:companyId, :branchId, :invoice_no, :invoice_date, :customer_id, :total_amount, :trip_id)",
       { companyId, branchId, invoice_no: invoice_no || 'INV-TEMP', invoice_date: invoice_date || new Date(), customer_id: customer_id || 0, total_amount: total_amount || 0, trip_id: trip_id || null }
     );
     const invoiceId = result.insertId;

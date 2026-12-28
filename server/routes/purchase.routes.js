@@ -94,6 +94,7 @@ import { isMailerConfigured, sendMail } from "../utils/mailer.js";
 import {
   getInactiveWorkflowBehavior,
   resolveWorkflowSelection,
+  shouldAutoApproveOnSave,
 } from "../utils/workflowResolution.js";
 
 // Initialize Router
@@ -158,13 +159,22 @@ async function hasColumn(tableName, columnName) {
 
 // ---- Database Migration / Schema Checking Utilities ----
 
-// Ensure supplier type column exists in pur_suppliers table
+// Ensure supplier type column exists and is wide enough in pur_suppliers table
+let supplierTypeColumnChecked = false;
 async function ensureSupplierTypeColumn() {
+  if (supplierTypeColumnChecked) return;
   if (!(await hasColumn("pur_suppliers", "supplier_type"))) {
     await pool.query(
-      "ALTER TABLE pur_suppliers ADD COLUMN supplier_type VARCHAR(10) NOT NULL DEFAULT 'LOCAL'",
+      "ALTER TABLE pur_suppliers ADD COLUMN supplier_type VARCHAR(100) NOT NULL DEFAULT 'LOCAL'",
     );
+  } else {
+    await pool
+      .query(
+        "ALTER TABLE pur_suppliers MODIFY COLUMN supplier_type VARCHAR(100) NOT NULL DEFAULT 'LOCAL'",
+      )
+      .catch(() => null);
   }
+  supplierTypeColumnChecked = true;
 }
 
 async function ensureSupplierCurrencyColumn() {
@@ -2671,6 +2681,135 @@ async function ensurePurSetupDueDaysColumn() {
     );
   }
 }
+
+async function ensureSupplierTypesTable() {
+  await query(`
+    CREATE TABLE IF NOT EXISTS pur_supplier_types (
+      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+      company_id BIGINT UNSIGNED NOT NULL,
+      name VARCHAR(100) NOT NULL,
+      code VARCHAR(50) NULL,
+      description VARCHAR(255) NULL,
+      is_active TINYINT(1) NOT NULL DEFAULT 1,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      UNIQUE KEY uq_pur_supplier_types_company_name (company_id, name)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+}
+
+async function seedDefaultSupplierTypes(companyId) {
+  const rows = await query(
+    `SELECT COUNT(*) AS c FROM pur_supplier_types WHERE company_id = :companyId`,
+    { companyId },
+  ).catch(() => [{ c: 0 }]);
+  if (Number(rows?.[0]?.c || 0) === 0) {
+    await query(
+      `INSERT IGNORE INTO pur_supplier_types (company_id, name, code, description, is_active) VALUES
+       (:companyId, 'LOCAL', 'LOCAL', 'Local Supplier', 1),
+       (:companyId, 'IMPORT', 'IMPORT', 'Import Supplier', 1),
+       (:companyId, 'BOTH', 'BOTH', 'Local & Import Supplier', 1)`,
+      { companyId },
+    ).catch(() => null);
+  }
+}
+
+router.get(
+  "/supplier-types",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureSupplierTypesTable();
+      const companyId = req.scope?.companyId || req.user?.companyId || req.user?.company_id || 1;
+      await seedDefaultSupplierTypes(companyId);
+      const items = await query(
+        `SELECT id, name, code, description, is_active
+           FROM pur_supplier_types
+          WHERE company_id = :companyId
+          ORDER BY name ASC`,
+        { companyId },
+      );
+      res.json({ items: items || [] });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+router.post(
+  "/supplier-types",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureSupplierTypesTable();
+      const companyId = req.scope?.companyId || req.user?.companyId || req.user?.company_id || 1;
+      const list = Array.isArray(req.body?.supplierTypes)
+        ? req.body.supplierTypes
+        : Array.isArray(req.body?.items)
+          ? req.body.items
+          : req.body?.name
+            ? [req.body]
+            : [];
+      if (!list.length) {
+        return res.status(400).json({ message: "No supplier types provided" });
+      }
+      for (const st of list) {
+        if (!st.name?.trim()) continue;
+        const name = st.name.trim();
+        const code = (st.code || name).toUpperCase().replace(/\s+/g, "_");
+        const description = st.description || null;
+        const isActive =
+          st.is_active === 0 || st.is_active === false || st.is_active === "0"
+            ? 0
+            : 1;
+        if (st.id && /^\d+$/.test(String(st.id))) {
+          await query(
+            `UPDATE pur_supplier_types
+                SET name = :name, code = :code, description = :description, is_active = :isActive
+              WHERE id = :id AND company_id = :companyId`,
+            { id: Number(st.id), companyId, name, code, description, isActive },
+          );
+        } else {
+          await query(
+            `INSERT INTO pur_supplier_types (company_id, name, code, description, is_active)
+             VALUES (:companyId, :name, :code, :description, :isActive)
+             ON DUPLICATE KEY UPDATE code = :code, description = :description, is_active = :isActive`,
+            { companyId, name, code, description, isActive },
+          );
+        }
+      }
+      res.json({ message: "Supplier types saved successfully", status: "SUCCESS" });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.delete(
+  "/supplier-types/:id",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureSupplierTypesTable();
+      const companyId = req.scope?.companyId || req.user?.companyId || req.user?.company_id || 1;
+      const id = Number(req.params.id);
+      if (!Number.isFinite(id)) {
+        throw httpError(400, "VALIDATION_ERROR", "Invalid id");
+      }
+      await query(
+        `DELETE FROM pur_supplier_types WHERE id = :id AND company_id = :companyId`,
+        { id, companyId },
+      );
+      res.json({ message: "Supplier type deleted successfully" });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 router.get(
   "/setup",
@@ -5721,6 +5860,16 @@ router.post(
       }
       const total_amount = Math.round((sub_total + tax_total) * 100) / 100;
       const created_by = req.user?.sub || null;
+      const autoApproveReturn = await shouldAutoApproveOnSave({
+        companyId,
+        docRouteBase: "/purchase/purchase-returns",
+        typeSynonyms: ["PURCHASE_RETURN", "Purchase Return"],
+        amount: total_amount,
+      });
+      const effectiveReturnStatus =
+        autoApproveReturn && String(status || "DRAFT").toUpperCase() === "DRAFT"
+          ? "APPROVED"
+          : status;
       await conn.beginTransaction();
       const [hdr] = await conn.execute(
         `
@@ -5736,7 +5885,7 @@ router.post(
           return_date,
           supplier_id,
           warehouse_id,
-          status,
+          status: effectiveReturnStatus,
           remarks,
           sub_total,
           tax_amount: tax_total,
@@ -8907,6 +9056,22 @@ router.post(
         currencyId: body.currency_id || null,
         exchangeRate: body.exchange_rate,
       });
+      const poTotalAmt = Number(body.total_amount || 0) || totalAmount;
+      const poTypeVal = String(body.po_type || "LOCAL").toUpperCase();
+      const autoApprovePo = await shouldAutoApproveOnSave({
+        companyId,
+        docRouteBase:
+          poTypeVal === "IMPORT"
+            ? "/purchase/purchase-orders-import"
+            : "/purchase/purchase-orders-local",
+        typeSynonyms: [
+          "PURCHASE_ORDER",
+          "Purchase Order",
+          poTypeVal === "IMPORT" ? "PURCHASE_ORDER:IMPORT" : "PURCHASE_ORDER:LOCAL",
+        ],
+        amount: poTotalAmt,
+      });
+      const initialPoStatus = autoApprovePo ? "APPROVED" : "DRAFT";
       const [ins] = await conn.execute(
         `INSERT INTO pur_orders (
           company_id, branch_id, po_no, po_date, supplier_id, po_type, status, payment_type,
@@ -8916,7 +9081,7 @@ router.post(
           ${currencyBindings.insertColumns.length ? `${currencyBindings.insertColumns.join(", ")},` : ""}
           created_by, quotation_id
         ) VALUES (
-          :companyId, :branchId, :poNo, :poDate, :supplierId, :poType, 'DRAFT', :paymentType,
+          :companyId, :branchId, :poNo, :poDate, :supplierId, :poType, :poStatus, :paymentType,
           :warehouseId, :deliveryDate, :paymentTerms, :remarks, :termsConditions,
           :taxAmount, :discountAmount, :totalAmount, :freightAmount, :otherCharges,
           :portLoading, :portDischarge, :incoterms, :hsCode, :shippingDate, :insuranceRequired,
@@ -8929,6 +9094,7 @@ router.post(
           poDate,
           supplierId,
           poType: body.po_type || "LOCAL",
+          poStatus: initialPoStatus,
           paymentType,
           warehouseId: toNumber(body.warehouse_id),
           deliveryDate: body.delivery_date || null,
@@ -10203,7 +10369,16 @@ router.post(
           "At least one line item is required",
         );
       const requisition_no = await nextGeneralRequisitionNo(companyId, branchId, branchIdsStr);
-      const finalStatus = status === "SUBMITTED" ? "SUBMITTED" : "DRAFT";
+      let finalStatus = status === "SUBMITTED" ? "SUBMITTED" : "DRAFT";
+      if (finalStatus === "DRAFT") {
+        const autoApproveGr = await shouldAutoApproveOnSave({
+          companyId,
+          docRouteBase: "/purchase/general-requisitions",
+          typeSynonyms: ["GENERAL_REQUISITION", "General Requisition"],
+          amount: null,
+        });
+        if (autoApproveGr) finalStatus = "APPROVED";
+      }
       const [result] = await pool.query(
         `INSERT INTO pur_general_requisitions
          (company_id, branch_id, requisition_no, requisition_date, requisition_type, department, requested_by, purpose, priority, required_date, status, remarks, timeline, work_location, created_by)

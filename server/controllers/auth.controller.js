@@ -424,12 +424,9 @@ export const requestPasswordResetOtp = async (req, res, next) => {
     if (error) throw httpError(400, "VALIDATION_ERROR", error.message);
     const users = await query(
       `
-      SELECT id, username, email, is_active,
-          created_at,
-          u.username AS created_by_name
-         FROM adm_users
-        LEFT JOIN adm_users u ON u.id = created_by
-         WHERE username = :username
+      SELECT id, username, email, is_active, company_id, branch_id
+      FROM adm_users
+      WHERE username = :username
       LIMIT 1
       `,
       { username: value.username },
@@ -504,8 +501,8 @@ export const requestPasswordResetOtp = async (req, res, next) => {
         moduleName: "Authentication",
         action: "EMAIL_SENT",
         userId: user.id,
-        companyId: null,
-        branchId,
+        companyId: user.company_id || null,
+        branchId: user.branch_id || null,
         branchIdsStr: null,
         message: `Password reset OTP sent to ${user.email}`,
         urlPath: "/api/forgot-password/request-otp",
@@ -530,12 +527,9 @@ export const resetPasswordWithOtp = async (req, res, next) => {
     if (error) throw httpError(400, "VALIDATION_ERROR", error.message);
     const users = await query(
       `
-      SELECT id, username, email, is_active,
-          created_at,
-          u.username AS created_by_name
-         FROM adm_users
-        LEFT JOIN adm_users u ON u.id = created_by
-         WHERE username = :username
+      SELECT id, username, email, is_active, company_id, branch_id
+      FROM adm_users
+      WHERE username = :username
       LIMIT 1
       `,
       { username: value.username },
@@ -548,12 +542,9 @@ export const resetPasswordWithOtp = async (req, res, next) => {
     try {
       otpRows = await query(
         `
-        SELECT id, otp_code, expires_at, used,
-          created_at,
-          u.username AS created_by_name
-         FROM adm_password_resets
-        LEFT JOIN adm_users u ON u.id = created_by
-         WHERE user_id = :userId AND username = :username AND otp_code = :otp AND used = 0 AND expires_at > NOW()
+        SELECT id, otp_code, expires_at, used, created_at
+        FROM adm_password_resets
+        WHERE user_id = :userId AND username = :username AND otp_code = :otp AND used = 0 AND expires_at > NOW()
         ORDER BY created_at DESC
         LIMIT 1
         `,

@@ -71,7 +71,7 @@ const DATABASE_URL_UNPOOLED = resolveEnvVar("DATABASE_URL_UNPOOLED") || DATABASE
 // Parse pool limits from environment
 const maxConnections = Number(process.env.NEON_POOL_MAX) || 20;
 const idleTimeoutMillis = Number(process.env.NEON_IDLE_TIMEOUT_MS) || 30000;
-const connectionTimeoutMillis = Number(process.env.NEON_CONNECT_TIMEOUT_MS) || 1500;
+const connectionTimeoutMillis = Number(process.env.NEON_CONNECT_TIMEOUT_MS) || 10000;
 
 // Circuit breaker state for Neon PostgreSQL
 let _circuitOpenUntil = 0;

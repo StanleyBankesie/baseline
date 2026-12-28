@@ -201,7 +201,7 @@ export const usePermission = () => {
 };
 
 export const PermissionProvider = ({ children }) => {
-  const { user, token, initialized } = useAuth();
+  const { user, token, initialized, scope } = useAuth();
   const [modules, setModules] = useState(() => {
     const s = readPermissionSnapshot();
     return s?.modules ? new Set(s.modules.map((m) => String(m || "").trim()).filter(Boolean)) : new Set();
@@ -741,10 +741,11 @@ export const PermissionProvider = ({ children }) => {
         }
       }
 
-      // Second pass: link enabled cards across home <-> parent module if not explicitly configured
+      // Second pass: link enabled module cards to home if not explicitly configured in home
       for (const it of items) {
         if (!it.card_key || Number(it.can_view) !== 1) continue;
         const mk = String(it.module_key || "");
+        if (mk === "home") continue;
         const rawKey = String(it.card_key || "");
         const normKey = rawKey
           .toLowerCase()
@@ -753,27 +754,11 @@ export const PermissionProvider = ({ children }) => {
           .replace(/[^a-z0-9-]/g, "");
         const aliases = getAllCardAliases(rawKey);
 
-        if (mk === "home") {
-          const parentMod = getCardModule(normKey);
-          if (parentMod) {
-            const parentVariants = getModuleKeyVariants(parentMod);
-            for (const pMod of parentVariants) {
-              if (!m.has(`${pMod}|card|${normKey}`)) {
-                m.set(`${pMod}|card|${rawKey}`, true);
-                m.set(`${pMod}|card|${normKey}`, true);
-                for (const alias of aliases) {
-                  m.set(`${pMod}|card|${alias}`, true);
-                }
-              }
-            }
-          }
-        } else {
-          if (!m.has(`home|card|${normKey}`)) {
-            m.set(`home|card|${rawKey}`, true);
-            m.set(`home|card|${normKey}`, true);
-            for (const alias of aliases) {
-              m.set(`home|card|${alias}`, true);
-            }
+        if (!m.has(`home|card|${normKey}`)) {
+          m.set(`home|card|${rawKey}`, true);
+          m.set(`home|card|${normKey}`, true);
+          for (const alias of aliases) {
+            m.set(`home|card|${alias}`, true);
           }
         }
       }
@@ -1056,7 +1041,14 @@ export const PermissionProvider = ({ children }) => {
       for (const c of candidates) {
         if (licensedModules.has(`card:${c}`)) return true;
       }
-      return false;
+      if (mk && mk !== "home") {
+        return isModuleLicensed(mk);
+      }
+      const parentMod = getCardModule(normKey);
+      if (parentMod) {
+        return isModuleLicensed(parentMod);
+      }
+      return licensedModules.size > 0;
     }
 
     if (!mk || mk === "home") return true;
@@ -1404,7 +1396,12 @@ export const PermissionProvider = ({ children }) => {
       }
 
       // If no custom card config exists for this module, default to the first 4 cards of the module!
-      const defaultModCards = DASHBOARD_CARDS[mk] || [];
+      const defaultModCards =
+        DASHBOARD_CARDS[mk] ||
+        mkVariants
+          .map((v) => DASHBOARD_CARDS[v])
+          .find((arr) => Array.isArray(arr) && arr.length > 0) ||
+        [];
       const cardIdx = defaultModCards.findIndex((dc) =>
         candidates.has(dc.key) || (dc.aliases && dc.aliases.some((a) => candidates.has(a)))
       );
@@ -1445,7 +1442,7 @@ export const PermissionProvider = ({ children }) => {
     }
 
     if (uid === 1) return true;
-    if (p === "/" || p === "/dashboard" || parts[0] === "social-feed") return true;
+    if (p === "/" || p === "/dashboard" || parts[0] === "social-feed" || parts[0] === "notifications") return true;
     if (
       mk &&
       !["home", "dashboard", "social-feed", "profile", "notifications", "chat", "select-branch"].includes(mk) &&
@@ -1492,7 +1489,7 @@ export const PermissionProvider = ({ children }) => {
       if (!k) return true;
       return hasRoleFeature(`home:${k}`);
     }
-    if (parts[0] === "social-feed") return true;
+    if (parts[0] === "social-feed" || parts[0] === "notifications") return true;
     if (!mk) return false;
     if (!isModuleEnabled(mk)) return false;
 
@@ -1761,11 +1758,18 @@ export const PermissionProvider = ({ children }) => {
   useEffect(() => {
     if (!initialized) return;
     loadPermissions();
-  }, [initialized, token, user?.id]);
+  }, [initialized, token, user?.id, scope?.companyId]);
   useEffect(() => {
     if (!initialized) return;
     loadDashboardPermissions();
-  }, [initialized, token, user?.id]);
+  }, [initialized, token, user?.id, scope?.companyId]);
+  useEffect(() => {
+    const onLicenseUpdated = () => {
+      refreshPermissions().catch(() => {});
+    };
+    window.addEventListener("license:updated", onLicenseUpdated);
+    return () => window.removeEventListener("license:updated", onLicenseUpdated);
+  }, [initialized, token, user?.id, scope?.companyId]);
 
   useEffect(() => {
     if (!initialized || !token) return;

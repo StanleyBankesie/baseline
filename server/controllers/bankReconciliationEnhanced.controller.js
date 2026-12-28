@@ -23,6 +23,7 @@ import {
   getEligibleErpTransactions,
   removeAllocation,
   runAutoMatching,
+  scoreCandidatePair,
 } from "../services/bankReconciliationMatcher.service.js";
 import {
   checkPeriodContinuity,
@@ -44,7 +45,10 @@ function ensurePrivateStatementDir() {
 async function getScopedRecon(id, req) {
   const companyId = req.scope.companyId;
   const rows = await query(
-    `SELECT r.*, ba.name AS bank_account_name, ba.bank_name, ba.account_number,
+    `SELECT r.*,
+            DATE_FORMAT(r.statement_from, '%Y-%m-%d') AS statement_from,
+            DATE_FORMAT(r.statement_to, '%Y-%m-%d') AS statement_to,
+            ba.name AS bank_account_name, ba.bank_name, ba.account_number,
             ba.gl_account_id, COALESCE(c.code, r.currency_code, 'GHS') AS currency_code
        FROM fin_bank_reconciliations r
        JOIN fin_bank_accounts ba ON ba.id = r.bank_account_id
@@ -211,10 +215,48 @@ async function processStatementUploadInternal(uploadId, recon, formatProfile, pa
       },
     );
 
-    // Update reconciliation opening/closing balances if not manually locked
+    // Derive period-scoped opening/closing balances when the PDF covers a wider range than [statement_from, statement_to]
+    const periodFrom = recon.statement_from ? String(recon.statement_from).slice(0, 10) : null;
+    const periodTo = recon.statement_to ? String(recon.statement_to).slice(0, 10) : null;
+    const allExtracted = extracted.transactions || [];
+    const inPeriodExtracted = allExtracted.filter((t) => {
+      const d = t.txn_date ? String(t.txn_date).slice(0, 10) : null;
+      if (!d) return false;
+      if (periodFrom && d < periodFrom) return false;
+      if (periodTo && d > periodTo) return false;
+      return true;
+    });
+    const pdfHasOutOfPeriod = inPeriodExtracted.length < allExtracted.length;
+    let periodOpenBal = extracted.openingBalance;
+    let periodCloseBal = extracted.closingBalance;
+    if (pdfHasOutOfPeriod && inPeriodExtracted.length > 0) {
+      const firstInPeriod = inPeriodExtracted[0];
+      const lastInPeriod = inPeriodExtracted[inPeriodExtracted.length - 1];
+      const hasBefore = allExtracted.some((t) => periodFrom && t.txn_date && String(t.txn_date).slice(0, 10) < periodFrom);
+      if (hasBefore && firstInPeriod.running_balance !== null && firstInPeriod.running_balance !== undefined) {
+        periodOpenBal =
+          Math.round(
+            (Number(firstInPeriod.running_balance) -
+              Number(firstInPeriod.credit_amount || 0) +
+              Number(firstInPeriod.debit_amount || 0)) *
+              100,
+          ) / 100;
+      }
+      if (lastInPeriod.running_balance !== null && lastInPeriod.running_balance !== undefined) {
+        periodCloseBal = Math.round(Number(lastInPeriod.running_balance) * 100) / 100;
+      } else if (periodOpenBal !== null && periodOpenBal !== undefined) {
+        const netPeriod = inPeriodExtracted.reduce(
+          (acc, t) => acc + Number(t.credit_amount || 0) - Number(t.debit_amount || 0),
+          0,
+        );
+        periodCloseBal = Math.round((Number(periodOpenBal) + netPeriod) * 100) / 100;
+      }
+    }
+
+    // Update reconciliation opening/closing balances only if not manually set yet
     await query(
       `UPDATE fin_bank_reconciliations
-          SET statement_opening_balance = COALESCE(:openBal, statement_opening_balance),
+          SET statement_opening_balance = COALESCE(statement_opening_balance, :openBal),
               statement_ending_balance = CASE
                 WHEN statement_ending_balance = 0 AND :closeBal IS NOT NULL THEN :closeBal
                 ELSE statement_ending_balance
@@ -223,8 +265,8 @@ async function processStatementUploadInternal(uploadId, recon, formatProfile, pa
               workflow_status = CASE WHEN workflow_status = 'NOT_STARTED' THEN 'MATCHING_IN_PROGRESS' ELSE workflow_status END
         WHERE id = :reconId`,
       {
-        openBal: extracted.openingBalance,
-        closeBal: extracted.closingBalance,
+        openBal: periodOpenBal,
+        closeBal: periodCloseBal,
         cur: extracted.currency || recon.currency_code || "GHS",
         reconId: recon.id,
       },
@@ -300,6 +342,7 @@ export const uploadBankStatement = async (req, res, next) => {
           AND bank_account_id = :bankAccountId
           AND sha256_hash = :sha256
           AND is_active_version = 1
+          AND COALESCE(processing_status, '') != 'PROCESSING_FAILED'
         LIMIT 1`,
       {
         companyId: recon.company_id,
@@ -319,7 +362,9 @@ export const uploadBankStatement = async (req, res, next) => {
     // Controlled versioning if this reconciliation already has an active upload
     const prevUploads = await query(
       `SELECT id, version_no FROM fin_bank_statement_uploads
-        WHERE reconciliation_id = :reconId AND is_active_version = 1
+        WHERE reconciliation_id = :reconId
+          AND is_active_version = 1
+          AND COALESCE(processing_status, '') != 'PROCESSING_FAILED'
         ORDER BY version_no DESC LIMIT 1`,
       { reconId: recon.id },
     );
@@ -346,6 +391,24 @@ export const uploadBankStatement = async (req, res, next) => {
         `UPDATE fin_bank_statement_uploads SET is_active_version = 0 WHERE reconciliation_id = :reconId`,
         { reconId: recon.id },
       );
+      // Release allocations tied to the replaced statement so ERP vouchers can match the new version
+      await query(
+        `UPDATE fin_bank_reconciliation_allocations a
+           JOIN fin_bank_statement_transactions t ON t.id = a.statement_txn_id
+            SET a.status = 'REMOVED'
+          WHERE a.reconciliation_id = :reconId
+            AND t.statement_upload_id = :prevUploadId
+            AND a.status = 'ACTIVE'`,
+        { reconId: recon.id, prevUploadId: prevActive.id },
+      ).catch(() => {});
+      await query(
+        `DELETE a FROM fin_bank_reconciliation_allocations a
+           JOIN fin_bank_statement_transactions t ON t.id = a.statement_txn_id
+          WHERE a.reconciliation_id = :reconId
+            AND t.statement_upload_id = :prevUploadId
+            AND a.status = 'SUGGESTED'`,
+        { reconId: recon.id, prevUploadId: prevActive.id },
+      ).catch(() => {});
     }
 
     const userId = Number(req.user?.sub || req.user?.id || 0) || null;
@@ -421,13 +484,54 @@ export const uploadBankStatement = async (req, res, next) => {
       });
     }
 
-    const extracted = await processStatementUploadInternal(
-      uploadId,
-      recon,
-      formatProfile,
-      password,
-      req.user,
-    );
+    let extracted;
+    try {
+      extracted = await processStatementUploadInternal(
+        uploadId,
+        recon,
+        formatProfile,
+        password,
+        req.user,
+      );
+    } catch (extractErr) {
+      if (
+        extractErr?.code === "PDF_PASSWORD_REQUIRED" ||
+        extractErr?.code === "PDF_INCORRECT_PASSWORD"
+      ) {
+        await query(`DELETE FROM fin_bank_statement_uploads WHERE id = :uploadId`, { uploadId }).catch(() => {});
+        if (prevActive?.id) {
+          await query(
+            `UPDATE fin_bank_statement_uploads SET is_active_version = 1 WHERE id = :prevId`,
+            { prevId: prevActive.id },
+          ).catch(() => {});
+        }
+        fs.unlink(finalPath, () => {});
+        return res.status(422).json({
+          code: extractErr.code,
+          message: extractErr.message,
+        });
+      }
+      if (extractErr?.code === "PDF_CORRUPTED") {
+        if (prevActive?.id) {
+          await query(
+            `UPDATE fin_bank_statement_uploads SET is_active_version = 1 WHERE id = :prevId`,
+            { prevId: prevActive.id },
+          ).catch(() => {});
+        }
+        fs.unlink(finalPath, () => {});
+        return res.status(400).json({
+          code: extractErr.code,
+          message: extractErr.message,
+        });
+      }
+      if (prevActive?.id) {
+        await query(
+          `UPDATE fin_bank_statement_uploads SET is_active_version = 1 WHERE id = :prevId`,
+          { prevId: prevActive.id },
+        ).catch(() => {});
+      }
+      throw extractErr;
+    }
 
     res.status(201).json({
       uploadId,
@@ -514,13 +618,33 @@ export const reprocessStatementUpload = async (req, res, next) => {
       );
       formatProfile = fpRows?.[0] || null;
     }
-    const extracted = await processStatementUploadInternal(
-      uploadId,
-      recon,
-      formatProfile,
-      password,
-      req.user,
-    );
+    let extracted;
+    try {
+      extracted = await processStatementUploadInternal(
+        uploadId,
+        recon,
+        formatProfile,
+        password,
+        req.user,
+      );
+    } catch (extractErr) {
+      if (
+        extractErr?.code === "PDF_PASSWORD_REQUIRED" ||
+        extractErr?.code === "PDF_INCORRECT_PASSWORD"
+      ) {
+        return res.status(422).json({
+          code: extractErr.code,
+          message: extractErr.message,
+        });
+      }
+      if (extractErr?.code === "PDF_CORRUPTED") {
+        return res.status(400).json({
+          code: extractErr.code,
+          message: extractErr.message,
+        });
+      }
+      throw extractErr;
+    }
     res.json({ ok: true, totalTransactions: extracted.transactions.length, balanceValid: extracted.balanceValid });
   } catch (e) {
     next(e);
@@ -531,27 +655,46 @@ export const reprocessStatementUpload = async (req, res, next) => {
 export const listStatementTransactions = async (req, res, next) => {
   try {
     const id = Number(req.params.id || 0);
-    await getScopedRecon(id, req);
+    const recon = await getScopedRecon(id, req);
     const { status, direction, confidence, search, reviewOnly } = req.query || {};
 
     const txns = await query(
-      `SELECT t.*
+      `SELECT t.*,
+              DATE_FORMAT(t.txn_date, '%Y-%m-%d') AS txn_date,
+              DATE_FORMAT(t.value_date, '%Y-%m-%d') AS value_date
          FROM fin_bank_statement_transactions t
          JOIN fin_bank_statement_uploads u ON u.id = t.statement_upload_id
-        WHERE t.reconciliation_id = :id AND u.is_active_version = 1
+        WHERE t.reconciliation_id = :id
+          AND u.is_active_version = 1
+          AND (:statementFrom IS NULL OR DATE(t.txn_date) >= DATE(:statementFrom))
+          AND (:statementTo IS NULL OR DATE(t.txn_date) <= DATE(:statementTo))
         ORDER BY t.txn_date ASC, t.line_seq ASC`,
-      { id },
+      {
+        id,
+        statementFrom: recon.statement_from ? String(recon.statement_from).slice(0, 10) : null,
+        statementTo: recon.statement_to ? String(recon.statement_to).slice(0, 10) : null,
+      },
     );
 
     const allocs = await query(
-      `SELECT a.*, v.voucher_no, v.voucher_date, v.narration AS voucher_narration,
-              vt.code AS voucher_type_code
+      `SELECT a.*, v.voucher_no, DATE_FORMAT(v.voucher_date, '%Y-%m-%d') AS voucher_date, v.narration AS voucher_narration,
+              vt.code AS voucher_type_code,
+              oa.code AS other_account_code,
+              oa.name AS other_account_name
          FROM fin_bank_reconciliation_allocations a
          LEFT JOIN fin_vouchers v ON v.id = a.voucher_id
          LEFT JOIN fin_voucher_types vt ON vt.id = v.voucher_type_id
+         LEFT JOIN fin_accounts oa ON oa.id = (
+           SELECT x.account_id
+             FROM fin_voucher_lines x
+            WHERE x.voucher_id = a.voucher_id
+              AND x.account_id <> :glAccountId
+            ORDER BY x.id ASC
+            LIMIT 1
+         )
         WHERE a.reconciliation_id = :id AND a.status IN ('ACTIVE', 'SUGGESTED')
         ORDER BY a.confidence_score DESC, a.id ASC`,
-      { id },
+      { id, glAccountId: Number(recon.gl_account_id || 0) },
     );
 
     const allocByStmt = new Map();
@@ -667,8 +810,8 @@ export const updateStatementTransaction = async (req, res, next) => {
         WHERE id = :txnId`,
       {
         txnId,
-        txnDate: b.txn_date || null,
-        valueDate: b.value_date || null,
+        txnDate: b.txn_date ? String(b.txn_date).slice(0, 10) : null,
+        valueDate: b.value_date ? String(b.value_date).slice(0, 10) : null,
         description: b.description !== undefined ? String(b.description) : null,
         refNo: refNo || null,
         normRef: normalizeReference(refNo || chequeNo),
@@ -1426,6 +1569,345 @@ export const deleteStatementFormat = async (req, res, next) => {
       { id, companyId },
     );
     res.json({ ok: true });
+  } catch (e) {
+    next(e);
+  }
+};
+
+// Temporary diagnostic endpoint: explains row-by-row why statement & ERP transactions matched or did not match
+export const debugBankReconciliationMatching = async (req, res, next) => {
+  try {
+    const id = Number(req.params.id || 0);
+    const recon = await getScopedRecon(id, req);
+    const { companyId, branchId = null, branchIdsStr = "" } = req.scope || {};
+    const tol = Number(recon.date_tolerance_days || 3);
+
+    const [recInfoRows, stmtRows, allocRows, allErpRows] = await Promise.all([
+      query(
+        `SELECT r.id,
+                DATE_FORMAT(r.statement_from, '%Y-%m-%d') AS statement_from,
+                DATE_FORMAT(r.statement_to, '%Y-%m-%d') AS statement_to,
+                r.date_tolerance_days,
+                COALESCE(c.code, r.currency_code, 'GHS') AS currency_code,
+                ba.id AS bank_account_id, ba.name AS bank_account_name, ba.account_number,
+                ba.gl_account_id, a.code AS gl_account_code, a.name AS gl_account_name
+           FROM fin_bank_reconciliations r
+           JOIN fin_bank_accounts ba ON ba.id = r.bank_account_id
+           LEFT JOIN fin_accounts a ON a.id = ba.gl_account_id
+           LEFT JOIN fin_currencies c ON c.id = ba.currency_id
+          WHERE r.id = :id AND r.company_id = :companyId
+          LIMIT 1`,
+        { id, companyId },
+      ),
+      query(
+        `SELECT t.*, DATE_FORMAT(t.txn_date, '%Y-%m-%d') AS txn_date,
+                DATE_FORMAT(t.value_date, '%Y-%m-%d') AS value_date
+           FROM fin_bank_statement_transactions t
+           JOIN fin_bank_statement_uploads u ON u.id = t.statement_upload_id
+          WHERE t.reconciliation_id = :id AND u.is_active_version = 1
+          ORDER BY t.txn_date ASC, t.line_seq ASC`,
+        { id },
+      ),
+      query(
+        `SELECT a.*, v.voucher_no, DATE_FORMAT(v.voucher_date, '%Y-%m-%d') AS voucher_date
+           FROM fin_bank_reconciliation_allocations a
+           LEFT JOIN fin_vouchers v ON v.id = a.voucher_id
+          WHERE a.reconciliation_id = :id
+            AND a.status IN ('ACTIVE', 'SUGGESTED')
+          ORDER BY a.id ASC`,
+        { id },
+      ),
+      query(
+        `SELECT vl.id AS voucher_line_id,
+                v.id AS voucher_id,
+                v.voucher_no,
+                DATE_FORMAT(v.voucher_date, '%Y-%m-%d') AS voucher_date,
+                vt.code AS voucher_type_code,
+                COALESCE(vl.description, v.narration, '') AS description,
+                COALESCE(vl.reference_no, '') AS reference_no,
+                COALESCE(vl.cheque_number, '') AS cheque_no,
+                COALESCE(vl.debit, 0) AS erp_debit,
+                COALESCE(vl.credit, 0) AS erp_credit,
+                GREATEST(COALESCE(vl.debit, 0), COALESCE(vl.credit, 0)) AS txn_amount,
+                COALESCE(v.status, 'DRAFT') AS posting_status,
+                COALESCE(c.code, :recCurrency) AS currency_code,
+                COALESCE(bc.code, 'GHS') AS base_currency_code,
+                COALESCE(vl.exchange_rate, v.exchange_rate, 1) AS exchange_rate,
+                COALESCE((
+                  SELECT SUM(a.allocated_amount)
+                    FROM fin_bank_reconciliation_allocations a
+                    JOIN fin_bank_reconciliations r2 ON r2.id = a.reconciliation_id
+                   WHERE a.status = 'ACTIVE'
+                     AND (
+                       a.reconciliation_id = :id
+                       OR r2.status = 'COMPLETED'
+                       OR r2.workflow_status IN ('APPROVED', 'CLOSED')
+                       OR r2.is_locked = 1
+                     )
+                     AND (a.voucher_line_id = vl.id OR (a.voucher_line_id IS NULL AND a.voucher_id = v.id))
+                ), 0) AS total_allocated_all_periods,
+                COALESCE((
+                  SELECT SUM(a.allocated_amount)
+                    FROM fin_bank_reconciliation_allocations a
+                   WHERE a.status = 'ACTIVE'
+                     AND a.reconciliation_id = :id
+                     AND (a.voucher_line_id = vl.id OR (a.voucher_line_id IS NULL AND a.voucher_id = v.id))
+                ), 0) AS allocated_this_period,
+                CASE WHEN EXISTS (
+                  SELECT 1
+                    FROM fin_bank_reconciliation_lines brl
+                    JOIN fin_bank_reconciliations r2 ON r2.id = brl.reconciliation_id
+                   WHERE brl.voucher_id = v.id
+                     AND brl.cleared = 1
+                     AND brl.reconciliation_id <> :id
+                     AND (
+                       r2.status = 'COMPLETED'
+                       OR r2.workflow_status IN ('APPROVED', 'CLOSED')
+                       OR r2.is_locked = 1
+                     )
+                ) THEN 1 ELSE 0 END AS manually_cleared_prior
+           FROM fin_voucher_lines vl
+           JOIN fin_vouchers v ON v.id = vl.voucher_id
+           LEFT JOIN fin_voucher_types vt ON vt.id = v.voucher_type_id
+           LEFT JOIN fin_currencies c ON c.id = COALESCE(vl.currency_id, v.currency_id)
+           LEFT JOIN fin_currencies bc ON bc.company_id = v.company_id AND bc.is_base = 1
+          WHERE v.company_id = :companyId
+            AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(v.branch_id, :branchIdsStr)) OR v.branch_id IS NULL)
+            AND vl.account_id = :glAccountId
+          ORDER BY v.voucher_date DESC, v.id DESC
+          LIMIT 250`,
+        {
+          id,
+          companyId,
+          branchId: branchId || null,
+          branchIdsStr: branchIdsStr || "",
+          glAccountId: Number(recon.gl_account_id || 0),
+          recCurrency: recon.currency_code || "GHS",
+        },
+      ),
+    ]);
+
+    const recInfo = recInfoRows?.[0] || {};
+    const fromStr = recInfo.statement_from || String(recon.statement_from || "").slice(0, 10) || null;
+    const toStr = recInfo.statement_to || String(recon.statement_to || "").slice(0, 10) || null;
+    const fromMs = fromStr ? new Date(`${fromStr}T00:00:00Z`).getTime() : null;
+    const toMs = toStr ? new Date(`${toStr}T00:00:00Z`).getTime() : null;
+
+    const dateDiff = (d1, d2) => {
+      if (!d1 || !d2) return 9999;
+      const t1 = new Date(`${String(d1).slice(0, 10)}T00:00:00Z`).getTime();
+      const t2 = new Date(`${String(d2).slice(0, 10)}T00:00:00Z`).getTime();
+      if (!Number.isFinite(t1) || !Number.isFinite(t2)) return 9999;
+      return Math.round(Math.abs(t1 - t2) / 86400000);
+    };
+
+    const enrichedErp = (allErpRows || []).map((e) => {
+      const txnAmount = Math.round(Number(e.txn_amount || 0) * 100) / 100;
+      const allocatedAll = Math.round(Number(e.total_allocated_all_periods || 0) * 100) / 100;
+      const remaining = Math.max(0, Math.round((txnAmount - allocatedAll) * 100) / 100);
+      const ineligibleReasons = [];
+      const st = String(e.posting_status || "DRAFT").toUpperCase();
+      if (!["POSTED", "APPROVED"].includes(st)) {
+        ineligibleReasons.push(`Voucher status is "${st}" (must be APPROVED or POSTED)`);
+      }
+      if (e.voucher_date) {
+        const vMs = new Date(`${e.voucher_date}T00:00:00Z`).getTime();
+        if (Number.isFinite(vMs)) {
+          if (fromMs && vMs < fromMs) {
+            ineligibleReasons.push(`Voucher date (${e.voucher_date}) is before Statement From (${fromStr})`);
+          }
+          if (toMs && vMs > toMs) {
+            ineligibleReasons.push(`Voucher date (${e.voucher_date}) is after Statement To (${toStr})`);
+          }
+        }
+      }
+      if (Number(e.manually_cleared_prior) === 1 && Number(e.allocated_this_period || 0) <= 0) {
+        ineligibleReasons.push("Already manually cleared in a previous reconciliation");
+      }
+      if (remaining <= 0.009) {
+        ineligibleReasons.push(`Already fully allocated/matched (remaining: 0.00)`);
+      }
+      return {
+        ...e,
+        erp_debit: Math.round(Number(e.erp_debit || 0) * 100) / 100,
+        erp_credit: Math.round(Number(e.erp_credit || 0) * 100) / 100,
+        txn_amount: txnAmount,
+        remaining_amount: remaining,
+        normalized_reference: normalizeReference(e.reference_no || e.voucher_no),
+        normalized_cheque: normalizeReference(e.cheque_no),
+        normalized_voucher_no: normalizeReference(e.voucher_no),
+        is_eligible: ineligibleReasons.length === 0,
+        ineligible_reasons: ineligibleReasons,
+      };
+    });
+
+    const diagnosePair = (st, erp) => {
+      const reasons = [...(erp.ineligible_reasons || [])];
+      const stmtDr = Math.round(Number(st.debit_amount || 0) * 100) / 100;
+      const stmtCr = Math.round(Number(st.credit_amount || 0) * 100) / 100;
+      const stmtAmt = stmtDr > 0 ? stmtDr : stmtCr;
+      const stmtRem = Math.max(0, Math.round((stmtAmt - Number(st.allocated_amount || 0)) * 100) / 100);
+      const stmtIsDebit = stmtDr > 0 && stmtCr === 0;
+      const stmtIsCredit = stmtCr > 0 && stmtDr === 0;
+      const erpIsDebit = erp.erp_debit > 0 && erp.erp_credit === 0;
+      const erpIsCredit = erp.erp_credit > 0 && erp.erp_debit === 0;
+
+      if (stmtRem <= 0.009) {
+        reasons.push("Statement transaction is already fully matched/allocated");
+      }
+      const directionOk = (stmtIsDebit && erpIsCredit) || (stmtIsCredit && erpIsDebit);
+      if (!directionOk) {
+        reasons.push(
+          `Accounting direction mismatch: Bank is ${stmtIsDebit ? "DEBIT (money out)" : "CREDIT (money in)"} while ERP is ${erpIsDebit ? "DEBIT (money in)" : erpIsCredit ? "CREDIT (money out)" : "zero/both"} (expected ERP ${stmtIsDebit ? "CREDIT" : "DEBIT"})`,
+        );
+      }
+      const stmtCur = String(st.currency_code || recInfo.currency_code || "GHS").toUpperCase();
+      const erpCur = String(erp.currency_code || "GHS").toUpperCase();
+      if (stmtCur !== erpCur) {
+        reasons.push(`Currency mismatch: Bank is ${stmtCur} vs ERP is ${erpCur} (rate: ${erp.exchange_rate})`);
+      } else {
+        const diff = Math.round(Math.abs(stmtRem - erp.remaining_amount) * 100) / 100;
+        const fullDiff = Math.round(Math.abs(stmtAmt - erp.txn_amount) * 100) / 100;
+        if (diff > 0.01 && fullDiff > 0.01) {
+          reasons.push(`Amount mismatch: Bank ${stmtAmt.toFixed(2)} vs ERP ${erp.txn_amount.toFixed(2)} (diff: ${fullDiff.toFixed(2)})`);
+        }
+      }
+      const dDiff = dateDiff(st.txn_date, erp.voucher_date);
+      const stmtCheque = normalizeReference(st.cheque_no);
+      const chequeOk = Boolean(stmtCheque && erp.normalized_cheque && stmtCheque === erp.normalized_cheque);
+      const maxDays = chequeOk ? 180 : Math.max(tol * 4, 14);
+      if (dDiff > maxDays) {
+        reasons.push(`Date gap too large: ${st.txn_date || "?"} vs ${erp.voucher_date || "?"} (${dDiff} days apart; max allowed is ${maxDays} days)`);
+      }
+
+      const scored = erp.is_eligible ? scoreCandidatePair(st, erp, tol) : null;
+      if (scored) {
+        if (scored.score < 60) {
+          reasons.push(`Score too low (${scored.score}/100; needs >= 60 for suggestion, >= 85 for auto-match)`);
+        } else if (scored.score < 85) {
+          reasons.push(`Score is ${scored.score}/100 (MEDIUM — suggested only, needs >= 85 with ref/cheque match to auto-confirm)`);
+        }
+      }
+
+      if (st.validation_status !== "VALID") {
+        reasons.push(`Statement row validation_status is "${st.validation_status}" (blocks auto-confirm)`);
+      }
+      if (st.extraction_status === "NEEDS_REVIEW") {
+        reasons.push(`Statement row extraction_status is "NEEDS_REVIEW" (blocks auto-confirm)`);
+      }
+      if (Number(st.confidence_score || 0) < 80) {
+        reasons.push(`PDF extraction confidence is ${Number(st.confidence_score || 0)}% (needs >= 80% for auto-confirm)`);
+      }
+      if (Number(st.is_duplicate_flag || 0) === 1) {
+        reasons.push("Statement row is flagged as a possible duplicate (blocks auto-confirm)");
+      }
+
+      return {
+        voucher_line_id: erp.voucher_line_id,
+        voucher_id: erp.voucher_id,
+        voucher_no: erp.voucher_no,
+        voucher_date: erp.voucher_date,
+        posting_status: erp.posting_status,
+        erp_debit: erp.erp_debit,
+        erp_credit: erp.erp_credit,
+        txn_amount: erp.txn_amount,
+        remaining_amount: erp.remaining_amount,
+        description: erp.description,
+        reference_no: erp.reference_no,
+        cheque_no: erp.cheque_no,
+        date_diff_days: dDiff,
+        score: scored?.score ?? 0,
+        confidence_level: scored?.confidenceLevel || "NONE",
+        evidence: scored?.evidence || [],
+        reasons,
+      };
+    };
+
+    const allocByStmt = new Map();
+    for (const a of allocRows || []) {
+      const k = Number(a.statement_txn_id);
+      if (!allocByStmt.has(k)) allocByStmt.set(k, []);
+      allocByStmt.get(k).push(a);
+    }
+
+    const statementDebug = (stmtRows || []).map((st) => {
+      const stmtDr = Math.round(Number(st.debit_amount || 0) * 100) / 100;
+      const stmtCr = Math.round(Number(st.credit_amount || 0) * 100) / 100;
+      const stmtAmt = stmtDr > 0 ? stmtDr : stmtCr;
+      const allocs = allocByStmt.get(Number(st.id)) || [];
+
+      const extractionWarnings = [];
+      if (st.validation_status !== "VALID") extractionWarnings.push(`Validation: ${st.validation_status}`);
+      if (st.extraction_status === "NEEDS_REVIEW") extractionWarnings.push("Extraction needs review");
+      if (Number(st.confidence_score || 0) < 80) extractionWarnings.push(`Low OCR/PDF confidence (${st.confidence_score || 0}%)`);
+      if (Number(st.is_duplicate_flag || 0) === 1) extractionWarnings.push("Duplicate flag set");
+
+      // Pick top 3 closest ERP candidates (exact amount match first, then closest score/amount/date)
+      const ranked = enrichedErp
+        .map((erp) => {
+          const diag = diagnosePair(st, erp);
+          const amtDiff = Math.abs(stmtAmt - erp.txn_amount);
+          return { diag, amtDiff };
+        })
+        .sort((a, b) => {
+          if (b.diag.score !== a.diag.score) return b.diag.score - a.diag.score;
+          const aExact = a.amtDiff <= 0.01 ? 0 : 1;
+          const bExact = b.amtDiff <= 0.01 ? 0 : 1;
+          if (aExact !== bExact) return aExact - bExact;
+          if (a.amtDiff !== b.amtDiff) return a.amtDiff - b.amtDiff;
+          return a.diag.date_diff_days - b.diag.date_diff_days;
+        })
+        .slice(0, 3)
+        .map((x) => x.diag);
+
+      return {
+        id: st.id,
+        txn_date: st.txn_date,
+        description: st.description,
+        debit_amount: stmtDr,
+        credit_amount: stmtCr,
+        amount: stmtAmt,
+        direction: stmtDr > 0 ? "DEBIT" : "CREDIT",
+        currency_code: st.currency_code || recInfo.currency_code || "GHS",
+        reference_no: st.reference_no || "",
+        cheque_no: st.cheque_no || "",
+        matching_status: st.matching_status,
+        validation_status: st.validation_status,
+        confidence_score: Number(st.confidence_score || 0),
+        allocated_amount: Number(st.allocated_amount || 0),
+        extraction_warnings: extractionWarnings,
+        allocations: allocs.map((a) => ({
+          id: a.id,
+          status: a.status,
+          voucher_no: a.voucher_no,
+          voucher_date: a.voucher_date,
+          allocated_amount: Number(a.allocated_amount || 0),
+          confidence_score: Number(a.confidence_score || 0),
+          match_method: a.match_method,
+        })),
+        closest_erp_candidates: ranked,
+      };
+    });
+
+    res.json({
+      context: {
+        reconciliationId: id,
+        bankAccountName: recInfo.bank_account_name || "",
+        glAccountId: recInfo.gl_account_id || null,
+        glAccountCode: recInfo.gl_account_code || "",
+        glAccountName: recInfo.gl_account_name || "",
+        statementFrom: recInfo.statement_from || "",
+        statementTo: recInfo.statement_to || "",
+        dateToleranceDays: tol,
+        currencyCode: recInfo.currency_code || "GHS",
+        totalStatementTxns: statementDebug.length,
+        totalErpLinesOnGl: enrichedErp.length,
+        eligibleErpCount: enrichedErp.filter((e) => e.is_eligible).length,
+        ineligibleErpCount: enrichedErp.filter((e) => !e.is_eligible).length,
+      },
+      statementTxns: statementDebug,
+      erpTxns: enrichedErp,
+    });
   } catch (e) {
     next(e);
   }

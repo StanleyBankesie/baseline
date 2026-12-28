@@ -6,13 +6,14 @@
 
 import React, { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Pencil } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { Guard } from "../../../../hooks/usePermissions.jsx";
 
 const TABS = [
   { key: "zones", label: "Zones" },
+  { key: "customer-types", label: "Customer Types" },
   { key: "reasons", label: "Return Reasons" },
   { key: "price-types", label: "Price Types" },
   { key: "payment-days", label: "Payment Days" },
@@ -39,7 +40,7 @@ export default function SalesSetupPage() {
     setLoading(true);
     try {
       if (activeTab === "payment-days") {
-        const res = await api.get("/sales/setup");
+        const res = await api.get("/sales/setup", { __skipWarmCache: true });
         const days = res?.data?.default_payment_days;
         setForm({
           default_payment_days:
@@ -52,11 +53,12 @@ export default function SalesSetupPage() {
       let endpoint = "";
       if (activeTab === "salespersons") endpoint = "/sales/sales-persons";
       else if (activeTab === "zones") endpoint = "/sales/zones";
+      else if (activeTab === "customer-types") endpoint = "/sales/customer-types";
       else if (activeTab === "reasons") endpoint = "/sales/return-reasons";
       else if (activeTab === "price-types") endpoint = "/sales/price-types";
 
       if (endpoint) {
-        const res = await api.get(endpoint);
+        const res = await api.get(endpoint, { __skipWarmCache: true });
         const dataItems = res?.data?.items;
         setItems(Array.isArray(dataItems) ? dataItems : []);
       } else {
@@ -90,7 +92,7 @@ export default function SalesSetupPage() {
               : Number(form.default_payment_days),
         });
         toast.success("Default payment days updated successfully");
-        loadData();
+        await loadData();
         return;
       }
 
@@ -102,6 +104,9 @@ export default function SalesSetupPage() {
       } else if (activeTab === "zones") {
         endpoint = "/sales/zones";
         payload = { zones: [form] };
+      } else if (activeTab === "customer-types") {
+        endpoint = "/sales/customer-types";
+        payload = { customerTypes: [form] };
       } else if (activeTab === "reasons") {
         endpoint = "/sales/return-reasons";
         payload = { reasons: [form] };
@@ -111,10 +116,10 @@ export default function SalesSetupPage() {
       }
 
       await api.post(endpoint, payload);
-      toast.success("Saved successfully");
+      toast.success(isEditing ? "Updated successfully" : "Saved successfully");
       setForm({});
       setIsEditing(false);
-      loadData();
+      await loadData();
     } catch (err) {
       console.error("Sales setup save error:", err);
       toast.error(err?.response?.data?.message || "Failed to save");
@@ -124,6 +129,7 @@ export default function SalesSetupPage() {
   const handleEdit = (item) => {
     setForm({ ...item });
     setIsEditing(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleToggleActive = async (item) => {
@@ -141,6 +147,9 @@ export default function SalesSetupPage() {
       } else if (activeTab === "zones") {
         endpoint = "/sales/zones";
         payload = { zones: [updated] };
+      } else if (activeTab === "customer-types") {
+        endpoint = "/sales/customer-types";
+        payload = { customerTypes: [updated] };
       } else if (activeTab === "reasons") {
         endpoint = "/sales/return-reasons";
         payload = { reasons: [updated] };
@@ -154,7 +163,7 @@ export default function SalesSetupPage() {
         toast.success(
           nextActive ? "Enabled successfully" : "Disabled successfully",
         );
-        loadData();
+        await loadData();
       }
     } catch (err) {
       console.error("Sales setup toggle error:", err);
@@ -183,7 +192,7 @@ export default function SalesSetupPage() {
                 Sales Setup &amp; Parameters
               </h1>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                Configure sales zones, return reasons, price types, default payment days, and salespersons
+                Configure sales zones, customer types, return reasons, price types, default payment days, and salespersons
               </p>
             </div>
           </div>
@@ -338,6 +347,34 @@ export default function SalesSetupPage() {
                   </>
                 )}
 
+                {activeTab === "customer-types" && (
+                  <>
+                    <div>
+                      <label className="label">Customer Type Name *</label>
+                      <input
+                        className="input w-full"
+                        placeholder="e.g. Corporate"
+                        value={form.name || ""}
+                        onChange={(e) =>
+                          setForm({ ...form, name: e.target.value })
+                        }
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="label">Description</label>
+                      <input
+                        className="input w-full"
+                        placeholder="e.g. Corporate / Enterprise accounts"
+                        value={form.description || ""}
+                        onChange={(e) =>
+                          setForm({ ...form, description: e.target.value })
+                        }
+                      />
+                    </div>
+                  </>
+                )}
+
                 {activeTab === "price-types" && (
                   <>
                     <div>
@@ -393,7 +430,9 @@ export default function SalesSetupPage() {
 
                 <div className="flex gap-2 pt-2">
                   <button type="submit" className="btn btn-primary flex-1">
-                    Save
+                    {isEditing && activeTab !== "payment-days"
+                      ? "Update"
+                      : "Save"}
                   </button>
                   {isEditing && activeTab !== "payment-days" && (
                     <button
@@ -463,6 +502,12 @@ export default function SalesSetupPage() {
                             <th>Email</th>
                           </>
                         )}
+                        {activeTab === "customer-types" && (
+                          <>
+                            <th>Customer Type Name</th>
+                            <th>Description</th>
+                          </>
+                        )}
                         {activeTab === "price-types" && (
                           <>
                             <th>Price Type Name</th>
@@ -494,7 +539,14 @@ export default function SalesSetupPage() {
                         </tr>
                       ) : (
                         items.map((item) => (
-                          <tr key={item.id}>
+                          <tr
+                            key={item.id}
+                            className={
+                              isEditing && form.id === item.id
+                                ? "bg-sky-50/70 dark:bg-sky-900/20"
+                                : ""
+                            }
+                          >
                             {activeTab === "zones" && (
                               <>
                                 <td className="font-medium">
@@ -521,6 +573,14 @@ export default function SalesSetupPage() {
                                 <td className="text-slate-500">{item.email}</td>
                               </>
                             )}
+                            {activeTab === "customer-types" && (
+                              <>
+                                <td className="font-medium">{item.name}</td>
+                                <td className="text-slate-500">
+                                  {item.description}
+                                </td>
+                              </>
+                            )}
                             {activeTab === "price-types" && (
                               <>
                                 <td className="font-medium">{item.name}</td>
@@ -544,17 +604,17 @@ export default function SalesSetupPage() {
                               <button
                                 type="button"
                                 onClick={() => handleEdit(item)}
-                                className="text-brand-900 dark:text-sky-400 hover:underline mr-3 text-sm font-medium"
+                                className="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-medium text-brand-900 dark:text-sky-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors mr-2"
                               >
-                                Edit
+                                <Pencil size={13} /> Edit
                               </button>
                               <button
                                 type="button"
                                 onClick={() => handleToggleActive(item)}
-                                className={`text-sm font-medium ${
+                                className={`inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium rounded-md border transition-colors ${
                                   item.is_active
-                                    ? "text-amber-600 hover:text-amber-800"
-                                    : "text-emerald-600 hover:text-emerald-800"
+                                    ? "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                                    : "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
                                 }`}
                               >
                                 {item.is_active ? "Disable" : "Enable"}

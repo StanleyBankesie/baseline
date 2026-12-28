@@ -366,6 +366,7 @@ import {
 import {
   getInactiveWorkflowBehavior,
   resolveWorkflowSelection,
+  shouldAutoApproveOnSave,
 } from "../utils/workflowResolution.js";
 
 // ===== PROJECTS =====
@@ -1366,9 +1367,18 @@ router.post(
       }
       const project_id =
         body.project_id == null ? null : Number(body.project_id);
-      const status = String(body.status || "DRAFT")
+      let status = String(body.status || "DRAFT")
         .trim()
         .toUpperCase();
+      if (status === "DRAFT") {
+        const autoApprovePmOrder = await shouldAutoApproveOnSave({
+          companyId,
+          docRouteBase: "/project-management/project-orders",
+          typeSynonyms: ["PROJECT_ORDER", "Project Order", "PROJECT_ORDER:LOCAL"],
+          amount: Number(body.total_amount || 0),
+        });
+        if (autoApprovePmOrder) status = "APPROVED";
+      }
       const createdBy = req.user?.sub || null;
       const payload = {
         companyId,
@@ -1966,7 +1976,16 @@ router.post(
           "At least one line item is required",
         );
       const requisition_no = await nextPMReqNo(companyId, branchId);
-      const finalStatus = status === "SUBMITTED" ? "SUBMITTED" : "DRAFT";
+      let finalStatus = status === "SUBMITTED" ? "SUBMITTED" : "DRAFT";
+      if (finalStatus === "DRAFT") {
+        const autoApprovePmReq = await shouldAutoApproveOnSave({
+          companyId,
+          docRouteBase: "/project-management/purchase-requisitions",
+          typeSynonyms: ["PURCHASE_REQUISITION", "Purchase Requisition", "PM_PURCHASE_REQUISITION"],
+          amount: null,
+        });
+        if (autoApprovePmReq) finalStatus = "APPROVED";
+      }
       const result = await query(
         `INSERT INTO pm_purchase_requisitions
          (company_id, branch_id, requisition_no, requisition_date, project_id, department, requested_by, purpose, priority, required_date, status, remarks, created_by, timeline)

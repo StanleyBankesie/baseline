@@ -14,6 +14,7 @@ import { filterAndSort } from "@/utils/searchUtils.js";
 import { useExchangeRate } from "@/hooks/useExchangeRate";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+import SwalModal from "@/components/common/SwalModal.jsx";
 
 function emptyLine() {
   return {
@@ -61,6 +62,7 @@ export default function PaymentVoucherForm() {
   const isPV = false;
 
   const [loading, setLoading] = useState(false);
+  const [missingExpenseModal, setMissingExpenseModal] = useState(null);
   const [voucherTypes, setVoucherTypes] = useState([]);
   const [fiscalYears, setFiscalYears] = useState([]);
   const [accounts, setAccounts] = useState([]);
@@ -597,7 +599,12 @@ export default function PaymentVoucherForm() {
         const debitLines = mapped.filter((l) => Number(l.debit || 0) > 0);
         const debitFirstRaw = rawDebit[0] || null;
         const narrLower = narr.toLowerCase();
-        const isDirect = narrLower.includes("direct payment") || narrLower.includes("direct purchase") || debitLines.length <= 1;
+        const isDirect =
+          narrLower.includes("direct payment") ||
+          narrLower.includes("direct purchase") ||
+          narrLower.includes("purchase via payment") ||
+          narrLower.includes("linked to pv#") ||
+          (!rawDebit.some((l) => l.reference_no) && debitLines.length <= 1);
 
         if (isDirect) setPaymentType("DIRECT");
         else setPaymentType("AGAINST_BILL");
@@ -608,8 +615,18 @@ export default function PaymentVoucherForm() {
         let bankAccId = creditLine?.accountId ? String(creditLine.accountId) : "";
 
         const rawMethod = rawLines.find((l) => l.payment_method)?.payment_method;
-        const rawRef = rawLines.find((l) => l.reference_no)?.reference_no;
+        const rawRef =
+          rawLines.find((l) => l.cheque_number)?.cheque_number ||
+          rawLines.find((l) => l.reference_no)?.reference_no;
         const rawChequeDate = rawLines.find((l) => l.cheque_date)?.cheque_date;
+        const parsedNotes =
+          token("Notes") ||
+          (!narr.includes("Paid to:") && !narr.includes("Method:") ? narr : "");
+        const loadedPvRate =
+          Number(v.exchange_rate || 0) ||
+          Number(rawLines.find((l) => Number(l.exchange_rate || 0) > 0)?.exchange_rate || 0) ||
+          1;
+        setPvExchangeRate(String(loadedPvRate));
 
         setPvForm((prev) => ({
           ...prev,
@@ -621,6 +638,7 @@ export default function PaymentVoucherForm() {
           paymentMethod: rawMethod || token("Method") || prev.paymentMethod,
           reference: rawRef || token("Ref") || prev.reference,
           chequeDate: rawChequeDate ? String(rawChequeDate).slice(0, 10) : prev.chequeDate,
+          notes: parsedNotes || prev.notes,
           items:
             isDirect
               ? [{
@@ -628,13 +646,15 @@ export default function PaymentVoucherForm() {
                   accountId: String(pvPayAccId),
                   amount: Number(v.total_debit || 0),
                   currencyCode: getAccountCurrencyCode(String(pvPayAccId)) || String(v.currency_code || ""),
-                  exchangeRate: String(v.exchange_rate || 1),
+                  exchangeRate: String(loadedPvRate),
                 }]
               : debitLines.length > 0
               ? debitLines.map((l) => ({
                   description: l.description || "",
                   accountId: String(l.accountId || ""),
                   amount: Number(l.debit || 0),
+                  currencyCode: getAccountCurrencyCode(String(l.accountId || "")) || String(v.currency_code || ""),
+                  exchangeRate: String(l.exchangeRate || loadedPvRate),
                 }))
               : prev.items,
         }));
@@ -871,13 +891,15 @@ export default function PaymentVoucherForm() {
   // Account balance state for RV and PAYV
   const [accountBalances, setAccountBalances] = useState({});
 
-  // Helper function to fetch live account balance (fast & uncached)
+  // Helper function to fetch live account balance as of voucher date (fast & uncached)
   async function fetchAccountBalance(accountId) {
     if (!accountId) return null;
     try {
+      const params = { _t: Date.now() };
+      if (voucherDate) params.asOfDate = String(voucherDate).slice(0, 10);
       const res = await api.get(`/finance/accounts/${accountId}/balance`, {
         __skipWarmCache: true,
-        params: { _t: Date.now() },
+        params,
       });
       const balance =
         res.data?.current_balance ??
@@ -991,14 +1013,14 @@ export default function PaymentVoucherForm() {
     if (isRV && rvForm.depositAccountId) {
       fetchAccountBalance(rvForm.depositAccountId);
     }
-  }, [isRV, rvForm.depositAccountId]);
+  }, [isRV, rvForm.depositAccountId, voucherDate]);
 
   // Fetch balance when PAYV payment account changes
   useEffect(() => {
     if (isPAYV && pvForm.paymentAccountId) {
       fetchAccountBalance(pvForm.paymentAccountId);
     }
-  }, [isPAYV, pvForm.paymentAccountId]);
+  }, [isPAYV, pvForm.paymentAccountId, voucherDate]);
 
   // Load outstanding bills when Paid To account changes in Against Bill mode
   useEffect(() => {
@@ -1507,7 +1529,7 @@ export default function PaymentVoucherForm() {
   function removeLine(index) {
     if (readOnly) return;
     setLines((prev) =>
-      prev.length <= 2 ? prev : prev.filter((_, i) => i !== index),
+      prev.length <= 1 ? [emptyLine()] : prev.filter((_, i) => i !== index),
     );
   }
 
@@ -1520,9 +1542,9 @@ export default function PaymentVoucherForm() {
       (await resolveOrCreateVoucherTypeId(voucherTypeCode));
     const effVoucherTypeId = Number(ensuredVoucherTypeId || 0);
 
-    const isRV = String(voucherTypeCode).toUpperCase() === "RV";
-    const isPAYV = String(voucherTypeCode).toUpperCase() === "PAYV";
-    const isCV = String(voucherTypeCode).toUpperCase() === "CV";
+    const isRV = false;
+    const isPAYV = true;
+    const isCV = false;
 
     let cleaned = [];
     let voucherNarration = narration;
@@ -1688,8 +1710,8 @@ export default function PaymentVoucherForm() {
         },
       ];
     } else if (isPAYV && paymentType === "DIRECT") {
-      // For PAYV DIRECT: use posting lines from UI (including tax components)
-      cleaned = lines
+      // For PAYV DIRECT: use balanced UI posting lines if present, otherwise build balanced double-entry lines with paymentAccountId
+      const uiLines = lines
         .map((l) => ({
           accountId: Number(l.accountId || 0),
           description: l.description || null,
@@ -1698,13 +1720,42 @@ export default function PaymentVoucherForm() {
           accountName: l.accountName || null,
           accountCode: l.accountCode || null,
           referenceNo: l.referenceNo || null,
-          chequeNumber: l.chequeNumber || null,
-          chequeDate: l.chequeDate || null,
-          paymentMethod: l.paymentMethod || null,
+          chequeNumber: l.chequeNumber || pvForm.reference || null,
+          chequeDate: l.chequeDate || pvForm.chequeDate || null,
+          paymentMethod: l.paymentMethod || pvForm.paymentMethod || null,
           currencyId: l.currencyId || null,
-          exchangeRate: Number(l.exchangeRate || 1) || 1,
+          exchangeRate: Number(l.exchangeRate || pvExchangeRate || 1) || 1,
         }))
         .filter((l) => l.accountId && (l.debit > 0 || l.credit > 0));
+      const uiDebit = uiLines.reduce((s, l) => s + Number(l.debit || 0), 0);
+      const uiCredit = uiLines.reduce((s, l) => s + Number(l.credit || 0), 0);
+      const hasPaymentLine =
+        !pvForm.paymentAccountId ||
+        uiLines.some(
+          (l) => String(l.accountId) === String(pvForm.paymentAccountId),
+        );
+
+      if (
+        uiLines.length >= 2 &&
+        Math.round(uiDebit * 100) === Math.round(uiCredit * 100)
+      ) {
+        cleaned = uiLines;
+      } else {
+        const missingAmt = Math.abs(Math.round((uiCredit - uiDebit) * 100) / 100);
+        setMissingExpenseModal({
+          accountId: "",
+          description:
+            uiLines[0]?.description ||
+            pvForm.items?.[0]?.description ||
+            "Direct Payment",
+          amount:
+            missingAmt > 0
+              ? String(missingAmt)
+              : String(Number(totals.grand || 0) || ""),
+          currencyCode: effectivePaymentCurrencyCode || "GHS",
+        });
+        return;
+      }
     } else {
       // For all other voucher types: use posting lines from UI
       cleaned = lines
@@ -1831,6 +1882,9 @@ export default function PaymentVoucherForm() {
                     ? `Method: ${pvForm.paymentMethod}`
                     : null,
                   pvForm.reference ? `Ref: ${pvForm.reference}` : null,
+                  pvForm.notes && String(pvForm.notes).trim()
+                    ? `Notes: ${String(pvForm.notes).trim()}`
+                    : null,
                   voucherNarration || null,
                 ]
                   .filter(Boolean)
@@ -3611,7 +3665,7 @@ export default function PaymentVoucherForm() {
   if (isPAYV) {
     return (
       <div className="w-full">
-        <form onSubmit={submit}>
+        <form onSubmit={submit} noValidate>
           <div className="card p-6 space-y-6">
             {/* Canonical Application Header inside Mother Section */}
             <div className="grid grid-cols-1 lg:grid-cols-3 items-center gap-4 pb-4 border-b border-slate-200 dark:border-slate-700">
@@ -3999,7 +4053,7 @@ export default function PaymentVoucherForm() {
                     disabled={readOnly}
                   />
                 </div>
-                {isChequeLike ? (
+                {isChequeLike || (isEdit && (pvForm.reference || pvForm.chequeDate)) ? (
                   <>
                     <div>
                       <label className="label">Reference / Cheque No</label>
@@ -4507,7 +4561,6 @@ export default function PaymentVoucherForm() {
                                 onChange={(e) =>
                                   updateLine(idx, { accountId: e.target.value })
                                 }
-                                required
                                 disabled={readOnly}
                               >
                                 <option value="">Select account</option>
@@ -4597,7 +4650,7 @@ export default function PaymentVoucherForm() {
                                   className="text-red-600 hover:text-red-700 p-1"
                                   onClick={() => removeLine(idx)}
                                   title="Remove Line"
-                                  disabled={lines.length <= 1}
+                                  disabled={readOnly}
                                 >
                                   <svg
                                     xmlns="http://www.w3.org/2000/svg"
@@ -4685,7 +4738,7 @@ export default function PaymentVoucherForm() {
                       disabled={
                         loading ||
                         readOnly ||
-                        !balanced ||
+                        (paymentType !== "DIRECT" && !balanced) ||
                         !pvForm.paymentAccountId ||
                         Number(totals.grand || 0) <= 0
                       }
@@ -4699,6 +4752,149 @@ export default function PaymentVoucherForm() {
             </div>
           </div>
         </form>
+
+        {/* SweetAlert Modal: Add Expense Account when Debit balancing line is missing */}
+        <SwalModal
+          open={!!missingExpenseModal}
+          onClose={() => setMissingExpenseModal(null)}
+          width="36rem"
+        >
+          {missingExpenseModal && (
+            <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden text-left">
+              <div className="card-header flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                    Add Expense Account
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Select the expense account for the missing Debit posting line to balance this payment voucher.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMissingExpenseModal(null)}
+                  className="btn btn-secondary btn-sm shrink-0 whitespace-nowrap"
+                >
+                  Close
+                </button>
+              </div>
+              <div className="card-body space-y-4">
+                <div>
+                  <label className="label">
+                    Expense Account <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    className="select w-full"
+                    value={missingExpenseModal.accountId}
+                    onChange={(e) =>
+                      setMissingExpenseModal((prev) => ({
+                        ...prev,
+                        accountId: e.target.value,
+                      }))
+                    }
+                  >
+                    <option value="">-- Select Expense Account --</option>
+                    {accounts.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.code} - {a.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="label">Description</label>
+                  <input
+                    type="text"
+                    className="input w-full"
+                    value={missingExpenseModal.description}
+                    onChange={(e) =>
+                      setMissingExpenseModal((prev) => ({
+                        ...prev,
+                        description: e.target.value,
+                      }))
+                    }
+                    placeholder="Line description"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="label">Currency</label>
+                    <input
+                      type="text"
+                      className="input w-full bg-slate-50 dark:bg-slate-800"
+                      value={missingExpenseModal.currencyCode}
+                      readOnly
+                    />
+                  </div>
+                  <div>
+                    <label className="label">
+                      Debit Amount <span className="text-rose-500">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      className="input w-full text-right tabular-nums"
+                      value={missingExpenseModal.amount}
+                      onChange={(e) =>
+                        setMissingExpenseModal((prev) => ({
+                          ...prev,
+                          amount: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setMissingExpenseModal(null)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      if (!missingExpenseModal.accountId) {
+                        toast.error("Please select an expense account");
+                        return;
+                      }
+                      const amt = Number(missingExpenseModal.amount || 0);
+                      if (!(amt > 0)) {
+                        toast.error("Please enter a valid debit amount");
+                        return;
+                      }
+                      const acc = accounts.find(
+                        (a) => String(a.id) === String(missingExpenseModal.accountId),
+                      );
+                      const newDebitLine = {
+                        ...emptyLine(),
+                        accountId: String(missingExpenseModal.accountId),
+                        accountName: acc?.name || "",
+                        accountCode: acc?.code || "",
+                        description: missingExpenseModal.description || "",
+                        currencyCode: missingExpenseModal.currencyCode || "GHS",
+                        debit: amt,
+                        credit: 0,
+                      };
+                      setLines((prev) => {
+                        const nonBlank = (prev || []).filter(
+                          (l) => l.accountId && (Number(l.debit || 0) > 0 || Number(l.credit || 0) > 0),
+                        );
+                        return [...nonBlank, newDebitLine];
+                      });
+                      setMissingExpenseModal(null);
+                      toast.success("Expense account line added. Click Save Voucher to save.");
+                    }}
+                  >
+                    Add Expense Line
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </SwalModal>
       </div>
     );
   }

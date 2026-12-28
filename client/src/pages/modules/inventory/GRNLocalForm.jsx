@@ -1,4 +1,13 @@
-import { Send, Eye, X as LucideX } from "lucide-react";
+import {
+  Send,
+  Eye,
+  X as LucideX,
+  ArrowLeft,
+  FileText,
+  Receipt,
+  Package,
+  Plus,
+} from "lucide-react";
 /**
  * @fileoverview GRNLocalForm component.
  * Provides functionality for GRNLocalForm.
@@ -890,44 +899,69 @@ export default function GRNLocalForm() {
 
   return (
     <div className="space-y-6">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold text-white">
+      {/* Canonical Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+            title="Back to List"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
+              <FileText className="w-6 h-6 text-brand-900 dark:text-brand-400" />
+              <span>
                 {isNew
                   ? "New GRN (Local)"
                   : isView
                     ? "View GRN (Local)"
                     : "Edit GRN (Local)"}
-              </h1>
-              <p className="text-sm mt-1">
-                Goods receipt note for local purchases
-              </p>
-            </div>
-            <button
-              onClick={() => window.history.back()}
-              className="btn-success"
-            >
-              Back to List
-            </button>
+              </span>
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Goods receipt note for local purchases
+            </p>
           </div>
         </div>
+      </div>
 
-        <div className="card-body">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <fieldset
-              disabled={isView}
-              className={isView ? "disabled-light-blue" : ""}
-            >
-              {loading ? <div className="text-sm">Loading...</div> : null}
-              {error ? (
-                <div className="text-sm text-red-600">{error}</div>
-              ) : null}
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {loading ? (
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-3 text-sm text-slate-500 dark:text-slate-400">
+            Loading...
+          </div>
+        ) : null}
+        {error ? (
+          <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-5 py-3 text-sm text-red-700 dark:text-red-300">
+            {error}
+          </div>
+        ) : null}
 
-              <div className="card">
-                <div className="card-body">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <fieldset
+          disabled={isView}
+          className={`space-y-6 ${isView ? "disabled-light-blue" : ""}`}
+        >
+          {/* Section 1: Receipt & Supplier Details */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+                <FileText className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Receipt &amp; Supplier Details
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Receipt date, destination warehouse, supplier, and purchase order reference
+                </p>
+              </div>
+            </div>
+            <div className="p-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div className="hidden">
                       <label className="label">GRN No</label>
                       <input
@@ -944,7 +978,7 @@ export default function GRNLocalForm() {
                       <label className="label">GRN Date *</label>
                       <AntDateTimeInput
                         type="date"
-                        className="input w-80"
+                        className="input w-full"
                         value={formData.grn_date}
                         onChange={(e) =>
                           setFormData({ ...formData, grn_date: e.target.value })
@@ -959,7 +993,7 @@ export default function GRNLocalForm() {
                       <label className="label">Warehouse</label>
                       <select
                         required
-                        className="input w-80"
+                        className="input w-full"
                         value={formData.warehouse_id}
                         onChange={(e) =>
                           setFormData({
@@ -978,17 +1012,10 @@ export default function GRNLocalForm() {
                         ))}
                       </select>
                     </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="card">
-                <div className="card-body">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="label">Supplier *</label>
                       <select
-                        className="input w-80"
+                        className="input w-full"
                         value={formData.supplier_id}
                         onChange={(e) =>
                           setFormData({
@@ -1009,7 +1036,7 @@ export default function GRNLocalForm() {
                     <div>
                       <label className="label">Purchase Order *</label>
                       <select
-                        className="input w-80"
+                        className="input w-full"
                         value={formData.po_id}
                         onChange={(e) =>
                           setFormData({ ...formData, po_id: e.target.value })
@@ -1028,13 +1055,22 @@ export default function GRNLocalForm() {
                 </div>
               </div>
 
-              <div className="card">
-                <div className="card-header bg-brand text-white rounded-t-lg">
-                  <h2 className="text-lg font-semibold text-white">
-                    Invoice & Delivery Details
-                  </h2>
+              {/* Section 2: Invoice, Delivery & Notes */}
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+                    <Receipt className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      Invoice &amp; Delivery Details
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Supplier invoice metadata, delivery references, and receipt remarks
+                    </p>
+                  </div>
                 </div>
-                <div className="card-body">
+                <div className="p-6 space-y-5">
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div>
                       <label className="label">
@@ -1124,53 +1160,64 @@ export default function GRNLocalForm() {
                       />
                     </div>
                   </div>
-                </div>
-              </div>
-
-              <div>
-                <label className="inline-flex items-center gap-2 mb-2">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(formData.auto_create_bill)}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        auto_create_bill: Boolean(e.target.checked),
-                      })
-                    }
-                  />
-                  <span className="text-sm font-medium">
-                    Auto create Purchase Bill from this GRN
-                  </span>
-                </label>
-              </div>
-
-              <div>
-                <label className="label">Remarks</label>
-                <textarea
-                  className="input w-full"
-                  rows="4"
-                  value={formData.remarks}
-                  onChange={(e) =>
-                    setFormData({ ...formData, remarks: e.target.value })
-                  }
-                />
-              </div>
-
-              <div className="card">
-                <div className="card-header bg-brand text-white rounded-t-lg">
-                  <div className="flex justify-between items-center">
-                    <h2 className="text-lg font-semibold text-white">Items</h2>
-                    <button
-                      type="button"
-                      className="btn-success"
-                      onClick={addLine}
-                    >
-                      + Add Item
-                    </button>
+                  <div>
+                    <label className="label">Remarks</label>
+                    <textarea
+                      className="input w-full min-h-[84px]"
+                      rows="3"
+                      value={formData.remarks}
+                      onChange={(e) =>
+                        setFormData({ ...formData, remarks: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="pt-1">
+                    <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        className="w-4 h-4 rounded border-slate-300 text-brand-900 focus:ring-brand-900/20"
+                        checked={Boolean(formData.auto_create_bill)}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            auto_create_bill: Boolean(e.target.checked),
+                          })
+                        }
+                      />
+                      <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                        Auto create Purchase Bill from this GRN
+                      </span>
+                    </label>
                   </div>
                 </div>
-                <div className="card-body">
+              </div>
+
+              {/* Section 3: Items */}
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap justify-between items-center gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+                      <Package className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        Items
+                      </h2>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Record ordered, received, and accepted quantities per product
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary inline-flex items-center gap-1.5"
+                    onClick={addLine}
+                  >
+                    <Plus className="w-4 h-4" />
+                    Add Item
+                  </button>
+                </div>
+                <div className="p-6">
                   <div className="overflow-x-auto">
                     <table className="table">
                       <thead>
@@ -1542,7 +1589,7 @@ export default function GRNLocalForm() {
                               <td className="text-right">
                                 <button
                                   type="button"
-                                  className="btn-success"
+                                  className="btn btn-sm btn-danger btn-table-action"
                                   onClick={() => removeLine(idx)}
                                 >
                                   Remove
@@ -1556,24 +1603,28 @@ export default function GRNLocalForm() {
                   </div>
                 </div>
               </div>
+        </fieldset>
 
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-                <button
-                  onClick={() => window.history.back()}
-                  className="btn-secondary"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn-primary"
-                  disabled={saving || isView}
-                >
-                  {saving ? "Saving..." : "Save GRN"}
-                </button>
+        <div className="border-t border-slate-200 dark:border-slate-800 pt-5 flex flex-wrap justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary"
+          >
+            Cancel
+          </button>
+          {!isView ? (
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={saving}
+            >
+              {saving ? "Saving..." : "Save GRN"}
+            </button>
+          ) : null}
                 <button
                   type="button"
-                  className="btn-success"
+                  className="btn btn-success"
                   onClick={openForwardModal}
                   disabled={
                     saving ||
@@ -1586,23 +1637,16 @@ export default function GRNLocalForm() {
                 >
                   {String(formData.status || "").toUpperCase() ===
                   "APPROVED" ? (
-                    <span className="px-2 py-1 rounded bg-green-500 text-white text-sm font-medium">
-                      Approved
-                    </span>
+                    <span className="badge badge-success">Approved</span>
                   ) : String(formData.status || "").toUpperCase() ===
                     "PENDING_APPROVAL" ? (
-                    <span className="px-2 py-1 rounded bg-orange-500 text-white text-sm font-medium">
-                      Pending Approval
-                    </span>
+                    <span className="badge badge-warning">Pending Approval</span>
                   ) : (
                     "Forward for Approval"
                   )}
                 </button>
-              </div>
-            </fieldset>
-          </form>
         </div>
-      </div>
+      </form>
       {showForwardModal ? (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-start p-4 sm:p-6 md:p-10 z-50 animate-fadeIn">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden my-auto sm:my-8 transition-all">

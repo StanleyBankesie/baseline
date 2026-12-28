@@ -4078,8 +4078,15 @@ async function internalRaiseServiceBillAndPay({
       const apRows = await query(
         `SELECT a.id FROM fin_accounts a
          LEFT JOIN fin_account_groups g ON g.id = a.group_id
+         LEFT JOIN fin_account_groups sg ON sg.id = a.sub_group_id
          WHERE (a.company_id = :companyId OR a.company_id IS NULL)
-           AND (g.code IN ('LIA_AP', '2008', 'CREDITORS', '44') OR g.name LIKE '%Payable%' OR g.name LIKE '%Creditor%' OR a.name LIKE '%Accounts Payable%' OR a.name LIKE '%Trade Payable%')
+           AND (
+             g.code IN ('LIA_AP', '2008', 'CREDITORS', '44')
+             OR sg.code IN ('LIA_AP', '2008', '2004', 'CREDITORS')
+             OR g.name LIKE '%Payable%' OR g.name LIKE '%Creditor%'
+             OR sg.name LIKE '%Payable%' OR sg.name LIKE '%Creditor%'
+             OR a.name LIKE '%Accounts Payable%' OR a.name LIKE '%Trade Payable%'
+           )
            AND a.is_active = 1
          ORDER BY a.id ASC LIMIT 1`,
         { companyId: targetCompId }

@@ -7,6 +7,9 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import { TrendingUp, Save } from "lucide-react";
+import { Button } from "@/components/ui";
+import { HrFormHeader } from "../components/HrFormLayout.jsx";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
@@ -134,18 +137,15 @@ export default function PromotionForm() {
   }
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold">
-          {isEdit ? "Edit Promotion" : "New Assignment/Promotion"}
-        </h1>
-        <button onClick={() => window.history.back()} className="btn-secondary">
-          Back
-        </button>
-      </div>
+    <div className="space-y-6 w-full">
+      <HrFormHeader
+        icon={TrendingUp}
+        title={isEdit ? "Edit Promotion" : "New Assignment / Promotion"}
+        subtitle="Process employee promotions, reassignments, transfers, and compensation updates"
+      />
 
       <form onSubmit={submit} className="space-y-6">
-        <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm border border-slate-200 dark:border-slate-700">
+        <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
           <h2 className="text-lg font-semibold border-b pb-2 mb-4 text-brand">
             Employee Details & Action Type
           </h2>
@@ -228,7 +228,7 @@ export default function PromotionForm() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Current Assignment */}
-          <div className="bg-slate-50 dark:bg-slate-900/50 p-6 rounded-lg border border-slate-200 dark:border-slate-700">
+          <div className="bg-slate-50/70 dark:bg-slate-900/50 p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800">
             <h2 className="text-lg font-semibold border-b pb-2 mb-4 text-slate-600">
               Current Assignment
             </h2>
@@ -275,7 +275,7 @@ export default function PromotionForm() {
           </div>
 
           {/* New Assignment */}
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-lg border border-brand/20 shadow-sm">
+          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-brand-200/80 dark:border-brand-800/50 shadow-xs">
             <h2 className="text-lg font-semibold border-b pb-2 mb-4 text-brand">
               New Assignment
             </h2>
@@ -339,7 +339,7 @@ export default function PromotionForm() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm border border-slate-200 dark:border-slate-700">
+        <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
           <label className="label font-semibold">Remarks/Notes</label>
           <textarea
             className="input h-36 w-full font-sans"
@@ -349,17 +349,15 @@ export default function PromotionForm() {
           />
         </div>
 
-        <div className="flex justify-end gap-3 pt-4">
-          <button onClick={() => window.history.back()} className="btn-secondary">
-            Cancel
-          </button>
-          <button className="btn-primary px-8" disabled={loading}>
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <Button type="button" variant="secondary" size="md" onClick={() => window.history.back()} disabled={loading}>Cancel</Button>
+          <Button type="submit" variant="prominent" size="md" icon={<Save className="w-4 h-4" />} loading={loading}>
             {loading
               ? "Processing..."
               : (form.action_type === "REASSIGNMENT" || form.action_type === "DEMOTION")
                 ? "Process Reassignment & Send Letter"
                 : "Process Promotion & Send Letter"}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

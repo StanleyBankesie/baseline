@@ -55,6 +55,7 @@ export default function GeneralLedgerReportPage() {
   const [accountQuery, setAccountQuery] = useState("");
   const [accountDropdownOpen, setAccountDropdownOpen] = useState(false);
   const [opening, setOpening] = useState(0);
+  const [reportOpeningDate, setReportOpeningDate] = useState(null);
   const [accountOpeningBalances, setAccountOpeningBalances] = useState({});
   const [reportCurrencyCode, setReportCurrencyCode] = useState("GHS");
   const [reportExchangeRate, setReportExchangeRate] = useState(1.0);
@@ -166,6 +167,7 @@ export default function GeneralLedgerReportPage() {
       if (selectedProjectId) params.projectId = selectedProjectId;
       const res = await api.get("/finance/reports/general-ledger", { params });
       setOpening(Number(res.data?.opening_balance || 0));
+      setReportOpeningDate(res.data?.opening_date || null);
       setAccountMeta(res.data?.account || null);
       setAccountOpeningBalances(res.data?.account_opening_balances || {});
       setReportCurrencyCode(res.data?.currency_code || "GHS");
@@ -227,6 +229,29 @@ export default function GeneralLedgerReportPage() {
     toggle,
   } = useSort(items, "voucher_date", "asc");
 
+  const formatDateStr = useCallback((d) => {
+    if (!d) return "";
+    const s = String(d).slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+      const [y, m, day] = s.split("-").map(Number);
+      return new Date(y, m - 1, day).toLocaleDateString();
+    }
+    const parsed = new Date(d);
+    return isNaN(parsed.getTime()) ? String(d) : parsed.toLocaleDateString();
+  }, []);
+
+  const getEffectiveObDateStr = useCallback((obDateStr, fromDateStr) => {
+    const ob = obDateStr ? String(obDateStr).slice(0, 10) : "";
+    const fr = fromDateStr ? String(fromDateStr).slice(0, 10) : "";
+    if (ob && (!fr || ob >= fr)) return ob;
+    return fr || ob || "";
+  }, []);
+
+  const effectiveReportObDate = useMemo(
+    () => getEffectiveObDateStr(reportOpeningDate, from),
+    [getEffectiveObDateStr, reportOpeningDate, from],
+  );
+
   const groupedItems = useMemo(() => {
     if (!controlBreak) return null;
     const groups = {};
@@ -235,8 +260,22 @@ export default function GeneralLedgerReportPage() {
       if (!groups[key]) groups[key] = [];
       groups[key].push(r);
     });
+    if (accountId) {
+      const selAcc = (accounts || []).find((a) => String(a.id) === String(accountId));
+      const key = accountMeta?.name || selAcc?.name || selAcc?.code || "Selected Account";
+      if (!groups[key]) groups[key] = [];
+    } else if (accountOpeningBalances && typeof accountOpeningBalances === "object") {
+      Object.values(accountOpeningBalances).forEach((ob) => {
+        if (!ob || Number(ob.opening_balance || 0) === 0) return;
+        const accHit = (accounts || []).find((a) => Number(a.id) === Number(ob.account_id));
+        const key = ob.account_name || accHit?.name || ob.account_code || accHit?.code;
+        if (key && !groups[key]) {
+          groups[key] = [];
+        }
+      });
+    }
     return groups;
-  }, [sortedItems, controlBreak, accountId]);
+  }, [sortedItems, controlBreak, accountId, accountMeta, accounts, accountOpeningBalances]);
 
   const groupFilteredAccounts = useMemo(() => {
     if (!groupId) return accounts || [];
@@ -581,7 +620,7 @@ export default function GeneralLedgerReportPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 mb-5">
               <div>
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Opening Balance {from ? `(As of ${new Date(from).toLocaleDateString()})` : "(B/F)"}
+                  Opening Balance {effectiveReportObDate ? `(As of ${formatDateStr(effectiveReportObDate)})` : "(B/F)"}
                 </div>
                 <div className="text-xl font-extrabold text-brand-600 dark:text-brand-400 mt-1">
                   {Math.abs(Number(opening || 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{" "}
@@ -696,10 +735,11 @@ export default function GeneralLedgerReportPage() {
                 Object.entries(groupedItems).map(([accountName, rows]) => {
                   const totalDr = rows.reduce((acc, r) => acc + Number(r.debit || 0), 0);
                   const totalCr = rows.reduce((acc, r) => acc + Number(r.credit || 0), 0);
-                  const accId = rows[0]?.account_id || (accounts || []).find(a => a.name === accountName || a.code === accountName)?.id;
+                  const accId = rows[0]?.account_id || (accounts || []).find(a => a.name === accountName || a.code === accountName)?.id || (accountId ? Number(accountId) : null);
                   const accOb = (accId && accountOpeningBalances) ? (accountOpeningBalances[accId] || accountOpeningBalances[String(accId)] || null) : null;
-                  const obBalance = accOb ? Number(accOb.opening_balance || 0) : 0;
-                  const obDate = from ? new Date(from).toLocaleDateString() : (accOb?.opening_date ? new Date(accOb.opening_date).toLocaleDateString() : "Opening");
+                  const obBalance = accOb ? Number(accOb.opening_balance || 0) : (accountId ? Number(opening || 0) : 0);
+                  const rawObDate = getEffectiveObDateStr(accOb?.opening_date || (accountId ? reportOpeningDate : null), from);
+                  const obDate = rawObDate ? formatDateStr(rawObDate) : "Opening";
                   const obCurrency = accOb?.currency_code || rows[0]?.currency_code || reportCurrencyCode || "GHS";
                   const obRate = Number(accOb?.exchange_rate || rows[0]?.exchange_rate || reportExchangeRate || 1.0);
                   const closingBal = obBalance + totalDr - totalCr;
@@ -714,7 +754,7 @@ export default function GeneralLedgerReportPage() {
                       <tr className="bg-slate-50/90 dark:bg-slate-800/60 font-semibold border-b border-slate-200 dark:border-slate-700">
                         <td>{obDate}</td>
                         <td className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">OPENING</td>
-                        <td className="italic text-slate-700 dark:text-slate-300 break-words whitespace-normal">{from ? `Opening Balance (As of ${new Date(from).toLocaleDateString()})` : "Opening Balance B/F"}</td>
+                        <td className="italic text-slate-700 dark:text-slate-300 break-words whitespace-normal">{rawObDate ? `Opening Balance (As of ${formatDateStr(rawObDate)})` : "Opening Balance B/F"}</td>
                         <td className="text-right font-mono font-bold text-slate-800 dark:text-slate-200">
                           {obBalance > 0 ? Number(obBalance).toLocaleString(undefined, { minimumFractionDigits: 2 }) : "—"}
                         </td>
@@ -770,9 +810,9 @@ export default function GeneralLedgerReportPage() {
                 <tbody>
                   {accountId && (
                     <tr className="bg-slate-50/90 dark:bg-slate-800/60 font-semibold border-b border-slate-200 dark:border-slate-700">
-                      <td>{from ? new Date(from).toLocaleDateString() : "Opening"}</td>
+                      <td>{effectiveReportObDate ? formatDateStr(effectiveReportObDate) : "Opening"}</td>
                       <td className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">OPENING</td>
-                      <td className="italic text-slate-700 dark:text-slate-300 break-words whitespace-normal">{from ? `Opening Balance (As of ${new Date(from).toLocaleDateString()})` : "Opening Balance B/F"}</td>
+                      <td className="italic text-slate-700 dark:text-slate-300 break-words whitespace-normal">{effectiveReportObDate ? `Opening Balance (As of ${formatDateStr(effectiveReportObDate)})` : "Opening Balance B/F"}</td>
                       <td className="text-right font-mono font-bold text-slate-800 dark:text-slate-200">
                         {opening > 0 ? Number(opening).toLocaleString(undefined, { minimumFractionDigits: 2 }) : "—"}
                       </td>

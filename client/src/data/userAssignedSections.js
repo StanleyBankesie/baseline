@@ -67,10 +67,13 @@ export const MODULE_SECTIONS = {
       title: "Orders & Delivery",
       icon: "📑",
       features: [
+        { key: "dashboard", label: "Sales Dashboard", path: "/sales/dashboard" },
         { key: "quotations", label: "Quotations", path: "/sales/quotations" },
         { key: "sales-orders", label: "Sales Orders", path: "/sales/sales-orders" },
         { key: "invoices", label: "Invoices", path: "/sales/invoices" },
         { key: "delivery", label: "Delivery Management", path: "/sales/delivery" },
+        { key: "issue-notes", label: "Sales Issue Notes (SIN)", path: "/sales/issue-notes" },
+        { key: "pending-documentation", label: "Pending Sales Documentation", path: "/sales/pending-documentation" },
         { key: "returns", label: "Sales Returns", path: "/sales/returns" },
         { key: "sales-upload", label: "Sales Upload", path: "/sales/sales-upload", isExclusive: true },
       ],
@@ -98,6 +101,7 @@ export const MODULE_SECTIONS = {
       title: "Reports & Analytics",
       icon: "📊",
       features: [
+        { key: "sin-dashboard", label: "SIN Control Dashboard", path: "/sales/sin-dashboard" },
         { key: "accountsreceivableagingreport", label: "Accounts Receivable Aging Report" },
         { key: "cancelledordersreport", label: "Cancelled Orders Report" },
         { key: "customerhistoryreport", label: "Customer History Report" },
@@ -815,21 +819,94 @@ export function getCanonicalFeatureKey(moduleOrKey, maybeKey) {
 
 /**
  * Returns the functional sections for a given moduleKey.
- * If not explicitly registered, generates a fallback section from the module's flat features.
+ * Automatically merges any features/dashboards from moduleInfo (MODULES_REGISTRY)
+ * that are not yet explicitly placed in MODULE_SECTIONS so no page is ever hidden
+ * in License Management or Role/Permission Setup.
  */
 export function getModuleSections(moduleKey, moduleInfo = null) {
-  const sections = MODULE_SECTIONS[moduleKey];
-  if (sections && sections.length > 0) {
-    return sections.map(s => ({ ...s, pages: s.features }));
+  const rawSections = MODULE_SECTIONS[moduleKey];
+  if (rawSections && rawSections.length > 0) {
+    const cloned = rawSections.map((s) => ({
+      ...s,
+      features: [...(s.features || [])],
+    }));
+
+    if (moduleInfo) {
+      const existingKeys = new Set();
+      cloned.forEach((sec) => {
+        sec.features.forEach((f) => {
+          existingKeys.add(String(f.key || "").trim().toLowerCase());
+          existingKeys.add(String(getCanonicalFeatureKey(f.key) || "").trim().toLowerCase());
+        });
+      });
+
+      const allRegistryItems = [
+        ...(moduleInfo.features || []),
+        ...(moduleInfo.dashboards || []),
+      ];
+
+      const missingRegular = [];
+      const missingReportsOrDash = [];
+
+      allRegistryItems.forEach((item) => {
+        const kNorm = String(item.key || "").trim().toLowerCase();
+        const kCanon = String(getCanonicalFeatureKey(item.key) || "").trim().toLowerCase();
+        if (!kNorm || existingKeys.has(kNorm) || existingKeys.has(kCanon)) return;
+        existingKeys.add(kNorm);
+        existingKeys.add(kCanon);
+
+        const entry = {
+          key: item.key,
+          label: String(item.label || item.key).trim(),
+          path: item.path || `/${moduleKey}/${item.key}`,
+          ...(item.type ? { type: item.type } : {}),
+          ...(item.isExclusive ? { isExclusive: true } : {}),
+        };
+
+        if (
+          item.type === "dashboard" ||
+          /report|dashboard|analytics/i.test(item.key) ||
+          /report|dashboard|analytics/i.test(item.label || "")
+        ) {
+          missingReportsOrDash.push(entry);
+        } else {
+          missingRegular.push(entry);
+        }
+      });
+
+      if (missingRegular.length > 0) {
+        cloned.push({
+          title: "Additional Module Pages",
+          icon: moduleInfo.icon || "📄",
+          features: missingRegular,
+        });
+      }
+
+      if (missingReportsOrDash.length > 0) {
+        const reportSec = cloned.find((s) => /report|analytic/i.test(s.title || ""));
+        if (reportSec) {
+          reportSec.features.push(...missingReportsOrDash);
+        } else {
+          cloned.push({
+            title: "Reports & Analytics",
+            icon: "📊",
+            features: missingReportsOrDash,
+          });
+        }
+      }
+    }
+
+    return cloned.map((s) => ({ ...s, pages: s.features }));
   }
+
   if (!moduleInfo) return [];
 
-  // Fallback: partition into Features, Reports & Analytics, Dashboards
+  // Fallback: partition into Core Pages and Reports & Analytics
   const feats = moduleInfo.features || [];
   const dashboards = moduleInfo.dashboards || [];
 
-  const reports = feats.filter(f => /report/i.test(f.key) || /report/i.test(f.label));
-  const regular = feats.filter(f => !/report/i.test(f.key) && !/report/i.test(f.label));
+  const reports = feats.filter((f) => /report/i.test(f.key) || /report/i.test(f.label));
+  const regular = feats.filter((f) => !/report/i.test(f.key) && !/report/i.test(f.label));
 
   const result = [];
   if (regular.length > 0) {

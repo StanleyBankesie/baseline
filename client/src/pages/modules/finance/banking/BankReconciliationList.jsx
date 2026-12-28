@@ -39,6 +39,8 @@ export default function BankReconciliationList() {
   const [statementTo, setStatementTo] = useState("");
   const [endingBalance, setEndingBalance] = useState("");
   const [openingBalance, setOpeningBalance] = useState(0);
+  const [erpOpeningBalance, setErpOpeningBalance] = useState(0);
+  const [loadingErpOb, setLoadingErpOb] = useState(false);
   const [isFromLocked, setIsFromLocked] = useState(false);
   const [creating, setCreating] = useState(false);
 
@@ -82,7 +84,19 @@ export default function BankReconciliationList() {
     }
   }, [selectedBankId]);
 
+  const userEditedFromRef = React.useRef(false);
+  const userEditedToRef = React.useRef(false);
+  const userEditedOpeningRef = React.useRef(false);
+  const lastBankForDefaultsRef = React.useRef("");
+
   useEffect(() => {
+    const bankChanged = lastBankForDefaultsRef.current !== String(bankAccountId || "");
+    if (bankChanged) {
+      lastBankForDefaultsRef.current = String(bankAccountId || "");
+      userEditedFromRef.current = false;
+      userEditedToRef.current = false;
+      userEditedOpeningRef.current = false;
+    }
     if (bankAccountId) {
       const completedRecons = recons
         .filter(
@@ -94,33 +108,65 @@ export default function BankReconciliationList() {
 
       if (completedRecons.length > 0) {
         const lastTo = completedRecons[0].statement_to?.slice(0, 10);
-        const lastEndingBalance = Number(
-          completedRecons[0].statement_ending_balance || 0,
-        );
-        setOpeningBalance(lastEndingBalance);
 
         if (lastTo) {
-          const d = new Date(lastTo + "T12:00:00");
-          d.setDate(d.getDate() + 1);
-          const nextFrom = d.toISOString().slice(0, 10);
-          setStatementFrom(nextFrom);
-          setStatementTo(nextFrom);
+          setStatementFrom(lastTo);
+          if (!userEditedToRef.current) setStatementTo(lastTo);
           setIsFromLocked(true);
         } else {
-          setStatementFrom("");
+          if (!userEditedFromRef.current) setStatementFrom("");
           setIsFromLocked(false);
         }
       } else {
-        setStatementFrom("");
-        setOpeningBalance(0);
+        if (!userEditedFromRef.current) setStatementFrom("");
+        if (!userEditedToRef.current) setStatementTo("");
         setIsFromLocked(false);
       }
     } else {
-      setStatementFrom("");
+      if (!userEditedFromRef.current) setStatementFrom("");
+      if (!userEditedToRef.current) setStatementTo("");
       setOpeningBalance(0);
+      setErpOpeningBalance(0);
       setIsFromLocked(false);
     }
   }, [bankAccountId, recons]);
+
+  // Fetch ERP opening balance based on selected bankAccountId + statementFrom/statementTo
+  useEffect(() => {
+    if (!bankAccountId || !statementFrom) {
+      setErpOpeningBalance(0);
+      if (!userEditedOpeningRef.current) setOpeningBalance(0);
+      return;
+    }
+    let cancelled = false;
+    setLoadingErpOb(true);
+    api
+      .get("/finance/bank-reconciliations/erp-opening-balance", {
+        params: {
+          bankAccountId,
+          statementFrom,
+          statementTo: statementTo || statementFrom,
+        },
+      })
+      .then((res) => {
+        if (cancelled) return;
+        const ob = Number(res.data?.erpOpeningBalance ?? 0);
+        setErpOpeningBalance(ob);
+        if (!userEditedOpeningRef.current) {
+          setOpeningBalance(ob);
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setErpOpeningBalance(0);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingErpOb(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [bankAccountId, statementFrom, statementTo]);
 
   const openDraftForSelectedBank = useMemo(() => {
     if (!bankAccountId) return null;
@@ -156,12 +202,20 @@ export default function BankReconciliationList() {
       toast.error("Bank Account, From Date, and To Date are required");
       return;
     }
+    if (statementFrom > statementTo) {
+      toast.error("Statement From date cannot be after Statement To date");
+      return;
+    }
     try {
       setCreating(true);
       const res = await api.post("/finance/bank-reconciliations", {
         bankAccountId: Number(bankAccountId),
         statementFrom,
         statementTo,
+        statementOpeningBalance:
+          openingBalance === "" || openingBalance === null || openingBalance === undefined
+            ? undefined
+            : Number(openingBalance),
         statementEndingBalance: endingBalance ? Number(endingBalance) : 0,
         status: "DRAFT",
       });
@@ -207,7 +261,7 @@ export default function BankReconciliationList() {
   }
 
   return (
-    <div className="space-y-4 w-full">
+    <div className="space-y-4 w-full !shadow-none [&_*]:!shadow-none">
       {activeReconId ? (
         <BankReconciliationForm
           key={activeReconId}
@@ -244,21 +298,11 @@ export default function BankReconciliationList() {
                 </p>
               </div>
             </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setShowHistoryModal(true)}
-                className="btn btn-secondary inline-flex items-center gap-2"
-              >
-                <History size={16} /> History ({recons.length})
-              </button>
-            </div>
           </div>
 
           {/* Resume Open Draft Banner */}
           {openDraftForSelectedBank && (
-            <div className="card">
+            <div className="card !shadow-none border border-slate-200 dark:border-slate-700">
               <div className="card-body py-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -266,15 +310,19 @@ export default function BankReconciliationList() {
                   </div>
                   <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Period{" "}
-                    <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
+                    <span className="tabular-nums font-semibold text-slate-700 dark:text-slate-200">
                       {openDraftForSelectedBank.statement_from?.slice(0, 10)} →{" "}
                       {openDraftForSelectedBank.statement_to?.slice(0, 10)}
                     </span>{" "}
-                    • Ending Balance:{" "}
-                    <span className="font-mono font-semibold text-slate-700 dark:text-slate-200">
-                      {Number(
-                        openDraftForSelectedBank.statement_ending_balance || 0,
-                      ).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    • Bank Account:{" "}
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">
+                      {bankAccounts.find(
+                        (b) =>
+                          String(b.id) ===
+                          String(openDraftForSelectedBank.bank_account_id),
+                      )?.name ||
+                        openDraftForSelectedBank.bank_account_name ||
+                        "—"}
                     </span>
                   </div>
                 </div>
@@ -290,18 +338,20 @@ export default function BankReconciliationList() {
           )}
 
           {/* Setup Card */}
-          <div className="card">
+          <div className="card !shadow-none border border-slate-200 dark:border-slate-700">
             <div className="card-header flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 Statement Details
               </h2>
               {bankAccountId && (
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Opening Balance:{" "}
-                  <strong className="font-mono text-slate-900 dark:text-slate-100">
-                    {openingBalance.toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                    })}
+                  ERP Opening Balance{statementFrom ? ` (as of ${statementFrom})` : ""}:{" "}
+                  <strong className="tabular-nums text-slate-900 dark:text-slate-100">
+                    {loadingErpOb
+                      ? "..."
+                      : Number(erpOpeningBalance || 0).toLocaleString(undefined, {
+                          minimumFractionDigits: 2,
+                        })}
                   </strong>
                 </span>
               )}
@@ -334,14 +384,15 @@ export default function BankReconciliationList() {
                   </label>
                   <AntDateTimeInput
                     type="date"
-                    className={`input w-full ${
-                      isFromLocked ? "bg-slate-50 dark:bg-slate-800/60" : ""
-                    }`}
+                    className={`input w-full ${isFromLocked ? "bg-slate-100 dark:bg-slate-800 cursor-not-allowed opacity-80" : ""}`}
                     value={statementFrom}
-                    onChange={(e) =>
-                      !isFromLocked && setStatementFrom(e.target.value)
-                    }
-                    readOnly={isFromLocked}
+                    onChange={(e) => {
+                      if (isFromLocked) return;
+                      userEditedFromRef.current = true;
+                      userEditedOpeningRef.current = false;
+                      setStatementFrom(e.target.value);
+                    }}
+                    disabled={isFromLocked}
                     required
                   />
                 </div>
@@ -354,19 +405,36 @@ export default function BankReconciliationList() {
                     type="date"
                     className="input w-full"
                     value={statementTo}
-                    onChange={(e) => setStatementTo(e.target.value)}
+                    onChange={(e) => {
+                      userEditedToRef.current = true;
+                      setStatementTo(e.target.value);
+                    }}
                     required
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                <div className="md:col-span-2">
+                <div>
+                  <label className="label">Statement Opening Balance</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    className="input w-full tabular-nums"
+                    value={openingBalance}
+                    onChange={(e) => {
+                      userEditedOpeningRef.current = true;
+                      setOpeningBalance(e.target.value);
+                    }}
+                    placeholder="0.00"
+                  />
+                </div>
+                <div>
                   <label className="label">Statement Ending Balance</label>
                   <input
                     type="number"
                     step="0.01"
-                    className="input w-full font-mono"
+                    className="input w-full tabular-nums"
                     value={endingBalance}
                     onChange={(e) => setEndingBalance(e.target.value)}
                     placeholder="0.00"
@@ -435,7 +503,7 @@ export default function BankReconciliationList() {
                     onClick={() => setHistoryFilter(f.id)}
                     className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                       historyFilter === f.id
-                        ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm"
+                        ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
                         : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                     }`}
                   >

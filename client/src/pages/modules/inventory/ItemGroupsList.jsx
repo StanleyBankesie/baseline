@@ -277,11 +277,11 @@ const DEFAULT_PRESET_ITEM_TYPES = [
 
     if (modalType === "group") {
       const selectedId = selectedItem?.group_id || selectedItem?.id;
-      const dupCode = itemGroups.some((g) => {
+      const dupCode = groups.some((g) => {
         if (modalMode === "edit" && String(g.group_id || g.id) === String(selectedId)) return false;
         return String(g.group_code || "").trim().toLowerCase() === normCode;
       });
-      const dupName = itemGroups.some((g) => {
+      const dupName = groups.some((g) => {
         if (modalMode === "edit" && String(g.group_id || g.id) === String(selectedId)) return false;
         return String(g.group_name || "").trim().toLowerCase() === normName;
       });
@@ -353,7 +353,7 @@ const DEFAULT_PRESET_ITEM_TYPES = [
     try {
       if (modalType === "group") {
         if (!formData.item_type_id) {
-          toast.error("Please select an Item Type that this item group falls under.");
+          const msg = "Please select an Item Type that this item group falls under."; setModalError(msg); toast.error(msg);
           setSavingModal(false);
           return;
         }
@@ -384,7 +384,7 @@ const DEFAULT_PRESET_ITEM_TYPES = [
         await fetchGroups();
       } else if (modalType === "category") {
         if (!formData.item_group_id) {
-          toast.error("Please select an Item Group that this item category falls under.");
+          const msg = "Please select an Item Group that this item category falls under."; setModalError(msg); toast.error(msg);
           setSavingModal(false);
           return;
         }
@@ -505,9 +505,8 @@ const DEFAULT_PRESET_ITEM_TYPES = [
     });
   }, [uoms, searchTerm]);
 
-  return (
-    <div className="space-y-6 no-overview item-classification-page" data-no-overview="true">
-      {/* Top Banner Card */}
+  return (
+    <div className="space-y-6 no-overview item-classification-page" data-no-overview="true">
       {/* Canonical List Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -523,519 +522,489 @@ const DEFAULT_PRESET_ITEM_TYPES = [
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-                type="button"
-                onClick={() => handleOpenModal("group", "create")}
-                className="btn btn-primary inline-flex items-center gap-2"
-                data-rbac-exempt="true"
-              >
-                <Plus className="w-4 h-4" />
-                <span>+ Add Classification</span>
-              </button>
-        </div>
-      </div>
-
-      {/* Global Search and Classification Pills */}
-      <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
-        {[
-          {
-            label: "Active Item Groups",
-            val: (groups || []).filter((x) => x.status === "ACTIVE" || x.status === "IN_PROGRESS" || x.status === "OPEN").length,
-            icon: <Activity size={20} className="stroke-[2.5]" />,
-            color: "bg-sky-600 dark:bg-sky-500 text-white",
-          },
-          {
-            label: "Total Item Groups",
-            val: (groups || []).length,
-            icon: <Boxes size={20} className="stroke-[2.5]" />,
-            color: "bg-brand-900 dark:bg-brand-700 text-white",
-          },
-          {
-            label: "Pending Item Groups",
-            val: (groups || []).filter((x) => x.status === "PENDING" || x.status === "DRAFT" || x.status === "SUBMITTED" || x.status === "SCHEDULED").length,
-            icon: <Clock size={20} className="stroke-[2.5]" />,
-            color: "bg-amber-500 text-white",
-          },
-          {
-            label: "Completed Item Groups",
-            val: (groups || []).filter((x) => x.status === "COMPLETED" || x.status === "APPROVED" || x.status === "CLOSED" || x.status === "HIRED" || x.status === "PAID").length,
-            icon: <CheckCircle2 size={20} className="stroke-[2.5]" />,
-            color: "bg-emerald-600 text-white",
-          },
-        ].map((stat, i) => {
-          const colors = [
-            "bg-sky-600 dark:bg-sky-500 text-white",
-            "bg-brand-900 dark:bg-brand-700 text-white",
-            "bg-amber-500 text-white",
-            "bg-emerald-600 text-white",
-          ];
-          const colorClass = stat.color || colors[i % 4];
-
-          return (
-            <div
-              key={i}
-              className="card p-6 min-h-[160px] flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm"
-            >
-              <div>
-                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                  {stat.label}
-                </p>
-                <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
-                  {stat.val}
-                </p>
-              </div>
-              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
-                {stat.icon}
-              </div>
-            </div>
-          );
-        })}
+      </div>
+
+      {/* Metric Stats Cards Carousel */}
+      <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-4" gapClass="gap-4">
+        {[
+          {
+            label: "Item Types",
+            val: (itemTypes || []).length,
+            icon: <Layers size={20} className="stroke-[2.5]" />,
+            color: "bg-sky-600 dark:bg-sky-500 text-white",
+          },
+          {
+            label: "Item Groups",
+            val: (groups || []).length,
+            icon: <FolderTree size={20} className="stroke-[2.5]" />,
+            color: "bg-brand-900 dark:bg-brand-700 text-white",
+          },
+          {
+            label: "Item Categories",
+            val: (categories || []).length,
+            icon: <Package size={20} className="stroke-[2.5]" />,
+            color: "bg-amber-500 text-white",
+          },
+          {
+            label: "Units of Measure",
+            val: (uoms || []).length,
+            icon: <Ruler size={20} className="stroke-[2.5]" />,
+            color: "bg-emerald-600 text-white",
+          },
+        ].map((stat, i) => {
+          const colors = [
+            "bg-sky-600 dark:bg-sky-500 text-white",
+            "bg-brand-900 dark:bg-brand-700 text-white",
+            "bg-amber-500 text-white",
+            "bg-emerald-600 text-white",
+          ];
+          const colorClass = stat.color || colors[i % 4];
+
+          return (
+            <div
+              key={i}
+              className="card p-6 min-h-[160px] flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm"
+            >
+              <div>
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  {stat.label}
+                </p>
+                <p className="text-2xl font-bold text-slate-800 dark:text-slate-100 mt-1">
+                  {stat.val}
+                </p>
+              </div>
+              <div className={`p-3 rounded-full text-white ${colorClass} shadow-sm`}>
+                {stat.icon}
+              </div>
+            </div>
+          );
+        })}
       </MobileMovingCarousel>
 
-      <div className="card p-4 border border-slate-200 dark:border-slate-800 shadow-sm rounded-xl">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="relative w-full md:max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search across types, groups, categories, units..."
-              className="input pl-9 w-full text-sm"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 font-medium border border-indigo-200 dark:border-indigo-800">
-              {filteredTypes.length} Types
-            </span>
-            <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 font-medium border border-emerald-200 dark:border-emerald-800">
-              {filteredGroups.length} Groups
-            </span>
-            <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 font-medium border border-amber-200 dark:border-amber-800">
-              {filteredCategories.length} Categories
-            </span>
-            <span className="px-3 py-1 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 font-medium border border-blue-200 dark:border-blue-800">
-              {filteredUoms.length} UOMs
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Metric Stats Cards Carousel */}
-      {/* Metric Stats Cards */}
-      
-
-
-              
-
-      {/* Equal Width Two-Grid Layout for Classification Sections */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full items-stretch">
-        {/* Grid 1: Item Types */}
-        <div className="card flex flex-col h-full w-full min-w-0 border border-slate-200 dark:border-slate-800 shadow-sm rounded-xl overflow-hidden">
-          <div className="card-header bg-brand text-white p-4">
-            <div className="flex justify-between items-center">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-indigo-500/20 text-indigo-300 rounded-lg">
-                  <Layers className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-white">Item Types</h2>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/30 text-indigo-200">
-                      {filteredTypes.length}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-300">Top-level classification (Presets & Custom)</p>
-                </div>
-              </div>
-
-      <button
-                type="button"
-                onClick={() => handleOpenModal("type", "create")}
-                className="btn-success btn-sm flex items-center gap-1.5 text-xs font-semibold"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Type</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="card-body p-0 flex-1 flex flex-col">
-            {typesError && (
-              <div className="p-3 text-xs text-red-600 bg-red-50 border-b border-red-100">{typesError}</div>
-            )}
-            <div className="overflow-x-auto flex-1 max-h-[380px] overflow-y-auto">
-              <table
-                className="w-full min-w-[520px] border-collapse text-sm"
-                style={{ width: "100%", tableLayout: "fixed" }}
-              >
-                <colgroup>
-                  <col style={{ width: "45%" }} />
-                  <col style={{ width: "25%" }} />
-                  <col style={{ width: "30%" }} />
-                </colgroup>
-                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 z-10">
-                  <tr>
-                    <th style={{ width: "45%" }} className="py-2.5 px-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Name</th>
-                    <th style={{ width: "25%" }} className="py-2.5 px-3 text-center text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Active</th>
-                    <th style={{ width: "30%" }} className="py-2.5 px-3 text-right text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {typesLoading ? (
-                    <tr>
-                      <td colSpan="3" className="text-center py-8 text-slate-400">Loading item types...</td>
-                    </tr>
-                  ) : !filteredTypes.length ? (
-                    <tr>
-                      <td colSpan="3" className="text-center py-8 text-slate-400">No item types found</td>
-                    </tr>
-                  ) : (
-                    filteredTypes.map((t) => {
-                      const isActive = t.is_active === 1 || t.is_active === true || t.is_active === "Y";
-                      return (
-                        <tr key={t.id || t.type_code} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                          <td style={{ width: "45%" }} className="py-2.5 px-3 text-slate-700 dark:text-slate-300 font-medium truncate" title={t.type_name || t.name}>
-                            {t.type_name || t.name}
-                          </td>
-                          <td style={{ width: "25%" }} className="py-2.5 px-3 text-center">
-                            <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${isActive ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600"}`}>
-                              {isActive ? "Active" : "Inactive"}
-                            </span>
-                          </td>
-                          <td style={{ width: "30%" }} className="py-2.5 px-3 text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenModal("type", "edit", t)}
-                              className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 font-semibold"
-                            >
-                              Edit
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        {/* Grid 2: Item Groups */}
-        <div className="card flex flex-col h-full w-full min-w-0 border border-slate-200 dark:border-slate-800 shadow-sm rounded-xl overflow-hidden">
-          <div className="card-header bg-brand text-white p-4">
-            <div className="flex justify-between items-center">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-emerald-500/20 text-emerald-300 rounded-lg">
-                  <FolderTree className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-white">Item Groups</h2>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/30 text-emerald-200">
-                      {filteredGroups.length}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-300">Linked under Parent Item Type</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleOpenModal("group", "create")}
-                className="btn-success btn-sm flex items-center gap-1.5 text-xs font-semibold"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Group</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="card-body p-0 flex-1 flex flex-col">
-            {groupsError && (
-              <div className="p-3 text-xs text-red-600 bg-red-50 border-b border-red-100">{groupsError}</div>
-            )}
-            <div className="overflow-x-auto flex-1 max-h-[380px] overflow-y-auto">
-              <table
-                className="w-full min-w-[560px] border-collapse text-sm"
-                style={{ width: "100%", tableLayout: "fixed" }}
-              >
-                <colgroup>
-                  <col style={{ width: "28%" }} />
-                  <col style={{ width: "32%" }} />
-                  <col style={{ width: "18%" }} />
-                  <col style={{ width: "22%" }} />
-                </colgroup>
-                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 z-10">
-                  <tr>
-                    <th style={{ width: "28%" }} className="py-2.5 px-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Name</th>
-                    <th style={{ width: "32%" }} className="py-2.5 px-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Item Type</th>
-                    <th style={{ width: "18%" }} className="py-2.5 px-3 text-center text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Active</th>
-                    <th style={{ width: "22%" }} className="py-2.5 px-3 text-right text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {groupsLoading ? (
-                    <tr>
-                      <td colSpan="4" className="text-center py-8 text-slate-400">Loading item groups...</td>
-                    </tr>
-                  ) : !filteredGroups.length ? (
-                    <tr>
-                      <td colSpan="4" className="text-center py-8 text-slate-400">No item groups found</td>
-                    </tr>
-                  ) : (
-                    filteredGroups.map((g) => {
-                      const isActive = g.is_active === 1 || g.is_active === true || g.is_active === "Y";
-                      return (
-                        <tr key={g.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                          <td style={{ width: "28%" }} className="py-2.5 px-3 text-slate-700 dark:text-slate-300 font-medium truncate" title={g.group_name}>
-                            {g.group_name}
-                          </td>
-                          <td style={{ width: "32%" }} className="py-2.5 px-3 truncate">
-                            {g.item_type_name || g.item_type_code ? (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 truncate" title={g.item_type_name || g.item_type_code}>
-                                {g.item_type_name || g.item_type_code}
-                              </span>
-                            ) : (
-                              <span className="text-xs text-slate-400 italic">None</span>
-                            )}
-                          </td>
-                          <td style={{ width: "18%" }} className="py-2.5 px-3 text-center">
-                            <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${isActive ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600"}`}>
-                              {isActive ? "Active" : "Inactive"}
-                            </span>
-                          </td>
-                          <td style={{ width: "22%" }} className="py-2.5 px-3 text-right">
-                            <div className="flex items-center justify-end gap-1 whitespace-nowrap">
-                              <button
-                                type="button"
-                                onClick={() => handleOpenModal("group", "view", g)}
-                                className="px-1.5 py-0.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition-colors"
-                              >
-                                View
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleOpenModal("group", "edit", g)}
-                                className="px-1.5 py-0.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded transition-colors"
-                              >
-                                Edit
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        {/* Grid 3: Item Categories */}
-        <div className="card flex flex-col h-full w-full min-w-0 border border-slate-200 dark:border-slate-800 shadow-sm rounded-xl overflow-hidden">
-          <div className="card-header bg-brand text-white p-4">
-            <div className="flex justify-between items-center">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-amber-500/20 text-amber-300 rounded-lg">
-                  <Package className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-white">Item Categories</h2>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-500/30 text-amber-200">
-                      {filteredCategories.length}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-300">Linked under Parent Item Group</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleOpenModal("category", "create")}
-                className="btn-success btn-sm flex items-center gap-1.5 text-xs font-semibold"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Category</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="card-body p-0 flex-1 flex flex-col">
-            {categoriesError && (
-              <div className="p-3 text-xs text-red-600 bg-red-50 border-b border-red-100">{categoriesError}</div>
-            )}
-            <div className="overflow-x-auto flex-1 max-h-[380px] overflow-y-auto">
-              <table
-                className="w-full min-w-[560px] border-collapse text-sm"
-                style={{ width: "100%", tableLayout: "fixed" }}
-              >
-                <colgroup>
-                  <col style={{ width: "32%" }} />
-                  <col style={{ width: "34%" }} />
-                  <col style={{ width: "17%" }} />
-                  <col style={{ width: "17%" }} />
-                </colgroup>
-                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 z-10">
-                  <tr>
-                    <th style={{ width: "32%" }} className="py-2.5 px-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Name</th>
-                    <th style={{ width: "34%" }} className="py-2.5 px-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Item Group</th>
-                    <th style={{ width: "17%" }} className="py-2.5 px-3 text-center text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Active</th>
-                    <th style={{ width: "17%" }} className="py-2.5 px-3 text-right text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {categoriesLoading ? (
-                    <tr>
-                      <td colSpan="4" className="text-center py-8 text-slate-400">Loading item categories...</td>
-                    </tr>
-                  ) : !filteredCategories.length ? (
-                    <tr>
-                      <td colSpan="4" className="text-center py-8 text-slate-400">No item categories found</td>
-                    </tr>
-                  ) : (
-                    filteredCategories.map((c) => {
-                      const isActive = c.is_active === 1 || c.is_active === true || c.is_active === "Y";
-                      return (
-                        <tr key={c.id || c.category_code} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                          <td style={{ width: "32%" }} className="py-2.5 px-3 text-slate-700 dark:text-slate-300 font-medium truncate" title={c.category_name}>
-                            {c.category_name}
-                          </td>
-                          <td style={{ width: "34%" }} className="py-2.5 px-3 truncate">
-                            {c.item_group_name || c.item_group_code ? (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 truncate" title={c.item_group_name || c.item_group_code}>
-                                {c.item_group_name || c.item_group_code}
-                              </span>
-                            ) : (
-                              <span className="text-xs text-slate-400 italic">None</span>
-                            )}
-                          </td>
-                          <td style={{ width: "17%" }} className="py-2.5 px-3 text-center">
-                            <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${isActive ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600"}`}>
-                              {isActive ? "Active" : "Inactive"}
-                            </span>
-                          </td>
-                          <td style={{ width: "17%" }} className="py-2.5 px-3 text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenModal("category", "edit", c)}
-                              className="inline-flex items-center gap-1 text-xs text-amber-600 hover:text-amber-800 font-semibold"
-                            >
-                              Edit
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        {/* Grid 4: Units of Measure */}
-        <div className="card flex flex-col h-full w-full min-w-0 border border-slate-200 dark:border-slate-800 shadow-sm rounded-xl overflow-hidden">
-          <div className="card-header bg-brand text-white p-4">
-            <div className="flex justify-between items-center">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-blue-500/20 text-blue-300 rounded-lg">
-                  <Ruler className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-white">Units of Measure</h2>
-                    <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-500/30 text-blue-200">
-                      {filteredUoms.length}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-300">Inventory measurement units</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleOpenModal("uom", "create")}
-                className="btn-success btn-sm flex items-center gap-1.5 text-xs font-semibold"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add UOM</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="card-body p-0 flex-1 flex flex-col">
-            {uomsError && (
-              <div className="p-3 text-xs text-red-600 bg-red-50 border-b border-red-100">{uomsError}</div>
-            )}
-            <div className="overflow-x-auto flex-1 max-h-[380px] overflow-y-auto">
-              <table
-                className="w-full min-w-[560px] border-collapse text-sm"
-                style={{ width: "100%", tableLayout: "fixed" }}
-              >
-                <colgroup>
-                  <col style={{ width: "34%" }} />
-                  <col style={{ width: "32%" }} />
-                  <col style={{ width: "17%" }} />
-                  <col style={{ width: "17%" }} />
-                </colgroup>
-                <thead className="sticky top-0 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 z-10">
-                  <tr>
-                    <th style={{ width: "34%" }} className="py-2.5 px-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Name</th>
-                    <th style={{ width: "32%" }} className="py-2.5 px-3 text-left text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Type</th>
-                    <th style={{ width: "17%" }} className="py-2.5 px-3 text-center text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Active</th>
-                    <th style={{ width: "17%" }} className="py-2.5 px-3 text-right text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {uomsLoading ? (
-                    <tr>
-                      <td colSpan="4" className="text-center py-8 text-slate-400">Loading units of measure...</td>
-                    </tr>
-                  ) : !filteredUoms.length ? (
-                    <tr>
-                      <td colSpan="4" className="text-center py-8 text-slate-400">No units of measure found</td>
-                    </tr>
-                  ) : (
-                    filteredUoms.map((u) => {
-                      const isActive = u.is_active === 1 || u.is_active === true || u.is_active === "Y";
-                      return (
-                        <tr key={u.id || u.uom_code} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                          <td style={{ width: "34%" }} className="py-2.5 px-3 text-slate-700 dark:text-slate-300 font-medium truncate" title={u.uom_name || u.name}>
-                            {u.uom_name || u.name}
-                          </td>
-                          <td style={{ width: "32%" }} className="py-2.5 px-3 truncate">
-                            <span className="inline-flex px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                              {u.uom_type || u.type || "COUNT"}
-                            </span>
-                          </td>
-                          <td style={{ width: "17%" }} className="py-2.5 px-3 text-center">
-                            <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${isActive ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-600"}`}>
-                              {isActive ? "Active" : "Inactive"}
-                            </span>
-                          </td>
-                          <td style={{ width: "17%" }} className="py-2.5 px-3 text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenModal("uom", "edit", u)}
-                              className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 font-semibold"
-                            >
-                              Edit
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </div>
-
+      {/* Search Bar & Uncolored Classification Summary Pills */}
+      <div className="card p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm rounded-2xl">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="relative w-full md:max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search across types, groups, categories, units..."
+              className="input pl-9 w-full text-sm"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 font-medium border border-slate-200 dark:border-slate-700">
+              {filteredTypes.length} Types
+            </span>
+            <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 font-medium border border-slate-200 dark:border-slate-700">
+              {filteredGroups.length} Groups
+            </span>
+            <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 font-medium border border-slate-200 dark:border-slate-700">
+              {filteredCategories.length} Categories
+            </span>
+            <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 font-medium border border-slate-200 dark:border-slate-700">
+              {filteredUoms.length} UOMs
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Equal Width Two-Grid Layout for Classification Sections */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full items-stretch">
+        {/* Grid 1: Item Types */}
+        <div className="card flex flex-col h-full w-full min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm rounded-2xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-brand-900 dark:text-brand-400 flex items-center justify-center shrink-0 border border-slate-200/70 dark:border-slate-700">
+                <Layers className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">Item Types</h2>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                    {filteredTypes.length}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">Top-level classification (Presets & Custom)</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleOpenModal("type", "create")}
+              className="btn btn-primary btn-sm inline-flex items-center gap-1.5 text-xs font-semibold shrink-0"
+              data-rbac-exempt="true"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Type</span>
+            </button>
+          </div>
+
+          <div className="card-body p-0 flex-1 flex flex-col">
+            {typesError && (
+              <div className="p-3 text-xs text-red-600 bg-red-50 dark:bg-red-950/30 border-b border-red-100 dark:border-red-900/40">{typesError}</div>
+            )}
+            <div className="overflow-x-auto flex-1 max-h-[380px] overflow-y-auto">
+              <table className="table table-fixed w-full min-w-[460px]">
+                <colgroup>
+                  <col style={{ width: "48%" }} />
+                  <col style={{ width: "26%" }} />
+                  <col style={{ width: "26%" }} />
+                </colgroup>
+                <thead className="sticky top-0 z-10">
+                  <tr>
+                    <th className="text-left">Name</th>
+                    <th className="text-center">Status</th>
+                    <th className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {typesLoading ? (
+                    <tr>
+                      <td colSpan="3" className="text-center py-8 text-slate-500 dark:text-slate-400">Loading item types...</td>
+                    </tr>
+                  ) : !filteredTypes.length ? (
+                    <tr>
+                      <td colSpan="3" className="text-center py-8 text-slate-500 dark:text-slate-400">No item types found</td>
+                    </tr>
+                  ) : (
+                    filteredTypes.map((t) => {
+                      const isActive = t.is_active === 1 || t.is_active === true || t.is_active === "Y";
+                      return (
+                        <tr key={t.id || t.type_code}>
+                          <td className="font-medium text-slate-800 dark:text-slate-200 truncate" title={t.type_name || t.name}>
+                            {t.type_name || t.name}
+                          </td>
+                          <td className="text-center">
+                            <span className={`badge ${isActive ? "badge-success" : "badge-error"}`}>
+                              {isActive ? "ACTIVE" : "INACTIVE"}
+                            </span>
+                          </td>
+                          <td className="text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenModal("type", "edit", t)}
+                              className="inline-flex items-center justify-center px-3 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                            >
+                              Edit
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        {/* Grid 2: Item Groups */}
+        <div className="card flex flex-col h-full w-full min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm rounded-2xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-brand-900 dark:text-brand-400 flex items-center justify-center shrink-0 border border-slate-200/70 dark:border-slate-700">
+                <FolderTree className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">Item Groups</h2>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                    {filteredGroups.length}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">Linked under Parent Item Type</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleOpenModal("group", "create")}
+              className="btn btn-primary btn-sm inline-flex items-center gap-1.5 text-xs font-semibold shrink-0"
+              data-rbac-exempt="true"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Group</span>
+            </button>
+          </div>
+
+          <div className="card-body p-0 flex-1 flex flex-col">
+            {groupsError && (
+              <div className="p-3 text-xs text-red-600 bg-red-50 dark:bg-red-950/30 border-b border-red-100 dark:border-red-900/40">{groupsError}</div>
+            )}
+            <div className="overflow-x-auto flex-1 max-h-[380px] overflow-y-auto">
+              <table className="table table-fixed w-full min-w-[520px]">
+                <colgroup>
+                  <col style={{ width: "28%" }} />
+                  <col style={{ width: "28%" }} />
+                  <col style={{ width: "18%" }} />
+                  <col style={{ width: "26%" }} />
+                </colgroup>
+                <thead className="sticky top-0 z-10">
+                  <tr>
+                    <th className="text-left">Name</th>
+                    <th className="text-left">Item Type</th>
+                    <th className="text-center">Status</th>
+                    <th className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {groupsLoading ? (
+                    <tr>
+                      <td colSpan="4" className="text-center py-8 text-slate-500 dark:text-slate-400">Loading item groups...</td>
+                    </tr>
+                  ) : !filteredGroups.length ? (
+                    <tr>
+                      <td colSpan="4" className="text-center py-8 text-slate-500 dark:text-slate-400">No item groups found</td>
+                    </tr>
+                  ) : (
+                    filteredGroups.map((g) => {
+                      const isActive = g.is_active === 1 || g.is_active === true || g.is_active === "Y";
+                      return (
+                        <tr key={g.id}>
+                          <td className="font-medium text-slate-800 dark:text-slate-200 truncate" title={g.group_name}>
+                            {g.group_name}
+                          </td>
+                          <td className="truncate">
+                            {g.item_type_name || g.item_type_code ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 truncate" title={g.item_type_name || g.item_type_code}>
+                                {g.item_type_name || g.item_type_code}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-slate-400 italic">None</span>
+                            )}
+                          </td>
+                          <td className="text-center">
+                            <span className={`badge ${isActive ? "badge-success" : "badge-error"}`}>
+                              {isActive ? "ACTIVE" : "INACTIVE"}
+                            </span>
+                          </td>
+                          <td className="text-right">
+                            <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenModal("group", "view", g)}
+                                className="inline-flex items-center justify-center px-3 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                              >
+                                View
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenModal("group", "edit", g)}
+                                className="inline-flex items-center justify-center px-3 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                              >
+                                Edit
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        {/* Grid 3: Item Categories */}
+        <div className="card flex flex-col h-full w-full min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm rounded-2xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-brand-900 dark:text-brand-400 flex items-center justify-center shrink-0 border border-slate-200/70 dark:border-slate-700">
+                <Package className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">Item Categories</h2>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                    {filteredCategories.length}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">Linked under Parent Item Group</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleOpenModal("category", "create")}
+              className="btn btn-primary btn-sm inline-flex items-center gap-1.5 text-xs font-semibold shrink-0"
+              data-rbac-exempt="true"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Category</span>
+            </button>
+          </div>
+
+          <div className="card-body p-0 flex-1 flex flex-col">
+            {categoriesError && (
+              <div className="p-3 text-xs text-red-600 bg-red-50 dark:bg-red-950/30 border-b border-red-100 dark:border-red-900/40">{categoriesError}</div>
+            )}
+            <div className="overflow-x-auto flex-1 max-h-[380px] overflow-y-auto">
+              <table className="table table-fixed w-full min-w-[500px]">
+                <colgroup>
+                  <col style={{ width: "32%" }} />
+                  <col style={{ width: "32%" }} />
+                  <col style={{ width: "18%" }} />
+                  <col style={{ width: "18%" }} />
+                </colgroup>
+                <thead className="sticky top-0 z-10">
+                  <tr>
+                    <th className="text-left">Name</th>
+                    <th className="text-left">Item Group</th>
+                    <th className="text-center">Status</th>
+                    <th className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {categoriesLoading ? (
+                    <tr>
+                      <td colSpan="4" className="text-center py-8 text-slate-500 dark:text-slate-400">Loading item categories...</td>
+                    </tr>
+                  ) : !filteredCategories.length ? (
+                    <tr>
+                      <td colSpan="4" className="text-center py-8 text-slate-500 dark:text-slate-400">No item categories found</td>
+                    </tr>
+                  ) : (
+                    filteredCategories.map((c) => {
+                      const isActive = c.is_active === 1 || c.is_active === true || c.is_active === "Y";
+                      return (
+                        <tr key={c.id || c.category_code}>
+                          <td className="font-medium text-slate-800 dark:text-slate-200 truncate" title={c.category_name}>
+                            {c.category_name}
+                          </td>
+                          <td className="truncate">
+                            {c.item_group_name || c.item_group_code ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 truncate" title={c.item_group_name || c.item_group_code}>
+                                {c.item_group_name || c.item_group_code}
+                              </span>
+                            ) : (
+                              <span className="text-xs text-slate-400 italic">None</span>
+                            )}
+                          </td>
+                          <td className="text-center">
+                            <span className={`badge ${isActive ? "badge-success" : "badge-error"}`}>
+                              {isActive ? "ACTIVE" : "INACTIVE"}
+                            </span>
+                          </td>
+                          <td className="text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenModal("category", "edit", c)}
+                              className="inline-flex items-center justify-center px-3 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                            >
+                              Edit
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        {/* Grid 4: Units of Measure */}
+        <div className="card flex flex-col h-full w-full min-w-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm rounded-2xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-brand-900 dark:text-brand-400 flex items-center justify-center shrink-0 border border-slate-200/70 dark:border-slate-700">
+                <Ruler className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 truncate">Units of Measure</h2>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                    {filteredUoms.length}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">Inventory measurement units</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleOpenModal("uom", "create")}
+              className="btn btn-primary btn-sm inline-flex items-center gap-1.5 text-xs font-semibold shrink-0"
+              data-rbac-exempt="true"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add UOM</span>
+            </button>
+          </div>
+
+          <div className="card-body p-0 flex-1 flex flex-col">
+            {uomsError && (
+              <div className="p-3 text-xs text-red-600 bg-red-50 dark:bg-red-950/30 border-b border-red-100 dark:border-red-900/40">{uomsError}</div>
+            )}
+            <div className="overflow-x-auto flex-1 max-h-[380px] overflow-y-auto">
+              <table className="table table-fixed w-full min-w-[500px]">
+                <colgroup>
+                  <col style={{ width: "34%" }} />
+                  <col style={{ width: "30%" }} />
+                  <col style={{ width: "18%" }} />
+                  <col style={{ width: "18%" }} />
+                </colgroup>
+                <thead className="sticky top-0 z-10">
+                  <tr>
+                    <th className="text-left">Name</th>
+                    <th className="text-left">Type</th>
+                    <th className="text-center">Status</th>
+                    <th className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {uomsLoading ? (
+                    <tr>
+                      <td colSpan="4" className="text-center py-8 text-slate-500 dark:text-slate-400">Loading units of measure...</td>
+                    </tr>
+                  ) : !filteredUoms.length ? (
+                    <tr>
+                      <td colSpan="4" className="text-center py-8 text-slate-500 dark:text-slate-400">No units of measure found</td>
+                    </tr>
+                  ) : (
+                    filteredUoms.map((u) => {
+                      const isActive = u.is_active === 1 || u.is_active === true || u.is_active === "Y";
+                      return (
+                        <tr key={u.id || u.uom_code}>
+                          <td className="font-medium text-slate-800 dark:text-slate-200 truncate" title={u.uom_name || u.name}>
+                            {u.uom_name || u.name}
+                          </td>
+                          <td className="truncate">
+                            <span className="inline-flex px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                              {u.uom_type || u.type || "COUNT"}
+                            </span>
+                          </td>
+                          <td className="text-center">
+                            <span className={`badge ${isActive ? "badge-success" : "badge-error"}`}>
+                              {isActive ? "ACTIVE" : "INACTIVE"}
+                            </span>
+                          </td>
+                          <td className="text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenModal("uom", "edit", u)}
+                              className="inline-flex items-center justify-center px-3 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                            >
+                              Edit
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Direct In-Place Modal for Adding / Editing Classification Sections */}
       <Modal
         open={showModal}

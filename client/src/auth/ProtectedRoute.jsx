@@ -69,7 +69,14 @@ export default function ProtectedRoute({ children }) {
     }
   }
   const path = location.pathname;
-  if (path === "/" || path === "/dashboard") return children;
+  if (
+    path === "/" ||
+    path === "/dashboard" ||
+    path === "/notifications" ||
+    path.startsWith("/notifications/")
+  ) {
+    return children;
+  }
   if (!canAccessPath(path)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-6">

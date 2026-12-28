@@ -598,9 +598,13 @@ function ensureToolbar(table) {
 
   // Check if a ViewToggle exists in the same card / above this table container
   const cardScope = container.closest(".card") || container.parentElement;
-  const viewToggle = cardScope
+  const rawViewToggle = cardScope
     ? cardScope.querySelector('[data-view-toggle="true"]')
     : null;
+  const viewToggle =
+    rawViewToggle && !rawViewToggle.closest(".utf-toolbar")
+      ? rawViewToggle
+      : null;
   const viewToggleParent = viewToggle ? viewToggle.parentElement : null;
 
   // Align standalone Search bar + ViewToggle wrapper onto the same row via CSS Grid
@@ -621,17 +625,31 @@ function ensureToolbar(table) {
     }
   }
 
+  const syncToolbarVisibility = (tb) => {
+    if (!tb) return;
+    const isGrid = table.classList.contains("table-grid-mode");
+    const hasDockedToggle = Boolean(
+      tb.querySelector('[data-view-toggle="true"]'),
+    );
+    const triggerBtn = tb.querySelector(".utf-trigger-btn");
+    if (hasDockedToggle) {
+      tb.style.display = "";
+      if (triggerBtn) triggerBtn.style.display = isGrid ? "none" : "";
+    } else {
+      tb.style.display = isGrid ? "none" : "";
+      if (triggerBtn) triggerBtn.style.display = "";
+    }
+  };
+
   // If toolbar already exists for this table, ensure it is placed inline next to ViewToggle
   if (tableToolbars.has(table)) {
     const existingTb = tableToolbars.get(table);
     if (existingTb) {
-      if (viewToggleParent && existingTb.parentElement !== viewToggleParent) {
+      if (viewToggleParent && existingTb.parentElement !== viewToggleParent && !existingTb.contains(viewToggle)) {
         existingTb.classList.add("utf-toolbar-inline");
         viewToggleParent.appendChild(existingTb);
       }
-      existingTb.style.display = table.classList.contains("table-grid-mode")
-        ? "none"
-        : "";
+      syncToolbarVisibility(existingTb);
     }
     return;
   }
@@ -698,10 +716,15 @@ function ensureToolbar(table) {
     openFreezePopover(table, btn);
   });
 
-  toolbar.appendChild(btn);
-  if (table.classList.contains("table-grid-mode")) {
-    toolbar.style.display = "none";
+  if (!viewToggleParent) {
+    const slot = document.createElement("span");
+    slot.className = "utf-view-toggle-slot";
+    slot.setAttribute("data-utf-view-toggle-slot", "true");
+    toolbar.appendChild(slot);
   }
+
+  toolbar.appendChild(btn);
+  syncToolbarVisibility(toolbar);
 
   if (viewToggleParent) {
     viewToggleParent.appendChild(toolbar);
@@ -710,6 +733,9 @@ function ensureToolbar(table) {
   }
   tableToolbars.set(table, toolbar);
   updateToolbarBadge(table, loadState(table));
+  if (!viewToggleParent) {
+    document.dispatchEvent(new CustomEvent("omnisuite:utf-toolbar-ready"));
+  }
 }
 
 /**

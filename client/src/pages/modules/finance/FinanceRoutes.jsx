@@ -55,6 +55,8 @@ const OpeningBalancesPage = React.lazy(() => import("./setup/OpeningBalancesPage
 const BudgetPage = React.lazy(() => import("./setup/BudgetPage.jsx"));
 const BudgetDashboardPage = React.lazy(() => import("./budget/BudgetDashboardPage.jsx"));
 const BudgetVsActualReportPage = React.lazy(() => import("./reports/BudgetVsActualReportPage.jsx"));
+const PettyCashReportPage = React.lazy(() => import("./reports/PettyCashReportPage.jsx"));
+const TaxAndDeductionsReportPage = React.lazy(() => import("./reports/TaxAndDeductionsReportPage.jsx"));
 const BankReconciliationList = React.lazy(() => import("./banking/BankReconciliationList.jsx"));
 const BankReconciliationForm = React.lazy(() => import("./banking/BankReconciliationForm.jsx"));
 const PdcPostingsList = React.lazy(() => import("./banking/PdcPostingsList.jsx"));
@@ -277,6 +279,8 @@ export default function FinanceRoutes() {
           element={<BalanceSheetReportPage />}
         />
         <Route path="reports/cash-flow" element={<CashFlowReportPage />} />
+        <Route path="reports/petty-cash" element={<PettyCashReportPage />} />
+        <Route path="reports/tax-and-deductions" element={<TaxAndDeductionsReportPage />} />
         <Route
           path="reports/chart-of-accounts"
           element={<ChartOfAccountsReportPage />}

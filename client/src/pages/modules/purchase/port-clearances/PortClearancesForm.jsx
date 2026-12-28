@@ -4,14 +4,14 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { api } from "api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
- *  component
- * 
+ * PortClearancesForm component
+ *
  * @returns {JSX.Element} The rendered component
  */
 export default function PortClearancesForm() {
@@ -24,6 +24,8 @@ export default function PortClearancesForm() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [shippingAdvice, setShippingAdvice] = useState([]);
+  const [destinationPorts, setDestinationPorts] = useState([]);
+  const [shippingAgents, setShippingAgents] = useState([]);
 
   // Main Form Data
   const [formData, setFormData] = useState({
@@ -32,7 +34,7 @@ export default function PortClearancesForm() {
     shipping_advice_id: "",
     status: "PENDING",
 
-    // New Fields
+    // Customs & Import Fields
     port_of_entry: "",
     arrival_date: "",
     clearing_agent: "",
@@ -49,14 +51,16 @@ export default function PortClearancesForm() {
   // Charges Array
   const [charges, setCharges] = useState([]);
 
-  // --- Fetch Shipping Advice eligible for clearance ---
+  // --- Fetch Shipping Advice, Ports (Destination/Both), and Shipping Agents ---
   useEffect(() => {
     let mounted = true;
     Promise.all([
       api.get("/purchase/shipping-advices"),
       api.get("/purchase/port-clearances"),
+      api.get("/purchase/ports").catch(() => ({ data: { items: [] } })),
+      api.get("/purchase/shipping-agents").catch(() => ({ data: { items: [] } })),
     ])
-      .then(([saRes, pcRes]) => {
+      .then(([saRes, pcRes, portsRes, agentsRes]) => {
         if (!mounted) return;
         const advices = Array.isArray(saRes.data?.items)
           ? saRes.data.items
@@ -64,6 +68,35 @@ export default function PortClearancesForm() {
         const clearances = Array.isArray(pcRes.data?.items)
           ? pcRes.data.items
           : [];
+
+        const allPorts = Array.isArray(portsRes.data?.items)
+          ? portsRes.data.items
+          : [];
+        const filteredPorts = allPorts.filter((p) => {
+          const isActive =
+            p.is_active === undefined ||
+            p.is_active === null ||
+            p.is_active === 1 ||
+            p.is_active === true ||
+            String(p.is_active) === "1";
+          const pType = String(p.port_type || "").trim().toUpperCase();
+          return isActive && (pType === "DESTINATION" || pType === "BOTH");
+        });
+        setDestinationPorts(filteredPorts);
+
+        const allAgents = Array.isArray(agentsRes.data?.items)
+          ? agentsRes.data.items
+          : [];
+        const activeAgents = allAgents.filter(
+          (a) =>
+            a.is_active === undefined ||
+            a.is_active === null ||
+            a.is_active === 1 ||
+            a.is_active === true ||
+            String(a.is_active) === "1",
+        );
+        setShippingAgents(activeAgents);
+
         const usedAdviceIds = new Set(
           clearances
             .map((c) => c.advice_id || c.adviceId)
@@ -81,7 +114,7 @@ export default function PortClearancesForm() {
       })
       .catch((e) => {
         if (!mounted) return;
-        console.error("Failed to load shipping advice", e);
+        console.error("Failed to load port clearance options", e);
       });
     return () => {
       mounted = false;
@@ -165,19 +198,16 @@ export default function PortClearancesForm() {
             0,
         });
 
-        // Load charges if present
         if (res.data.charges && Array.isArray(res.data.charges)) {
           setCharges(
             res.data.charges.map((c) => ({
-              id: c.id, // maintain ID if editing existing charge (though backend does delete/insert)
+              id: c.id,
               charge_type: c.charge_type,
               amount: c.amount,
               vendor_authority: c.vendor_authority || "",
             })),
           );
         } else {
-          // Fallback: if no charges table data, try to construct from legacy fields if they exist
-          // This is just a UI convenience; backend handles migration too.
           const initialCharges = [];
           if (Number(it.duty_amount) > 0)
             initialCharges.push({
@@ -284,10 +314,15 @@ export default function PortClearancesForm() {
           </p>
         </div>
         <div className="flex gap-2">
-          <button onClick={() => window.history.back()} className="btn-secondary">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn-secondary"
+          >
             Cancel
           </button>
           <button
+            type="button"
             onClick={handleSubmit}
             disabled={saving}
             className="btn-primary"
@@ -303,15 +338,15 @@ export default function PortClearancesForm() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Clearance Details */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* General Info Card */}
-          <div className="card">
-            <div className="card-header">
-              <h3 className="card-title">Clearance Details</h3>
-            </div>
-            <div className="card-body grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* Single Mother Section containing all form sections */}
+      <div className="card">
+        <div className="card-body divide-y divide-slate-200 dark:divide-slate-800">
+          {/* 1. Clearance Details */}
+          <section className="pb-6 space-y-4">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Clearance Details
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="label">Clearance No</label>
                 <input
@@ -330,7 +365,6 @@ export default function PortClearancesForm() {
                   value={formData.clearance_date}
                   onChange={handleFormChange}
                   required
-                
                   disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
                 />
               </div>
@@ -373,29 +407,42 @@ export default function PortClearancesForm() {
                   name="target_clearance_date"
                   value={formData.target_clearance_date}
                   onChange={handleFormChange}
-                
                   disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
                 />
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* Import/Customs Details Card */}
-          <div className="card">
-            <div className="card-header">
-              <h3 className="card-title">Customs & Import Data</h3>
-            </div>
-            <div className="card-body grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* 2. Customs & Import Data */}
+          <section className="py-6 space-y-4">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Customs & Import Data
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="label">Port of Entry</label>
-                <input
-                  type="text"
+                <select
                   className="input"
                   name="port_of_entry"
                   value={formData.port_of_entry}
                   onChange={handleFormChange}
-                  placeholder="e.g. Tema Port"
-                />
+                >
+                  <option value="">-- Select Port of Entry --</option>
+                  {destinationPorts.map((p) => (
+                    <option key={p.id} value={p.port_name}>
+                      {p.port_name}
+                      {p.port_code ? ` (${p.port_code})` : ""}
+                    </option>
+                  ))}
+                  {formData.port_of_entry &&
+                    !destinationPorts.some(
+                      (p) => p.port_name === formData.port_of_entry,
+                    ) && (
+                      <option value={formData.port_of_entry}>
+                        {formData.port_of_entry}
+                      </option>
+                    )}
+                </select>
               </div>
               <div>
                 <label className="label">Arrival Date</label>
@@ -405,19 +452,32 @@ export default function PortClearancesForm() {
                   name="arrival_date"
                   value={formData.arrival_date}
                   onChange={handleFormChange}
-                
                   disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
                 />
               </div>
               <div>
                 <label className="label">Clearing Agent</label>
-                <input
-                  type="text"
+                <select
                   className="input"
                   name="clearing_agent"
                   value={formData.clearing_agent}
                   onChange={handleFormChange}
-                />
+                >
+                  <option value="">-- Select Clearing Agent --</option>
+                  {shippingAgents.map((a) => (
+                    <option key={a.id} value={a.agent_name}>
+                      {a.agent_name}
+                    </option>
+                  ))}
+                  {formData.clearing_agent &&
+                    !shippingAgents.some(
+                      (a) => a.agent_name === formData.clearing_agent,
+                    ) && (
+                      <option value={formData.clearing_agent}>
+                        {formData.clearing_agent}
+                      </option>
+                    )}
+                </select>
               </div>
               <div>
                 <label className="label">HS Code</label>
@@ -447,17 +507,37 @@ export default function PortClearancesForm() {
                   name="declaration_date"
                   value={formData.declaration_date}
                   onChange={handleFormChange}
-                
                   disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
                 />
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* Charges Section */}
-          <div className="card">
-            <div className="card-header flex justify-between items-center">
-              <h3 className="card-title">Charges & Duties</h3>
+          {/* 3. Help & Instructions (above Charges & Duties) */}
+          <section className="py-6">
+            <div className="rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/50 p-4">
+              <h4 className="font-semibold text-blue-800 dark:text-blue-300 mb-2 text-sm">
+                Help & Instructions
+              </h4>
+              <ul className="list-disc list-inside text-sm text-blue-700 dark:text-blue-200 space-y-1">
+                <li>
+                  Ensure all duties are calculated based on the latest HS Code
+                  rates.
+                </li>
+                <li>Attach scanned copies of the Customs Declaration.</li>
+                <li>
+                  Update status to 'Cleared' only when goods have left the port.
+                </li>
+              </ul>
+            </div>
+          </section>
+
+          {/* 4. Charges & Duties */}
+          <section className="py-6 space-y-4">
+            <div className="flex justify-between items-center">
+              <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+                Charges & Duties
+              </h3>
               <button
                 type="button"
                 onClick={addCharge}
@@ -466,7 +546,7 @@ export default function PortClearancesForm() {
                 + Add Charge
               </button>
             </div>
-            <div className="card-body space-y-4">
+            <div className="space-y-4">
               {charges.length === 0 && (
                 <p className="text-sm text-slate-500 italic">
                   No charges added yet.
@@ -475,7 +555,7 @@ export default function PortClearancesForm() {
               {charges.map((charge, idx) => (
                 <div
                   key={idx}
-                  className="flex gap-4 items-end border-b border-slate-100 pb-4 last:border-0 last:pb-0"
+                  className="flex gap-4 items-end border-b border-slate-100 dark:border-slate-800 pb-4 last:border-0 last:pb-0"
                 >
                   <div className="flex-1">
                     <label className="label text-xs">Type</label>
@@ -528,12 +608,12 @@ export default function PortClearancesForm() {
                 </div>
               ))}
 
-              <div className="flex justify-end pt-4 border-t border-slate-100">
+              <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
                 <div className="text-right">
                   <span className="text-sm font-medium text-slate-500 mr-4">
                     Total Cost:
                   </span>
-                  <span className="text-xl font-bold text-slate-900">
+                  <span className="text-xl font-bold text-slate-900 dark:text-slate-100">
                     {formData.total_clearance_cost.toLocaleString(undefined, {
                       minimumFractionDigits: 2,
                     })}
@@ -541,66 +621,40 @@ export default function PortClearancesForm() {
                 </div>
               </div>
             </div>
-          </div>
-        </div>
+          </section>
 
-        {/* Right Column: Documents & Actions */}
-        <div className="space-y-6">
-          <div className="card">
-            <div className="card-header">
-              <h3 className="card-title">Documents</h3>
-            </div>
-            <div className="card-body">
-              <div className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:bg-slate-50 cursor-pointer transition-colors">
-                <div className="text-slate-400 mb-2">
-                  <svg
-                    className="w-8 h-8 mx-auto"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                    />
-                  </svg>
-                </div>
-                <p className="text-sm text-slate-600 font-medium">
-                  Click to upload documents
-                </p>
-                <p className="text-xs text-slate-400 mt-1">
-                  PDF, JPG, PNG up to 10MB
-                </p>
+          {/* 5. Documents (below all sections) */}
+          <section className="pt-6 space-y-4">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
+              Documents
+            </h3>
+            <div className="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-lg p-6 text-center hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer transition-colors">
+              <div className="text-slate-400 mb-2">
+                <svg
+                  className="w-8 h-8 mx-auto"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                  />
+                </svg>
               </div>
-
-              <div className="mt-4 space-y-2">
-                {/* Placeholder for uploaded docs list */}
-                <p className="text-xs text-slate-400 italic text-center">
-                  No documents attached
-                </p>
-              </div>
+              <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">
+                Click to upload documents
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                PDF, JPG, PNG up to 10MB
+              </p>
             </div>
-          </div>
-
-          <div className="card bg-blue-50 border-blue-100">
-            <div className="card-body">
-              <h4 className="font-semibold text-blue-800 mb-2">
-                Help & Instructions
-              </h4>
-              <ul className="list-disc list-inside text-sm text-blue-700 space-y-1">
-                <li>
-                  Ensure all duties are calculated based on the latest HS Code
-                  rates.
-                </li>
-                <li>Attach scanned copies of the Customs Declaration.</li>
-                <li>
-                  Update status to 'Cleared' only when goods have left the port.
-                </li>
-              </ul>
-            </div>
-          </div>
+            <p className="text-xs text-slate-400 italic text-center">
+              No documents attached
+            </p>
+          </section>
         </div>
       </div>
     </div>

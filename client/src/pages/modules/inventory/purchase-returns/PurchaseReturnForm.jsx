@@ -7,7 +7,7 @@ import {
 } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
-import { Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, FileText, Package, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import TaxPricingModal, { TaxModeRadioSelector } from "@/components/common/TaxPricingModal.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
@@ -672,33 +672,58 @@ export default function PurchaseReturnForm() {
 
   return (
     <div className="space-y-6">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
+      {/* Canonical Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+            title="Back to List"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
+              <RotateCcw className="w-6 h-6 text-brand-900 dark:text-brand-400" />
+              <span>
                 {readOnly ? "View" : mode === "edit" ? "Edit" : "New"} Purchase
                 Return
-              </h1>
-              <p className="text-sm mt-1">
-                Record goods returned to supplier and auto-create a Debit Note
-              </p>
-            </div>
-            <button onClick={() => window.history.back()} className="btn-success">
-              Back to List
-            </button>
+              </span>
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Record goods returned to supplier and auto-create a Debit Note
+            </p>
           </div>
         </div>
-        <div className="card-body p-6">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {error ? (
-              <div className="text-sm text-red-600 bg-red-50 p-3 rounded">
-                {error}
-              </div>
-            ) : null}
+      </div>
 
-            <input type="hidden" value={formData.returnNo} />
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {error ? (
+          <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-5 py-3 text-sm text-red-700 dark:text-red-300">
+            {error}
+          </div>
+        ) : null}
 
+        <input type="hidden" value={formData.returnNo} />
+
+        {/* Section 1: Return Details */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+              <FileText className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Return Details
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Supplier, related purchase bill, warehouse, and return reason
+              </p>
+            </div>
+          </div>
+          <div className="p-6 space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
                 <label className="label">Return Date</label>
@@ -859,7 +884,7 @@ export default function PurchaseReturnForm() {
             <div className="w-full">
               <label className="label">Remarks / Notes</label>
               <textarea
-                className="textarea w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 rounded-lg p-2 focus:ring-2 focus:ring-brand focus:border-brand"
+                className="input w-full min-h-[84px]"
                 rows={3}
                 placeholder="Reason for rejection or return details"
                 value={formData.remarks}
@@ -869,33 +894,49 @@ export default function PurchaseReturnForm() {
                 readOnly={readOnly}
               />
             </div>
+          </div>
+        </div>
 
-            <div className="rounded-lg border bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700">
-              <div className="p-4 flex items-center justify-between">
-                <div className="font-medium">Return Items</div>
-                <div className="flex items-center gap-4">
-                  <TaxModeRadioSelector
-                    taxMode={formData.tax_mode || "EXCLUSIVE"}
-                    onModeChange={handleTaxModeChange}
-                    onOpenTaxModal={() => setTaxModalOpen(true)}
-                    selectedTaxLabel={formData.tax_component_name}
-                    openAlert={showTaxModeAlert}
-                    onCloseAlert={() => setShowTaxModeAlert(false)}
-                    anchorSelector={`#pr-item-search-${lines[0]?.id || 0}`}
-                  />
-                  {!readOnly ? (
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={addLine}
-                    >
-                      <Plus className="w-4 h-4 mr-1" /> Add Line
-                    </button>
-                  ) : (
-                    <div className="h-9 w-28" aria-hidden />
-                  )}
-                </div>
+        {/* Section 2: Return Items */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+                <Package className="w-4 h-4" />
               </div>
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Return Items
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Select items being returned, quantities, tax, and line reasons
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <TaxModeRadioSelector
+                taxMode={formData.tax_mode || "EXCLUSIVE"}
+                onModeChange={handleTaxModeChange}
+                onOpenTaxModal={() => setTaxModalOpen(true)}
+                selectedTaxLabel={formData.tax_component_name}
+                openAlert={showTaxModeAlert}
+                onCloseAlert={() => setShowTaxModeAlert(false)}
+                anchorSelector={`#pr-item-search-${lines[0]?.id || 0}`}
+              />
+              {!readOnly ? (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm inline-flex items-center gap-1.5"
+                  onClick={addLine}
+                >
+                  <Plus className="w-4 h-4" /> Add Line
+                </button>
+              ) : (
+                <div className="h-9 w-28" aria-hidden />
+              )}
+            </div>
+          </div>
+          <div className="p-6">
               <div className="overflow-x-auto">
                 <table className="table w-full">
                   <thead>
@@ -1149,7 +1190,7 @@ export default function PurchaseReturnForm() {
                   </tbody>
                 </table>
               </div>
-              <div className="p-6 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex justify-end">
+              <div className="mt-6 p-5 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 flex justify-end">
                 <div className="w-80 space-y-3">
                   <div className="flex justify-between text-sm text-slate-600 dark:text-slate-400">
                     <span>Subtotal</span>
@@ -1178,26 +1219,28 @@ export default function PurchaseReturnForm() {
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div className="flex justify-end gap-3">
-              <button onClick={() => window.history.back()} className="btn btn-secondary"
-              >
-                {readOnly ? "Back to List" : "Cancel"}
-              </button>
-              {!readOnly && (
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={saving}
-                >
-                  {saving ? "Saving..." : "Save Purchase Return"}
-                </button>
-              )}
-            </div>
-          </form>
+          </div>
         </div>
-      </div>
+
+        <div className="border-t border-slate-200 dark:border-slate-800 pt-5 flex flex-wrap justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary"
+          >
+            {readOnly ? "Back to List" : "Cancel"}
+          </button>
+          {!readOnly && (
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={saving}
+            >
+              {saving ? "Saving..." : "Save Purchase Return"}
+            </button>
+          )}
+        </div>
+      </form>
       <TaxPricingModal
         open={taxModalOpen}
         form="PURCHASE_RETURN"

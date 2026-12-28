@@ -1517,17 +1517,14 @@ export default function HomePage() {
       notifications.filter(
         (n) =>
           Number(n.is_read) !== 1 &&
-          (String(n.link || "").startsWith("/social-feed") ||
-            String(n.link || "").startsWith("/chat") ||
-            String(n.link || "").includes("chat")),
+          String(n.link || "").startsWith("/social-feed"),
       ),
     [notifications],
   );
 
   const totalNoticeAndMessageUnread = useMemo(() => {
-    const notifCount = unreadMessageNotifications.length;
-    return Math.max(notifCount, postNotificationsUnread.length + unreadChatCount);
-  }, [unreadMessageNotifications, postNotificationsUnread.length, unreadChatCount]);
+    return postNotificationsUnread.length;
+  }, [postNotificationsUnread.length]);
 
   const unreadNoticeList = useMemo(() => {
     const unreadNotifs = notifications.filter(
@@ -1612,7 +1609,7 @@ export default function HomePage() {
     <div
       data-layout-mode={isBasicMode ? "basic" : "standard"}
       data-app-mode={isBasicMode ? "BASIC" : "STANDARD"}
-      className={`min-h-screen px-2 pb-2 md:px-3 md:pb-3 pt-0 md:pt-0.5 font-sans text-slate-900 bg-transparent ${
+      className={`min-h-screen px-2.5 pb-6 md:px-4 md:pb-8 pt-2 md:pt-2.5 font-sans text-slate-900 bg-slate-100/80 dark:bg-slate-950/60 ${
         !isBasicMode ? "homepage-standard-mode" : "homepage-basic-mode"
       }`}
     >
@@ -1938,15 +1935,15 @@ export default function HomePage() {
         )}
 
         {!isBasicMode ? (
-          <div className="space-y-6">
+          <div className="space-y-5 sm:space-y-6 pt-1">
             {/* Main Content Grid: Left Column (Notice Board & Favourites) & Right Column (Action Center) */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-start">
               {/* Left Column: Notice Board & Favourite Pages */}
-              <div className="flex flex-col gap-6">
+              <div className="flex flex-col gap-5 sm:gap-6">
                 {/* Company Notice Board */}
-                <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-smoky p-6 border border-slate-200/90 dark:border-slate-800 flex flex-col relative">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700/80 flex flex-col relative">
                 {/* Header */}
-                <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-4">
+                <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 rounded-t-2xl bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
                   <div className="flex items-center gap-2.5">
                     <button
                       type="button"
@@ -1956,7 +1953,7 @@ export default function HomePage() {
                         if (next) await loadPostAlerts();
                       }}
                       className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 flex items-center justify-center shrink-0 border border-blue-100 dark:border-blue-800/50 relative transition active:scale-95 cursor-pointer"
-                      title={totalNoticeAndMessageUnread > 0 ? `${totalNoticeAndMessageUnread} new messages / alerts` : "Post Alerts"}
+                      title={totalNoticeAndMessageUnread > 0 ? `${totalNoticeAndMessageUnread} new bulletin alerts` : "Post Alerts"}
                       aria-label="Toggle Post Alerts"
                     >
                       <GoldenBellIcon size={21} />
@@ -1995,7 +1992,7 @@ export default function HomePage() {
                     <div className="pb-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                          Messages & Bulletin Alerts
+                          Bulletin Alerts
                         </span>
                         {totalNoticeAndMessageUnread > 0 && (
                           <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400">
@@ -2012,8 +2009,7 @@ export default function HomePage() {
                                 const unreadList = notifications.filter(
                                   (n) =>
                                     Number(n.is_read) !== 1 &&
-                                    (String(n.link || "").startsWith("/social-feed") ||
-                                      String(n.link || "").startsWith("/chat")),
+                                    String(n.link || "").startsWith("/social-feed"),
                                 );
                                 for (const n of unreadList) {
                                   try {
@@ -2022,13 +2018,11 @@ export default function HomePage() {
                                 }
                                 setNotifications((prev) =>
                                   prev.map((n) =>
-                                    String(n.link || "").startsWith("/social-feed") ||
-                                    String(n.link || "").startsWith("/chat")
+                                    String(n.link || "").startsWith("/social-feed")
                                       ? { ...n, is_read: 1 }
                                       : n,
                                   ),
                                 );
-                                setUnreadChatCount(0);
                               } catch {}
                             }}
                             className="text-[11px] text-brand-600 hover:text-brand-700 font-medium cursor-pointer"
@@ -2048,38 +2042,11 @@ export default function HomePage() {
                     </div>
 
                     <div className="max-h-72 overflow-y-auto mt-2 space-y-1.5 divide-y divide-slate-100 dark:divide-slate-800/40">
-                      {/* Unread Chat Messages Shortcut if any */}
-                      {unreadChatCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowPostAlerts(false);
-                            window.dispatchEvent(new CustomEvent("omni.chat.open"));
-                          }}
-                          className="w-full text-left p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 border border-emerald-200 dark:border-emerald-800/50 text-emerald-900 dark:text-emerald-100 transition cursor-pointer flex items-center justify-between"
-                        >
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">
-                              💬
-                            </div>
-                            <div>
-                              <div className="text-xs font-bold">Unread Chat Messages</div>
-                              <div className="text-[11px] text-emerald-700 dark:text-emerald-300">
-                                You have {unreadChatCount} unread message{unreadChatCount > 1 ? "s" : ""}
-                              </div>
-                            </div>
-                          </div>
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">
-                            Open
-                          </span>
-                        </button>
-                      )}
-
                       {postAlertsLoading ? (
                         <div className="p-4 text-center text-xs text-slate-500">Loading alerts…</div>
-                      ) : unreadNoticeList.length === 0 && unreadChatCount === 0 ? (
+                      ) : unreadNoticeList.length === 0 ? (
                         <div className="p-4 text-center text-xs text-slate-400 italic">
-                          All caught up! No new or unread messages.
+                          All caught up! No new bulletin alerts.
                         </div>
                       ) : (
                         unreadNoticeList.map((item) => (
@@ -2127,17 +2094,19 @@ export default function HomePage() {
                 )}
 
                 {/* Company Feed Content */}
-                <div ref={postRef} className="flex-1 min-h-0 overflow-y-auto">
+                <div ref={postRef} className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
                   <CompanyFeed compact />
                 </div>
               </div>
 
                 {/* Favourite Pages Section */}
-                <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-smoky p-6 border border-slate-200/90 dark:border-slate-800 flex flex-col">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700/80 overflow-hidden flex flex-col">
                   {/* Header */}
-                  <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-4">
+                  <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
                     <div className="flex items-center gap-2.5">
-                      <Star size={18} className="text-[#FBBE23] fill-[#FBBE23] shrink-0" />
+                      <div className="w-8 h-8 rounded-xl bg-amber-100/80 dark:bg-amber-950/60 flex items-center justify-center shrink-0 border border-amber-200/80 dark:border-amber-800/50 shadow-2xs">
+                        <Star size={16} className="text-[#F59E0B] fill-[#FBBE23] shrink-0" />
+                      </div>
                       <div>
                         <h2 className="text-base font-bold text-slate-900 dark:text-white leading-none">
                           Favourite Pages
@@ -2150,6 +2119,7 @@ export default function HomePage() {
                   </div>
 
                   {/* Favourite Pages: 2 Grid Columns under Notice Board */}
+                  <div className="p-4 sm:p-6">
                   {displayPages.length > 0 ? (
                     <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                       {displayPages.map((page, idx) => (
@@ -2181,18 +2151,19 @@ export default function HomePage() {
                       ))}
                     </div>
                   ) : (
-                    <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                    <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400 bg-slate-50/70 dark:bg-slate-800/30 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
                       No favourite pages selected yet. Click the star icon on any page to pin it here.
                     </div>
                   )}
+                  </div>
                 </div>
               </div>
 
               {/* Right Column: Action Center & My Assigned Tasks */}
-              <div className="flex flex-col gap-6">
-              <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-smoky p-6 border border-brand-200/70 dark:border-slate-800 flex flex-col">
+              <div className="flex flex-col gap-5 sm:gap-6">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-brand-200/90 dark:border-slate-700/80 overflow-hidden flex flex-col">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-brand-100 dark:border-slate-800/80 mb-3.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-[#0E3646] dark:text-brand-200 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-800/60 shadow-2xs">
                       <ClipboardCheck size={16} />
@@ -2278,6 +2249,8 @@ export default function HomePage() {
                   </div>
                 </div>
 
+                {/* Action Center Body */}
+                <div className="p-4 sm:p-6">
                 {/* Filter Badges for Pending tab */}
                 {actionTab === "pending" && (
                   <div className="flex flex-wrap items-center gap-1.5 mb-4 p-1 rounded-xl bg-brand-50/50 dark:bg-slate-800/40 border border-brand-200/60 dark:border-slate-700/50 shadow-smoky-card">
@@ -2475,13 +2448,14 @@ export default function HomePage() {
                     )
                   )}
                 </div>
+                </div>
               </div>
 
               {/* My Assigned Tasks */}
-              <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-smoky p-6 border border-slate-200/90 dark:border-slate-800 flex flex-col">
-                <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800/80 mb-3.5">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700/80 overflow-hidden flex flex-col">
+                <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-100 dark:border-emerald-800/50 shadow-2xs">
+                    <div className="w-8 h-8 rounded-xl bg-emerald-100/80 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs">
                       <ListTodo size={16} />
                     </div>
                     <div>
@@ -2500,6 +2474,7 @@ export default function HomePage() {
                   </div>
                 </div>
 
+                <div className="p-4 sm:p-6">
                 {myFmTasksLoading ? (
                   <div className="text-center py-8 text-slate-500 text-xs">Loading your assigned tasks…</div>
                 ) : myFmTasks.length === 0 ? (
@@ -2577,6 +2552,7 @@ export default function HomePage() {
                     })}
                   </div>
                 )}
+                </div>
               </div>
               </div>
             </div>

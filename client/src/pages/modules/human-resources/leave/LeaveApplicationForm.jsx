@@ -7,6 +7,9 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import { CalendarCheck, Send } from "lucide-react";
+import { Button } from "@/components/ui";
+import { HrFormHeader, HrSectionCard } from "../components/HrFormLayout.jsx";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
@@ -69,16 +72,15 @@ export default function LeaveApplicationForm() {
   }
 
   return (
-    <div className="p-4 space-y-6">
-      <div className="flex items-center gap-2">
-        <button onClick={() => window.history.back()} className="btn-secondary text-sm">
-          ← Back
-        </button>
-        <h1 className="text-xl font-semibold">New Leave Application</h1>
-      </div>
-
-      <div className="bg-white dark:bg-slate-800 p-4 rounded shadow-sm max-w-xl">
-        <form onSubmit={submit} className="space-y-3">
+    <div className="space-y-6 w-full">
+      <HrFormHeader
+        icon={CalendarCheck}
+        title="New Leave Application"
+        subtitle="Submit an employee leave application with dates and reason"
+      />
+      <form onSubmit={submit} className="space-y-6">
+        <HrSectionCard icon={CalendarCheck} title="Leave Application Details" description="Select employee, leave type, and date range">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
             <label className="label">Employee</label>
             <select
@@ -150,11 +152,13 @@ export default function LeaveApplicationForm() {
               onChange={(e) => setForm({ ...form, reason: e.target.value })}
             />
           </div>
-          <button className="btn-primary w-full" type="submit">
-            Submit
-          </button>
-        </form>
-      </div>
+          </div>
+        </HrSectionCard>
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <Button type="button" variant="secondary" size="md" onClick={() => window.history.back()}>Cancel</Button>
+          <Button type="submit" variant="prominent" size="md" icon={<Send className="w-4 h-4" />}>Submit Application</Button>
+        </div>
+      </form>
     </div>
   );
 }

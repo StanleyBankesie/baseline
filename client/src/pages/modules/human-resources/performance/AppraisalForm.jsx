@@ -7,6 +7,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import { HrFormHeader } from "../components/HrFormLayout.jsx";
 import {
   ChevronLeft,
   ChevronRight,
@@ -1097,41 +1098,32 @@ export default function AppraisalForm() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-slate-900">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <Link
-              to="/human-resources?section=Analytics%20%26%20Performance"
-              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-slate-600 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 transition-colors"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              Back
-            </Link>
-            <div>
-              <h1 className="text-lg font-bold text-gray-900 dark:text-gray-50">Performance Appraisal</h1>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-[10px] text-gray-400 dark:text-gray-500">
-                  {isEdit ? `Editing: #${id}` : "New Appraisal"}
+    <div className="space-y-6 w-full">
+      <div className="space-y-6">
+        <HrFormHeader
+          icon={Award}
+          title="Performance Appraisal"
+          subtitle={isEdit ? `Editing Appraisal #${id}` : "Conduct employee KPI, competency, and overall performance review"}
+          onBack={() => navigate("/human-resources?section=Analytics%20%26%20Performance")}
+          actions={
+            <div className="flex items-center gap-2.5">
+              {form.status && (
+                <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
+                  form.status === "DRAFT" ? "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300" :
+                  form.status === "SUBMITTED" ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" :
+                  form.status === "APPROVED" ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300" :
+                  "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                }`}>
+                  {form.status}
                 </span>
-                {form.status && (
-                  <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                    form.status === "DRAFT" ? "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300" :
-                    form.status === "SUBMITTED" ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300" :
-                    form.status === "APPROVED" ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300" :
-                    "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
-                  }`}>
-                    {form.status}
-                  </span>
-                )}
-              </div>
+              )}
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                <Clock className="w-3.5 h-3.5" />
+                Step {currentStep + 1} of {STEPS_DATA.length}
+              </span>
             </div>
-          </div>
-          <div className="hidden sm:flex items-center gap-2 text-xs text-gray-400 dark:text-gray-500">
-            <Clock className="w-3.5 h-3.5" />
-            Step {currentStep + 1} of {STEPS_DATA.length}
-          </div>
-        </div>
+          }
+        />
 
         <StepIndicator current={currentStep} />
 

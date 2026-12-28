@@ -8,6 +8,7 @@ import { recordMovementTx } from "../services/stock.service.js";
 import { sendMail, isMailerConfigured } from "../utils/mailer.js";
 import { cacheGet, cacheSet, cacheDelPattern } from "../utils/redis.js";
 import { syncAsset } from "../services/assetSyncService.js";
+import { shouldAutoApproveOnSave } from "../utils/workflowResolution.js";
 
 // Utility: safely parse a value to a finite number
 function toNumber(v, fallback = null) {
@@ -1187,6 +1188,15 @@ export const createRequest = async (req, res, next) => {
     await ensureTables(companyId, branchId);
     const requesterName = await getCurrentUserName(req, companyId);
     const payload = parseRequestPayload(req.body, requesterName);
+    if (!payload.status || String(payload.status).toUpperCase() === "DRAFT") {
+      const autoApproveMaintReq = await shouldAutoApproveOnSave({
+        companyId,
+        docRouteBase: "/maintenance/requests",
+        typeSynonyms: ["MAINT_REQUEST", "Maintenance Request"],
+        amount: null,
+      });
+      if (autoApproveMaintReq) payload.status = "APPROVED";
+    }
     const request_no =
       payload.request_no ||
       (await getNextMaintenanceRequestNo(companyId, branchId));
@@ -3348,6 +3358,16 @@ export const createMaintMaterialRequisition = async (req, res, next) => {
     const b = req.body || {};
     const reqNo = b.requisition_no || await nextMaintMRNo(companyId, branchId);
     const details = Array.isArray(b.details) ? b.details : [];
+    let maintMrStatus = b.status || 'DRAFT';
+    if (String(maintMrStatus).toUpperCase() === 'DRAFT') {
+      const autoApproveMaintMr = await shouldAutoApproveOnSave({
+        companyId,
+        docRouteBase: "/maintenance/material-requisitions",
+        typeSynonyms: ["MAINT_MATERIAL_REQUISITION", "Maintenance Material Requisition"],
+        amount: null,
+      });
+      if (autoApproveMaintMr) maintMrStatus = 'APPROVED';
+    }
     await conn.beginTransaction();
     const [hdr] = await conn.execute(`INSERT INTO maint_material_requisitions (company_id, branch_id, requisition_no, requisition_date, warehouse_id, department_id, priority, requested_by, remarks, status, created_by)
       VALUES (:companyId, :branchId, :reqNo, :reqDate, :warehouseId, :departmentId, :priority, :requestedBy, :remarks, :status, :createdBy)`, {
@@ -3358,7 +3378,7 @@ export const createMaintMaterialRequisition = async (req, res, next) => {
       priority: b.priority || 'MEDIUM',
       requestedBy: b.requested_by || null,
       remarks: b.remarks || null,
-      status: b.status || 'DRAFT',
+      status: maintMrStatus,
       createdBy: req.user?.sub || null
     });
     const reqId = hdr.insertId;

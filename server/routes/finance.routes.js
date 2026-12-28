@@ -573,6 +573,14 @@ router.get(
 );
 
 router.get(
+  "/reports/tax-and-deductions",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  financeController.taxAndDeductionsReport,
+);
+
+router.get(
   "/reports/payment-due",
   requireAuth,
   requireCompanyScope,
@@ -773,6 +781,14 @@ router.post(
 );
 
 router.get(
+  "/bank-reconciliations/erp-opening-balance",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  financeController.getErpOpeningBalance,
+);
+
+router.get(
   "/bank-reconciliations/:id",
   requireAuth,
   requireCompanyScope,
@@ -864,6 +880,13 @@ router.get(
   requireCompanyScope,
   requireBranchScope,
   bankReconEnhanced.listStatementTransactions,
+);
+router.get(
+  "/bank-reconciliations/:id/debug-matching",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  bankReconEnhanced.debugBankReconciliationMatching,
 );
 router.put(
   "/bank-reconciliations/:id/statement-transactions/:txnId",

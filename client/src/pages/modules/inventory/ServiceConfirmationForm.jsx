@@ -5,6 +5,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, ClipboardCheck, Plus, Trash2 } from "lucide-react";
 
 import { api } from "api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
@@ -185,40 +186,74 @@ export default function ServiceConfirmationForm() {
 
   return (
     <div className="space-y-6">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white"><div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
+              <ClipboardCheck className="w-6 h-6 text-brand-900 dark:text-brand-400" />
+              <span>
                 {isNew
                   ? "New Service Confirmation"
                   : "Edit Service Confirmation"}
-              </h1>
-              <p className="text-sm mt-1">
-                Confirm service receipts
-              </p>
-            </div>
-            <button onClick={() => window.history.back()} className="btn-success"
-            >
-              Back to List
-            </button>
+              </span>
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Confirm service receipts
+            </p>
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span
+            className={`badge ${
+              formData.status === "CONFIRMED"
+                ? "badge-success"
+                : formData.status === "CANCELLED"
+                  ? "badge-error"
+                  : "badge-info"
+            }`}
+          >
+            {formData.status}
+          </span>
+        </div>
+      </div>
 
-        <div className="card-body">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {loading ? (
-              <div className="text-sm">
-                Loading...
-              </div>
-            ) : null}
-            {error ? <div className="text-sm text-red-600">{error}</div> : null}
+      {loading ? (
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-3 text-sm text-slate-500 dark:text-slate-400">
+          Loading...
+        </div>
+      ) : null}
+      {error ? (
+        <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-5 py-3 text-sm text-red-700 dark:text-red-300">
+          {error}
+        </div>
+      ) : null}
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              Service Confirmation Details
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Document reference, supplier, status, and remarks
+            </p>
+          </div>
+
+          <div className="p-6 space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div>
                 <label className="label">No</label>
                 <input
                   type="text"
-                  className="input"
+                  className="input w-full"
                   value={formData.sc_no}
                   onChange={(e) =>
                     setFormData({ ...formData, sc_no: e.target.value })
@@ -230,20 +265,19 @@ export default function ServiceConfirmationForm() {
                 <label className="label">Date *</label>
                 <AntDateTimeInput
                   type="date"
-                  className="input"
+                  className="input w-full"
                   value={formData.sc_date}
                   onChange={(e) =>
                     setFormData({ ...formData, sc_date: e.target.value })
                   }
                   required
-                
                   disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
                 />
               </div>
               <div>
                 <label className="label">Status</label>
                 <select
-                  className="input"
+                  className="input w-full"
                   value={formData.status}
                   onChange={(e) =>
                     setFormData({ ...formData, status: e.target.value })
@@ -256,11 +290,11 @@ export default function ServiceConfirmationForm() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
                 <label className="label">Supplier *</label>
                 <select
-                  className="input"
+                  className="input w-full"
                   value={formData.supplier_id}
                   onChange={(e) =>
                     setFormData({ ...formData, supplier_id: e.target.value })
@@ -280,7 +314,7 @@ export default function ServiceConfirmationForm() {
                 <label className="label">Total Amount</label>
                 <input
                   type="text"
-                  className="input"
+                  className="input w-full"
                   value={computedTotal.toFixed(2)}
                   readOnly
                 />
@@ -290,7 +324,7 @@ export default function ServiceConfirmationForm() {
             <div>
               <label className="label">Remarks</label>
               <textarea
-                className="input"
+                className="input w-full"
                 rows="3"
                 value={formData.remarks}
                 onChange={(e) =>
@@ -298,123 +332,133 @@ export default function ServiceConfirmationForm() {
                 }
               />
             </div>
-
-            <div className="card">
-              <div className="card-header bg-brand text-white rounded-t-lg">
-                <div className="flex justify-between items-center">
-                  <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-                    Lines
-                  </h2>
-                  <button
-                    type="button"
-                    className="btn-success"
-                    onClick={addLine}
-                  >
-                    + Add Line
-                  </button>
-                </div>
-              </div>
-              <div className="card-body">
-                <div className="overflow-x-auto">
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th>Description</th>
-                        <th>Qty</th>
-                        <th>Unit Price</th>
-                        <th>Line Total</th>
-                        <th />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {!formData.details.length ? (
-                        <tr>
-                          <td
-                            colSpan="5"
-                            className="text-center py-6 text-slate-500 dark:text-slate-400"
-                          >
-                            No lines. Click "Add Line" to begin.
-                          </td>
-                        </tr>
-                      ) : null}
-
-                      {formData.details.map((d, idx) => {
-                        const qty = Number(d.qty);
-                        const unitPrice = Number(d.unit_price);
-                        const lineTotal =
-                          Number.isFinite(qty) && Number.isFinite(unitPrice)
-                            ? qty * unitPrice
-                            : 0;
-
-                        return (
-                          <tr key={idx}>
-                            <td>
-                              <input
-                                type="text"
-                                className="input"
-                                value={d.description}
-                                onChange={(e) =>
-                                  updateLine(idx, {
-                                    description: e.target.value,
-                                  })
-                                }
-                              />
-                            </td>
-                            <td>
-                              <input
-                                type="number"
-                                step="0.001"
-                                className="input"
-                                value={d.qty}
-                                onChange={(e) =>
-                                  updateLine(idx, { qty: e.target.value })
-                                }
-                              />
-                            </td>
-                            <td>
-                              <input
-                                type="number"
-                                step="0.01"
-                                className="input"
-                                value={d.unit_price}
-                                onChange={(e) =>
-                                  updateLine(idx, {
-                                    unit_price: e.target.value,
-                                  })
-                                }
-                              />
-                            </td>
-                            <td>{lineTotal.toFixed(2)}</td>
-                            <td className="text-right">
-                              <button
-                                type="button"
-                                className="btn-success"
-                                onClick={() => removeLine(idx)}
-                              >
-                                Remove
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-              <button onClick={() => window.history.back()} className="btn-success"
-              >
-                Cancel
-              </button>
-              <button type="submit" className="btn-success" disabled={saving}>
-                {saving ? "Saving..." : "Save"}
-              </button>
-            </div>
-          </form>
+          </div>
         </div>
-      </div>
+
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                Lines
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Specify confirmed service descriptions, quantities, and unit prices
+              </p>
+            </div>
+            <button
+              type="button"
+              className="btn btn-sm btn-primary inline-flex items-center gap-1.5"
+              onClick={addLine}
+            >
+              <Plus className="w-4 h-4" />
+              Add Line
+            </button>
+          </div>
+          <div className="p-6">
+            <div className="overflow-x-auto">
+              <table className="table w-full">
+                <thead>
+                  <tr>
+                    <th>Description</th>
+                    <th>Qty</th>
+                    <th>Unit Price</th>
+                    <th>Line Total</th>
+                    <th className="text-right" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {!formData.details.length ? (
+                    <tr>
+                      <td
+                        colSpan="5"
+                        className="text-center py-6 text-slate-500 dark:text-slate-400"
+                      >
+                        No lines. Click "Add Line" to begin.
+                      </td>
+                    </tr>
+                  ) : null}
+
+                  {formData.details.map((d, idx) => {
+                    const qty = Number(d.qty);
+                    const unitPrice = Number(d.unit_price);
+                    const lineTotal =
+                      Number.isFinite(qty) && Number.isFinite(unitPrice)
+                        ? qty * unitPrice
+                        : 0;
+
+                    return (
+                      <tr key={idx}>
+                        <td>
+                          <input
+                            type="text"
+                            className="input w-full"
+                            value={d.description}
+                            onChange={(e) =>
+                              updateLine(idx, {
+                                description: e.target.value,
+                              })
+                            }
+                          />
+                        </td>
+                        <td>
+                          <input
+                            type="number"
+                            step="0.001"
+                            className="input w-full"
+                            value={d.qty}
+                            onChange={(e) =>
+                              updateLine(idx, { qty: e.target.value })
+                            }
+                          />
+                        </td>
+                        <td>
+                          <input
+                            type="number"
+                            step="0.01"
+                            className="input w-full"
+                            value={d.unit_price}
+                            onChange={(e) =>
+                              updateLine(idx, {
+                                unit_price: e.target.value,
+                              })
+                            }
+                          />
+                        </td>
+                        <td className="font-medium text-slate-900 dark:text-slate-100">
+                          {lineTotal.toFixed(2)}
+                        </td>
+                        <td className="text-right">
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-secondary text-rose-600 dark:text-rose-400 inline-flex items-center gap-1"
+                            onClick={() => removeLine(idx)}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Remove
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t border-slate-200 dark:border-slate-800 pt-5 flex flex-wrap justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary"
+          >
+            Cancel
+          </button>
+          <button type="submit" className="btn-success" disabled={saving}>
+            {saving ? "Saving..." : "Save"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

@@ -1,22 +1,79 @@
 /**
  * @fileoverview SupplierForm component.
- * Provides functionality for SupplierForm.
+ * Provides Supplier Setup & Configuration form with CSV/Excel template download and mass upload.
  */
 
 import React, { useEffect, useState, useRef } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { api } from "api/client";
+import * as XLSX from "xlsx";
 import { useGhanaCities } from "../../../../hooks/useGhanaCities";
 import { toast } from "react-toastify";
 import { useDispatch } from "react-redux";
 import { setRefresh } from "../../../../store/ui/refreshSlice.js";
 import PhoneInput from "../../../../components/PhoneInput.jsx";
+import {
+  ArrowLeft,
+  Building2,
+  Download,
+  Upload,
+  Plus,
+  Save,
+  AlertCircle,
+  CheckCircle2,
+  RefreshCw,
+} from "lucide-react";
 
-/**
- *  component
- * 
- * @returns {JSX.Element} The rendered component
- */
+const GHANA_REGIONS = [
+  "Greater Accra",
+  "Ashanti",
+  "Central",
+  "Eastern",
+  "Western",
+  "Western North",
+  "Volta",
+  "Oti",
+  "Northern",
+  "Savannah",
+  "North East",
+  "Upper East",
+  "Upper West",
+  "Bono",
+  "Bono East",
+  "Ahafo",
+];
+
+const INITIAL_FORM_DATA = {
+  supplier_code: "",
+  supplier_name: "",
+  contact_person: "",
+  email: "",
+  phone: "",
+  address: "",
+  payment_terms: "",
+  is_active: true,
+  supplier_type: "LOCAL",
+  service_contractor: false,
+  tax_id: "",
+  business_reg_no: "",
+  industry: "",
+  website: "",
+  city: "",
+  state: "",
+  country: "Ghana",
+  currency_id: "",
+  expense_account_id: "",
+  credit_limit: "",
+};
+
+function csvEscape(val) {
+  const s = String(val ?? "");
+  if (/[",\n\r]/.test(s)) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
 export default function SupplierForm() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -27,54 +84,15 @@ export default function SupplierForm() {
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [currencies, setCurrencies] = useState([]);
   const [countries, setCountries] = useState([]);
+  const [supplierTypes, setSupplierTypes] = useState([]);
+  const [cityOptions, setCityOptions] = useState([]);
   const [expenseAccounts, setExpenseAccounts] = useState([]);
-
-  const GHANA_REGIONS = [
-    "Greater Accra",
-    "Ashanti",
-    "Central",
-    "Eastern",
-    "Western",
-    "Western North",
-    "Volta",
-    "Oti",
-    "Northern",
-    "Savannah",
-    "North East",
-    "Upper East",
-    "Upper West",
-    "Bono",
-    "Bono East",
-    "Ahafo",
-  ];
-
-  const [formData, setFormData] = useState({
-    supplier_code: "",
-    supplier_name: "",
-    contact_person: "",
-    email: "",
-    phone: "",
-    address: "",
-    payment_terms: "",
-    is_active: true,
-    // Extra fields for UI (not all persisted yet)
-    supplier_type: "LOCAL",
-    service_contractor: false,
-    tax_id: "",
-    business_reg_no: "",
-    industry: "",
-    website: "",
-    city: "",
-    state: "",
-    country: "Ghana",
-    currency_id: "",
-    expense_account_id: "",
-    credit_limit: "",
-  });
+  const [formData, setFormData] = useState(INITIAL_FORM_DATA);
 
   useEffect(() => {
     if (isNew) return;
@@ -100,6 +118,10 @@ export default function SupplierForm() {
           city: s.city || "",
           state: s.state || "",
           country: s.country || "Ghana",
+          tax_id: s.tax_id || "",
+          industry: s.industry || "",
+          website: s.website || "",
+          credit_limit: s.credit_limit ?? "",
           payment_terms: s.payment_terms || "",
           is_active: Boolean(s.is_active),
           supplier_type: s.supplier_type || prev.supplier_type || "LOCAL",
@@ -213,37 +235,90 @@ export default function SupplierForm() {
     const fetchCountries = async () => {
       try {
         const resp = await fetch(
-          "https://restcountries.com/v3.1/all?fields=name",
-        );
-        const data = await resp.json();
-        if (Array.isArray(data)) {
-          const list = data.map((c) => c.name.common).sort();
-          setCountries(list);
+          "https://countriesnow.space/api/v0.1/countries/iso",
+        ).catch(() => null);
+        if (resp && resp.ok) {
+          const json = await resp.json().catch(() => null);
+          if (!json?.error && Array.isArray(json?.data) && json.data.length > 0) {
+            const list = json.data
+              .map((c) => String(c?.name || "").trim())
+              .filter(Boolean)
+              .sort((a, b) => a.localeCompare(b));
+            if (list.length > 0) {
+              setCountries(list);
+              return;
+            }
+          }
+        }
+      } catch (_) {}
+      try {
+        const resp = await fetch(
+          "https://raw.githubusercontent.com/mledoze/countries/master/countries.json",
+        ).catch(() => null);
+        if (resp && resp.ok) {
+          const data = await resp.json().catch(() => null);
+          if (Array.isArray(data) && data.length > 0) {
+            const list = data
+              .map((c) => String(c?.name?.common || c?.name?.official || "").trim())
+              .filter(Boolean)
+              .sort((a, b) => a.localeCompare(b));
+            if (list.length > 0) {
+              setCountries(list);
+              return;
+            }
+          }
         }
       } catch (err) {
         console.error("Failed to fetch countries", err);
       }
     };
 
+    const fetchSupplierTypes = async () => {
+      try {
+        const res = await api.get("/purchase/supplier-types");
+        const items = Array.isArray(res.data?.items) ? res.data.items : [];
+        const activeNames = items
+          .filter((st) => st.is_active !== 0 && st.is_active !== false)
+          .map((st) => String(st.name || "").trim())
+          .filter(Boolean);
+        setSupplierTypes(activeNames);
+      } catch (err) {
+        console.error("Failed to fetch supplier types", err);
+      }
+    };
+
+    const fetchCities = async () => {
+      try {
+        const res = await api.get("/sales/cities");
+        const items = Array.isArray(res.data?.items) ? res.data.items : [];
+        const activeNames = items
+          .filter((c) => c.is_active !== 0 && c.is_active !== false)
+          .map((c) => String(c.city_name || "").trim())
+          .filter(Boolean);
+        setCityOptions(activeNames);
+      } catch (err) {
+        console.error("Failed to fetch cities", err);
+      }
+    };
+
     fetchCurrencies();
     fetchExpenseAccounts();
     fetchCountries();
+    fetchSupplierTypes();
+    fetchCities();
   }, []);
 
   // Set default expense/purchase account when expense accounts are loaded
   useEffect(() => {
-    if (formData.expense_account_id || !expenseAccounts.length)
-      return;
+    if (formData.expense_account_id || !expenseAccounts.length) return;
 
-    // Subcontractors default to "Service Account"
     if (formData.service_contractor) {
-      const serviceAccount =
-        expenseAccounts.find(
-          (a) =>
-            String(a.name || "").toLowerCase() === "service account" ||
-            String(a.account_name || "").toLowerCase() === "service account" ||
-            String(a.name || "").toLowerCase().includes("service account"),
-        );
+      const serviceAccount = expenseAccounts.find(
+        (a) =>
+          String(a.name || "").toLowerCase() === "service account" ||
+          String(a.account_name || "").toLowerCase() === "service account" ||
+          String(a.name || "").toLowerCase().includes("service account"),
+      );
       if (serviceAccount?.id) {
         setFormData((prev) => ({
           ...prev,
@@ -253,7 +328,6 @@ export default function SupplierForm() {
       }
     }
 
-    // Standard suppliers default to purchase account
     const purchaseAccount =
       expenseAccounts.find(
         (a) =>
@@ -283,12 +357,12 @@ export default function SupplierForm() {
         let newExpId = prev.expense_account_id;
         if (isContractor) {
           const sAcc = expenseAccounts.find((a) =>
-            String(a.name || "").toLowerCase().includes("service account")
+            String(a.name || "").toLowerCase().includes("service account"),
           );
           if (sAcc?.id) newExpId = String(sAcc.id);
         } else {
           const pAcc = expenseAccounts.find((a) =>
-            String(a.name || "").toLowerCase().includes("purchase")
+            String(a.name || "").toLowerCase().includes("purchase"),
           );
           if (pAcc?.id) newExpId = String(pAcc.id);
         }
@@ -313,7 +387,6 @@ export default function SupplierForm() {
     setSuccess("");
 
     try {
-      // Prepare payload - currently only sending fields supported by backend
       const payload = {
         supplier_code: formData.supplier_code || null,
         supplier_name: formData.supplier_name || null,
@@ -324,6 +397,13 @@ export default function SupplierForm() {
         city: formData.city || null,
         state: formData.state || null,
         country: formData.country || null,
+        tax_id: formData.tax_id || null,
+        industry: formData.industry || null,
+        website: formData.website || null,
+        credit_limit:
+          formData.credit_limit === "" || formData.credit_limit === null
+            ? null
+            : Number(formData.credit_limit),
         payment_terms: formData.payment_terms || null,
         is_active: Boolean(formData.is_active),
         supplier_type: formData.supplier_type || "LOCAL",
@@ -346,6 +426,7 @@ export default function SupplierForm() {
         const res = await api.post("/purchase/suppliers", payload);
         const createdId = res?.data?.id || res?.data?.item?.id || null;
         dispatch(setRefresh({ key: "suppliers", id: createdId || null }));
+        toast.success("Supplier saved successfully");
         navigate("/purchase/suppliers", {
           state: {
             afterSave: {
@@ -360,6 +441,7 @@ export default function SupplierForm() {
         const res = await api.put(`/purchase/suppliers/${id}`, payload);
         const updatedId = res?.data?.id || res?.data?.item?.id || id;
         dispatch(setRefresh({ key: "suppliers", id: updatedId || null }));
+        toast.success("Supplier updated successfully");
         navigate("/purchase/suppliers", {
           state: {
             afterSave: {
@@ -372,308 +454,383 @@ export default function SupplierForm() {
         });
       }
       setSuccess("Supplier saved successfully!");
-      toast.success("Supplier saved successfully");
     } catch (e2) {
-      setError(e2?.response?.data?.message || "Failed to save supplier");
+      const msg = e2?.response?.data?.message || "Failed to save supplier";
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSaving(false);
     }
   };
 
+  // Download template containing every field present on the Supplier Setup form
   const handleDownloadTemplate = () => {
+    const defaultExpAcc = expenseAccounts.find(
+      (a) => String(a.id) === String(formData.expense_account_id),
+    );
+    const defaultCurr = currencies.find(
+      (c) => String(c.id) === String(formData.currency_id),
+    );
+
     const headers = [
       "supplier_name",
       "supplier_code",
-      "contact_person",
-      "email",
-      "phone",
+      "supplier_type",
+      "service_contractor",
+      "tax_id",
+      "industry",
+      "website",
       "address",
+      "city",
+      "state",
+      "country",
+      "phone",
+      "email",
+      "contact_person",
       "payment_terms",
+      "credit_limit",
+      "expense_account",
+      "currency",
+      "is_active",
     ];
-    const csvContent =
-      "data:text/csv;charset=utf-8," +
-      headers.join(",") +
-      "\n" +
-      "Example Supplier,SUP001,John Doe,john@example.com,1234567890,123 Main St,30 Days";
 
-    const encodedUri = encodeURI(csvContent);
+    const sampleRow = [
+      "Example Supplier Ltd",
+      "",
+      "LOCAL",
+      "N",
+      "C0012345678",
+      "TRADING",
+      "https://www.supplier.com",
+      "123 Independence Ave",
+      "Accra",
+      "Greater Accra",
+      "Ghana",
+      "+233201234567",
+      "accounts@supplier.com",
+      "John Doe",
+      "30",
+      "50000",
+      defaultExpAcc?.code || defaultExpAcc?.name || "Purchase Account",
+      defaultCurr?.code || defaultCurr?.currency_code || "GHS",
+      "Y",
+    ];
+
+    const csv =
+      headers.map(csvEscape).join(",") +
+      "\n" +
+      sampleRow.map(csvEscape).join(",");
+
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
+    link.href = url;
     link.setAttribute("download", "supplier_template.csv");
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
-  const handleMassUpload = (e) => {
-    const file = e.target.files[0];
+  const handleMassUpload = async (e) => {
+    const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      const text = evt.target.result;
-      const rows = text
-        .split("\n")
-        .map((r) => r.trim())
-        .filter((r) => r);
-      if (rows.length < 2) {
-        setError("Invalid CSV format or empty file");
+    setUploading(true);
+    setError("");
+    setSuccess("");
+
+    try {
+      const buf = await file.arrayBuffer();
+      const workbook = XLSX.read(buf, { type: "array" });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+      if (!rawRows.length) {
+        setError("Uploaded file is empty or has no data rows.");
         return;
       }
-
-      const headers = rows[0].split(",").map((h) => h.trim());
-      const dataRows = rows.slice(1);
 
       let successCount = 0;
       let failCount = 0;
 
-      setLoading(true);
-
-      // Simple parsing - assumes strictly ordered columns matching template
-      // Better to map by header name
-
-      for (const rowStr of dataRows) {
-        const cols = rowStr.split(",").map((c) => c.trim());
-        if (cols.length < 1) continue;
-
-        // Map based on headers
+      for (const raw of rawRows) {
+        // Normalize keys to lowercase snake_case
         const rowData = {};
-        headers.forEach((h, i) => {
-          if (cols[i]) rowData[h] = cols[i];
-        });
+        for (const [k, v] of Object.entries(raw)) {
+          const normKey = String(k || "")
+            .trim()
+            .toLowerCase()
+            .replace(/\s+/g, "_");
+          rowData[normKey] = typeof v === "string" ? v.trim() : v;
+        }
 
-        if (!rowData.supplier_name) {
+        const supplierName = String(rowData.supplier_name || "").trim();
+        if (!supplierName) {
           failCount++;
           continue;
         }
 
+        // Resolve currency_id from currency code/name or fallback to form default
+        let resolvedCurrencyId = formData.currency_id
+          ? Number(formData.currency_id)
+          : null;
+        if (rowData.currency_id) {
+          resolvedCurrencyId = Number(rowData.currency_id) || resolvedCurrencyId;
+        } else if (rowData.currency) {
+          const cQuery = String(rowData.currency).toLowerCase();
+          const matchedCurr = currencies.find(
+            (c) =>
+              String(c.code || c.currency_code || "").toLowerCase() === cQuery ||
+              String(c.name || c.currency_name || "").toLowerCase() === cQuery,
+          );
+          if (matchedCurr?.id) resolvedCurrencyId = Number(matchedCurr.id);
+        }
+
+        // Resolve expense_account_id from code/name or fallback to form default
+        let resolvedExpAccId = formData.expense_account_id
+          ? Number(formData.expense_account_id)
+          : null;
+        if (rowData.expense_account_id) {
+          resolvedExpAccId = Number(rowData.expense_account_id) || resolvedExpAccId;
+        } else if (rowData.expense_account) {
+          const aQuery = String(rowData.expense_account).toLowerCase();
+          const matchedAcc = expenseAccounts.find(
+            (a) =>
+              String(a.code || "").toLowerCase() === aQuery ||
+              String(a.name || a.account_name || "").toLowerCase() === aQuery,
+          );
+          if (matchedAcc?.id) resolvedExpAccId = Number(matchedAcc.id);
+        }
+
+        const rawSvc = String(rowData.service_contractor || "N").toUpperCase();
+        const isServiceContractor = ["Y", "YES", "1", "TRUE"].includes(rawSvc)
+          ? "Y"
+          : "N";
+
+        const rawActive = String(rowData.is_active ?? "Y").toUpperCase();
+        const isActive = !["N", "NO", "0", "FALSE"].includes(rawActive);
+
+        const rawType = String(rowData.supplier_type || "LOCAL").toUpperCase();
+        const supplierType = ["LOCAL", "IMPORT", "BOTH"].includes(rawType)
+          ? rawType
+          : "LOCAL";
+
         try {
           await api.post("/purchase/suppliers", {
-            supplier_name: rowData.supplier_name,
+            supplier_name: supplierName,
             supplier_code: rowData.supplier_code || null,
-            contact_person: rowData.contact_person || null,
-            email: rowData.email || null,
-            phone: rowData.phone || null,
+            supplier_type: supplierType,
+            service_contractor: isServiceContractor,
+            tax_id: rowData.tax_id || null,
+            industry: rowData.industry ? String(rowData.industry).toUpperCase() : null,
+            website: rowData.website || null,
             address: rowData.address || null,
-            payment_terms: rowData.payment_terms || null,
-            is_active: true,
+            city: rowData.city || null,
+            state: rowData.state || null,
+            country: rowData.country || "Ghana",
+            phone: rowData.phone ? String(rowData.phone) : null,
+            email: rowData.email || null,
+            contact_person: rowData.contact_person || null,
+            payment_terms: rowData.payment_terms ? String(rowData.payment_terms) : null,
+            credit_limit:
+              rowData.credit_limit === "" || rowData.credit_limit === undefined
+                ? null
+                : Number(rowData.credit_limit) || null,
+            expense_account_id: resolvedExpAccId,
+            currency_id: resolvedCurrencyId,
+            is_active: isActive,
           });
           successCount++;
         } catch (err) {
-          console.error("Failed to upload row", rowStr, err);
+          console.error("Failed to upload supplier row", rowData, err);
           failCount++;
         }
       }
 
-      setLoading(false);
-      setSuccess(
-        `Mass upload completed. Success: ${successCount}, Failed: ${failCount}`,
-      );
+      const msg = `Mass upload completed. Added: ${successCount}, Failed: ${failCount}`;
+      setSuccess(msg);
       if (successCount > 0) {
-        // Refresh logic if needed
+        toast.success(msg);
+        dispatch(setRefresh({ key: "suppliers", id: null }));
+      } else {
+        toast.warning(msg);
       }
-      // Reset file input
+    } catch (err) {
+      const msg = err?.message || "Failed to parse uploaded file.";
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
-    };
-    reader.readAsText(file);
+    }
   };
 
   return (
-    <div className="max-w-7xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden my-6">
-      {/* Header */}
-      <div
-        className="text-white p-8"
-        style={{
-          background: "linear-gradient(135deg, #0E3646 0%, #0E3646 100%)",
-        }}
-      >
-        <h1 className="text-3xl font-bold">
-          👥 Supplier Setup & Configuration
-        </h1>
-        <p className="mt-2 text-slate-300">
-          Manage supplier information, contacts, and performance
-        </p>
-      </div>
-
-      {/* Toolbar */}
-      <div className="flex flex-wrap justify-between items-center p-6 bg-slate-50 border-b border-slate-200 gap-4">
-        <div className="relative flex-1 max-w-md">
-          <input
-            type="text"
-            className="w-full pl-3 pr-10 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0E3646]"
-            placeholder="Search suppliers..."
-          />
-          <span className="absolute right-3 top-2.5 text-slate-400">🔍</span>
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate("/purchase/suppliers")}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <Building2 size={24} className="text-brand-900 dark:text-brand-400" />
+              {isNew ? "Supplier Setup & Configuration" : "Edit Supplier"}
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+              Manage supplier information, contacts, and accounting configuration.
+            </p>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            className="bg-slate-600 hover:bg-slate-700 text-white px-4 py-2 rounded-md transition-colors flex items-center gap-2"
-            onClick={handleDownloadTemplate}
-          >
-            📥 Template
-          </button>
-          <button
-            type="button"
-            className="bg-slate-600 hover:bg-slate-700 text-white px-4 py-2 rounded-md transition-colors flex items-center gap-2"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            📤 Mass Upload
-          </button>
-          <input
-            type="file"
-            ref={fileInputRef}
-            className="hidden"
-            accept=".csv"
-            onChange={handleMassUpload}
-          />
+
+        <div className="flex flex-wrap items-center gap-2">
           {!isNew && (
             <button
               type="button"
-              className="text-white px-4 py-2 rounded-md transition-colors flex items-center gap-2"
-              style={{ backgroundColor: "#0E3646" }}
+              className="btn btn-primary inline-flex items-center gap-1.5"
               onClick={() => {
-                setFormData({
-                  supplier_code: "",
-                  supplier_name: "",
-                  contact_person: "",
-                  email: "",
-                  phone: "",
-                  address: "",
-                  payment_terms: "",
-                  is_active: true,
-                  supplier_type: "LOCAL",
-                  tax_id: "",
-                  business_reg_no: "",
-                  industry: "",
-                  website: "",
-                  city: "",
-                  country: "GH",
-                  currency: "GHS",
-                  credit_limit: "",
-                });
+                setFormData(INITIAL_FORM_DATA);
                 navigate("/purchase/suppliers/new");
               }}
             >
-              ➕ New Supplier
+              <Plus size={15} /> New Supplier
             </button>
           )}
-          <button onClick={() => window.history.back()} className="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-md transition-colors flex items-center gap-2"
-          >
-            Back
-          </button>
         </div>
       </div>
 
-      <div className="p-8">
-        {loading && <div className="text-center py-4">Loading...</div>}
-        {error && (
-          <div className="bg-red-50 text-red-600 p-4 rounded-md mb-6">
-            {error}
-          </div>
-        )}
-        {success && (
-          <div className="bg-green-50 text-green-600 p-4 rounded-md mb-6">
-            {success}
-          </div>
-        )}
+      {/* Main Form Card */}
+      <div className="card">
+        <div className="card-body space-y-6">
+          {loading && (
+            <div className="flex items-center justify-center gap-2 py-8 text-sm text-slate-500">
+              <RefreshCw size={16} className="animate-spin text-brand-700" />
+              Loading supplier details...
+            </div>
+          )}
 
-        <form onSubmit={handleSubmit}>
-          {/* Tabs */}
-          {/* Single section form - all fields in Basic Information */}
+          {error && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 dark:border-rose-900/60 dark:bg-rose-950/30 px-4 py-3 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+              <AlertCircle size={16} className="shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
 
-          {/* Tab Content */}
-          <div className="block">
-            <div className="mb-8">
-              <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b-2 border-slate-800">
-                🏢 Supplier Information
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-                {/* Supplier Code field hidden per user request */}
-                
+          {success && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 dark:border-emerald-900/60 dark:bg-emerald-950/30 px-4 py-3 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+              <CheckCircle2 size={16} className="shrink-0" />
+              <span>{success}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Section 1: Supplier Information */}
+            <div className="space-y-4">
+              <div className="pb-2 border-b border-slate-200 dark:border-slate-800">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Supplier Information
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    Supplier Name *
-                  </label>
+                  <label className="label">Supplier Name *</label>
                   <input
                     type="text"
                     name="supplier_name"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-slate-500 focus:border-transparent outline-none"
+                    className="input"
                     value={formData.supplier_name}
                     onChange={handleChange}
+                    placeholder="Enter supplier legal name"
                     required
                   />
                 </div>
+
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    Supplier Type
-                  </label>
+                  <label className="label">Supplier Type</label>
                   <select
                     name="supplier_type"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-slate-500 outline-none"
-                    value={formData.supplier_type}
+                    className="input"
+                    value={formData.supplier_type || (supplierTypes[0] || "LOCAL")}
                     onChange={handleChange}
                   >
-                    <option value="LOCAL">Local Supplier</option>
-                    <option value="IMPORT">Import Supplier</option>
-                    <option value="BOTH">Both</option>
+                    {(() => {
+                      const baseOptions =
+                        supplierTypes.length > 0
+                          ? supplierTypes
+                          : ["LOCAL", "IMPORT", "BOTH"];
+                      const currentVal = String(formData.supplier_type || "").trim();
+                      const options =
+                        currentVal && !baseOptions.includes(currentVal)
+                          ? [currentVal, ...baseOptions]
+                          : baseOptions;
+                      return options.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ));
+                    })()}
                   </select>
                 </div>
-                <div className="flex items-center gap-2">
+
+                <div className="flex items-center gap-2.5 h-10">
                   <input
                     id="svc_contractor"
                     type="checkbox"
                     name="service_contractor"
                     checked={formData.service_contractor}
                     onChange={handleChange}
+                    className="w-4 h-4 rounded border-slate-300 text-brand-900 focus:ring-brand-900"
                   />
                   <label
                     htmlFor="svc_contractor"
-                    className="text-sm font-semibold text-slate-800"
+                    className="text-sm font-medium text-slate-800 dark:text-slate-200 cursor-pointer"
                   >
                     Service Contractor
                   </label>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    Tax Registration Number
-                  </label>
+                  <label className="label">Tax Registration Number</label>
                   <input
                     type="text"
                     name="tax_id"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-slate-500 outline-none"
+                    className="input"
                     value={formData.tax_id}
                     onChange={handleChange}
-                    placeholder="TIN/VAT number"
+                    placeholder="TIN / VAT number"
                   />
                 </div>
+
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    Industry
-                  </label>
+                  <label className="label">Industry</label>
                   <select
                     name="industry"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-slate-500 outline-none"
+                    className="input"
                     value={formData.industry}
                     onChange={handleChange}
                   >
-                    <option value="">Select Industry</option>
+                    <option value="">-- Select Industry --</option>
                     <option value="MANUFACTURING">Manufacturing</option>
                     <option value="TRADING">Trading</option>
                     <option value="SERVICES">Services</option>
                   </select>
                 </div>
-                <div className="lg:col-span-2">
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    Website
-                  </label>
+
+                <div>
+                  <label className="label">Website</label>
                   <input
                     type="url"
                     name="website"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-slate-500 outline-none"
+                    className="input"
                     value={formData.website}
                     onChange={handleChange}
                     placeholder="https://www.supplier.com"
@@ -682,54 +839,54 @@ export default function SupplierForm() {
               </div>
             </div>
 
-            <div className="mb-8">
-              <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b-2 border-slate-800">
-                📍 Address & Contact
-              </h3>
-              <div className="grid grid-cols-1 gap-6 mb-6">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    Address
-                  </label>
-                  <textarea
-                    name="address"
-                    rows="2"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-slate-500 outline-none"
-                    value={formData.address}
-                    onChange={handleChange}
-                    placeholder="Street address"
-                  />
-                </div>
+            {/* Section 2: Address & Contact */}
+            <div className="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div className="pb-2 border-b border-slate-200 dark:border-slate-800">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Address & Contact
+                </h2>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+              <div>
+                <label className="label">Address</label>
+                <textarea
+                  name="address"
+                  rows={2}
+                  className="input w-full"
+                  value={formData.address}
+                  onChange={handleChange}
+                  placeholder="Street address"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    City
-                  </label>
+                  <label className="label">City</label>
                   <input
                     type="text"
                     name="city"
                     list="ghana-cities"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-slate-500 outline-none"
+                    className="input"
                     value={formData.city}
                     onChange={handleChange}
+                    placeholder="e.g. Accra"
                   />
                   <datalist id="ghana-cities">
-                    {ghanaCities.map((c) => (
+                    {(cityOptions.length > 0 ? cityOptions : ghanaCities).map((c) => (
                       <option key={c} value={c} />
                     ))}
                   </datalist>
                 </div>
+
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    State
-                  </label>
+                  <label className="label">State / Region</label>
                   <input
                     name="state"
                     list="ghana-regions"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-slate-500 outline-none"
+                    className="input"
                     value={formData.state}
                     onChange={handleChange}
+                    placeholder="e.g. Greater Accra"
                   />
                   <datalist id="ghana-regions">
                     {GHANA_REGIONS.map((r) => (
@@ -737,14 +894,13 @@ export default function SupplierForm() {
                     ))}
                   </datalist>
                 </div>
+
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    Country
-                  </label>
+                  <label className="label">Country</label>
                   <input
                     name="country"
                     list="world-countries"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-slate-500 outline-none"
+                    className="input"
                     value={formData.country}
                     onChange={handleChange}
                   />
@@ -754,102 +910,106 @@ export default function SupplierForm() {
                     ))}
                   </datalist>
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    Phone
-                  </label>
+                  <label className="label">Phone</label>
                   <PhoneInput
-                    className="w-60"
+                    className="w-full"
                     value={formData.phone}
-                    onChange={(v) => setFormData(p => ({ ...p, phone: v }))}
+                    onChange={(v) => setFormData((p) => ({ ...p, phone: v }))}
                   />
                 </div>
+
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    Email
-                  </label>
+                  <label className="label">Email</label>
                   <input
                     type="email"
                     name="email"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-slate-500 outline-none"
+                    className="input"
                     value={formData.email}
                     onChange={handleChange}
+                    placeholder="accounts@supplier.com"
                   />
                 </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    Contact Person (Primary)
-                  </label>
+                  <label className="label">Contact Person (Primary)</label>
                   <input
                     type="text"
                     name="contact_person"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-slate-500 outline-none"
+                    className="input"
                     value={formData.contact_person}
                     onChange={handleChange}
+                    placeholder="Primary contact full name"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="mb-8">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+            {/* Section 3: Financial & Accounting */}
+            <div className="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div className="pb-2 border-b border-slate-200 dark:border-slate-800">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Financial & Accounting
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    Payment Terms (Days)
-                  </label>
+                  <label className="label">Payment Terms (Days)</label>
                   <input
                     type="text"
                     name="payment_terms"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-slate-500 outline-none"
+                    className="input"
                     value={formData.payment_terms}
                     onChange={handleChange}
+                    placeholder="e.g. 30"
                   />
                 </div>
+
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    Credit Limit
-                  </label>
+                  <label className="label">Credit Limit</label>
                   <input
                     type="number"
                     name="credit_limit"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-slate-500 outline-none"
+                    className="input"
                     value={formData.credit_limit}
                     onChange={handleChange}
+                    placeholder="0.00"
                   />
                 </div>
+
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    Expense Account *
-                  </label>
+                  <label className="label">Expense Account *</label>
                   <select
                     name="expense_account_id"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-slate-500 outline-none"
+                    className="input"
                     value={formData.expense_account_id ? String(formData.expense_account_id) : ""}
                     onChange={handleChange}
                     required
                   >
-                    <option value="">Select expense account</option>
+                    <option value="">-- Select Expense Account --</option>
                     {expenseAccounts.map((a) => (
                       <option key={a.id} value={String(a.id)}>
-                        {a.code ? `${a.code} - ` : ""}{a.name}
+                        {a.code ? `${a.code} - ` : ""}
+                        {a.name}
                       </option>
                     ))}
                   </select>
                 </div>
+
                 <div>
-                  <label className="block text-sm font-semibold text-slate-800 mb-1">
-                    Default Currency *
-                  </label>
+                  <label className="label">Default Currency *</label>
                   <select
                     name="currency_id"
-                    className="w-full px-3 py-2 border border-slate-300 rounded-md focus:ring-2 focus:ring-slate-500 outline-none"
+                    className="input"
                     value={formData.currency_id}
                     onChange={handleChange}
                     required
                   >
-                    <option value="">Select currency</option>
+                    <option value="">-- Select Currency --</option>
                     {currencies.map((c) => (
                       <option key={c.id} value={c.id}>
                         {(c.code || c.currency_code) +
@@ -862,45 +1022,45 @@ export default function SupplierForm() {
               </div>
             </div>
 
-            {/* Active Status Section */}
-            <div className="mb-8">
-              <h3 className="text-lg font-semibold text-slate-800 mb-4 pb-2 border-b-2 border-slate-800">
-                ⚙️ Status
-              </h3>
-              <div className="flex items-center gap-3">
+            {/* Section 4: Status */}
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+              <label
+                htmlFor="is_active"
+                className="inline-flex items-center gap-2.5 cursor-pointer"
+              >
                 <input
                   type="checkbox"
                   id="is_active"
                   name="is_active"
                   checked={formData.is_active}
                   onChange={handleChange}
-                  className="w-5 h-5 text-[#0E3646] border-slate-300 rounded focus:ring-[#0E3646]"
+                  className="w-4 h-4 rounded border-slate-300 text-brand-900 focus:ring-brand-900"
                 />
-                <label
-                  htmlFor="is_active"
-                  className="text-sm font-semibold text-slate-800"
-                >
+                <span className="text-sm font-medium text-slate-800 dark:text-slate-200">
                   Active Supplier
-                </label>
+                </span>
+              </label>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate("/purchase/suppliers")}
+                  className="btn btn-secondary"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary inline-flex items-center gap-1.5"
+                  disabled={saving}
+                >
+                  <Save size={15} />
+                  {saving ? "Saving..." : "Save Supplier"}
+                </button>
               </div>
             </div>
-          </div>
-
-          <div className="flex justify-end gap-3 pt-6 border-t border-slate-200 mt-6">
-            <button onClick={() => window.history.back()} className="px-6 py-2 border border-slate-300 rounded-md text-slate-700 hover:bg-slate-50 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-6 py-2 text-white rounded-md transition-colors disabled:opacity-50"
-              style={{ backgroundColor: "#0E3646" }}
-              disabled={saving}
-            >
-              {saving ? "Saving..." : "💾 Save Supplier"}
-            </button>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
     </div>
   );

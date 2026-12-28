@@ -35,6 +35,27 @@ export const MODULE_PRIMARY_PAGES = {
       description: "Coordinate delivery notes and dispatch",
     },
     {
+      title: "Sales Issue Notes (SIN)",
+      path: "/sales/issue-notes",
+      feature_key: "issue-notes",
+      icon: "📋",
+      description: "Create and manage sales issue notes and stock releases",
+    },
+    {
+      title: "Pending Sales Documentation",
+      path: "/sales/pending-documentation",
+      feature_key: "pending-documentation",
+      icon: "⏳",
+      description: "Track and convert pending sales issue notes into invoices",
+    },
+    {
+      title: "SIN Control Dashboard",
+      path: "/sales/sin-dashboard",
+      feature_key: "sin-dashboard",
+      icon: "📊",
+      description: "Monitor sales issue note aging and documentation KPIs",
+    },
+    {
       title: "Customer Management",
       path: "/sales/customers",
       feature_key: "customers",

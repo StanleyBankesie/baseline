@@ -24,6 +24,7 @@ import { checkAndSendAutomaticNotification } from "../utils/externalNotification
 import {
   getInactiveWorkflowBehavior,
   resolveWorkflowSelection,
+  shouldAutoApproveOnSave,
 } from "../utils/workflowResolution.js";
 import { ensureStockBalancesWarehouseInfrastructure } from "../services/stock.service.js";
 import {
@@ -364,7 +365,7 @@ router.post(
               WHERE id = :id AND company_id = :companyId`,
             {
               id: Number(z.id),
-              company_id: companyId,
+              companyId,
               zone_name: z.zone_name,
               description: z.description || null,
               is_active: z.is_active ? 1 : 0,
@@ -406,6 +407,311 @@ router.delete(
       res.json({ message: "Zone deleted successfully" });
     } catch (e) {
       next(e);
+    }
+  },
+);
+
+async function ensureCustomerTypesTable() {
+  await query(`
+    CREATE TABLE IF NOT EXISTS sal_customer_types (
+      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+      company_id BIGINT UNSIGNED NOT NULL,
+      name VARCHAR(100) NOT NULL,
+      code VARCHAR(50) NULL,
+      description VARCHAR(255) NULL,
+      is_active TINYINT(1) NOT NULL DEFAULT 1,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      UNIQUE KEY uq_sal_customer_types_company_name (company_id, name)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+}
+
+async function seedDefaultCustomerTypes(companyId) {
+  const rows = await query(
+    `SELECT COUNT(*) AS c FROM sal_customer_types WHERE company_id = :companyId`,
+    { companyId },
+  ).catch(() => [{ c: 0 }]);
+  if (Number(rows?.[0]?.c || 0) === 0) {
+    await query(
+      `INSERT IGNORE INTO sal_customer_types (company_id, name, code, description, is_active) VALUES
+       (:companyId, 'Individual', 'INDIVIDUAL', 'Individual customer account', 1),
+       (:companyId, 'Business', 'BUSINESS', 'Business / Corporate customer account', 1)`,
+      { companyId },
+    ).catch(() => null);
+  }
+}
+
+router.get(
+  "/customer-types",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureCustomerTypesTable();
+      const companyId = req.scope?.companyId || req.user?.companyId || req.user?.company_id || 1;
+      await seedDefaultCustomerTypes(companyId);
+      const items = await query(
+        `SELECT id, name, code, description, is_active
+           FROM sal_customer_types
+          WHERE company_id = :companyId
+          ORDER BY name ASC`,
+        { companyId },
+      );
+      res.json({ items: items || [] });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+router.post(
+  "/customer-types",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureCustomerTypesTable();
+      const companyId = req.scope?.companyId || req.user?.companyId || req.user?.company_id || 1;
+      const list = Array.isArray(req.body?.customerTypes)
+        ? req.body.customerTypes
+        : Array.isArray(req.body?.items)
+          ? req.body.items
+          : req.body?.name
+            ? [req.body]
+            : [];
+      if (!list.length) {
+        return res.status(400).json({ message: "No customer types provided" });
+      }
+      for (const ct of list) {
+        if (!ct.name?.trim()) continue;
+        const name = ct.name.trim();
+        const code = (ct.code || name).toUpperCase().replace(/\s+/g, "_");
+        const description = ct.description || null;
+        const isActive =
+          ct.is_active === 0 || ct.is_active === false || ct.is_active === "0"
+            ? 0
+            : 1;
+        if (ct.id && /^\d+$/.test(String(ct.id))) {
+          await query(
+            `UPDATE sal_customer_types
+                SET name = :name, code = :code, description = :description, is_active = :isActive
+              WHERE id = :id AND company_id = :companyId`,
+            { id: Number(ct.id), companyId, name, code, description, isActive },
+          );
+        } else {
+          await query(
+            `INSERT INTO sal_customer_types (company_id, name, code, description, is_active)
+             VALUES (:companyId, :name, :code, :description, :isActive)
+             ON DUPLICATE KEY UPDATE code = :code, description = :description, is_active = :isActive`,
+            { companyId, name, code, description, isActive },
+          );
+        }
+      }
+      res.json({ message: "Customer types saved successfully", status: "SUCCESS" });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.delete(
+  "/customer-types/:id",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureCustomerTypesTable();
+      const companyId = req.scope?.companyId || req.user?.companyId || req.user?.company_id || 1;
+      const id = Number(req.params.id);
+      if (!Number.isFinite(id)) {
+        throw httpError(400, "VALIDATION_ERROR", "Invalid id");
+      }
+      await query(
+        `DELETE FROM sal_customer_types WHERE id = :id AND company_id = :companyId`,
+        { id, companyId },
+      );
+      res.json({ message: "Customer type deleted successfully" });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+async function ensureCitiesTable() {
+  await query(`
+    CREATE TABLE IF NOT EXISTS sal_cities (
+      id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+      company_id BIGINT UNSIGNED NOT NULL,
+      city_name VARCHAR(120) NOT NULL,
+      region VARCHAR(120) NULL,
+      description VARCHAR(255) NULL,
+      is_active TINYINT(1) NOT NULL DEFAULT 1,
+      created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      PRIMARY KEY (id),
+      UNIQUE KEY uq_sal_cities_company_name (company_id, city_name)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+  `);
+}
+
+async function seedDefaultCities(companyId) {
+  const rows = await query(
+    `SELECT COUNT(*) AS c FROM sal_cities WHERE company_id = :companyId`,
+    { companyId },
+  ).catch(() => [{ c: 0 }]);
+  if (Number(rows?.[0]?.c || 0) > 0) return;
+
+  let cityNames = [];
+  try {
+    const resp = await fetch(
+      "https://countriesnow.space/api/v0.1/countries/cities",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ country: "ghana" }),
+      },
+    );
+    if (resp && resp.ok) {
+      const json = await resp.json().catch(() => null);
+      if (!json?.error && Array.isArray(json?.data) && json.data.length > 0) {
+        cityNames = json.data
+          .map((c) => String(c || "").trim())
+          .filter(Boolean);
+      }
+    }
+  } catch {
+    // fallback below
+  }
+
+  if (!cityNames.length) {
+    cityNames = [
+      "Accra",
+      "Kumasi",
+      "Tamale",
+      "Takoradi",
+      "Atsiaman",
+      "Tema",
+      "Teshie",
+      "Cape Coast",
+      "Sekondi",
+      "Obuasi",
+      "Medina Estates",
+      "Koforidua",
+      "Wa",
+      "Sunyani",
+      "Ho",
+      "Bawku",
+      "Aflao",
+      "Agona Swedru",
+    ];
+  }
+
+  const uniqueCities = Array.from(new Set(cityNames)).sort((a, b) =>
+    a.localeCompare(b),
+  );
+  for (const city_name of uniqueCities) {
+    await query(
+      `INSERT IGNORE INTO sal_cities (company_id, city_name, is_active)
+       VALUES (:companyId, :city_name, 1)`,
+      { companyId, city_name },
+    ).catch(() => null);
+  }
+}
+
+router.get(
+  "/cities",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureCitiesTable();
+      const companyId = req.scope?.companyId || req.user?.companyId || req.user?.company_id || 1;
+      await seedDefaultCities(companyId);
+      const items = await query(
+        `SELECT id, city_name, region, description, is_active
+           FROM sal_cities
+          WHERE company_id = :companyId
+          ORDER BY city_name ASC`,
+        { companyId },
+      );
+      res.json({ items: items || [] });
+    } catch (e) {
+      next(e);
+    }
+  },
+);
+
+router.post(
+  "/cities",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureCitiesTable();
+      const companyId = req.scope?.companyId || req.user?.companyId || req.user?.company_id || 1;
+      const list = Array.isArray(req.body?.cities)
+        ? req.body.cities
+        : Array.isArray(req.body?.items)
+          ? req.body.items
+          : req.body?.city_name
+            ? [req.body]
+            : [];
+      if (!list.length) {
+        return res.status(400).json({ message: "No cities provided" });
+      }
+      for (const c of list) {
+        if (!c.city_name?.trim()) continue;
+        const city_name = c.city_name.trim();
+        const region = c.region ? String(c.region).trim() : null;
+        const description = c.description ? String(c.description).trim() : null;
+        const isActive =
+          c.is_active === 0 || c.is_active === false || c.is_active === "0"
+            ? 0
+            : 1;
+        if (c.id && /^\d+$/.test(String(c.id))) {
+          await query(
+            `UPDATE sal_cities
+                SET city_name = :city_name, region = :region, description = :description, is_active = :isActive
+              WHERE id = :id AND company_id = :companyId`,
+            { id: Number(c.id), companyId, city_name, region, description, isActive },
+          );
+        } else {
+          await query(
+            `INSERT INTO sal_cities (company_id, city_name, region, description, is_active)
+             VALUES (:companyId, :city_name, :region, :description, :isActive)
+             ON DUPLICATE KEY UPDATE region = :region, description = :description, is_active = :isActive`,
+            { companyId, city_name, region, description, isActive },
+          );
+        }
+      }
+      res.json({ message: "Cities saved successfully", status: "SUCCESS" });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+router.delete(
+  "/cities/:id",
+  requireAuth,
+  requireCompanyScope,
+  async (req, res, next) => {
+    try {
+      await ensureCitiesTable();
+      const companyId = req.scope?.companyId || req.user?.companyId || req.user?.company_id || 1;
+      const id = Number(req.params.id);
+      if (!Number.isFinite(id)) {
+        throw httpError(400, "VALIDATION_ERROR", "Invalid id");
+      }
+      await query(
+        `DELETE FROM sal_cities WHERE id = :id AND company_id = :companyId`,
+        { id, companyId },
+      );
+      res.json({ message: "City deleted successfully" });
+    } catch (err) {
+      next(err);
     }
   },
 );
@@ -4585,9 +4891,18 @@ router.post(
         ? String(body.order_date).slice(0, 10)
         : null;
       const customer_id = Number(body.customer_id);
-      const status = String(body.status || "DRAFT")
+      let status = String(body.status || "DRAFT")
         .trim()
         .toUpperCase();
+      if (status === "DRAFT") {
+        const autoApproveSo = await shouldAutoApproveOnSave({
+          companyId,
+          docRouteBase: "/sales/sales-orders",
+          typeSynonyms: ["SALES_ORDER", "Sales Order", "SALES_ORDER:LOCAL"],
+          amount: Number(body.total_amount || 0),
+        });
+        if (autoApproveSo) status = "APPROVED";
+      }
       if (!order_no || !order_date || !Number.isFinite(customer_id)) {
         throw httpError(400, "VALIDATION_ERROR", "Invalid payload");
       }
@@ -4757,9 +5072,18 @@ router.put(
         ? String(body.order_date).slice(0, 10)
         : null;
       const customer_id = Number(body.customer_id);
-      const status = String(body.status || "DRAFT")
+      let status = String(body.status || "DRAFT")
         .trim()
         .toUpperCase();
+      if (status === "DRAFT") {
+        const autoApproveSo = await shouldAutoApproveOnSave({
+          companyId,
+          docRouteBase: "/sales/sales-orders",
+          typeSynonyms: ["SALES_ORDER", "Sales Order", "SALES_ORDER:LOCAL"],
+          amount: Number(body.total_amount || 0),
+        });
+        if (autoApproveSo) status = "APPROVED";
+      }
       if (!order_no || !order_date || !Number.isFinite(customer_id)) {
         throw httpError(400, "VALIDATION_ERROR", "Invalid payload");
       }
@@ -9790,7 +10114,7 @@ router.post(
               WHERE id = :id AND company_id = :companyId`,
             {
               id: Number(r.id),
-              company_id: companyId,
+              companyId,
               reason_code: r.reason_code,
               reason_name: r.reason_name,
               is_active: r.is_active ? 1 : 0,
@@ -10144,6 +10468,16 @@ router.post(
       }
       const total_amount = Math.round((sub_total + tax_total) * 100) / 100;
       const created_by = req.user?.id || req.user?.sub || null;
+      const autoApproveSalRet = await shouldAutoApproveOnSave({
+        companyId,
+        docRouteBase: "/sales/returns",
+        typeSynonyms: ["SALES_RETURN", "Sales Return"],
+        amount: total_amount,
+      });
+      const effectiveSalRetStatus =
+        autoApproveSalRet && String(status || "DRAFT").toUpperCase() === "DRAFT"
+          ? "APPROVED"
+          : status;
       await conn.beginTransaction();
       const [hdr] = await conn.execute(
         `
@@ -10161,7 +10495,7 @@ router.post(
           customer_id,
           warehouse_id,
           return_type,
-          status,
+          status: effectiveSalRetStatus,
           remarks,
           total_amount,
           tax_amount: tax_total,

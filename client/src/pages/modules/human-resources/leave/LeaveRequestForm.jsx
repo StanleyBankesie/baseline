@@ -6,6 +6,9 @@
 import React from "react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import { CalendarPlus, Send } from "lucide-react";
+import { Button } from "@/components/ui";
+import { HrFormHeader, HrSectionCard } from "../components/HrFormLayout.jsx";
 import { useNavigate, useParams } from "react-router-dom";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
@@ -66,12 +69,15 @@ export default function LeaveRequestForm() {
   };
 
   return (
-    <div className="p-4">
-      <h2 className="text-lg font-semibold mb-4">Leave Request</h2>
-      <form
-        onSubmit={submit}
-        className="bg-white dark:bg-slate-800 p-4 rounded"
-      >
+    <div className="space-y-6 w-full">
+      <HrFormHeader
+        icon={CalendarPlus}
+        title="Leave Request"
+        subtitle="Create and submit a leave request for approval"
+        onBack={() => navigate(-1)}
+      />
+      <form onSubmit={submit} className="space-y-6">
+        <HrSectionCard icon={CalendarPlus} title="Leave Request Details" description="Provide employee, leave type, duration, and reason">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm mb-1">Employee</label>
@@ -157,17 +163,12 @@ export default function LeaveRequestForm() {
             />
           </div>
         </div>
-        <div className="flex gap-3 justify-end mt-6">
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => navigate(-1)}
-          >
-            Cancel
-          </button>
-          <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? "Submitting..." : "Submit"}
-          </button>
+        </HrSectionCard>
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <Button type="button" variant="secondary" size="md" onClick={() => navigate(-1)} disabled={loading}>Cancel</Button>
+          <Button type="submit" variant="prominent" size="md" icon={<Send className="w-4 h-4" />} loading={loading}>
+            {loading ? "Submitting..." : "Submit Request"}
+          </Button>
         </div>
       </form>
     </div>

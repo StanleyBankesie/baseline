@@ -197,14 +197,14 @@ function ConversationList({
             className="w-full btn btn-primary py-1.5 px-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white border-none"
           >
             <Plus size={13} />
-            <span>New Project Group</span>
+            <span>New Group</span>
           </button>
         )}
         <div className="relative">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder={activeTab === "groups" ? "Search project groups..." : "Search users..."}
+            placeholder={activeTab === "groups" ? "Search groups..." : "Search users..."}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs outline-none focus:ring-1 focus:ring-brand-500 text-slate-800 dark:text-slate-200 placeholder:text-slate-400"
@@ -218,9 +218,9 @@ function ConversationList({
           groups.length === 0 ? (
             <div className="p-6 text-center text-xs text-slate-400 space-y-2">
               <FolderKanban size={28} className="mx-auto text-slate-300 dark:text-slate-600" />
-              <p className="font-semibold text-slate-600 dark:text-slate-300">No project groups found</p>
+              <p className="font-semibold text-slate-600 dark:text-slate-300">No groups found</p>
               <p className="text-[11px] leading-relaxed">
-                Groups are private to their members. Create a project group to collaborate!
+                Groups are private to their members. Create a group to collaborate!
               </p>
               <button
                 type="button"
@@ -703,7 +703,7 @@ function CreateGroupModal({
         member_ids: selectedUserIds,
       };
       const res = await api.post("/chat/groups", payload);
-      toast.success("Project group created successfully!");
+      toast.success("Group created successfully!");
       if (onCreated) onCreated(res.data?.group);
       onClose();
     } catch (err) {
@@ -734,7 +734,7 @@ function CreateGroupModal({
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">
-                New Project Group Chat
+                New Group Chat
               </h3>
               <p className="text-[11px] text-slate-400">
                 WhatsApp-style team chat exclusive to invited members
@@ -978,7 +978,7 @@ function GroupInfoModal({
   };
 
   const handleLeave = async () => {
-    if (!window.confirm("Are you sure you want to leave this project group?")) return;
+    if (!window.confirm("Are you sure you want to leave this group?")) return;
     try {
       await api.delete(`/chat/groups/${group.id}/members/${myId}`);
       toast.info("You left the group");

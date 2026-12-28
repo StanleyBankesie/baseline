@@ -24,7 +24,7 @@ import SortableHeader from "@/components/SortableHeader.jsx";
  * @returns {JSX.Element} The rendered component
  */
 export default function RoleManagementNew({ initialCreate = false }) {
-  const { user } = useAuth();
+  const { user, scope } = useAuth();
   const [roles, setRoles] = useState([]);
   const [exclusiveFeatures, setExclusiveFeatures] = useState(new Set());
   const {
@@ -64,51 +64,85 @@ export default function RoleManagementNew({ initialCreate = false }) {
   const [companyLicensedModules, setCompanyLicensedModules] = useState(null);
 
   const fetchCompanyLicense = async (cId) => {
-    if (!cId) return;
+    if (!cId) {
+      setCompanyLicensedModules(new Set());
+      return;
+    }
     try {
       const res = await api.get(`/licenses/company/${cId}`);
-      if (res.data?.modules) {
-        setCompanyLicensedModules(new Set(res.data.modules));
-      }
-    } catch {}
+      const mods = Array.isArray(res.data?.modules) ? res.data.modules : [];
+      setCompanyLicensedModules(
+        new Set(mods.map((m) => String(m || "").trim()).filter(Boolean)),
+      );
+    } catch {
+      setCompanyLicensedModules(new Set());
+    }
   };
 
   useEffect(() => {
-    const cId = user?.company_id || user?.companyIds?.[0] || 1;
+    const cId = scope?.companyId || user?.company_id || user?.companyIds?.[0] || 1;
     fetchCompanyLicense(cId);
 
     const onLicenseUpdated = (e) => {
-      if (e.detail?.modules) {
-        setCompanyLicensedModules(new Set(e.detail.modules));
+      if (Array.isArray(e.detail?.modules)) {
+        setCompanyLicensedModules(
+          new Set(e.detail.modules.map((m) => String(m || "").trim()).filter(Boolean)),
+        );
       } else if (e.detail?.companyId) {
         fetchCompanyLicense(e.detail.companyId);
       }
     };
     window.addEventListener("license:updated", onLicenseUpdated);
     return () => window.removeEventListener("license:updated", onLicenseUpdated);
-  }, [user]);
+  }, [user, scope?.companyId]);
 
   useEffect(() => {
     if (assignRole) {
-      const cId = assignRole.company_id || user?.company_id || user?.companyIds?.[0] || 1;
+      const cId = assignRole.company_id || scope?.companyId || user?.company_id || user?.companyIds?.[0] || 1;
       fetchCompanyLicense(cId);
     }
-  }, [assignRole, user]);
+  }, [assignRole, user, scope?.companyId]);
 
   const effectiveLicensedModules = useMemo(() => {
-    if (companyLicensedModules && companyLicensedModules.size > 0) {
+    if (companyLicensedModules !== null) {
       return companyLicensedModules;
     }
     return allowedModules || new Set();
   }, [companyLicensedModules, allowedModules]);
 
+  const normalizeModAlias = (key) => {
+    const k = String(key || "").trim().toLowerCase();
+    const map = {
+      admin: "administration", administration: "administration",
+      hr: "human-resources", "human-resources": "human-resources",
+      projects: "project-management", project: "project-management", pm: "project-management", "project-management": "project-management",
+      purchase: "purchase", procurement: "purchase",
+      service: "service-management", sm: "service-management", "service-management": "service-management",
+      bi: "business-intelligence", "business-intelligence": "business-intelligence",
+      assets: "asset-management", "asset-management": "asset-management",
+      trans: "transport", transport: "transport",
+      maint: "maintenance", maintenance: "maintenance",
+      prod: "production", production: "production",
+      ehs: "ehs", hse: "ehs", "environmental-health-safety": "ehs",
+      executive: "executive-overview", exec: "executive-overview", "executive-overview": "executive-overview",
+      system: "system-configuration", sys: "system-configuration", "system-configuration": "system-configuration",
+      property: "property-management", "property-management": "property-management",
+    };
+    return map[k] || k;
+  };
+
   const isModuleAllowed = (moduleKey) => {
-    if (moduleKey === "administration") return true;
-    if (!effectiveLicensedModules || effectiveLicensedModules.size === 0) return true;
+    if (!effectiveLicensedModules || effectiveLicensedModules.size === 0) return false;
     if (effectiveLicensedModules.has("*")) return true;
-    if (effectiveLicensedModules.has(moduleKey)) return true;
+    const mk = normalizeModAlias(moduleKey);
     for (const token of effectiveLicensedModules) {
-      if (token.startsWith(`page:${moduleKey}:`)) return true;
+      const t = String(token || "").trim().toLowerCase();
+      if (t.startsWith("page:")) {
+        const parts = t.split(":");
+        if (parts[1] && normalizeModAlias(parts[1]) === mk) return true;
+      } else if (normalizeModAlias(t) === mk) {
+        return true;
+      }
     }
     return false;
   };
@@ -185,7 +219,9 @@ export default function RoleManagementNew({ initialCreate = false }) {
       const [rolesRes] = await Promise.all([
         api.get("/access/roles")
       ]);
-      setRoles(rolesRes?.data?.items || []);
+      setRoles(
+        (rolesRes?.data?.items || []).filter((r) => Number(r?.id) !== 1),
+      );
       
       const exclSet = new Set();
       for (const mk of Object.keys(MODULES_REGISTRY)) {
@@ -624,6 +660,11 @@ export default function RoleManagementNew({ initialCreate = false }) {
                   <span>📦</span>
                   Modules
                 </h3>
+                {getAllModuleKeys().filter(isModuleAllowed).length === 0 ? (
+                  <div className="p-4 rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-200">
+                    No modules are assigned to this organization in License Management.
+                  </div>
+                ) : (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                   {getAllModuleKeys()
                     .filter(isModuleAllowed)
@@ -652,6 +693,7 @@ export default function RoleManagementNew({ initialCreate = false }) {
                     );
                   })}
                 </div>
+                )}
               </div>
 
               {/* Features Section */}

@@ -901,36 +901,118 @@ export const reverseByDocument = async (req, res, next) => {
     );
     if (!instances.length) {
       const tableMap = {
+        // Finance vouchers & banking
+        PAYMENT_VOUCHER: "fin_vouchers",
+        PV: "fin_vouchers",
+        RECEIPT_VOUCHER: "fin_vouchers",
+        RV: "fin_vouchers",
+        CONTRA_VOUCHER: "fin_vouchers",
+        CV: "fin_vouchers",
+        JOURNAL_VOUCHER: "fin_vouchers",
+        JV: "fin_vouchers",
+        SALES_VOUCHER: "fin_vouchers",
+        SV: "fin_vouchers",
+        PURCHASE_VOUCHER: ["fin_vouchers", "pur_vouchers"],
+        PUV: "fin_vouchers",
+        DEBIT_NOTE: "fin_vouchers",
+        DN: "fin_vouchers",
+        CREDIT_NOTE: "fin_vouchers",
+        CN: "fin_vouchers",
+        VOUCHER: "fin_vouchers",
+        BANK_RECONCILIATION: "fin_bank_reconciliations",
+        // Sales
         SALES_ORDER: "sal_orders",
         SALES_INVOICE: "sal_invoices",
+        INVOICE: "sal_invoices",
         SALES_QUOTATION: "sal_quotations",
+        QUOTATION: "sal_quotations",
         SALES_RETURN: "sal_returns",
+        CUSTOMER_PROSPECT: "sal_prospect_customers",
+        // Purchase
         PURCHASE_ORDER: "pur_orders",
-        PURCHASE_VOUCHER: "pur_vouchers",
+        PURCHASE_ORDER_IMPORT: "pur_orders",
         PURCHASE_RETURN: "pur_returns",
-        GOODS_RECEIPT: "inv_goods_receipt_hdr",
+        GENERAL_REQUISITION: "pur_general_requisitions",
+        DIRECT_PURCHASE: "pur_direct_purchases",
+        PURCHASE_BILL: "pur_bills",
+        SUPPLIER_QUOTATION: "pur_supplier_quotations",
+        // Inventory
+        GOODS_RECEIPT: ["inv_goods_receipt_notes", "inv_goods_receipt_hdr"],
+        GOODS_RECEIPT_NOTE: ["inv_goods_receipt_notes", "inv_goods_receipt_hdr"],
+        GRN: ["inv_goods_receipt_notes", "inv_goods_receipt_hdr"],
+        GRN_LOCAL: ["inv_goods_receipt_notes", "inv_goods_receipt_hdr"],
+        GRN_IMPORT: ["inv_goods_receipt_notes", "inv_goods_receipt_hdr"],
         GOODS_ISSUE: "inv_goods_issues",
         MATERIAL_REQUISITION: "inv_material_requisitions",
+        RETURN_TO_STORES: "inv_return_to_stores",
+        STOCK_ADJUSTMENT: "inv_stock_adjustments",
         STOCK_UPDATION: "inv_stock_adjustments",
         STOCK_VERIFICATION: "inv_stock_verifications",
-        GENERAL_REQUISITION: "pur_general_requisitions",
-        SERVICE_REQUEST: "srv_service_requests",
-        CUSTOMER_PROSPECT: "sal_prospect_customers",
+        STOCK_TRANSFER: "inv_stock_transfers",
+        // Service, Maintenance, Projects, Facilities, HR
+        SERVICE_REQUEST: ["pur_service_requests", "srv_service_requests"],
+        MAINT_REQUEST: "maint_requests",
+        MAINTENANCE: "maint_requests",
+        MAINT_MATERIAL_REQUISITION: "maint_material_requisitions",
+        PROJECT_ORDER: "pm_orders",
+        PURCHASE_REQUISITION: "pm_purchase_requisitions",
+        PM_MATERIAL_REQUISITION: "pm_material_requisitions",
+        DAILY_SITE_REPORT: "pm_daily_site_reports",
+        DAILY_PROJECT_REPORT: "pm_daily_site_reports",
+        PROJECT_PAYMENT_CLAIM: "pm_payment_claims",
+        PROJECT_FINAL_ACCOUNT: "pm_final_accounts",
+        PROJECT_QUOTATION: "pm_quotations",
         FM_PURCHASE_REQUISITION: "fm_purchase_requisitions",
-        "FM PURCHASE REQUISITION": "fm_purchase_requisitions",
+        FM_MATERIAL_REQUISITION: "fm_material_requisitions",
+        FM_HELPDESK_TICKET: "fm_helpdesk_tickets",
+        PAYROLL: "hr_payroll_runs",
       };
-      const tableName = tableMap[docTypeRaw.toUpperCase()];
-      if (tableName) {
-        // Fallback for manually approved documents without workflow
-        await query(
-          `UPDATE ${tableName} SET status = 'DRAFT' WHERE id = :docId AND company_id = :companyId`,
-          { docId, companyId },
-        );
+      const docTypeKey = docTypeRaw.toUpperCase().replace(/[\s-]+/g, "_");
+      const entry = tableMap[docTypeKey] || tableMap[docTypeRaw.toUpperCase()];
+      const candidates = Array.isArray(entry) ? entry : entry ? [entry] : [];
+      const fallbackStatus = req.body?.target_status
+        ? String(req.body.target_status).toUpperCase()
+        : "DRAFT";
+
+      let updated = false;
+      for (const tableName of candidates) {
+        try {
+          const result = await query(
+            `UPDATE ${tableName} SET status = :status WHERE id = :docId AND company_id = :companyId`,
+            { status: fallbackStatus, docId, companyId },
+          );
+          if (Number(result?.affectedRows || 0) > 0) {
+            updated = true;
+            break;
+          }
+        } catch {
+          // Try next candidate table if this one does not exist or lacks company_id
+        }
+      }
+      if (updated) {
         return res.json({
-          message: "Document reversed to DRAFT (manual approval)",
+          success: true,
+          message: `Approval reversed and document returned to ${fallbackStatus}`,
         });
       }
-      throw httpError(404, "NOT_FOUND", "Workflow instance not found");
+      if (candidates.length > 0) {
+        // Table was recognized, try without company_id guard as last resort
+        for (const tableName of candidates) {
+          try {
+            const result = await query(
+              `UPDATE ${tableName} SET status = :status WHERE id = :docId`,
+              { status: fallbackStatus, docId },
+            );
+            if (Number(result?.affectedRows || 0) > 0) {
+              return res.json({
+                success: true,
+                message: `Approval reversed and document returned to ${fallbackStatus}`,
+              });
+            }
+          } catch {}
+        }
+      }
+      throw httpError(404, "NOT_FOUND", "Document not found for reversal");
     }
     req.params.instanceId = instances[0].id;
     return reverseApproval(req, res, next);
@@ -1771,13 +1853,11 @@ export const getNotifications = async (req, res, next) => {
   try {
     const userId = req.user.sub;
     const items = await query(
-      `SELECT *,
-          created_at,
-          u.username AS created_by_name
-         FROM adm_notifications
-        LEFT JOIN adm_users u ON u.id = created_by
-        WHERE user_id = :userId 
-        ORDER BY created_at DESC`,
+      `SELECT n.*
+         FROM adm_notifications n
+        WHERE n.user_id = :userId
+          AND (n.link IS NULL OR n.link NOT LIKE '/chat%')
+        ORDER BY n.created_at DESC`,
       { userId },
     );
     res.json({ items });

@@ -7,6 +7,9 @@ import React, { useEffect, useState, useMemo } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import { FileCheck2, Save } from "lucide-react";
+import { Button } from "@/components/ui";
+import { HrFormHeader } from "../components/HrFormLayout.jsx";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
@@ -151,14 +154,15 @@ export default function OfferForm() {
   }
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold">{isEdit ? "Edit Offer" : "New Job Offer"}</h1>
-        <button onClick={() => window.history.back()} className="btn-secondary">Back</button>
-      </div>
+    <div className="space-y-6 w-full">
+      <HrFormHeader
+        icon={FileCheck2}
+        title={isEdit ? "Edit Offer" : "New Job Offer"}
+        subtitle="Configure candidate compensation, allowances, and statutory deductions"
+      />
 
       <form onSubmit={submit} className="space-y-6">
-        <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm border border-slate-200 dark:border-slate-700">
+        <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
               <label className="label font-semibold">Candidate *</label>
@@ -199,7 +203,7 @@ export default function OfferForm() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm border border-slate-200 dark:border-slate-700">
+          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
             <h3 className="font-bold border-b pb-2 mb-4 flex justify-between">
               Allowances
               <span className="text-[10px] text-brand uppercase tracking-widest">Included in Offer</span>
@@ -217,7 +221,7 @@ export default function OfferForm() {
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm border border-slate-200 dark:border-slate-700">
+          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
             <h3 className="font-bold border-b pb-2 mb-4 flex justify-between">
               Statutory Contributions
               <span className="text-[10px] text-red-500 uppercase tracking-widest">Deductions</span>
@@ -241,11 +245,11 @@ export default function OfferForm() {
             <div className="text-sm text-slate-500 font-medium">Estimated Monthly Net Salary</div>
             <div className="text-3xl font-bold text-brand font-mono">GHS {Number(netSalary).toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
           </div>
-          <div className="flex gap-3">
-            <button type="button" className="btn-secondary px-8" onClick={() => navigate("/human-resources/offers")}>Cancel</button>
-            <button type="submit" className="btn-primary px-12" disabled={loading}>
+          <div className="flex items-center gap-3">
+            <Button type="button" variant="secondary" size="md" onClick={() => navigate("/human-resources/offers")} disabled={loading}>Cancel</Button>
+            <Button type="submit" variant="prominent" size="md" icon={<Save className="w-4 h-4" />} loading={loading}>
               {loading ? "Saving..." : "Create Offer"}
-            </button>
+            </Button>
           </div>
         </div>
       </form>

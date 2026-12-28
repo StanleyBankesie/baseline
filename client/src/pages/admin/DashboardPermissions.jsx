@@ -780,15 +780,19 @@ export default function DashboardPermissions({ embedded = false, defaultCompanyI
 
                               cards.forEach((c, idx) => {
                                 const cardVal = val ? (idx < 4) : false;
-                                const k = permKey(m.key, null, c.key, null);
-                                updates[k] = cardVal;
-                                setView(m.key, null, c.key, null, cardVal);
-                                permsList.push({
-                                  module_key: m.key,
-                                  dashboard_key: null,
-                                  card_key: c.key,
-                                  ticker_key: null,
-                                  can_view: cardVal ? 1 : 0,
+                                const aliases = getAllCardAliases(c.key);
+                                const allKeys = Array.from(new Set([c.key, ...aliases]));
+                                allKeys.forEach((ck) => {
+                                  const k = permKey(m.key, null, ck, null);
+                                  updates[k] = cardVal;
+                                  setView(m.key, null, ck, null, cardVal);
+                                  permsList.push({
+                                    module_key: m.key,
+                                    dashboard_key: null,
+                                    card_key: ck,
+                                    ticker_key: null,
+                                    can_view: cardVal ? 1 : 0,
+                                  });
                                 });
                               });
                               setUserToggles((prev) => ({ ...prev, ...updates }));

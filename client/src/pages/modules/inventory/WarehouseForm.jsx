@@ -4,6 +4,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Warehouse } from "lucide-react";
 
 import { api } from "api/client";
 import { useAuth } from "../../../auth/AuthContext.jsx";
@@ -172,31 +173,73 @@ export default function WarehouseForm() {
 
   return (
     <div className="space-y-6">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
-                {isView ? "Warehouse Details" : isNew ? "New Warehouse" : "Edit Warehouse"}
-              </h1>
-              <p className="text-sm mt-1">Maintain warehouse master data</p>
-            </div>
-            <button type="button" onClick={() => navigate("/inventory/warehouses")} className="btn-success">
-              Back to List
-            </button>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <button
+            type="button"
+            onClick={() => navigate("/inventory/warehouses")}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
+              <Warehouse className="w-6 h-6 text-brand-900 dark:text-brand-400" />
+              <span>
+                {isView
+                  ? "Warehouse Details"
+                  : isNew
+                    ? "New Warehouse"
+                    : "Edit Warehouse"}
+              </span>
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Maintain warehouse master data
+            </p>
           </div>
         </div>
+        {!isNew && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span
+              className={`badge ${
+                formData.is_active ? "badge-success" : "badge-error"
+              }`}
+            >
+              {formData.is_active ? "ACTIVE" : "INACTIVE"}
+            </span>
+          </div>
+        )}
+      </div>
 
-        <div className="card-body">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {loading ? <div className="text-sm">Loading...</div> : null}
-            {error ? <div className="text-sm text-red-600">{error}</div> : null}
+      {loading ? (
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-3 text-sm text-slate-500 dark:text-slate-400">
+          Loading...
+        </div>
+      ) : null}
+      {error ? (
+        <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-5 py-3 text-sm text-red-700 dark:text-red-300">
+          {error}
+        </div>
+      ) : null}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              Warehouse Information
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Branch assignment, warehouse identifiers, location, and status
+            </p>
+          </div>
+
+          <div className="p-6 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
                 <label className="label">Branch *</label>
                 <select
-                  className="input"
+                  className="input w-full"
                   value={selectedBranchId}
                   onChange={(e) => setSelectedBranchId(e.target.value)}
                   disabled={isView}
@@ -214,7 +257,7 @@ export default function WarehouseForm() {
                 <label className="label">Warehouse Code *</label>
                 <input
                   type="text"
-                  className="input"
+                  className="input w-full"
                   value={formData.warehouse_code}
                   onChange={(e) =>
                     setFormData({ ...formData, warehouse_code: e.target.value })
@@ -227,7 +270,7 @@ export default function WarehouseForm() {
                 <label className="label">Warehouse Name *</label>
                 <input
                   type="text"
-                  className="input"
+                  className="input w-full"
                   value={formData.warehouse_name}
                   onChange={(e) =>
                     setFormData({ ...formData, warehouse_name: e.target.value })
@@ -236,14 +279,11 @@ export default function WarehouseForm() {
                   required
                 />
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="label">Location</label>
                 <input
                   type="text"
-                  className="input"
+                  className="input w-full"
                   value={formData.location}
                   onChange={(e) =>
                     setFormData({ ...formData, location: e.target.value })
@@ -254,7 +294,7 @@ export default function WarehouseForm() {
               <div>
                 <label className="label">Status</label>
                 <select
-                  className="input"
+                  className="input w-full"
                   value={formData.is_active ? "ACTIVE" : "INACTIVE"}
                   onChange={(e) =>
                     setFormData({
@@ -271,28 +311,41 @@ export default function WarehouseForm() {
             </div>
 
             {!isNew && (formData.created_by_name || formData.created_at) && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
                 <div>
-                  <label className="label text-xs uppercase tracking-wider text-slate-500">Created By</label>
+                  <label className="label text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Created By
+                  </label>
                   <div className="font-medium text-slate-800 dark:text-slate-200">
                     {formData.created_by_name || "Admin"}
                   </div>
                 </div>
                 <div>
-                  <label className="label text-xs uppercase tracking-wider text-slate-500">Created Date</label>
+                  <label className="label text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Created Date
+                  </label>
                   <div className="font-medium text-slate-800 dark:text-slate-200">
-                    {formData.created_at ? new Date(formData.created_at).toLocaleString() : "-"}
+                    {formData.created_at
+                      ? new Date(formData.created_at).toLocaleString()
+                      : "-"}
                   </div>
                 </div>
               </div>
             )}
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-              <button type="button" onClick={() => navigate("/inventory/warehouses")} className="btn btn-secondary">
+            <div className="border-t border-slate-200 dark:border-slate-800 pt-5 flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => navigate("/inventory/warehouses")}
+                className="btn btn-secondary"
+              >
                 {isView ? "Close" : "Cancel"}
               </button>
               {isView ? (
-                <Link to={`/inventory/warehouses/${id}?mode=edit`} className="btn-success">
+                <Link
+                  to={`/inventory/warehouses/${id}?mode=edit`}
+                  className="btn btn-primary"
+                >
                   Edit Warehouse
                 </Link>
               ) : (
@@ -301,9 +354,9 @@ export default function WarehouseForm() {
                 </button>
               )}
             </div>
-          </form>
+          </div>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

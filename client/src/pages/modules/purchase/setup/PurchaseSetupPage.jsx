@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { Pencil } from "lucide-react";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 
@@ -32,7 +33,7 @@ export default function PurchaseSetupPage() {
     setLoading(true);
     try {
       if (activeTab === "accounts") {
-        const res = await api.get("/purchase/setup");
+        const res = await api.get("/purchase/setup", { __skipWarmCache: true });
         const data = res?.data || {};
         setForm({
           freight_account_id: data.freight_account_id || "",
@@ -45,22 +46,27 @@ export default function PurchaseSetupPage() {
         setItems([]);
       } else if (activeTab === "rejection-reasons") {
         const res = await api
-          .get("/purchase/return-rejection-reasons")
+          .get("/purchase/return-rejection-reasons", { __skipWarmCache: true })
           .catch(() => ({ data: { items: [] } }));
         setItems(res?.data?.items || []);
       } else if (activeTab === "ports") {
         const res = await api
-          .get("/purchase/ports")
+          .get("/purchase/ports", { __skipWarmCache: true })
           .catch(() => ({ data: { items: [] } }));
         setItems(res?.data?.items || []);
       } else if (activeTab === "countries") {
         const res = await api
-          .get("/purchase/countries")
+          .get("/purchase/countries", { __skipWarmCache: true })
+          .catch(() => ({ data: { items: [] } }));
+        setItems(res?.data?.items || []);
+      } else if (activeTab === "supplier-types") {
+        const res = await api
+          .get("/purchase/supplier-types", { __skipWarmCache: true })
           .catch(() => ({ data: { items: [] } }));
         setItems(res?.data?.items || []);
       } else if (activeTab === "shipping-agents") {
         const res = await api
-          .get("/purchase/shipping-agents")
+          .get("/purchase/shipping-agents", { __skipWarmCache: true })
           .catch(() => ({ data: { items: [] } }));
         setItems(res?.data?.items || []);
       }
@@ -143,6 +149,12 @@ export default function PurchaseSetupPage() {
         setForm({});
         setIsEditing(false);
         loadData();
+      } else if (activeTab === "supplier-types") {
+        await api.post("/purchase/supplier-types", { supplierTypes: [form] });
+        toast.success("Supplier type saved successfully");
+        setForm({});
+        setIsEditing(false);
+        loadData();
       } else if (activeTab === "shipping-agents") {
         const payload = {
           agent_name: form.agent_name,
@@ -168,8 +180,9 @@ export default function PurchaseSetupPage() {
   };
 
   const handleEdit = (item) => {
-    setForm(item);
+    setForm({ ...item });
     setIsEditing(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleToggleActive = async (item) => {
@@ -200,6 +213,10 @@ export default function PurchaseSetupPage() {
           email: item.email || null,
           is_active: nextActive,
         });
+      } else if (activeTab === "supplier-types") {
+        await api.post("/purchase/supplier-types", {
+          supplierTypes: [{ ...item, is_active: nextActive }],
+        });
       } else if (activeTab === "rejection-reasons") {
         const payload = items.map((r) => ({
           id: r.id,
@@ -219,13 +236,15 @@ export default function PurchaseSetupPage() {
   const formHeading =
     activeTab === "accounts"
       ? "Financial Account Mapping"
-      : activeTab === "ports"
-        ? `${isEditing ? "Edit" : "Add New"} Port`
-        : activeTab === "countries"
-          ? `${isEditing ? "Edit" : "Add New"} Country of Origin`
-          : activeTab === "shipping-agents"
-            ? `${isEditing ? "Edit" : "Add New"} Shipping Agent / Forwarder`
-            : `${isEditing ? "Edit" : "Add New"} Rejection Reason`;
+      : activeTab === "supplier-types"
+        ? `${isEditing ? "Edit" : "Add New"} Supplier Type`
+        : activeTab === "ports"
+          ? `${isEditing ? "Edit" : "Add New"} Port`
+          : activeTab === "countries"
+            ? `${isEditing ? "Edit" : "Add New"} Country of Origin`
+            : activeTab === "shipping-agents"
+              ? `${isEditing ? "Edit" : "Add New"} Shipping Agent / Forwarder`
+              : `${isEditing ? "Edit" : "Add New"} Rejection Reason`;
 
   return (
     <div className="p-4">
@@ -239,6 +258,7 @@ export default function PurchaseSetupPage() {
       <div className="flex border-b mb-6 overflow-x-auto">
         {[
           { key: "accounts", label: "Accounts" },
+          { key: "supplier-types", label: "Supplier Types" },
           { key: "rejection-reasons", label: "Rejection Reasons" },
           { key: "ports", label: "Ports (Loading & Destination)" },
           { key: "countries", label: "Countries of Origin" },
@@ -337,6 +357,47 @@ export default function PurchaseSetupPage() {
                     <p className="text-xs text-slate-500 mt-1">
                       Number of days added to Invoice Date (or GRN Date) to auto-populate the Due Date in Local and Import Material Receipts.
                     </p>
+                  </div>
+                </>
+              )}
+
+              {activeTab === "supplier-types" && (
+                <>
+                  <div>
+                    <label className="block text-sm mb-1">Supplier Type Name *</label>
+                    <input
+                      className="input"
+                      placeholder="e.g. Manufacturer"
+                      value={form.name || ""}
+                      onChange={(e) =>
+                        setForm({ ...form, name: e.target.value })
+                      }
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm mb-1">Description</label>
+                    <input
+                      className="input"
+                      placeholder="e.g. Direct Manufacturer / OEM"
+                      value={form.description || ""}
+                      onChange={(e) =>
+                        setForm({ ...form, description: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm mb-1">Status</label>
+                    <select
+                      className="input"
+                      value={form.is_active !== undefined ? (form.is_active ? "1" : "0") : "1"}
+                      onChange={(e) =>
+                        setForm({ ...form, is_active: e.target.value === "1" ? 1 : 0 })
+                      }
+                    >
+                      <option value="1">Active</option>
+                      <option value="0">Inactive</option>
+                    </select>
                   </div>
                 </>
               )}
@@ -549,7 +610,7 @@ export default function PurchaseSetupPage() {
 
               <div className="flex gap-2">
                 <button type="submit" className="btn-primary flex-1">
-                  Save
+                  {isEditing && activeTab !== "accounts" ? "Update" : "Save"}
                 </button>
                 {isEditing && (
                   <button
@@ -569,7 +630,7 @@ export default function PurchaseSetupPage() {
         </div>
 
         {/* List / Info Section */}
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2" key={activeTab}>
           {activeTab === "accounts" && (
             <div className="bg-white dark:bg-slate-800 rounded shadow-sm p-6 space-y-4">
               <h3 className="font-semibold text-slate-700 dark:text-slate-300">
@@ -633,7 +694,11 @@ export default function PurchaseSetupPage() {
                     items.map((item) => (
                       <tr
                         key={item.id}
-                        className="border-t hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
+                        className={`border-t hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors ${
+                          isEditing && form.id === item.id
+                            ? "bg-sky-50/70 dark:bg-sky-900/20"
+                            : ""
+                        }`}
                       >
                         <td className="px-4 py-3 font-medium font-mono">{item.reason_code}</td>
                         <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
@@ -650,19 +715,100 @@ export default function PurchaseSetupPage() {
                             {item.is_active ? "Active" : "Inactive"}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
                           <button
+                            type="button"
                             onClick={() => handleEdit(item)}
-                            className="text-brand hover:text-brand-600 mr-3 text-sm font-medium"
+                            className="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-medium text-brand-900 dark:text-sky-300 bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-md hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors mr-2"
                           >
-                            Edit
+                            <Pencil size={13} /> Edit
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleToggleActive(item)}
-                            className={`text-sm font-medium ${
+                            className={`inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium rounded-md border transition-colors ${
                               item.is_active
-                                ? "text-amber-600 hover:text-amber-800"
-                                : "text-emerald-600 hover:text-emerald-800"
+                                ? "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                                : "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
+                            }`}
+                          >
+                            {item.is_active ? "Disable" : "Enable"}
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {activeTab === "supplier-types" && (
+            <div className="bg-white dark:bg-slate-800 rounded shadow-sm overflow-hidden">
+              <table className="min-w-full">
+                <thead className="bg-slate-50 dark:bg-slate-900/50">
+                  <tr className="text-left font-bold text-xs text-slate-500 uppercase">
+                    <th className="px-4 py-3">Supplier Type Name</th>
+                    <th className="px-4 py-3">Description</th>
+                    <th className="px-4 py-3 text-center">Status</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {loading ? (
+                    <tr>
+                      <td colSpan={4} className="text-center py-8 text-slate-500">
+                        <div className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-brand" />
+                      </td>
+                    </tr>
+                  ) : items.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="text-center py-8 text-slate-500">
+                        No supplier types configured yet. Add Supplier Types on the left.
+                      </td>
+                    </tr>
+                  ) : (
+                    items.map((item) => (
+                      <tr
+                        key={item.id}
+                        className={`border-t hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors ${
+                          isEditing && form.id === item.id
+                            ? "bg-sky-50/70 dark:bg-sky-900/20"
+                            : ""
+                        }`}
+                      >
+                        <td className="px-4 py-3 text-slate-800 dark:text-slate-200 font-medium">
+                          {item.name}
+                        </td>
+                        <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
+                          {item.description || "-"}
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+                              item.is_active
+                                ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
+                                : "bg-slate-100 text-slate-800 dark:bg-slate-700 dark:text-slate-300"
+                            }`}
+                          >
+                            {item.is_active ? "Active" : "Inactive"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => handleEdit(item)}
+                            className="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-medium text-brand-900 dark:text-sky-300 bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-md hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors mr-2"
+                          >
+                            <Pencil size={13} /> Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleActive(item)}
+                            className={`inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium rounded-md border transition-colors ${
+                              item.is_active
+                                ? "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                                : "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
                             }`}
                           >
                             {item.is_active ? "Disable" : "Enable"}
@@ -706,7 +852,11 @@ export default function PurchaseSetupPage() {
                     items.map((item) => (
                       <tr
                         key={item.id}
-                        className="border-t hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
+                        className={`border-t hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors ${
+                          isEditing && form.id === item.id
+                            ? "bg-sky-50/70 dark:bg-sky-900/20"
+                            : ""
+                        }`}
                       >
                         <td className="px-4 py-3 font-medium font-mono">{item.port_code}</td>
                         <td className="px-4 py-3 text-slate-800 dark:text-slate-200">
@@ -733,19 +883,21 @@ export default function PurchaseSetupPage() {
                             {item.is_active ? "Active" : "Inactive"}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
                           <button
+                            type="button"
                             onClick={() => handleEdit(item)}
-                            className="text-brand hover:text-brand-600 mr-3 text-sm font-medium"
+                            className="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-medium text-brand-900 dark:text-sky-300 bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-md hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors mr-2"
                           >
-                            Edit
+                            <Pencil size={13} /> Edit
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleToggleActive(item)}
-                            className={`text-sm font-medium ${
+                            className={`inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium rounded-md border transition-colors ${
                               item.is_active
-                                ? "text-amber-600 hover:text-amber-800"
-                                : "text-emerald-600 hover:text-emerald-800"
+                                ? "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                                : "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
                             }`}
                           >
                             {item.is_active ? "Disable" : "Enable"}
@@ -787,7 +939,11 @@ export default function PurchaseSetupPage() {
                     items.map((item) => (
                       <tr
                         key={item.id}
-                        className="border-t hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
+                        className={`border-t hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors ${
+                          isEditing && form.id === item.id
+                            ? "bg-sky-50/70 dark:bg-sky-900/20"
+                            : ""
+                        }`}
                       >
                         <td className="px-4 py-3 font-medium font-mono">{item.country_code}</td>
                         <td className="px-4 py-3 text-slate-800 dark:text-slate-200">
@@ -804,19 +960,21 @@ export default function PurchaseSetupPage() {
                             {item.is_active ? "Active" : "Inactive"}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
                           <button
+                            type="button"
                             onClick={() => handleEdit(item)}
-                            className="text-brand hover:text-brand-600 mr-3 text-sm font-medium"
+                            className="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-medium text-brand-900 dark:text-sky-300 bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-md hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors mr-2"
                           >
-                            Edit
+                            <Pencil size={13} /> Edit
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleToggleActive(item)}
-                            className={`text-sm font-medium ${
+                            className={`inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium rounded-md border transition-colors ${
                               item.is_active
-                                ? "text-amber-600 hover:text-amber-800"
-                                : "text-emerald-600 hover:text-emerald-800"
+                                ? "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                                : "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
                             }`}
                           >
                             {item.is_active ? "Disable" : "Enable"}
@@ -857,7 +1015,11 @@ export default function PurchaseSetupPage() {
                     items.map((item) => (
                       <tr
                         key={item.id}
-                        className="border-t hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
+                        className={`border-t hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors ${
+                          isEditing && form.id === item.id
+                            ? "bg-sky-50/70 dark:bg-sky-900/20"
+                            : ""
+                        }`}
                       >
                         <td className="px-4 py-3 text-slate-800 dark:text-slate-200 font-medium">
                           {item.agent_name}
@@ -876,19 +1038,21 @@ export default function PurchaseSetupPage() {
                             {item.is_active ? "Active" : "Inactive"}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-right">
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
                           <button
+                            type="button"
                             onClick={() => handleEdit(item)}
-                            className="text-brand hover:text-brand-600 mr-3 text-sm font-medium"
+                            className="inline-flex items-center justify-center gap-1 px-2.5 py-1 text-xs font-medium text-brand-900 dark:text-sky-300 bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-md hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors mr-2"
                           >
-                            Edit
+                            <Pencil size={13} /> Edit
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleToggleActive(item)}
-                            className={`text-sm font-medium ${
+                            className={`inline-flex items-center justify-center px-2.5 py-1 text-xs font-medium rounded-md border transition-colors ${
                               item.is_active
-                                ? "text-amber-600 hover:text-amber-800"
-                                : "text-emerald-600 hover:text-emerald-800"
+                                ? "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                                : "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40"
                             }`}
                           >
                             {item.is_active ? "Disable" : "Enable"}

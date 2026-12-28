@@ -5,7 +5,7 @@
  */
 import { Server } from "socket.io";
 import { createAdapter } from "@socket.io/redis-adapter";
-import { query } from "../db/pool.js";
+import { neonQuery } from "../db/neonPool.js";
 import {
   lookupGraceToken,
   verifyAccessToken,
@@ -138,11 +138,11 @@ export const initializeSocket = (server) => {
       ioInstance.to(`user_${userId}`).emit("presence:update", { online: true });
       (async () => {
         try {
-          await query(
+          await neonQuery(
             `INSERT INTO chat_presence (user_id, is_online, last_seen)
-             VALUES (:uid, 1, NOW())
-             ON DUPLICATE KEY UPDATE is_online = 1, last_seen = NOW()`,
-            { uid: Number(userId) },
+             VALUES ($1, TRUE, NOW())
+             ON CONFLICT (user_id) DO UPDATE SET is_online = TRUE, last_seen = NOW()`,
+            [Number(userId)],
           );
           ioInstance.emit("chat2:presence", {
             user_id: Number(userId),
@@ -237,11 +237,11 @@ export const initializeSocket = (server) => {
         });
         (async () => {
           try {
-            await query(
+            await neonQuery(
               `UPDATE chat_presence
-                  SET is_online = 0, last_seen = NOW()
-                WHERE user_id = :uid`,
-              { uid: Number(userId) },
+                  SET is_online = FALSE, last_seen = NOW()
+                WHERE user_id = $1`,
+              [Number(userId)],
             );
             ioInstance.emit("chat2:presence", {
               user_id: Number(userId),

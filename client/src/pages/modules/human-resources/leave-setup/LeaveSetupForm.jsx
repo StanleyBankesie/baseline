@@ -7,6 +7,9 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import { CalendarDays, Save } from "lucide-react";
+import { Button } from "@/components/ui";
+import { HrFormHeader, HrSectionCard } from "../components/HrFormLayout.jsx";
 
 /**
  *  component
@@ -64,24 +67,14 @@ export default function LeaveSetupForm() {
   }
 
   return (
-    <div className="space-y-4 p-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg flex justify-between items-center">
-          <div>
-            <h1 className="text-2xl font-bold dark:text-brand-300">
-              {isEdit ? "Edit Leave Type" : "New Leave Type"}
-            </h1>
-            <p className="text-sm mt-1">Leave configuration</p>
-          </div>
-          <button onClick={() => window.history.back()} className="btn-secondary">
-            Back
-          </button>
-        </div>
-      </div>
-
-      <form onSubmit={submit}>
-        <div className="card">
-          <div className="card-body space-y-4">
+    <div className="space-y-6 w-full">
+      <HrFormHeader
+        icon={CalendarDays}
+        title={isEdit ? "Edit Leave Type" : "New Leave Type"}
+        subtitle="Configure annual leave entitlement, paid status, and carry-forward rules"
+      />
+      <form onSubmit={submit} className="space-y-6">
+        <HrSectionCard icon={CalendarDays} title="Leave Type Configuration" description="Define leave days and accrual policy">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="label">Type Name *</label>
@@ -126,15 +119,12 @@ export default function LeaveSetupForm() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t">
-              <button onClick={() => window.history.back()} className="btn-secondary">
-                Cancel
-              </button>
-              <button className="btn-primary" type="submit" disabled={loading}>
-                {loading ? "Saving..." : "Save Leave Type"}
-              </button>
-            </div>
-          </div>
+        </HrSectionCard>
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <Button type="button" variant="secondary" size="md" onClick={() => window.history.back()} disabled={loading}>Cancel</Button>
+          <Button type="submit" variant="prominent" size="md" icon={<Save className="w-4 h-4" />} loading={loading}>
+            {loading ? "Saving..." : "Save Leave Type"}
+          </Button>
         </div>
       </form>
     </div>

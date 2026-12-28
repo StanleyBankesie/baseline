@@ -22,10 +22,29 @@ function round2(n) {
   return Math.round(Number(n || 0) * 100) / 100;
 }
 
+function toIsoDateStr(d) {
+  if (!d) return "";
+  if (d instanceof Date && !Number.isNaN(d.getTime())) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+  const s = String(d).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const parsed = new Date(s);
+  if (!Number.isNaN(parsed.getTime())) {
+    return parsed.toISOString().slice(0, 10);
+  }
+  return "";
+}
+
 function dateDiffDays(d1, d2) {
-  if (!d1 || !d2) return 9999;
-  const t1 = new Date(String(d1).slice(0, 10) + "T00:00:00Z").getTime();
-  const t2 = new Date(String(d2).slice(0, 10) + "T00:00:00Z").getTime();
+  const s1 = toIsoDateStr(d1);
+  const s2 = toIsoDateStr(d2);
+  if (!s1 || !s2) return 9999;
+  const t1 = new Date(`${s1}T00:00:00Z`).getTime();
+  const t2 = new Date(`${s2}T00:00:00Z`).getTime();
   if (!Number.isFinite(t1) || !Number.isFinite(t2)) return 9999;
   return Math.round(Math.abs(t1 - t2) / 86400000);
 }
@@ -57,7 +76,10 @@ export function computeDescriptionSimilarity(a = "", b = "") {
  */
 export async function getEligibleErpTransactions(reconciliationId, companyId, branchId = null, branchIdsStr = "") {
   const recRows = await query(
-    `SELECT r.id, r.bank_account_id, r.statement_from, r.statement_to, r.date_tolerance_days,
+    `SELECT r.id, r.bank_account_id,
+            DATE_FORMAT(r.statement_from, '%Y-%m-%d') AS statement_from,
+            DATE_FORMAT(r.statement_to, '%Y-%m-%d') AS statement_to,
+            r.date_tolerance_days,
             ba.gl_account_id, ba.name AS bank_account_name, ba.currency_id,
             COALESCE(c.code, r.currency_code, 'GHS') AS currency_code
        FROM fin_bank_reconciliations r
@@ -70,8 +92,8 @@ export async function getEligibleErpTransactions(reconciliationId, companyId, br
   const rec = recRows?.[0];
   if (!rec) throw new Error("Reconciliation not found");
 
-  const tol = Number(rec.date_tolerance_days || 3);
-  const cutoffDate = rec.statement_to;
+  const fromDate = rec.statement_from || null;
+  const toDate = rec.statement_to || null;
 
   // Retrieve posted/approved ERP bank ledger lines up to statement_to + tolerance,
   // including prior-period outstanding lines (carry-forward!) whose remaining unallocated amount > 0
@@ -79,13 +101,13 @@ export async function getEligibleErpTransactions(reconciliationId, companyId, br
     `SELECT vl.id AS voucher_line_id,
             v.id AS voucher_id,
             v.voucher_no,
-            v.voucher_date,
+            DATE_FORMAT(v.voucher_date, '%Y-%m-%d') AS voucher_date,
             vt.code AS voucher_type_code,
             vt.name AS voucher_type_name,
             COALESCE(vl.description, v.narration, '') AS description,
             COALESCE(vl.reference_no, '') AS reference_no,
             COALESCE(vl.cheque_number, '') AS cheque_no,
-            vl.cheque_date,
+            DATE_FORMAT(vl.cheque_date, '%Y-%m-%d') AS cheque_date,
             COALESCE(vl.debit, 0) AS erp_debit,
             COALESCE(vl.credit, 0) AS erp_credit,
             GREATEST(COALESCE(vl.debit, 0), COALESCE(vl.credit, 0)) AS txn_amount,
@@ -97,7 +119,14 @@ export async function getEligibleErpTransactions(reconciliationId, companyId, br
             COALESCE((
               SELECT SUM(a.allocated_amount)
                 FROM fin_bank_reconciliation_allocations a
+                JOIN fin_bank_reconciliations r2 ON r2.id = a.reconciliation_id
                WHERE a.status = 'ACTIVE'
+                 AND (
+                   a.reconciliation_id = :reconciliationId
+                   OR r2.status = 'COMPLETED'
+                   OR r2.workflow_status IN ('APPROVED', 'CLOSED')
+                   OR r2.is_locked = 1
+                 )
                  AND (a.voucher_line_id = vl.id OR (a.voucher_line_id IS NULL AND a.voucher_id = v.id))
             ), 0) AS total_allocated_all_periods,
             COALESCE((
@@ -108,8 +137,17 @@ export async function getEligibleErpTransactions(reconciliationId, companyId, br
                  AND (a.voucher_line_id = vl.id OR (a.voucher_line_id IS NULL AND a.voucher_id = v.id))
             ), 0) AS allocated_this_period,
             CASE WHEN EXISTS (
-              SELECT 1 FROM fin_bank_reconciliation_lines brl
-               WHERE brl.voucher_id = v.id AND brl.cleared = 1 AND brl.reconciliation_id <> :reconciliationId
+              SELECT 1
+                FROM fin_bank_reconciliation_lines brl
+                JOIN fin_bank_reconciliations r2 ON r2.id = brl.reconciliation_id
+               WHERE brl.voucher_id = v.id
+                 AND brl.cleared = 1
+                 AND brl.reconciliation_id <> :reconciliationId
+                 AND (
+                   r2.status = 'COMPLETED'
+                   OR r2.workflow_status IN ('APPROVED', 'CLOSED')
+                   OR r2.is_locked = 1
+                 )
             ) THEN 1 ELSE 0 END AS manually_cleared_prior
        FROM fin_voucher_lines vl
        JOIN fin_vouchers v ON v.id = vl.voucher_id
@@ -124,7 +162,8 @@ export async function getEligibleErpTransactions(reconciliationId, companyId, br
         AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(v.branch_id, :branchIdsStr)) OR v.branch_id IS NULL)
         AND vl.account_id = :glAccountId
         AND COALESCE(v.status, 'DRAFT') IN ('POSTED', 'APPROVED')
-        AND DATE(v.voucher_date) <= DATE_ADD(DATE(:cutoffDate), INTERVAL :tol DAY)
+        AND (:fromDate IS NULL OR DATE(v.voucher_date) >= DATE(:fromDate))
+        AND (:toDate IS NULL OR DATE(v.voucher_date) <= DATE(:toDate))
       ORDER BY v.voucher_date ASC, v.id ASC, vl.id ASC`,
     {
       reconciliationId,
@@ -133,8 +172,8 @@ export async function getEligibleErpTransactions(reconciliationId, companyId, br
       branchIdsStr: branchIdsStr || "",
       glAccountId: Number(rec.gl_account_id),
       recCurrency: rec.currency_code || "GHS",
-      cutoffDate,
-      tol,
+      fromDate,
+      toDate,
     },
   );
 
@@ -144,7 +183,7 @@ export async function getEligibleErpTransactions(reconciliationId, companyId, br
       const allocatedAll = round2(r.total_allocated_all_periods);
       const remaining = Math.max(0, round2(txnAmount - allocatedAll));
       const isCarryForward =
-        rec.statement_from && String(r.voucher_date).slice(0, 10) < String(rec.statement_from).slice(0, 10);
+        rec.statement_from && toIsoDateStr(r.voucher_date) < toIsoDateStr(rec.statement_from);
       const exchangeRate = Number(r.exchange_rate || 1);
       const foreignAmount =
         exchangeRate > 0 && exchangeRate !== 1 ? round2(txnAmount / exchangeRate) : null;
@@ -172,15 +211,40 @@ export async function getEligibleErpTransactions(reconciliationId, companyId, br
  * Enforces opposite accounting direction and currency integrity.
  */
 export function scoreCandidatePair(stmtTxn, erpTxn, dateToleranceDays = 3) {
+  // 1. Date check FIRST: ensure transaction dates are within the allowed matching window
+  const txnDateDiff = dateDiffDays(stmtTxn.txn_date, erpTxn.voucher_date);
+  const valDateDiff = stmtTxn.value_date ? dateDiffDays(stmtTxn.value_date, erpTxn.voucher_date) : txnDateDiff;
+  const bestDateDiff = Math.min(txnDateDiff, valDateDiff);
+
+  const stmtCheque = normalizeReference(stmtTxn.cheque_no);
+  const erpCheque = erpTxn.normalized_cheque || normalizeReference(erpTxn.cheque_no);
+  const chequeMatch = Boolean(stmtCheque && erpCheque && stmtCheque === erpCheque);
+
+  const stmtRef = stmtTxn.normalized_reference || normalizeReference(stmtTxn.reference_no);
+  const erpRef = erpTxn.normalized_reference || normalizeReference(erpTxn.reference_no);
+  const erpVno = erpTxn.normalized_voucher_no || normalizeReference(erpTxn.voucher_no);
+
+  const refMatch = Boolean(
+    stmtRef &&
+      ((erpRef && (stmtRef === erpRef || stmtRef.includes(erpRef) || erpRef.includes(stmtRef))) ||
+        (erpVno && (stmtRef === erpVno || stmtRef.includes(erpVno)))),
+  );
+  const voucherInDesc = Boolean(
+    erpVno && erpVno.length >= 4 && normalizeReference(stmtTxn.description).includes(erpVno),
+  );
+
+  const maxAllowedDays = chequeMatch ? 180 : Math.max(dateToleranceDays * 4, 14);
+  if (bestDateDiff > maxAllowedDays && !refMatch && !voucherInDesc) {
+    return null;
+  }
+
+  // 2. Opposite accounting direction check (Bank DR <-> ERP CR, Bank CR <-> ERP DR)
   const stmtDebit = round2(stmtTxn.debit_amount);
   const stmtCredit = round2(stmtTxn.credit_amount);
   const stmtAmount = stmtDebit > 0 ? stmtDebit : stmtCredit;
   const stmtIsDebit = stmtDebit > 0 && stmtCredit === 0;
   const stmtIsCredit = stmtCredit > 0 && stmtDebit === 0;
 
-  // Opposite accounting perspective for normal asset bank account:
-  // Bank DEBIT (money out) <-> ERP CREDIT (money out of bank GL)
-  // Bank CREDIT (money in) <-> ERP DEBIT (money into bank GL)
   const erpIsCredit = erpTxn.erp_credit > 0 && erpTxn.erp_debit === 0;
   const erpIsDebit = erpTxn.erp_debit > 0 && erpTxn.erp_credit === 0;
   const directionMatch = (stmtIsDebit && erpIsCredit) || (stmtIsCredit && erpIsDebit);
@@ -190,7 +254,7 @@ export function scoreCandidatePair(stmtTxn, erpTxn, dateToleranceDays = 3) {
   const erpRemaining = round2(erpTxn.remaining_amount);
   if (stmtRemaining <= 0 || erpRemaining <= 0) return null;
 
-  // Currency & Explicit FX Settlement Variance check — NEVER silently convert currencies!
+  // 3. Currency & Amount check — NEVER silently convert currencies!
   const stmtCur = String(stmtTxn.currency_code || "GHS").toUpperCase();
   const erpCur = String(erpTxn.currency_code || "GHS").toUpperCase();
   const baseCur = String(erpTxn.base_currency_code || "GHS").toUpperCase();
@@ -198,7 +262,6 @@ export function scoreCandidatePair(stmtTxn, erpTxn, dateToleranceDays = 3) {
 
   let fxVariance = null;
   if (stmtCur !== erpCur) {
-    // Only allow a SUGGESTED (never auto-confirmed) FX match if an explicit exchange_rate != 1 exists
     if (!(bookRate > 0 && bookRate !== 1)) return null;
     const expectedStmtAmt =
       erpCur === baseCur
@@ -208,14 +271,13 @@ export function scoreCandidatePair(stmtTxn, erpTxn, dateToleranceDays = 3) {
           : 0;
     if (!(expectedStmtAmt > 0)) return null;
     const pctDiff = Math.abs(stmtRemaining - expectedStmtAmt) / expectedStmtAmt;
-    if (pctDiff > 0.05) return null; // outside 5% FX settlement band
+    if (pctDiff > 0.05) return null;
 
     const impliedRate =
       erpCur === baseCur
         ? Math.round((erpRemaining / stmtRemaining) * 10000) / 10000
         : Math.round((stmtRemaining / erpRemaining) * 10000) / 10000;
     const varianceAmt = round2(stmtRemaining - expectedStmtAmt);
-    // Bank debit higher than booked -> FX Loss; Bank debit lower than booked -> FX Gain (and vice versa for credits)
     const fxDirection =
       stmtIsDebit
         ? varianceAmt > 0 ? "LOSS" : "GAIN"
@@ -234,42 +296,33 @@ export function scoreCandidatePair(stmtTxn, erpTxn, dateToleranceDays = 3) {
     };
   } else {
     const exactAmountMatch = Math.abs(stmtRemaining - erpRemaining) <= 0.01;
-    const fullAmountMatch = Math.abs(stmtAmount - erpTxn.txn_amount) <= 0.01;
+    const bothUnallocated =
+      Number(stmtTxn.allocated_amount || 0) <= 0.009 &&
+      Math.abs(erpRemaining - Number(erpTxn.txn_amount || 0)) <= 0.01;
+    const fullAmountMatch = bothUnallocated && Math.abs(stmtAmount - erpTxn.txn_amount) <= 0.01;
     if (!exactAmountMatch && !fullAmountMatch) return null;
-  }
-
-  const txnDateDiff = dateDiffDays(stmtTxn.txn_date, erpTxn.voucher_date);
-  const valDateDiff = stmtTxn.value_date ? dateDiffDays(stmtTxn.value_date, erpTxn.voucher_date) : txnDateDiff;
-  const bestDateDiff = Math.min(txnDateDiff, valDateDiff);
-
-  // Reject candidates far outside reasonable window unless cheque/reference matches strongly
-  const stmtCheque = normalizeReference(stmtTxn.cheque_no);
-  const erpCheque = erpTxn.normalized_cheque || normalizeReference(erpTxn.cheque_no);
-  const chequeMatch = Boolean(stmtCheque && erpCheque && stmtCheque === erpCheque);
-
-  const stmtRef = stmtTxn.normalized_reference || normalizeReference(stmtTxn.reference_no);
-  const erpRef = erpTxn.normalized_reference || normalizeReference(erpTxn.reference_no);
-  const erpVno = erpTxn.normalized_voucher_no || normalizeReference(erpTxn.voucher_no);
-
-  const refMatch = Boolean(
-    stmtRef &&
-      ((erpRef && (stmtRef === erpRef || stmtRef.includes(erpRef) || erpRef.includes(stmtRef))) ||
-        (erpVno && (stmtRef === erpVno || stmtRef.includes(erpVno)))),
-  );
-  const voucherInDesc = Boolean(
-    erpVno && erpVno.length >= 4 && normalizeReference(stmtTxn.description).includes(erpVno),
-  );
-
-  // Extended window for cheques (cheques can clear weeks later)
-  const maxAllowedDays = chequeMatch ? 180 : Math.max(dateToleranceDays * 4, 14);
-  if (bestDateDiff > maxAllowedDays && !refMatch && !voucherInDesc) {
-    return null;
   }
 
   let score = 0;
   const evidence = [];
 
-  // 1. Amount + Opposite Direction (45 pts for exact same-currency; 30 pts for FX variance suggestion)
+  // 1. Date Match FIRST (up to 40 pts: exact date = 40, within tolerance = 25, near tolerance = 10)
+  if (bestDateDiff === 0) {
+    score += 40;
+    evidence.push("Exact date match (0 days diff)");
+  } else if (bestDateDiff <= dateToleranceDays) {
+    score += 25;
+    evidence.push(`Within date tolerance (${bestDateDiff} day${bestDateDiff === 1 ? "" : "s"} diff)`);
+  } else if (bestDateDiff <= dateToleranceDays + 4) {
+    score += 10;
+    evidence.push(`Near date tolerance (${bestDateDiff} days diff, possible weekend/holiday settlement)`);
+  } else {
+    evidence.push(`Date difference: ${bestDateDiff} days`);
+  }
+
+  // 2. Exact Amount + Opposite Accounting Direction (45 pts for exact same-currency; 30 pts for FX)
+  // ERP DEBIT (money in) <-> Bank CREDIT (money in)
+  // ERP CREDIT (money out) <-> Bank DEBIT (money out)
   if (fxVariance) {
     score += 30;
     evidence.push(
@@ -282,33 +335,19 @@ export function scoreCandidatePair(stmtTxn, erpTxn, dateToleranceDays = 3) {
     );
   }
 
-  // 2. Cheque / Reference / Voucher Match (up to 35 pts)
+  // 3. Cheque / Reference / Voucher Bonus (up to 15 pts)
   if (chequeMatch) {
-    score += 35;
+    score += 15;
     evidence.push(`Exact cheque number match (${stmtTxn.cheque_no})`);
   } else if (refMatch) {
-    score += 32;
+    score += 12;
     evidence.push(`Reference match (${stmtTxn.reference_no || stmtRef})`);
   } else if (voucherInDesc) {
-    score += 28;
+    score += 10;
     evidence.push(`Voucher number (${erpTxn.voucher_no}) found in statement narration`);
   }
 
-  // 3. Date proximity (up to 15 pts)
-  if (bestDateDiff === 0) {
-    score += 15;
-    evidence.push("Exact date match (0 days diff)");
-  } else if (bestDateDiff <= dateToleranceDays) {
-    score += 12;
-    evidence.push(`Within date tolerance (${bestDateDiff} day${bestDateDiff === 1 ? "" : "s"} diff)`);
-  } else if (bestDateDiff <= dateToleranceDays + 4) {
-    score += 6;
-    evidence.push(`Near date tolerance (${bestDateDiff} days diff, possible weekend/holiday settlement)`);
-  } else {
-    evidence.push(`Date difference: ${bestDateDiff} days`);
-  }
-
-  // 4. Description / Counterparty similarity (up to 10 pts — supportive only, never sole confirmation)
+  // 4. Description / Counterparty similarity (up to 10 pts — supportive bonus)
   const descSim = computeDescriptionSimilarity(
     stmtTxn.description,
     `${erpTxn.description || ""} ${erpTxn.counterparty_account || ""}`,
@@ -337,7 +376,7 @@ export function scoreCandidatePair(stmtTxn, erpTxn, dateToleranceDays = 3) {
     voucherInDesc,
     descSim,
     evidence,
-    allocatedAmount: stmtRemaining,
+    allocatedAmount: Math.min(stmtRemaining, erpRemaining),
     fxVariance,
   };
 }
@@ -386,7 +425,10 @@ export async function runAutoMatching({
   userId = null,
 }) {
   const recRows = await query(
-    `SELECT id, bank_account_id, statement_from, statement_to, date_tolerance_days, is_locked, status
+    `SELECT id, bank_account_id,
+            DATE_FORMAT(statement_from, '%Y-%m-%d') AS statement_from,
+            DATE_FORMAT(statement_to, '%Y-%m-%d') AS statement_to,
+            date_tolerance_days, is_locked, status
        FROM fin_bank_reconciliations
       WHERE id = :reconciliationId AND company_id = :companyId
       LIMIT 1`,
@@ -399,32 +441,96 @@ export async function runAutoMatching({
   }
 
   const tol = Number(rec.date_tolerance_days || 3);
+  const fromDate = rec.statement_from || null;
+  const toDate = rec.statement_to || null;
 
-  // Clear previous unconfirmed SUGGESTED allocations for this session before re-running
-  await query(
-    `DELETE FROM fin_bank_reconciliation_allocations
-      WHERE reconciliation_id = :reconciliationId AND status = 'SUGGESTED'`,
+  // Clear previous SUGGESTED and auto-matched allocations for this reconciliation so Auto-Reconcile re-matches cleanly
+  // (preserves MANUAL allocations and ADJUSTED journal vouchers)
+  const autoAllocRows = await query(
+    `SELECT DISTINCT statement_txn_id, voucher_id
+       FROM fin_bank_reconciliation_allocations
+      WHERE reconciliation_id = :reconciliationId
+        AND (
+          status = 'SUGGESTED'
+          OR (status = 'ACTIVE' AND match_method IN ('AUTO_EXACT', 'AUTO_RULE', 'INTERBANK'))
+        )`,
     { reconciliationId },
   );
 
-  // Reset SUGGESTED status on statement txns back to UNMATCHED (preserve MATCHED/PARTIALLY_MATCHED/ADJUSTED)
   await query(
-    `UPDATE fin_bank_statement_transactions
-        SET matching_status = 'UNMATCHED'
+    `DELETE FROM fin_bank_reconciliation_allocations
       WHERE reconciliation_id = :reconciliationId
-        AND matching_status = 'SUGGESTED'`,
+        AND (
+          status = 'SUGGESTED'
+          OR (status = 'ACTIVE' AND match_method IN ('AUTO_EXACT', 'AUTO_RULE', 'INTERBANK'))
+        )`,
+    { reconciliationId },
+  );
+
+  // Clean up backward-compatible cleared lines for vouchers whose auto-allocations were cleared (if no manual allocation remains)
+  const clearedVoucherIds = Array.from(
+    new Set((autoAllocRows || []).map((r) => Number(r.voucher_id || 0)).filter(Boolean)),
+  );
+  for (const vid of clearedVoucherIds) {
+    const remRows = await query(
+      `SELECT COUNT(*) AS cnt
+         FROM fin_bank_reconciliation_allocations
+        WHERE reconciliation_id = :reconciliationId
+          AND voucher_id = :vid
+          AND status = 'ACTIVE'`,
+      { reconciliationId, vid },
+    );
+    if (Number(remRows?.[0]?.cnt || 0) === 0) {
+      await query(
+        `DELETE FROM fin_bank_reconciliation_lines
+          WHERE reconciliation_id = :reconciliationId AND voucher_id = :vid`,
+        { reconciliationId, vid },
+      );
+    }
+  }
+
+  // Recalculate allocated_amount and matching_status on statement txns in this reconciliation
+  // so previously auto-matched or suggested rows are re-evaluated fresh
+  await query(
+    `UPDATE fin_bank_statement_transactions t
+        SET t.allocated_amount = COALESCE((
+              SELECT SUM(a.allocated_amount)
+                FROM fin_bank_reconciliation_allocations a
+               WHERE a.statement_txn_id = t.id AND a.status = 'ACTIVE'
+            ), 0),
+            t.matching_status = CASE
+              WHEN t.matching_status IN ('ADJUSTED', 'EXCLUDED') THEN t.matching_status
+              WHEN COALESCE((
+                SELECT SUM(a.allocated_amount)
+                  FROM fin_bank_reconciliation_allocations a
+                 WHERE a.statement_txn_id = t.id AND a.status = 'ACTIVE'
+              ), 0) >= GREATEST(COALESCE(t.debit_amount, 0), COALESCE(t.credit_amount, 0)) - 0.01
+                AND GREATEST(COALESCE(t.debit_amount, 0), COALESCE(t.credit_amount, 0)) > 0
+                THEN 'MATCHED'
+              WHEN COALESCE((
+                SELECT SUM(a.allocated_amount)
+                  FROM fin_bank_reconciliation_allocations a
+                 WHERE a.statement_txn_id = t.id AND a.status = 'ACTIVE'
+              ), 0) > 0.009
+                THEN 'PARTIALLY_MATCHED'
+              ELSE 'UNMATCHED'
+            END
+      WHERE t.reconciliation_id = :reconciliationId`,
     { reconciliationId },
   );
 
   const stmtTxns = await query(
-    `SELECT t.*
+    `SELECT t.*, DATE_FORMAT(t.txn_date, '%Y-%m-%d') AS txn_date,
+            DATE_FORMAT(t.value_date, '%Y-%m-%d') AS value_date
        FROM fin_bank_statement_transactions t
        JOIN fin_bank_statement_uploads u ON u.id = t.statement_upload_id
       WHERE t.reconciliation_id = :reconciliationId
         AND u.is_active_version = 1
         AND t.matching_status IN ('UNMATCHED', 'PARTIALLY_MATCHED')
+        AND (:fromDate IS NULL OR DATE(t.txn_date) >= DATE(:fromDate))
+        AND (:toDate IS NULL OR DATE(t.txn_date) <= DATE(:toDate))
       ORDER BY t.txn_date ASC, t.line_seq ASC`,
-    { reconciliationId },
+    { reconciliationId, fromDate, toDate },
   );
 
   const erpTxns = await getEligibleErpTransactions(
@@ -457,14 +563,25 @@ export async function runAutoMatching({
     }
 
     if (scored.length === 0) continue;
-    scored.sort((a, b) => b.score - a.score || a.bestDateDiff - b.bestDateDiff);
+    scored.sort((a, b) => {
+      const aExactDate = a.bestDateDiff === 0 ? 0 : 1;
+      const bExactDate = b.bestDateDiff === 0 ? 0 : 1;
+      if (aExactDate !== bExactDate) return aExactDate - bExactDate;
+      return b.score - a.score || a.bestDateDiff - b.bestDateDiff;
+    });
 
     const best = scored[0];
     const second = scored[1] || null;
     const isAmbiguous = Boolean(second && second.score >= best.score - 5);
 
-    // Financial integrity guard:
-    // Never auto-confirm low-confidence/unvalidated extraction rows, duplicate-flagged rows, or ambiguous ties!
+    // Exact same-date + exact same-amount + opposite Dr/Cr (ERP DR <-> Bank CR, ERP CR <-> Bank DR)
+    const isExactDateAndAmountMatch =
+      best.bestDateDiff === 0 &&
+      !best.fxVariance &&
+      best.confidenceLevel === "HIGH" &&
+      st.validation_status !== "INVALID";
+
+    // Financial integrity guard for non-exact-date matches
     const extractionReliable =
       st.validation_status === "VALID" &&
       st.extraction_status !== "NEEDS_REVIEW" &&
@@ -472,10 +589,11 @@ export async function runAutoMatching({
       Number(st.is_duplicate_flag || 0) === 0;
 
     const canAutoConfirm =
-      best.confidenceLevel === "HIGH" &&
-      extractionReliable &&
-      !isAmbiguous &&
-      (best.chequeMatch || best.refMatch || best.voucherInDesc || best.bestDateDiff <= tol);
+      isExactDateAndAmountMatch ||
+      (best.confidenceLevel === "HIGH" &&
+        extractionReliable &&
+        !isAmbiguous &&
+        (best.chequeMatch || best.refMatch || best.voucherInDesc || best.bestDateDiff <= tol));
 
     const isContra = String(best.erp.voucher_type_code || "").toUpperCase() === "CV";
     if (isContra) {
@@ -556,13 +674,15 @@ export async function runAutoMatching({
 
   // Phase B: One-to-Many (1 unmatched bank stmt txn -> 2..4 unmatched ERP txns summing to exact amount)
   const stillUnmatchedStmt = await query(
-    `SELECT t.*
+    `SELECT t.*, DATE_FORMAT(t.txn_date, '%Y-%m-%d') AS txn_date
        FROM fin_bank_statement_transactions t
        JOIN fin_bank_statement_uploads u ON u.id = t.statement_upload_id
       WHERE t.reconciliation_id = :reconciliationId
         AND u.is_active_version = 1
-        AND t.matching_status = 'UNMATCHED'`,
-    { reconciliationId },
+        AND t.matching_status = 'UNMATCHED'
+        AND (:fromDate IS NULL OR DATE(t.txn_date) >= DATE(:fromDate))
+        AND (:toDate IS NULL OR DATE(t.txn_date) <= DATE(:toDate))`,
+    { reconciliationId, fromDate, toDate },
   );
   const remainingErp = availableErp.filter((e) => !usedErpIds.has(e.voucher_line_id));
 
@@ -732,10 +852,18 @@ export async function createAllocation({
 
     const erpTotal = round2(Math.max(Number(vline.debit || 0), Number(vline.credit || 0)));
     const [erpAllocSumRows] = await conn.query(
-      `SELECT COALESCE(SUM(allocated_amount), 0) AS total_alloc
-         FROM fin_bank_reconciliation_allocations
-        WHERE status = 'ACTIVE' AND (voucher_line_id = ? OR (voucher_line_id IS NULL AND voucher_id = ?))`,
-      [vline.id, vline.voucher_id],
+      `SELECT COALESCE(SUM(a.allocated_amount), 0) AS total_alloc
+         FROM fin_bank_reconciliation_allocations a
+         JOIN fin_bank_reconciliations r2 ON r2.id = a.reconciliation_id
+        WHERE a.status = 'ACTIVE'
+          AND (
+            a.reconciliation_id = ?
+            OR r2.status = 'COMPLETED'
+            OR r2.workflow_status IN ('APPROVED', 'CLOSED')
+            OR r2.is_locked = 1
+          )
+          AND (a.voucher_line_id = ? OR (a.voucher_line_id IS NULL AND a.voucher_id = ?))`,
+      [reconciliationId, vline.id, vline.voucher_id],
     );
     const erpAlreadyAllocated = round2(erpAllocSumRows?.[0]?.total_alloc || 0);
     if (round2(erpAlreadyAllocated + amt) > round2(erpTotal + 0.01)) {

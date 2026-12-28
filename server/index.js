@@ -15,6 +15,7 @@ import { errorHandler } from "./middleware/errorHandler.js";
 import { notFound } from "./middleware/notFound.js";
 import { sanitizeInput } from "./middleware/sanitize.middleware.js";
 import { auditLogMiddleware } from "./middleware/auditLog.middleware.js";
+import { autoApproveOnUpdateMiddleware } from "./middleware/autoApproveOnUpdate.middleware.js";
 import { requireAuth as requireAuthMiddleware } from "./middleware/auth.js";
 import adminRoutes from "./routes/admin.route.js";
 import backupRoutes from "./routes/backup.routes.js";
@@ -1058,6 +1059,7 @@ app.get("/api/debug-crash-log", requireAuthMiddleware, (req, res) => {
 });
 
 app.use(auditLogMiddleware);
+app.use(autoApproveOnUpdateMiddleware);
 
 app.use("/api/service-management", serviceMgmtRoutes);
 app.use("/api/srv-invoices", srvInvoicesRoutes);

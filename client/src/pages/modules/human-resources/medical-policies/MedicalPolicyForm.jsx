@@ -7,6 +7,9 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import { HeartPulse, Save } from "lucide-react";
+import { Button } from "@/components/ui";
+import { HrFormHeader, HrSectionCard } from "../components/HrFormLayout.jsx";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
@@ -123,13 +126,15 @@ export default function MedicalPolicyForm() {
   }
 
   return (
-    <div className="space-y-4 p-4">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold">{isEdit ? 'Edit Medical Policy' : 'New Medical Policy'}</h1>
-        <button onClick={() => window.history.back()} className="btn-secondary">Back</button>
-      </div>
-
-      <form onSubmit={submit} className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm space-y-6">
+    <div className="space-y-6 w-full">
+      <HrFormHeader
+        icon={HeartPulse}
+        title={isEdit ? 'Edit Medical Policy' : 'New Medical Policy'}
+        subtitle="Manage employee medical insurance plans, providers, coverage, and documents"
+      />
+      <form onSubmit={submit} className="space-y-6">
+        <HrSectionCard icon={HeartPulse} title="Medical Policy Details" description="Provider, renewal date, premium, and coverage documentation">
+          <div className="space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <input type="hidden" name="policy_code" value={form.policy_code} readOnly />
           <div>
@@ -229,11 +234,13 @@ export default function MedicalPolicyForm() {
           )}
         </div>
 
-        <div className="flex justify-end gap-3 pt-4">
-          <button onClick={() => window.history.back()} className="btn-secondary">Cancel</button>
-          <button className="btn-primary" disabled={loading || uploadingFile}>
+          </div>
+        </HrSectionCard>
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <Button type="button" variant="secondary" size="md" onClick={() => window.history.back()} disabled={loading || uploadingFile}>Cancel</Button>
+          <Button type="submit" variant="prominent" size="md" icon={<Save className="w-4 h-4" />} loading={loading || uploadingFile}>
             {loading || uploadingFile ? 'Saving...' : 'Save Policy'}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

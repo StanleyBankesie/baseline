@@ -66,7 +66,7 @@ router.get("/users", async (req, res, next) => {
 
     const userIds = users.map((u) => Number(u.id)).filter((n) => Number.isFinite(n));
 
-    // Hydrate presence records from Neon PostgreSQL (with MySQL fallback)
+    // Hydrate presence records from Neon PostgreSQL
     let presenceMap = new Map();
     if (userIds.length > 0) {
       try {
@@ -74,15 +74,9 @@ router.get("/users", async (req, res, next) => {
           `SELECT user_id, is_online, last_seen FROM chat_presence WHERE user_id = ANY($1::bigint[])`,
           [userIds],
         );
-        presenceMap = new Map(presRows.map((r) => [Number(r.user_id), r]));
+        presenceMap = new Map((presRows || []).map((r) => [Number(r.user_id), r]));
       } catch (e) {
-        try {
-          const myPresRows = await mysqlQuery(
-            `SELECT user_id, is_online, last_seen FROM chat_presence WHERE user_id IN (:userIds)`,
-            { userIds },
-          );
-          presenceMap = new Map((myPresRows || []).map((r) => [Number(r.user_id), r]));
-        } catch {}
+        console.warn("[Chat:Neon] Failed to load presence:", e.message);
       }
     }
 
@@ -157,44 +151,124 @@ router.get("/projects", async (req, res, next) => {
  */
 router.get("/conversations", async (req, res, next) => {
   try {
+    await ensureChatGroupSchema();
     const me = Number(req.user?.sub || req.user?.id);
     const companyId = Number(req.scope?.companyId || req.user?.company_id || 1) || 1;
 
-    // Fast-path: query MySQL immediately for sub-millisecond response
-    const mysqlRows = await mysqlQuery(
-      `SELECT c.id, c.title, c.is_group, c.project_id, c.description, c.avatar_url, c.created_by,
-              COALESCE(cp.role, 'member') AS my_role,
-              (SELECT COUNT(*) FROM chat_conversation_participants p_cnt WHERE p_cnt.conversation_id = c.id) AS member_count,
-              (SELECT m.content FROM chat_messages m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) AS last_preview,
-              (SELECT m.sent_at FROM chat_messages m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) AS last_time,
-              p_proj.project_name, p_proj.project_code
-       FROM chat_conversations c
-       JOIN chat_conversation_participants cp ON cp.conversation_id = c.id AND cp.user_id = :me
-       LEFT JOIN pm_projects p_proj ON p_proj.id = c.project_id
-       WHERE (c.company_id = :companyId OR c.company_id IS NULL OR :companyId = 1)
-       ORDER BY (CASE WHEN (SELECT m.sent_at FROM chat_messages m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) IS NULL THEN 1 ELSE 0 END),
-                (SELECT m.sent_at FROM chat_messages m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) DESC,
-                c.id DESC`,
-      { me, companyId }
-    ).catch(() => []);
+    // Query conversations from Neon PostgreSQL
+    const neonRows = await neonQuery(
+      `
+      SELECT
+        c.id,
+        c.title,
+        c.is_group,
+        c.project_id,
+        c.description,
+        c.avatar_url,
+        c.created_by,
+        COALESCE(cp.role, 'member') AS my_role,
+        (SELECT COUNT(*)::int FROM chat_conversation_participants p_cnt WHERE p_cnt.conversation_id = c.id) AS member_count,
+        (SELECT m.content FROM chat_messages m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) AS last_preview,
+        (SELECT m.sent_at FROM chat_messages m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) AS last_time,
+        (SELECT COUNT(*)::int
+         FROM chat_messages m
+         WHERE m.conversation_id = c.id
+           AND m.id > COALESCE(cp.last_read_message_id, 0)
+           AND m.sender_id <> $1) AS unread_count,
+        (SELECT p_other.user_id
+         FROM chat_conversation_participants p_other
+         WHERE p_other.conversation_id = c.id AND p_other.user_id <> $1
+         LIMIT 1) AS other_user_id
+      FROM chat_conversations c
+      JOIN chat_conversation_participants cp ON cp.conversation_id = c.id AND cp.user_id = $1
+      WHERE (c.company_id = $2 OR c.company_id IS NULL OR $2 = 1)
+      ORDER BY
+        (SELECT m.sent_at FROM chat_messages m WHERE m.conversation_id = c.id ORDER BY m.id DESC LIMIT 1) DESC NULLS LAST,
+        c.id DESC
+      `,
+      [me, companyId]
+    );
 
-    const items = (mysqlRows || []).map((r) => ({
-      id: Number(r.id),
-      title: r.title || (r.project_name ? r.project_name : `Chat #${r.id}`),
-      is_group: Boolean(r.is_group),
-      project_id: r.project_id ? Number(r.project_id) : null,
-      project_name: r.project_name || null,
-      project_code: r.project_code || null,
-      description: r.description || null,
-      avatar_url: r.avatar_url || null,
-      created_by: Number(r.created_by),
-      member_count: Number(r.member_count || 1),
-      my_role: r.my_role || "member",
-      last_preview: r.last_preview || null,
-      last_time: r.last_time || null,
-      unread_count: 0,
-      otherUser: null,
-    }));
+    // Hydrate project details from MySQL pm_projects
+    const projectIds = Array.from(
+      new Set((neonRows || []).map((r) => Number(r.project_id)).filter((n) => Number.isFinite(n) && n > 0))
+    );
+    let projectMap = new Map();
+    if (projectIds.length > 0) {
+      const projRows = await mysqlQuery(
+        `SELECT id, project_name, project_code FROM pm_projects WHERE id IN (${projectIds.map(() => "?").join(",")})`,
+        projectIds
+      ).catch(() => []);
+      projectMap = new Map((projRows || []).map((p) => [Number(p.id), p]));
+    }
+
+    // Hydrate direct-chat counterpart profiles from MySQL adm_users & presence from Neon
+    const otherUserIds = Array.from(
+      new Set(
+        (neonRows || [])
+          .filter((r) => !r.is_group && r.other_user_id)
+          .map((r) => Number(r.other_user_id))
+          .filter((n) => Number.isFinite(n) && n > 0)
+      )
+    );
+    let otherUserMap = new Map();
+    let presenceMap = new Map();
+    if (otherUserIds.length > 0) {
+      const uRows = await mysqlQuery(
+        `SELECT id, username, full_name,
+           IF(profile_picture IS NULL, NULL,
+              IF(LEFT(profile_picture, 4) = 'http' OR LEFT(profile_picture, 5) = 'data:',
+                 CONVERT(profile_picture USING utf8),
+                 CONCAT('data:image/jpeg;base64,', REPLACE(TO_BASE64(profile_picture), '\\n', '')))) AS profile_picture_url
+         FROM adm_users
+         WHERE id IN (${otherUserIds.map(() => "?").join(",")})`,
+        otherUserIds
+      ).catch(() => []);
+      otherUserMap = new Map((uRows || []).map((u) => [Number(u.id), u]));
+
+      const pRows = await neonQuery(
+        `SELECT user_id, is_online, last_seen FROM chat_presence WHERE user_id = ANY($1::bigint[])`,
+        [otherUserIds]
+      ).catch(() => []);
+      presenceMap = new Map((pRows || []).map((p) => [Number(p.user_id), p]));
+    }
+
+    const items = (neonRows || []).map((r) => {
+      const proj = r.project_id ? projectMap.get(Number(r.project_id)) : null;
+      const otherId = !r.is_group && r.other_user_id ? Number(r.other_user_id) : null;
+      const otherU = otherId ? otherUserMap.get(otherId) : null;
+      const otherPr = otherId ? presenceMap.get(otherId) : null;
+      const otherUser = otherId
+        ? {
+            id: otherId,
+            username: otherU?.username || `User #${otherId}`,
+            full_name: otherU?.full_name || otherU?.username || `User #${otherId}`,
+            profile_picture_url: otherU?.profile_picture_url || null,
+            is_online: otherPr ? Boolean(otherPr.is_online) : false,
+            last_seen: otherPr?.last_seen || null,
+          }
+        : null;
+
+      return {
+        id: Number(r.id),
+        title:
+          r.title ||
+          (proj?.project_name ? proj.project_name : otherUser?.full_name || `Chat #${r.id}`),
+        is_group: Boolean(r.is_group),
+        project_id: r.project_id ? Number(r.project_id) : null,
+        project_name: proj?.project_name || null,
+        project_code: proj?.project_code || null,
+        description: r.description || null,
+        avatar_url: r.avatar_url || null,
+        created_by: r.created_by ? Number(r.created_by) : null,
+        member_count: Number(r.member_count || 1),
+        my_role: r.my_role || "member",
+        last_preview: r.last_preview || null,
+        last_time: r.last_time || null,
+        unread_count: Number(r.unread_count || 0),
+        otherUser,
+      };
+    });
 
     return res.json({ items });
   } catch (err) {
@@ -449,17 +523,21 @@ router.post("/project-task-update", async (req, res, next) => {
     const project = projRows?.[0] || {};
     const projectName = project.project_name || `Project #${projId}`;
 
-    // 3. Find or sync group chat for this project in MySQL & ensure participants
+    // 3. Find or sync group chat for this project in Neon PostgreSQL & ensure participants
+    const io = ioInstance;
     const syncRes = await syncProjectGroupChat(projId, { currentUserId: me, io });
     const cid = Number(syncRes?.conversationId);
+    const isNewlyCreated = Boolean(syncRes?.isNewlyCreated);
     if (!cid) {
       throw httpError(500, "GROUP_SYNC_FAILED", "Failed to resolve or create project group chat");
     }
 
     // Ensure the sender is also a participant in the conversation
-    await mysqlQuery(
-      `INSERT IGNORE INTO chat_conversation_participants (conversation_id, user_id, role, joined_at, created_by) VALUES (:cid, :me, 'member', NOW(), :me)`,
-      { cid, me }
+    await neonQuery(
+      `INSERT INTO chat_conversation_participants (conversation_id, user_id, role, joined_at, created_by)
+       VALUES ($1, $2, 'member', NOW(), $2)
+       ON CONFLICT (conversation_id, user_id) DO NOTHING`,
+      [cid, me]
     ).catch(() => {});
 
     // 4. Format message with clear caption/subject
@@ -489,17 +567,17 @@ ${cleanContent}`;
 ${cleanContent}`;
     }
 
-    // 5. Insert message into MySQL
-    const msgRes = await mysqlQuery(
+    // 5. Insert message into Neon PostgreSQL
+    const msgRows = await neonQuery(
       `INSERT INTO chat_messages (conversation_id, sender_id, receiver_id, message_type, content, status, sent_at, created_by)
-       VALUES (:cid, :me, NULL, 'text', :formattedMessage, 'sent', NOW(), :me)`,
-      { cid, me, formattedMessage }
+       VALUES ($1, $2, NULL, 'text', $3, 'sent', NOW(), $2)
+       RETURNING id, sent_at`,
+      [cid, me, formattedMessage]
     );
-    const mid = Number(msgRes?.insertId || Date.now());
-    const sentAt = new Date().toISOString();
+    const mid = Number(msgRows?.[0]?.id || Date.now());
+    const sentAt = msgRows?.[0]?.sent_at || new Date().toISOString();
 
     // 6. Broadcast real-time Socket.IO notification
-    const io = ioInstance;
     if (io) {
       const msgPayload = {
         id: mid,
@@ -515,10 +593,10 @@ ${cleanContent}`;
 
       io.to(`conv_${cid}`).emit("receive_message", msgPayload);
 
-      // Fetch participants for notification
-      const participants = await mysqlQuery(
-        `SELECT user_id FROM chat_conversation_participants WHERE conversation_id = :cid`,
-        { cid }
+      // Fetch participants from Neon PostgreSQL for notification
+      const participants = await neonQuery(
+        `SELECT user_id FROM chat_conversation_participants WHERE conversation_id = $1`,
+        [cid]
       ).catch(() => []);
 
       for (const p of participants || []) {
@@ -526,7 +604,7 @@ ${cleanContent}`;
         if (isNewlyCreated) {
           io.to(`user_${uid}`).emit("group_created", {
             id: cid,
-            title: `${projectName} Group`,
+            title: `${projectName}`,
             is_group: true,
             project_id: projId,
             project_name: projectName,
@@ -544,38 +622,6 @@ ${cleanContent}`;
         }
       }
     }
-
-    // 7. Also attempt Neon asynchronously in background if available
-    (async () => {
-      try {
-        await ensureChatGroupSchema();
-        let convRows = await neonQuery(
-          `SELECT id FROM chat_conversations WHERE project_id = $1 AND is_group = TRUE LIMIT 1`,
-          [projId]
-        );
-        let neonCid = convRows?.[0]?.id;
-        if (!neonCid) {
-          const newConv = await neonQuery(
-            `INSERT INTO chat_conversations (company_id, title, is_group, project_id, description, created_by, created_at)
-             VALUES ($1, $2, TRUE, $3, $4, $5, NOW()) RETURNING id`,
-            [companyId, `${projectName} Group`, projId, `Group for ${projectName}`, me]
-          );
-          neonCid = newConv?.[0]?.id;
-        }
-        if (neonCid) {
-          await neonQuery(
-            `INSERT INTO chat_conversation_participants (conversation_id, user_id, role, joined_at, created_by)
-             VALUES ($1, $2, 'member', NOW(), $2) ON CONFLICT DO NOTHING`,
-            [neonCid, me]
-          );
-          await neonQuery(
-            `INSERT INTO chat_messages (conversation_id, sender_id, receiver_id, message_type, content, status, sent_at, created_by)
-             VALUES ($1, $2, NULL, 'text', $3, 'sent', NOW(), $2)`,
-            [neonCid, me, formattedMessage]
-          );
-        }
-      } catch {}
-    })();
 
     res.status(201).json({
       ok: true,
@@ -599,40 +645,23 @@ router.get("/groups/:id/members", async (req, res, next) => {
     const me = Number(req.user?.sub || req.user?.id);
     const cid = Number(req.params.id);
 
-    // Verify caller is a member (Check MySQL first, fallback to Neon)
-    let isPart = await mysqlQuery(
-      `SELECT role FROM chat_conversation_participants WHERE conversation_id = :cid AND user_id = :me LIMIT 1`,
-      { cid, me }
-    ).catch(() => []);
-
-    if (!isPart || isPart.length === 0) {
-      isPart = await neonQuery(
-        `SELECT role FROM chat_conversation_participants WHERE conversation_id = $1 AND user_id = $2 LIMIT 1`,
-        [cid, me]
-      ).catch(() => []);
-    }
+    // Verify caller is a member in Neon PostgreSQL
+    const isPart = await neonQuery(
+      `SELECT role FROM chat_conversation_participants WHERE conversation_id = $1 AND user_id = $2 LIMIT 1`,
+      [cid, me]
+    );
 
     if (!isPart || isPart.length === 0) {
       throw httpError(403, "FORBIDDEN", "You are not a member of this group");
     }
 
-    let participants = await mysqlQuery(
+    const participants = await neonQuery(
       `SELECT user_id, role, joined_at 
        FROM chat_conversation_participants 
-       WHERE conversation_id = :cid 
+       WHERE conversation_id = $1 
        ORDER BY (CASE WHEN role = 'owner' THEN 1 WHEN role = 'admin' THEN 2 ELSE 3 END), joined_at ASC`,
-      { cid }
-    ).catch(() => []);
-
-    if (!participants || participants.length === 0) {
-      participants = await neonQuery(
-        `SELECT user_id, role, joined_at 
-         FROM chat_conversation_participants 
-         WHERE conversation_id = $1 
-         ORDER BY (CASE WHEN role = 'owner' THEN 1 WHEN role = 'admin' THEN 2 ELSE 3 END), joined_at ASC`,
-        [cid]
-      ).catch(() => []);
-    }
+      [cid]
+    );
 
     const userIds = (participants || []).map((p) => Number(p.user_id)).filter((n) => Number.isFinite(n));
 
@@ -856,36 +885,52 @@ router.delete("/groups/:id/members/:userId", async (req, res, next) => {
  */
 router.get("/conversations/:id/messages", async (req, res, next) => {
   try {
-    const me = Number(req.user?.sub || req.user?.id);
     const id = Number(req.params.id);
     if (!Number.isFinite(id) || id <= 0) {
       throw httpError(400, "VALIDATION_ERROR", "Invalid id");
     }
 
-    const mysqlRows = await mysqlQuery(
+    const neonRows = await neonQuery(
       `SELECT m.id, m.conversation_id, m.sender_id, m.receiver_id, m.message_type,
-              m.content, m.file_name, m.file_size, m.status, m.sent_at, m.created_by,
-              u.full_name AS sender_name, u.username AS sender_username,
-              IF(u.profile_picture IS NULL, NULL,
-                 IF(LEFT(u.profile_picture, 4) = 'http' OR LEFT(u.profile_picture, 5) = 'data:',
-                    CONVERT(u.profile_picture USING utf8),
-                    CONCAT('data:image/jpeg;base64,', REPLACE(TO_BASE64(u.profile_picture), '\\n', '')))) AS profile_picture_url
+              m.content, m.file_name, m.file_size, m.status, m.sent_at, m.delivered_at, m.read_at, m.created_by
        FROM chat_messages m
-       LEFT JOIN adm_users u ON u.id = m.sender_id
-       WHERE m.conversation_id = :id
+       WHERE m.conversation_id = $1
        ORDER BY m.id ASC`,
-      { id }
-    ).catch(() => []);
+      [id]
+    );
 
-    const items = (mysqlRows || []).map((m) => ({
-      ...m,
-      id: Number(m.id),
-      conversation_id: Number(m.conversation_id),
-      sender_id: Number(m.sender_id),
-      sender_name: m.sender_name || m.sender_username || `User #${m.sender_id}`,
-      sender_username: m.sender_username || "",
-      sender_avatar: m.profile_picture_url || null,
-    }));
+    const senderIds = Array.from(
+      new Set((neonRows || []).map((m) => Number(m.sender_id)).filter((n) => Number.isFinite(n) && n > 0))
+    );
+    let userMap = new Map();
+    if (senderIds.length > 0) {
+      const users = await mysqlQuery(
+        `SELECT id, username, full_name,
+           IF(profile_picture IS NULL, NULL,
+              IF(LEFT(profile_picture, 4) = 'http' OR LEFT(profile_picture, 5) = 'data:',
+                 CONVERT(profile_picture USING utf8),
+                 CONCAT('data:image/jpeg;base64,', REPLACE(TO_BASE64(profile_picture), '\\n', '')))) AS profile_picture_url
+         FROM adm_users
+         WHERE id IN (${senderIds.map(() => "?").join(",")})`,
+        senderIds
+      ).catch(() => []);
+      userMap = new Map((users || []).map((u) => [Number(u.id), u]));
+    }
+
+    const items = (neonRows || []).map((m) => {
+      const u = userMap.get(Number(m.sender_id)) || {};
+      return {
+        ...m,
+        id: Number(m.id),
+        conversation_id: Number(m.conversation_id),
+        sender_id: Number(m.sender_id),
+        receiver_id: m.receiver_id ? Number(m.receiver_id) : null,
+        file_size: m.file_size != null ? Number(m.file_size) : null,
+        sender_name: u.full_name || u.username || `User #${m.sender_id}`,
+        sender_username: u.username || "",
+        sender_avatar: u.profile_picture_url || null,
+      };
+    });
 
     res.json({ items });
   } catch (err) {
@@ -1019,7 +1064,7 @@ router.post("/messages", async (req, res, next) => {
       }
     }
 
-    // If offline, queue notification in MySQL adm_notifications and send push
+    // If offline, send web push notification (do not add chat messages to adm_notifications / bell / notice board)
     if (!delivered) {
       const senderRows = await mysqlQuery(
         `SELECT full_name AS name, username FROM adm_users WHERE id = :id LIMIT 1`,
@@ -1030,20 +1075,6 @@ router.post("/messages", async (req, res, next) => {
 
       for (const uid of otherIds) {
         try {
-          await mysqlQuery(
-            `
-            INSERT INTO adm_notifications (company_id, user_id, title, message, link, is_read)
-            VALUES (:companyId, :userId, :title, :message, :link, 0)
-            `,
-            {
-              companyId: req.scope.companyId,
-              userId: uid,
-              title: `${title}`,
-              message: preview,
-              link: `/chat?cid=${cid}`,
-            },
-          ).catch(() => null);
-
           await sendPushToUser(uid, {
             title: `${title}`,
             body: preview || "New message",
@@ -1096,29 +1127,27 @@ router.post("/conversations/:id/read", async (req, res, next) => {
     const id = Number(req.params.id);
     if (!Number.isFinite(id)) throw httpError(400, "VALIDATION_ERROR");
 
-    // Fast-path: Update read status in authoritative MySQL immediately
-    let lastId = null;
-    const mRows = await mysqlQuery(
-      `SELECT id FROM chat_messages WHERE conversation_id = :id ORDER BY id DESC LIMIT 1`,
-      { id }
-    ).catch(() => []);
-    lastId = Number(mRows?.[0]?.id || 0) || null;
+    const rows = await neonQuery(
+      `SELECT id FROM chat_messages WHERE conversation_id = $1 ORDER BY id DESC LIMIT 1`,
+      [id]
+    );
+    const lastId = Number(rows?.[0]?.id || 0) || null;
 
     if (lastId) {
-      await mysqlQuery(
-        `UPDATE chat_conversation_participants SET last_read_message_id = :lastId WHERE conversation_id = :id AND user_id = :me`,
-        { lastId, id, me }
-      ).catch(() => {});
+      await neonQuery(
+        `UPDATE chat_conversation_participants SET last_read_message_id = $1 WHERE conversation_id = $2 AND user_id = $3`,
+        [lastId, id, me]
+      );
 
-      await mysqlQuery(
-        `UPDATE chat_messages 
-         SET status = 'read', read_at = NOW() 
-         WHERE conversation_id = :id 
-           AND id <= :lastId 
-           AND (receiver_id = :me OR receiver_id IS NULL) 
+      await neonQuery(
+        `UPDATE chat_messages
+         SET status = 'read', read_at = NOW()
+         WHERE conversation_id = $1
+           AND id <= $2
+           AND (receiver_id = $3 OR receiver_id IS NULL)
            AND status <> 'read'`,
-        { id, lastId, me }
-      ).catch(() => {});
+        [id, lastId, me]
+      );
 
       const io = ioInstance;
       if (io) {
@@ -1129,36 +1158,6 @@ router.post("/conversations/:id/read", async (req, res, next) => {
         });
       }
     }
-
-    // Non-blocking Neon PostgreSQL background sync
-    (async () => {
-      try {
-        let neonLastId = lastId;
-        if (!neonLastId) {
-          const rows = await neonQuery(
-            `SELECT id FROM chat_messages WHERE conversation_id = $1 ORDER BY id DESC LIMIT 1`,
-            [id]
-          ).catch(() => []);
-          neonLastId = Number(rows?.[0]?.id || 0) || null;
-        }
-        if (neonLastId) {
-          await neonQuery(
-            `UPDATE chat_conversation_participants SET last_read_message_id = $1 WHERE conversation_id = $2 AND user_id = $3`,
-            [neonLastId, id, me]
-          ).catch(() => {});
-
-          await neonQuery(
-            `UPDATE chat_messages 
-             SET status = 'read', read_at = NOW() 
-             WHERE conversation_id = $1 
-               AND id <= $2 
-               AND (receiver_id = $3 OR receiver_id IS NULL)
-               AND status <> 'read'`,
-            [id, neonLastId, me]
-          ).catch(() => {});
-        }
-      } catch {}
-    })();
 
     res.json({ ok: true, last_read_id: lastId });
   } catch (err) {
@@ -1178,60 +1177,10 @@ router.get("/unread-count", async (req, res, next) => {
   try {
     const me = Number(req.user?.sub || req.user?.id);
 
-    try {
-      const rows = await neonQuery(
-        `
-        SELECT COALESCE(SUM(unread), 0)::int AS total FROM (
-          SELECT COUNT(*) AS unread
-          FROM chat_conversations c
-          JOIN chat_conversation_participants p
-            ON p.conversation_id = c.id AND p.user_id = $1
-          JOIN chat_messages m
-            ON m.conversation_id = c.id
-          WHERE m.id > COALESCE(p.last_read_message_id, 0)
-            AND m.sender_id <> $1
-        ) t
-        `,
-        [me],
-      );
-
-      return res.json({ unread: Number(rows?.[0]?.total || 0) });
-    } catch {
-      // Fast fallback to local MySQL
-      const myRows = await mysqlQuery(
-        `
-        SELECT COALESCE(SUM(unread), 0) AS total FROM (
-          SELECT COUNT(*) AS unread
-          FROM chat_conversations c
-          JOIN chat_conversation_participants p
-            ON p.conversation_id = c.id AND p.user_id = :me
-          JOIN chat_messages m
-            ON m.conversation_id = c.id
-          WHERE m.id > COALESCE(p.last_read_message_id, 0)
-            AND m.sender_id <> :me
-        ) t
-        `,
-        { me },
-      );
-      return res.json({ unread: Number(myRows?.[0]?.total || 0) });
-    }
-  } catch (err) {
-    res.json({ unread: 0 });
-  }
-});
-
-/**
- * GET /unread-by-user
- * Get unread message breakdown grouped by sender user id from Neon PostgreSQL (with MySQL fallback).
- */
-router.get("/unread-by-user", async (req, res, next) => {
-  try {
-    const me = Number(req.user?.sub || req.user?.id);
-
-    try {
-      const rows = await neonQuery(
-        `
-        SELECT m.sender_id AS user_id, COUNT(*)::int AS unread
+    const rows = await neonQuery(
+      `
+      SELECT COALESCE(SUM(unread), 0)::int AS total FROM (
+        SELECT COUNT(*) AS unread
         FROM chat_conversations c
         JOIN chat_conversation_participants p
           ON p.conversation_id = c.id AND p.user_id = $1
@@ -1239,41 +1188,46 @@ router.get("/unread-by-user", async (req, res, next) => {
           ON m.conversation_id = c.id
         WHERE m.id > COALESCE(p.last_read_message_id, 0)
           AND m.sender_id <> $1
-        GROUP BY m.sender_id
-        `,
-        [me],
-      );
+      ) t
+      `,
+      [me],
+    );
 
-      return res.json({
-        items: rows.map((r) => ({
-          user_id: Number(r.user_id),
-          unread: Number(r.unread || 0),
-        })),
-      });
-    } catch {
-      // Fast fallback to local MySQL
-      const myRows = await mysqlQuery(
-        `
-        SELECT m.sender_id AS user_id, COUNT(*) AS unread
-        FROM chat_conversations c
-        JOIN chat_conversation_participants p
-          ON p.conversation_id = c.id AND p.user_id = :me
-        JOIN chat_messages m
-          ON m.conversation_id = c.id
-        WHERE m.id > COALESCE(p.last_read_message_id, 0)
-          AND m.sender_id <> :me
-        GROUP BY m.sender_id
-        `,
-        { me },
-      );
+    return res.json({ unread: Number(rows?.[0]?.total || 0) });
+  } catch (err) {
+    res.json({ unread: 0 });
+  }
+});
 
-      return res.json({
-        items: (myRows || []).map((r) => ({
-          user_id: Number(r.user_id),
-          unread: Number(r.unread || 0),
-        })),
-      });
-    }
+/**
+ * GET /unread-by-user
+ * Get unread message breakdown grouped by sender user id from Neon PostgreSQL.
+ */
+router.get("/unread-by-user", async (req, res, next) => {
+  try {
+    const me = Number(req.user?.sub || req.user?.id);
+
+    const rows = await neonQuery(
+      `
+      SELECT m.sender_id AS user_id, COUNT(*)::int AS unread
+      FROM chat_conversations c
+      JOIN chat_conversation_participants p
+        ON p.conversation_id = c.id AND p.user_id = $1
+      JOIN chat_messages m
+        ON m.conversation_id = c.id
+      WHERE m.id > COALESCE(p.last_read_message_id, 0)
+        AND m.sender_id <> $1
+      GROUP BY m.sender_id
+      `,
+      [me],
+    );
+
+    return res.json({
+      items: (rows || []).map((r) => ({
+        user_id: Number(r.user_id),
+        unread: Number(r.unread || 0),
+      })),
+    });
   } catch (err) {
     res.json({ items: [] });
   }

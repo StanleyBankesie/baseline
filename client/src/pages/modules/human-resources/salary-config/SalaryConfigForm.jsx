@@ -8,6 +8,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
 import { Guard } from "../../../../hooks/usePermissions.jsx";
+import { DollarSign, Save } from "lucide-react";
+import { Button } from "@/components/ui";
+import { HrFormHeader, HrSectionCard } from "../components/HrFormLayout.jsx";
 
 /**
  *  component
@@ -68,13 +71,15 @@ export default function SalaryConfigForm() {
 
   return (
     <Guard moduleKey="human-resources">
-      <div className="p-4 space-y-4">
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-bold">{isEdit ? 'Edit Salary Config' : 'New Salary Config'}</h1>
-          <button onClick={() => window.history.back()} className="btn-secondary">Back</button>
-        </div>
-
-        <form onSubmit={submit} className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm space-y-6">
+      <div className="space-y-6 w-full">
+        <HrFormHeader
+          icon={DollarSign}
+          title={isEdit ? 'Edit Salary Config' : 'New Salary Config'}
+          subtitle="Define salary structure components and statutory calculation order"
+        />
+        <form onSubmit={submit} className="space-y-6">
+          <HrSectionCard icon={DollarSign} title="Salary Structure" description="Structure name, status, and calculation overview">
+            <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="label">Name *</label>
@@ -122,11 +127,13 @@ export default function SalaryConfigForm() {
             <p className="text-xs text-slate-500">All calculations use the base currency.</p>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4">
-            <button onClick={() => window.history.back()} className="btn-secondary">Cancel</button>
-            <button className="btn-primary" disabled={loading}>
+            </div>
+          </HrSectionCard>
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <Button type="button" variant="secondary" size="md" onClick={() => window.history.back()} disabled={loading}>Cancel</Button>
+            <Button type="submit" variant="prominent" size="md" icon={<Save className="w-4 h-4" />} loading={loading}>
               {loading ? 'Saving...' : 'Save Config'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

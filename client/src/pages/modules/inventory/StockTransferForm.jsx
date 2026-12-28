@@ -5,6 +5,14 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  FileText,
+  Package,
+  Plus,
+  Save,
+} from "lucide-react";
 import { api } from "api/client";
 import { useUoms } from "@/hooks/useUoms";
 import { filterByPrefix } from "@/utils/searchUtils.js";
@@ -462,33 +470,73 @@ export default function StockTransferForm() {
 
   return (
     <div className="space-y-6">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
+      {/* Canonical Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
+              <ArrowLeftRight className="w-6 h-6 text-brand-900 dark:text-brand-400" />
+              <span>
                 {isNew ? "New Stock Transfer" : "Edit Stock Transfer"}
-              </h1>
-              <p className="text-sm mt-1">
-                Transfer stock between warehouses and branches
-              </p>
-            </div>
-            <button onClick={() => window.history.back()} className="btn-success">
-              Back to List
-            </button>
+              </span>
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Transfer stock between warehouses and branches
+            </p>
           </div>
         </div>
-        <div className="card-body">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {loading ? <div className="text-sm">Loading...</div> : null}
-            {error ? <div className="text-sm text-red-600">{error}</div> : null}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {!isNew && formData.status ? (
+            <span className="badge bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              {formData.status}
+            </span>
+          ) : null}
+        </div>
+      </div>
 
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {loading ? (
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-3 text-sm text-slate-500 dark:text-slate-400">
+            Loading...
+          </div>
+        ) : null}
+        {error ? (
+          <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-5 py-3 text-sm text-red-700 dark:text-red-300">
+            {error}
+          </div>
+        ) : null}
+
+        {/* Section 1: Transfer Details */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+              <FileText className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Transfer Details
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Origin, destination, transport details, and transfer remarks
+              </p>
+            </div>
+          </div>
+
+          <div className="p-6 space-y-5">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="label">Transfer No</label>
                 <input
                   type="text"
-                  className="input bg-white dark:bg-slate-900"
+                  className="input w-full bg-slate-50 dark:bg-slate-800/60"
                   value={formData.transferNo}
                   disabled
                 />
@@ -497,20 +545,19 @@ export default function StockTransferForm() {
                 <label className="label">Transfer Date *</label>
                 <AntDateTimeInput
                   type="date"
-                  className="input"
+                  className="input w-full"
                   value={formData.transferDate}
                   onChange={(e) =>
                     setFormData({ ...formData, transferDate: e.target.value })
                   }
                   required
-                
                   disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
                 />
               </div>
               <div>
                 <label className="label">Transfer Type *</label>
                 <select
-                  className="input"
+                  className="input w-full"
                   value={formData.transferType}
                   onChange={(e) =>
                     setFormData({
@@ -540,7 +587,7 @@ export default function StockTransferForm() {
                   *
                 </label>
                 <select
-                  className="input"
+                  className="input w-full"
                   value={formData.fromBranchId}
                   onChange={(e) =>
                     setFormData({ ...formData, fromBranchId: e.target.value })
@@ -574,7 +621,7 @@ export default function StockTransferForm() {
                   *
                 </label>
                 <select
-                  className="input"
+                  className="input w-full"
                   value={formData.toBranchId}
                   onChange={(e) =>
                     setFormData({ ...formData, toBranchId: e.target.value })
@@ -603,12 +650,11 @@ export default function StockTransferForm() {
                 <label className="label">Delivery Date</label>
                 <AntDateTimeInput
                   type="date"
-                  className="input"
+                  className="input w-full"
                   value={formData.deliveryDate}
                   onChange={(e) =>
                     setFormData({ ...formData, deliveryDate: e.target.value })
                   }
-                
                   disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
                 />
               </div>
@@ -619,7 +665,7 @@ export default function StockTransferForm() {
                 <label className="label">Driver Name</label>
                 <input
                   type="text"
-                  className="input"
+                  className="input w-full"
                   value={formData.driverName}
                   onChange={(e) =>
                     setFormData({ ...formData, driverName: e.target.value })
@@ -631,7 +677,7 @@ export default function StockTransferForm() {
                 <label className="label">Vehicle Number</label>
                 <input
                   type="text"
-                  className="input"
+                  className="input w-full"
                   value={formData.vehicleNo}
                   onChange={(e) =>
                     setFormData({ ...formData, vehicleNo: e.target.value })
@@ -648,7 +694,7 @@ export default function StockTransferForm() {
                     From Warehouse (in selected From Branch)
                   </label>
                   <select
-                    className="input"
+                    className="input w-full"
                     value={formData.fromWarehouseId}
                     onChange={(e) =>
                       setFormData({
@@ -676,7 +722,7 @@ export default function StockTransferForm() {
                     To Warehouse (in selected To Branch)
                   </label>
                   <select
-                    className="input"
+                    className="input w-full"
                     value={formData.toWarehouseId}
                     onChange={(e) =>
                       setFormData({
@@ -703,9 +749,9 @@ export default function StockTransferForm() {
             ) : null}
 
             {/* Visualization of Flow */}
-            <div className="flex items-center justify-center py-6 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700">
+            <div className="flex items-center justify-center py-6 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700">
               <div className="text-center">
-                <div className="text-xs text-slate-500 uppercase tracking-wider mb-1">
+                <div className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">
                   Origin
                 </div>
                 <div className="font-bold text-lg text-slate-800 dark:text-slate-200">
@@ -725,7 +771,7 @@ export default function StockTransferForm() {
                   </div>
                 ) : null}
               </div>
-              <div className="mx-8 flex flex-col items-center text-brand-500">
+              <div className="mx-8 flex flex-col items-center text-brand-600 dark:text-brand-400">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   className="h-8 w-8"
@@ -745,7 +791,7 @@ export default function StockTransferForm() {
                 </span>
               </div>
               <div className="text-center">
-                <div className="text-xs text-slate-500 uppercase tracking-wider mb-1">
+                <div className="text-xs text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">
                   Destination
                 </div>
                 <div className="font-bold text-lg text-slate-800 dark:text-slate-200">
@@ -771,8 +817,8 @@ export default function StockTransferForm() {
             <div>
               <label className="label">Remarks</label>
               <textarea
-                className="input w-96"
-                rows="4"
+                className="input w-full"
+                rows="3"
                 value={formData.remarks}
                 onChange={(e) =>
                   setFormData({ ...formData, remarks: e.target.value })
@@ -780,229 +826,254 @@ export default function StockTransferForm() {
                 placeholder="Enter any additional notes..."
               ></textarea>
             </div>
+          </div>
+        </div>
 
-            <div className="border-t border-slate-200 dark:border-slate-700 pt-4">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-                  Items to Transfer
-                </h3>
-                <button
-                  type="button"
-                  onClick={addItem}
-                  className="btn-success text-sm"
-                >
-                  + Add Item
-                </button>
+        {/* Section 2: Items to Transfer */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+                <Package className="w-4 h-4" />
               </div>
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Items to Transfer
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Select items, batches, and quantities to move
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={addItem}
+              className="btn btn-sm btn-primary inline-flex items-center gap-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              Add Item
+            </button>
+          </div>
 
-              <div className="overflow-x-auto">
-                <table className="table w-full">
-                  <thead>
-                    <tr>
-                      <th className="w-1/2 min-w-[300px]">Item Name</th>
-                      <th className="w-48 min-w-[180px]">Batch No</th>
-                      <th className="w-36 min-w-[140px]">Available Qty</th>
-                      <th className="w-32 min-w-[120px]">Qty</th>
-                      <th className="w-32 min-w-[120px]">UOM</th>
-                      <th className="w-64 min-w-[250px]">Remarks</th>
-                      <th className="w-16"></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {items.map((item) => {
-                      const itemQuery = itemQueries[item.id] || "";
-                      const searchResults = itemQuery.trim()
-                        ? filterByPrefix(availableItems, {
-                            query: itemQuery,
-                            searchFields: ["item_code", "item_name", "barcode"],
-                          })
-                        : [];
-                      return (
-                      <tr key={item.id}>
-                        <td>
-                          <div className="relative">
-                            <input
-                              id={`st-item-search-${item.id}`} autoComplete="off"
-                              className="input w-full"
-                              placeholder="Scan barcode or type item name"
-                              value={itemQueries[item.id] || ""}
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                setItemQueries((prev) => ({
-                                  ...prev,
-                                  [item.id]: val,
-                                }));
-                                if (item.item_id) {
-                                  setItems(items.map(i =>
-                                    i.id === item.id ? { ...i, item_id: "", itemCode: "", itemName: "", uom: "PCS" } : i
-                                  ));
-                                }
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  e.preventDefault();
-                                  const query = (itemQueries[item.id] || "").trim();
-                                  if (!query || !searchResults.length) return;
-                                  handleSelectItem(item.id, searchResults[0]);
-                                }
-                              }}
-                            />
-                            {searchResults.length && !item.item_id ? (
-                              (() => {
-                                const el = document.getElementById(`st-item-search-${item.id}`);
-                                const r = el ? el.getBoundingClientRect() : { bottom: 0, left: 0, width: 0 };
-                                return (
-                                  <div
-                                    className="bg-white border border-slate-200 rounded-lg shadow-lg max-h-48 overflow-auto"
-                                    style={{ position: 'fixed', top: `${r.bottom + 4}px`, left: `${r.left}px`, width: `${r.width}px`, zIndex: 9999 }}
-                                  >
-                                    {searchResults.map((o) => (
-                                      <button
-                                        type="button"
-                                        key={o.id}
-                                        className="block w-full text-left px-3 py-2 hover:bg-slate-50 text-xs"
-                                        onClick={() => {
-                                          handleSelectItem(item.id, o);
-                                        }}
-                                      >
-                                        {o.item_code} - {o.item_name}
-                                      </button>
-                                    ))}
-                                  </div>
-                                );
-                              })()
-                            ) : null}
-                          </div>
-                        </td>
-                        <td>
-                          <select
-                            className="input"
-                            value={item.batchNumber}
+          <div className="p-6">
+            <div className="overflow-x-auto">
+              <table className="table w-full">
+                <thead>
+                  <tr>
+                    <th className="w-1/2 min-w-[300px]">Item Name</th>
+                    <th className="w-48 min-w-[180px]">Batch No</th>
+                    <th className="w-36 min-w-[140px]">Available Qty</th>
+                    <th className="w-32 min-w-[120px]">Qty</th>
+                    <th className="w-32 min-w-[120px]">UOM</th>
+                    <th className="w-64 min-w-[250px]">Remarks</th>
+                    <th className="w-16"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item) => {
+                    const itemQuery = itemQueries[item.id] || "";
+                    const searchResults = itemQuery.trim()
+                      ? filterByPrefix(availableItems, {
+                          query: itemQuery,
+                          searchFields: ["item_code", "item_name", "barcode"],
+                        })
+                      : [];
+                    return (
+                    <tr key={item.id}>
+                      <td>
+                        <div className="relative">
+                          <input
+                            id={`st-item-search-${item.id}`}
+                            autoComplete="off"
+                            className="input w-full"
+                            placeholder="Scan barcode or type item name"
+                            value={itemQueries[item.id] || ""}
                             onChange={(e) => {
-                              const batchNo = e.target.value;
-                              const opt = (item.batchOptions || []).find(
-                                (x) => String(x.batch_no) === String(batchNo),
-                              );
-                              const availableQty = opt
-                                ? Number(opt.qty ?? 0)
-                                : "";
-                              setItems((prev) =>
-                                prev.map((i) =>
-                                  i.id === item.id
-                                    ? {
-                                        ...i,
-                                        batchNumber: batchNo,
-                                        availableQty,
-                                      }
-                                    : i,
-                                ),
-                              );
+                              const val = e.target.value;
+                              setItemQueries((prev) => ({
+                                ...prev,
+                                [item.id]: val,
+                              }));
+                              if (item.item_id) {
+                                setItems(items.map(i =>
+                                  i.id === item.id ? { ...i, item_id: "", itemCode: "", itemName: "", uom: "PCS" } : i
+                                ));
+                              }
                             }}
-                          >
-                            <option value="">Select Batch (Optional)</option>
-                            {(item.batchOptions || []).map((b) => (
-                              <option key={b.batch_no} value={b.batch_no}>
-                                {b.batch_no}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            className="input bg-white dark:bg-slate-900"
-                            value={item.availableQty}
-                            readOnly
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                const query = (itemQueries[item.id] || "").trim();
+                                if (!query || !searchResults.length) return;
+                                handleSelectItem(item.id, searchResults[0]);
+                              }
+                            }}
                           />
-                        </td>
-                        <td>
-                          <input
-                            type="number"
-                            className="input"
-                            value={item.qty}
-                            onChange={(e) => {
-                              const updated = items.map((i) =>
+                          {searchResults.length && !item.item_id ? (
+                            (() => {
+                              const el = document.getElementById(`st-item-search-${item.id}`);
+                              const r = el ? el.getBoundingClientRect() : { bottom: 0, left: 0, width: 0 };
+                              return (
+                                <div
+                                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg max-h-48 overflow-auto"
+                                  style={{ position: 'fixed', top: `${r.bottom + 4}px`, left: `${r.left}px`, width: `${r.width}px`, zIndex: 9999 }}
+                                >
+                                  {searchResults.map((o) => (
+                                    <button
+                                      type="button"
+                                      key={o.id}
+                                      className="block w-full text-left px-3 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs"
+                                      onClick={() => {
+                                        handleSelectItem(item.id, o);
+                                      }}
+                                    >
+                                      {o.item_code} - {o.item_name}
+                                    </button>
+                                  ))}
+                                </div>
+                              );
+                            })()
+                          ) : null}
+                        </div>
+                      </td>
+                      <td>
+                        <select
+                          className="input w-full"
+                          value={item.batchNumber}
+                          onChange={(e) => {
+                            const batchNo = e.target.value;
+                            const opt = (item.batchOptions || []).find(
+                              (x) => String(x.batch_no) === String(batchNo),
+                            );
+                            const availableQty = opt
+                              ? Number(opt.qty ?? 0)
+                              : "";
+                            setItems((prev) =>
+                              prev.map((i) =>
                                 i.id === item.id
                                   ? {
                                       ...i,
-                                      qty: parseFloat(e.target.value) || 0,
+                                      batchNumber: batchNo,
+                                      availableQty,
                                     }
                                   : i,
-                              );
-                              setItems(updated);
-                            }}
-                            min="0"
-                            step="1"
-                          />
-                        </td>
-                        <td>
-                          <select
-                            className="input"
-                            value={item.uom}
-                            onChange={(e) => {
-                              const updated = items.map((i) =>
-                                i.id === item.id
-                                  ? { ...i, uom: e.target.value }
-                                  : i,
-                              );
-                              setItems(updated);
-                            }}
-                          >
-                            {uomsLoading ? (
-                              <option>Loading...</option>
-                            ) : (
-                              uoms.map((u) => (
-                                <option key={u.id} value={u.uom_code}>
-                                  {u.uom_code}
-                                </option>
-                              ))
-                            )}
-                          </select>
-                        </td>
-                        <td>
-                          <input
-                            type="text"
-                            className="input"
-                            value={item.remarks}
-                            onChange={(e) => {
-                              const updated = items.map((i) =>
-                                i.id === item.id
-                                  ? { ...i, remarks: e.target.value }
-                                  : i,
-                              );
-                              setItems(updated);
-                            }}
-                            placeholder="Optional"
-                          />
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            onClick={() => removeItem(item.id)}
-                            className="text-red-600 hover:text-red-800 text-sm font-medium"
-                          >
-                            Remove
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                              ),
+                            );
+                          }}
+                        >
+                          <option value="">Select Batch (Optional)</option>
+                          {(item.batchOptions || []).map((b) => (
+                            <option key={b.batch_no} value={b.batch_no}>
+                              {b.batch_no}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          className="input w-full bg-slate-50 dark:bg-slate-800/60"
+                          value={item.availableQty}
+                          readOnly
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          className="input w-full"
+                          value={item.qty}
+                          onChange={(e) => {
+                            const updated = items.map((i) =>
+                              i.id === item.id
+                                ? {
+                                    ...i,
+                                    qty: parseFloat(e.target.value) || 0,
+                                  }
+                                : i,
+                            );
+                            setItems(updated);
+                          }}
+                          min="0"
+                          step="1"
+                        />
+                      </td>
+                      <td>
+                        <select
+                          className="input w-full"
+                          value={item.uom}
+                          onChange={(e) => {
+                            const updated = items.map((i) =>
+                              i.id === item.id
+                                ? { ...i, uom: e.target.value }
+                                : i,
+                            );
+                            setItems(updated);
+                          }}
+                        >
+                          {uomsLoading ? (
+                            <option>Loading...</option>
+                          ) : (
+                            uoms.map((u) => (
+                              <option key={u.id} value={u.uom_code}>
+                                {u.uom_code}
+                              </option>
+                            ))
+                          )}
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          className="input w-full"
+                          value={item.remarks}
+                          onChange={(e) => {
+                            const updated = items.map((i) =>
+                              i.id === item.id
+                                ? { ...i, remarks: e.target.value }
+                                : i,
+                            );
+                            setItems(updated);
+                          }}
+                          placeholder="Optional"
+                        />
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.id)}
+                          className="text-rose-600 hover:text-rose-800 dark:text-rose-400 dark:hover:text-rose-300 text-sm font-medium"
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                  })}
+                </tbody>
+              </table>
             </div>
-
-            <div className="flex justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-700">
-              <button onClick={() => window.history.back()} className="btn-success">
-                Cancel
-              </button>
-              <button type="submit" className="btn-success">
-                {saving ? "Saving..." : "Save Transfer"}
-              </button>
-            </div>
-          </form>
+          </div>
         </div>
-      </div>
+
+        {/* Footer Actions */}
+        <div className="border-t border-slate-200 dark:border-slate-800 pt-5 flex flex-wrap justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="btn btn-primary inline-flex items-center gap-1.5"
+          >
+            <Save className="w-4 h-4" />
+            {saving ? "Saving..." : "Save Transfer"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

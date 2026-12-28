@@ -5,6 +5,15 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  RotateCcw,
+  Tag,
+  FileText,
+  Package,
+  Plus,
+  Save,
+} from "lucide-react";
 import { api } from "api/client";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
@@ -380,167 +389,201 @@ export default function ReturnToStoresForm() {
     { id: "QUALITY_ISSUE", icon: "⚠️", title: "Quality Issue" },
   ];
 
+  const statusBadgeClass =
+    formData.status === "DRAFT"
+      ? "badge bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+      : formData.status === "PENDING"
+        ? "badge bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+        : formData.status === "APPROVED"
+          ? "badge bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"
+          : "badge bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300";
+
   return (
     <div className="space-y-6">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div>
-              <h1 className="text-2xl font-bold dark:text-brand-300">
+      {/* Canonical Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
+              <RotateCcw className="w-6 h-6 text-brand-900 dark:text-brand-400" />
+              <span>
                 {isNew
                   ? "New Return to Stores Advice"
                   : "Edit Return to Stores Advice"}
-              </h1>
-              <p className="text-sm mt-1">
-                Record materials being returned to stores
+              </span>
+            </h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              Record materials being returned to stores
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className={statusBadgeClass}>{formData.status}</span>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {loading ? (
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-3 text-sm text-slate-500 dark:text-slate-400">
+            Loading...
+          </div>
+        ) : null}
+        {error ? (
+          <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-5 py-3 text-sm text-red-700 dark:text-red-300">
+            {error}
+          </div>
+        ) : null}
+
+        {/* Section 1: Return Reason */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+              <Tag className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Return Reason
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Select the primary reason materials are being returned
               </p>
             </div>
-            <button onClick={() => window.history.back()} className="btn-success">
-              Back to List
-            </button>
+          </div>
+
+          <div className="p-6">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              {returnReasons.map((reason) => (
+                <div
+                  key={reason.id}
+                  onClick={() =>
+                    setFormData({ ...formData, returnType: reason.id })
+                  }
+                  className={`cursor-pointer border rounded-xl p-4 text-center transition-all ${
+                    formData.returnType === reason.id
+                      ? "bg-brand-50/80 dark:bg-brand-950/50 border-brand-500 dark:border-brand-400 ring-2 ring-brand-200 dark:ring-brand-800/60 text-brand-900 dark:text-brand-200"
+                      : "bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                  }`}
+                >
+                  <div className="text-2xl mb-2">{reason.icon}</div>
+                  <div className="text-sm font-medium">{reason.title}</div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
-        <div className="card-body p-6">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {loading ? <div className="text-sm">Loading...</div> : null}
-            {error ? (
-              <div className="text-sm text-red-600 bg-red-50 p-3 rounded">
-                {error}
-              </div>
-            ) : null}
-
-            {/* Return Reason Selection */}
-            <div>
-              <h3 className="text-sm font-semibold text-slate-500 uppercase mb-3">
-                Return Reason
-              </h3>
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                {returnReasons.map((reason) => (
-                  <div
-                    key={reason.id}
-                    onClick={() =>
-                      setFormData({ ...formData, returnType: reason.id })
-                    }
-                    className={`cursor-pointer border rounded-lg p-4 text-center transition-all ${
-                      formData.returnType === reason.id
-                        ? "bg-blue-50 border-blue-500 ring-2 ring-blue-200"
-                        : "bg-white hover:bg-slate-50 border-slate-200"
-                    }`}
-                  >
-                    <div className="text-2xl mb-2">{reason.icon}</div>
-                    <div className="text-sm font-medium">{reason.title}</div>
-                  </div>
-                ))}
-              </div>
+        {/* Section 2: Return Details */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+              <FileText className="w-4 h-4" />
             </div>
-
-            {/* Return Details */}
             <div>
-              <h3 className="text-sm font-semibold text-slate-500 uppercase mb-3">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Return Details
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div>
-                  <label className="label">Return Number</label>
-                  <input
-                    type="text"
-                    className="input bg-white dark:bg-slate-900"
-                    value={formData.rtsNo}
-                    disabled
-                  />
-                </div>
-                <div>
-                  <label className="label">Return Date *</label>
-                  <AntDateTimeInput
-                    type="date"
-                    className="input"
-                    value={formData.rtsDate}
-                    onChange={(e) =>
-                      setFormData({ ...formData, rtsDate: e.target.value })
-                    }
-                    required
-                  
-                    disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
-                  />
-                </div>
-                <div>
-                  <label className="label">Status</label>
-                  <div className="mt-2">
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                        formData.status === "DRAFT"
-                          ? "bg-slate-100 text-slate-800"
-                          : formData.status === "PENDING"
-                            ? "bg-yellow-100 text-yellow-800"
-                            : formData.status === "APPROVED"
-                              ? "bg-green-100 text-green-800"
-                              : "bg-red-100 text-red-800"
-                      }`}
-                    >
-                      {formData.status}
-                    </span>
-                  </div>
-                </div>
-                <div>
-                  <label className="label">Department</label>
-                  <select
-                    className="input"
-                    value={formData.departmentId}
-                    onChange={(e) =>
-                      setFormData({ ...formData, departmentId: e.target.value })
-                    }
-                  >
-                    <option value="">-- Select Department --</option>
-                    {departments.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.dept_name || d.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="label">Warehouse</label>
-                  <select
-                    className="input"
-                    value={formData.warehouseId}
-                    onChange={(e) =>
-                      setFormData({ ...formData, warehouseId: e.target.value })
-                    }
-                  >
-                    <option value="">-- Select Warehouse --</option>
-                    {warehouses.map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {w.warehouse_name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Return number, date, department, warehouse, and issue reference
+              </p>
+            </div>
+          </div>
 
-                <div>
-                  <label className="label">Stock issued number</label>
-                  <select
-                    className="input"
-                    value={formData.issueId || ""}
-                    onChange={(e) => handleIssueSelect(e.target.value)}
-                  >
-                    <option value="">-- Select Issue --</option>
-                    {issues.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.issue_no} - {r.department_name || "-"}
-                      </option>
-                    ))}
-                  </select>
+          <div className="p-6 space-y-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div>
+                <label className="label">Return Number</label>
+                <input
+                  type="text"
+                  className="input w-full bg-slate-50 dark:bg-slate-800/60"
+                  value={formData.rtsNo}
+                  disabled
+                />
+              </div>
+              <div>
+                <label className="label">Return Date *</label>
+                <AntDateTimeInput
+                  type="date"
+                  className="input w-full"
+                  value={formData.rtsDate}
+                  onChange={(e) =>
+                    setFormData({ ...formData, rtsDate: e.target.value })
+                  }
+                  required
+                  disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
+                />
+              </div>
+              <div>
+                <label className="label">Status</label>
+                <div className="mt-2">
+                  <span className={statusBadgeClass}>{formData.status}</span>
                 </div>
+              </div>
+              <div>
+                <label className="label">Department</label>
+                <select
+                  className="input w-full"
+                  value={formData.departmentId}
+                  onChange={(e) =>
+                    setFormData({ ...formData, departmentId: e.target.value })
+                  }
+                >
+                  <option value="">-- Select Department --</option>
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.dept_name || d.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="label">Warehouse</label>
+                <select
+                  className="input w-full"
+                  value={formData.warehouseId}
+                  onChange={(e) =>
+                    setFormData({ ...formData, warehouseId: e.target.value })
+                  }
+                >
+                  <option value="">-- Select Warehouse --</option>
+                  {warehouses.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.warehouse_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="label">Stock issued number</label>
+                <select
+                  className="input w-full"
+                  value={formData.issueId || ""}
+                  onChange={(e) => handleIssueSelect(e.target.value)}
+                >
+                  <option value="">-- Select Issue --</option>
+                  {issues.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.issue_no} - {r.department_name || "-"}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
             {/* Issue Reference Block */}
             {selectedRequisition && (
-              <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-lg p-4">
+              <div className="bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/60 rounded-xl p-4">
                 <div className="flex justify-between items-start mb-3">
-                  <h3 className="text-blue-600 dark:text-blue-400 font-semibold flex items-center">
-                    📋 Issue Reference
+                  <h3 className="text-sky-700 dark:text-sky-300 text-sm font-semibold flex items-center gap-1.5">
+                    Issue Reference
                   </h3>
                   <button
                     type="button"
@@ -548,33 +591,41 @@ export default function ReturnToStoresForm() {
                       setSelectedRequisition(null);
                       setFormData({ ...formData, issueId: "" });
                     }}
-                    className="text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded hover:bg-slate-50"
+                    className="btn btn-sm btn-secondary"
                   >
                     Clear
                   </button>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                   <div>
-                    <div className="text-slate-500">Issue No</div>
-                    <div className="font-medium">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                      Issue No
+                    </div>
+                    <div className="font-medium text-slate-900 dark:text-slate-100">
                       {selectedRequisition.issue_no}
                     </div>
                   </div>
                   <div>
-                    <div className="text-slate-500">Department</div>
-                    <div className="font-medium">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                      Department
+                    </div>
+                    <div className="font-medium text-slate-900 dark:text-slate-100">
                       {selectedRequisition.department_name || "--"}
                     </div>
                   </div>
                   <div>
-                    <div className="text-slate-500">Issue Date</div>
-                    <div className="font-medium">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                      Issue Date
+                    </div>
+                    <div className="font-medium text-slate-900 dark:text-slate-100">
                       {selectedRequisition.issue_date}
                     </div>
                   </div>
                   <div>
-                    <div className="text-slate-500">Issue Type</div>
-                    <div className="font-medium">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                      Issue Type
+                    </div>
+                    <div className="font-medium text-slate-900 dark:text-slate-100">
                       {selectedRequisition.issue_type}
                     </div>
                   </div>
@@ -582,181 +633,10 @@ export default function ReturnToStoresForm() {
               </div>
             )}
 
-            {/* Items Table */}
             <div>
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-                  📦 Return Items
-                </h3>
-                <button
-                  type="button"
-                  onClick={addLine}
-                  className="btn-primary text-sm"
-                >
-                  ➕ Add Item
-                </button>
-              </div>
-
-              <div className="overflow-x-auto border rounded-lg">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 dark:bg-slate-800 text-slate-500 uppercase font-medium">
-                    <tr>
-                      <th className="px-4 py-3 w-10">#</th>
-                      <th className="px-4 py-3 w-64">Item</th>
-                      <th className="px-4 py-3 w-28 text-right">Qty Issued</th>
-                      <th className="px-4 py-3 w-28 text-right">Remaining</th>
-                      <th className="px-4 py-3 w-32">Return Qty</th>
-                      <th className="px-4 py-3 w-24">UOM</th>
-                      <th className="px-4 py-3 w-32">Condition</th>
-                      <th className="px-4 py-3 w-32">Batch/Serial</th>
-                      <th className="px-4 py-3 w-32">Location</th>
-                      <th className="px-4 py-3">Remarks</th>
-                      <th className="px-4 py-3 w-16"></th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200 dark:divide-slate-700 bg-white dark:bg-slate-900">
-                    {lines.map((row, index) => (
-                      <tr key={row.id}>
-                        <td className="px-4 py-2 text-center text-slate-500">
-                          {index + 1}
-                        </td>
-                        <td className="px-4 py-2">
-                          <select
-                            className="input text-sm py-1"
-                            value={row.item_id}
-                            onChange={(e) =>
-                              handleItemChange(row.id, e.target.value)
-                            }
-                          >
-                            <option value="">Select Item</option>
-                            {availableItems.map((item) => (
-                              <option key={item.id} value={item.id}>
-                                {item.item_code} - {item.item_name}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="px-4 py-2 text-right text-slate-700">
-                          {Number(row.qtyIssued || 0).toLocaleString()}
-                        </td>
-                        <td className="px-4 py-2 text-right text-slate-700">
-                          {Number(row.remainingQty || 0).toLocaleString()}
-                        </td>
-                        <td className="px-4 py-2">
-                          <input
-                            type="number"
-                            className="input text-sm py-1"
-                            value={row.qtyReturned}
-                            onChange={(e) =>
-                              updateLine(row.id, "qtyReturned", e.target.value)
-                            }
-                            min="0"
-                          />
-                        </td>
-                        <td className="px-4 py-2 text-slate-500">{row.uom}</td>
-                        <td className="px-4 py-2">
-                          <select
-                            className="input text-sm py-1"
-                            value={row.condition}
-                            onChange={(e) =>
-                              updateLine(row.id, "condition", e.target.value)
-                            }
-                          >
-                            <option value="GOOD">Good</option>
-                            <option value="DAMAGED">Damaged</option>
-                          </select>
-                        </td>
-                        <td className="px-4 py-2">
-                          <input
-                            type="text"
-                            className="input text-sm py-1"
-                            value={row.batchSerial}
-                            onChange={(e) =>
-                              updateLine(row.id, "batchSerial", e.target.value)
-                            }
-                            placeholder="Optional"
-                          />
-                        </td>
-                        <td className="px-4 py-2">
-                          <input
-                            type="text"
-                            className="input text-sm py-1"
-                            value={row.location}
-                            onChange={(e) =>
-                              updateLine(row.id, "location", e.target.value)
-                            }
-                            placeholder="Optional"
-                          />
-                        </td>
-                        <td className="px-4 py-2">
-                          <input
-                            type="text"
-                            className="input text-sm py-1"
-                            value={row.remarks}
-                            onChange={(e) =>
-                              updateLine(row.id, "remarks", e.target.value)
-                            }
-                            placeholder="Optional"
-                          />
-                        </td>
-                        <td className="px-4 py-2 text-center">
-                          <button
-                            type="button"
-                            onClick={() => removeLine(row.id)}
-                            className="text-red-500 hover:text-red-700"
-                          >
-                            ✕
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            {/* Summary Section */}
-            <div className="bg-slate-50 dark:bg-slate-800 rounded-lg p-6 mt-6">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-                <div>
-                  <div className="text-xs font-semibold text-slate-500 uppercase mb-1">
-                    Total Items
-                  </div>
-                  <div className="text-2xl font-bold text-slate-800 dark:text-white">
-                    {stats.totalItems}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-slate-500 uppercase mb-1">
-                    Total Quantity
-                  </div>
-                  <div className="text-2xl font-bold text-slate-800 dark:text-white">
-                    {stats.totalQty}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-slate-500 uppercase mb-1">
-                    Good Condition
-                  </div>
-                  <div className="text-2xl font-bold text-green-600">
-                    {stats.goodCondition}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-slate-500 uppercase mb-1">
-                    Damaged
-                  </div>
-                  <div className="text-2xl font-bold text-red-500">
-                    {stats.damagedQty}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-slate-200 dark:border-slate-700">
-              <label className="label mb-2">General Remarks</label>
+              <label className="label">General Remarks</label>
               <textarea
-                className="input h-24"
+                className="input w-full h-24"
                 value={formData.remarks}
                 onChange={(e) =>
                   setFormData({ ...formData, remarks: e.target.value })
@@ -764,30 +644,218 @@ export default function ReturnToStoresForm() {
                 placeholder="Enter any additional notes about this return..."
               ></textarea>
             </div>
-
-            <div className="flex justify-between items-center pt-4">
-              <button
-                type="button"
-                onClick={() => navigate("/inventory/return-to-stores")}
-                className="btn-secondary"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setFormData({ ...formData, status: "DRAFT" });
-                  handleSubmit({ preventDefault: () => {} });
-                }}
-                disabled={saving}
-                className="btn-success"
-              >
-                {saving ? "Saving..." : "Save"}
-              </button>
-            </div>
-          </form>
+          </div>
         </div>
-      </div>
+
+        {/* Section 3: Return Items */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+                <Package className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Return Items
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Specify returned quantities, condition, and storage location
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={addLine}
+              className="btn btn-sm btn-primary inline-flex items-center gap-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              Add Item
+            </button>
+          </div>
+
+          <div className="p-6 space-y-6">
+            <div className="overflow-x-auto">
+              <table className="table w-full">
+                <thead>
+                  <tr>
+                    <th className="w-10">#</th>
+                    <th className="w-64 min-w-[220px]">Item</th>
+                    <th className="w-28 text-right">Qty Issued</th>
+                    <th className="w-28 text-right">Remaining</th>
+                    <th className="w-32">Return Qty</th>
+                    <th className="w-24">UOM</th>
+                    <th className="w-32">Condition</th>
+                    <th className="w-32">Batch/Serial</th>
+                    <th className="w-32">Location</th>
+                    <th>Remarks</th>
+                    <th className="w-16"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((row, index) => (
+                    <tr key={row.id}>
+                      <td className="text-center text-slate-500 dark:text-slate-400">
+                        {index + 1}
+                      </td>
+                      <td>
+                        <select
+                          className="input w-full text-sm py-1"
+                          value={row.item_id}
+                          onChange={(e) =>
+                            handleItemChange(row.id, e.target.value)
+                          }
+                        >
+                          <option value="">Select Item</option>
+                          {availableItems.map((item) => (
+                            <option key={item.id} value={item.id}>
+                              {item.item_code} - {item.item_name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="text-right text-slate-700 dark:text-slate-200">
+                        {Number(row.qtyIssued || 0).toLocaleString()}
+                      </td>
+                      <td className="text-right text-slate-700 dark:text-slate-200">
+                        {Number(row.remainingQty || 0).toLocaleString()}
+                      </td>
+                      <td>
+                        <input
+                          type="number"
+                          className="input w-full text-sm py-1"
+                          value={row.qtyReturned}
+                          onChange={(e) =>
+                            updateLine(row.id, "qtyReturned", e.target.value)
+                          }
+                          min="0"
+                        />
+                      </td>
+                      <td className="text-slate-500 dark:text-slate-400">
+                        {row.uom}
+                      </td>
+                      <td>
+                        <select
+                          className="input w-full text-sm py-1"
+                          value={row.condition}
+                          onChange={(e) =>
+                            updateLine(row.id, "condition", e.target.value)
+                          }
+                        >
+                          <option value="GOOD">Good</option>
+                          <option value="DAMAGED">Damaged</option>
+                        </select>
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          className="input w-full text-sm py-1"
+                          value={row.batchSerial}
+                          onChange={(e) =>
+                            updateLine(row.id, "batchSerial", e.target.value)
+                          }
+                          placeholder="Optional"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          className="input w-full text-sm py-1"
+                          value={row.location}
+                          onChange={(e) =>
+                            updateLine(row.id, "location", e.target.value)
+                          }
+                          placeholder="Optional"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          className="input w-full text-sm py-1"
+                          value={row.remarks}
+                          onChange={(e) =>
+                            updateLine(row.id, "remarks", e.target.value)
+                          }
+                          placeholder="Optional"
+                        />
+                      </td>
+                      <td className="text-center">
+                        <button
+                          type="button"
+                          onClick={() => removeLine(row.id)}
+                          className="text-rose-600 hover:text-rose-800 dark:text-rose-400 dark:hover:text-rose-300 text-sm font-medium"
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Summary Strip */}
+            <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 rounded-xl p-5">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+                <div>
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">
+                    Total Items
+                  </div>
+                  <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+                    {stats.totalItems}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">
+                    Total Quantity
+                  </div>
+                  <div className="text-2xl font-bold text-slate-900 dark:text-slate-100">
+                    {stats.totalQty}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">
+                    Good Condition
+                  </div>
+                  <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                    {stats.goodCondition}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase mb-1">
+                    Damaged
+                  </div>
+                  <div className="text-2xl font-bold text-rose-600 dark:text-rose-400">
+                    {stats.damagedQty}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer Actions */}
+        <div className="border-t border-slate-200 dark:border-slate-800 pt-5 flex flex-wrap justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => navigate("/inventory/return-to-stores")}
+            className="btn btn-secondary"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setFormData({ ...formData, status: "DRAFT" });
+              handleSubmit({ preventDefault: () => {} });
+            }}
+            disabled={saving}
+            className="btn btn-primary inline-flex items-center gap-1.5"
+          >
+            <Save className="w-4 h-4" />
+            {saving ? "Saving..." : "Save"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

@@ -4,15 +4,25 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { api } from "api/client";
-import { Eye, EyeOff, Building2, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  Building2,
+  X,
+  UserCog,
+  Save,
+  AlertCircle,
+  RefreshCw,
+} from "lucide-react";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import PhoneInput from "@/components/PhoneInput.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 /**
- *  component
+ * UserForm component
  *
  * @returns {JSX.Element} The rendered component
  */
@@ -263,254 +273,291 @@ export default function UserForm() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <button onClick={() => window.history.back()} className="text-sm text-brand hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-300 mb-2 inline-block"
-        >
-          ← Back to Users
-        </button>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-          {isEdit ? "Edit User" : "New User"}
-        </h1>
-        <p className="text-sm mt-1">Create and manage system users</p>
+      {/* Page Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate("/administration/users")}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={16} /> Back
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+              <UserCog
+                size={24}
+                className="text-brand-900 dark:text-brand-400"
+              />
+              {isEdit ? "Edit User" : "New User"}
+            </h1>
+            <p className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+              Create and manage system users, access roles, and branch
+              assignments.
+            </p>
+          </div>
+        </div>
       </div>
 
-      <form onSubmit={submit}>
-        <div className="card">
-          <div className="card-body space-y-4">
-            {error && <div className="alert alert-error mb-4">{error}</div>}
+      {/* Main Form Card */}
+      <div className="card">
+        <div className="card-body space-y-6">
+          {loading && isEdit && (
+            <div className="flex items-center justify-center gap-2 py-6 text-sm text-slate-500">
+              <RefreshCw size={16} className="animate-spin text-brand-700" />
+              Loading user details...
+            </div>
+          )}
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {/* Company */}
-              <div>
-                <label className="label">Company *</label>
-                <select
-                  className="input w-60"
-                  value={form.companyId}
-                  onChange={(e) => {
-                    update("companyId", e.target.value);
-                    update("branchIds", []); // Reset branches
-                    update("roleId", ""); // Reset role
-                  }}
-                  required
-                >
-                  <option value="">-- Select Company --</option>
-                  {companies.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.code})
-                    </option>
-                  ))}
-                </select>
+          {error && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 dark:border-rose-900/60 dark:bg-rose-950/30 px-4 py-3 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
+              <AlertCircle size={16} className="shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <form onSubmit={submit} className="space-y-6">
+            {/* Section 1: User Information */}
+            <div className="space-y-4">
+              <div className="pb-2 border-b border-slate-200 dark:border-slate-800">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  User Information
+                </h2>
               </div>
 
-              {/* Username */}
-              <div>
-                <label className="label">Username *</label>
-                <input
-                  className="input"
-                  value={form.username}
-                  onChange={(e) => update("username", e.target.value)}
-                  required
-                />
-              </div>
-
-              {/* Email */}
-              <div>
-                <label className="label">Email *</label>
-                <input
-                  className="input w-60"
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => update("email", e.target.value)}
-                  required
-                />
-              </div>
-
-              {/* Telephone */}
-              <div>
-                <label className="label ">Telephone</label>
-                <PhoneInput
-                  className="w-60"
-                  value={form.telephone}
-                  onChange={(v) => update("telephone", v)}
-                  placeholder="234567890"
-                />
-              </div>
-
-              {/* Full Name */}
-              <div>
-                <label className="label">Full Name *</label>
-                <input
-                  className="input"
-                  value={form.fullName}
-                  onChange={(e) => update("fullName", e.target.value)}
-                  required
-                />
-              </div>
-
-              {/* Role */}
-              <div>
-                <label className="label">Role</label>
-                <select
-                  className="input w-60"
-                  value={form.roleId}
-                  onChange={(e) => update("roleId", e.target.value)}
-                  disabled={!form.companyId}
-                >
-                  <option value="">-- Select Role --</option>
-                  {filteredRoles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* User Type */}
-              <div>
-                <label className="label">User Type</label>
-                <select
-                  className="input w-60"
-                  value={form.userType}
-                  onChange={(e) => update("userType", e.target.value)}
-                >
-                  <option value="Internal">Internal</option>
-                  <option value="External">External</option>
-                  <option value="Vendor">Vendor</option>
-                  <option value="Customer">Customer</option>
-                  <option value="Contractor">Contractor</option>
-                </select>
-              </div>
-
-              {/* Profile Picture */}
-              <div>
-                <label className="label">Profile Picture</label>
-                <div className="flex items-center gap-3">
-                  {form.profilePicture && (
-                    <div className="w-10 h-10 rounded-full overflow-hidden border border-slate-200 flex-shrink-0">
-                      <img
-                        src={form.profilePicture}
-                        alt="Profile"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <input
-                      type="file"
-                      className="file:mr-2 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 text-xs text-slate-500 w-full"
-                      onChange={handleFileChange}
-                      accept="image/*"
-                      disabled={uploading}
-                    />
-                    {uploading && (
-                      <span className="text-xs text-brand">Uploading...</span>
-                    )}
-                  </div>
-                </div>
-                <input type="hidden" value={form.profilePicture} />
-              </div>
-
-              {/* Is Employee & Active Status */}
-              <div>
-                <label className="label">Status</label>
-                <div className="flex flex-col gap-3 pt-1">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={form.isEmployee}
-                      onChange={(e) => update("isEmployee", e.target.checked)}
-                      className="w-4 h-4 text-brand rounded focus:ring-brand"
-                    />
-                    <span className="text-sm font-medium">Is Employee</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={form.isActive}
-                      onChange={(e) => update("isActive", e.target.checked)}
-                      className="w-4 h-4 text-brand rounded focus:ring-brand"
-                    />
-                    <span className="text-sm font-medium">Active Status</span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Valid From */}
-              <div>
-                <label className="label">Valid From</label>
-                <AntDateTimeInput
-                  type="date"
-                  className="input w-60"
-                  value={form.validFrom}
-                  onChange={(e) => update("validFrom", e.target.value)}
-                  disabled={isEdit && !hasExceptional("DOCUMENT.EDIT_DATE")}
-                />
-              </div>
-
-              {/* Valid To */}
-              <div>
-                <label className="label">Valid To</label>
-                <AntDateTimeInput
-                  type="date"
-                  className="input w-60"
-                  value={form.validTo}
-                  onChange={(e) => update("validTo", e.target.value)}
-                  disabled={isEdit && !hasExceptional("DOCUMENT.EDIT_DATE")}
-                />
-              </div>
-
-              {/* Password */}
-              <div>
-                <label className="label">
-                  {isEdit
-                    ? "New Password (leave blank to keep current)"
-                    : "Password *"}
-                </label>
-                <div className="relative">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Full Name */}
+                <div>
+                  <label className="label">Full Name *</label>
                   <input
-                    className="input pr-8 w-60"
-                    type={showPassword ? "text" : "password"}
-                    value={form.password}
-                    onChange={(e) => update("password", e.target.value)}
-                    required={!isEdit}
-                    placeholder={
-                      !isEdit ? "Enter password..." : "Enter new password..."
-                    }
+                    className="input w-full"
+                    value={form.fullName}
+                    onChange={(e) => update("fullName", e.target.value)}
+                    placeholder="Enter full name"
+                    required
                   />
+                </div>
+
+                {/* Username */}
+                <div>
+                  <label className="label">Username *</label>
+                  <input
+                    className="input w-full"
+                    value={form.username}
+                    onChange={(e) => update("username", e.target.value)}
+                    placeholder="Enter username"
+                    required
+                  />
+                </div>
+
+                {/* Email */}
+                <div>
+                  <label className="label">Email *</label>
+                  <input
+                    className="input w-full"
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => update("email", e.target.value)}
+                    placeholder="user@company.com"
+                    required
+                  />
+                </div>
+
+                {/* Telephone */}
+                <div>
+                  <label className="label">Telephone</label>
+                  <PhoneInput
+                    className="w-full"
+                    value={form.telephone}
+                    onChange={(v) => update("telephone", v)}
+                    placeholder="234567890"
+                  />
+                </div>
+
+                {/* User Type */}
+                <div>
+                  <label className="label">User Type</label>
+                  <select
+                    className="input w-full"
+                    value={form.userType}
+                    onChange={(e) => update("userType", e.target.value)}
+                  >
+                    <option value="Internal">Internal</option>
+                    <option value="External">External</option>
+                    <option value="Vendor">Vendor</option>
+                    <option value="Customer">Customer</option>
+                    <option value="Contractor">Contractor</option>
+                  </select>
+                </div>
+
+                {/* Profile Picture */}
+                <div>
+                  <label className="label">Profile Picture</label>
+                  <div className="flex items-center gap-3 min-h-[40px]">
+                    {form.profilePicture && (
+                      <div className="w-10 h-10 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700 flex-shrink-0">
+                        <img
+                          src={form.profilePicture}
+                          alt="Profile"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <input
+                        type="file"
+                        className="file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 text-xs text-slate-500 w-full"
+                        onChange={handleFileChange}
+                        accept="image/*"
+                        disabled={uploading}
+                      />
+                      {uploading && (
+                        <span className="text-xs text-brand">Uploading...</span>
+                      )}
+                    </div>
+                  </div>
+                  <input type="hidden" value={form.profilePicture} />
+                </div>
+              </div>
+            </div>
+
+            {/* Section 2: Organization & Access */}
+            <div className="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div className="pb-2 border-b border-slate-200 dark:border-slate-800">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Organization & Access
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Company */}
+                <div>
+                  <label className="label">Company *</label>
+                  <select
+                    className="input w-full"
+                    value={form.companyId}
+                    onChange={(e) => {
+                      update("companyId", e.target.value);
+                      update("branchIds", []); // Reset branches
+                      update("roleId", ""); // Reset role
+                    }}
+                    required
+                  >
+                    <option value="">-- Select Company --</option>
+                    {companies.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.code})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Role */}
+                <div>
+                  <label className="label">Role</label>
+                  <select
+                    className="input w-full"
+                    value={form.roleId}
+                    onChange={(e) => update("roleId", e.target.value)}
+                    disabled={!form.companyId}
+                  >
+                    <option value="">-- Select Role --</option>
+                    {filteredRoles.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Branches - Modal Trigger */}
+                <div>
+                  <label className="label">Branches *</label>
                   <button
                     type="button"
-                    className="absolute inset-y-0 right-2 flex items-center text-slate-500"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={
-                      showPassword ? "Hide password" : "Show password"
-                    }
+                    onClick={() => setIsBranchModalOpen(true)}
+                    className="input w-full text-left flex justify-between items-center hover:border-brand transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={!form.companyId}
                   >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                    <span className="text-sm truncate">
+                      {form.branchIds.length > 0
+                        ? `${form.branchIds.length} branch(es) selected`
+                        : form.companyId
+                          ? "Click to select branches..."
+                          : "Select a company first"}
+                    </span>
+                    <Building2 className="w-4 h-4 text-slate-400 flex-shrink-0" />
                   </button>
                 </div>
-                <p className="text-xs text-slate-500 mt-1">
-                  Min 8 chars, 1 uppercase, 1 number, 1 special character.
-                </p>
+              </div>
+            </div>
+
+            {/* Section 3: Security & Validity */}
+            <div className="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <div className="pb-2 border-b border-slate-200 dark:border-slate-800">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Security & Validity
+                </h2>
               </div>
 
-              {/* Branches - Modal Trigger */}
-              <div>
-                <label className="label">Branches *</label>
-                <button
-                  type="button"
-                  onClick={() => setIsBranchModalOpen(true)}
-                  className="w-60 text-left px-4 py-2.5 border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex justify-between items-center hover:border-brand transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  disabled={!form.companyId}
-                >
-                  <span className="text-sm">
-                    {form.branchIds.length > 0
-                      ? `${form.branchIds.length} branch(es) selected`
-                      : form.companyId
-                        ? "Click to select branches..."
-                        : "Select a company first"}
-                  </span>
-                  <Building2 className="w-4 h-4 text-slate-400 flex-shrink-0" />
-                </button>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {/* Password */}
+                <div>
+                  <label className="label">
+                    {isEdit
+                      ? "New Password (leave blank to keep)"
+                      : "Password *"}
+                  </label>
+                  <div className="relative">
+                    <input
+                      className="input w-full pr-10"
+                      type={showPassword ? "text" : "password"}
+                      value={form.password}
+                      onChange={(e) => update("password", e.target.value)}
+                      required={!isEdit}
+                      placeholder={
+                        !isEdit ? "Enter password..." : "Enter new password..."
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={
+                        showPassword ? "Hide password" : "Show password"
+                      }
+                    >
+                      {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    </button>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Min 8 chars, 1 uppercase, 1 number, 1 special character.
+                  </p>
+                </div>
+
+                {/* Valid From */}
+                <div>
+                  <label className="label">Valid From</label>
+                  <AntDateTimeInput
+                    type="date"
+                    className="input w-full"
+                    value={form.validFrom}
+                    onChange={(e) => update("validFrom", e.target.value)}
+                    disabled={isEdit && !hasExceptional("DOCUMENT.EDIT_DATE")}
+                  />
+                </div>
+
+                {/* Valid To */}
+                <div>
+                  <label className="label">Valid To</label>
+                  <AntDateTimeInput
+                    type="date"
+                    className="input w-full"
+                    value={form.validTo}
+                    onChange={(e) => update("validTo", e.target.value)}
+                    disabled={isEdit && !hasExceptional("DOCUMENT.EDIT_DATE")}
+                  />
+                </div>
               </div>
             </div>
 
@@ -716,17 +763,58 @@ export default function UserForm() {
               </div>
             )}
 
-            <div className="flex justify-end gap-3 mt-6">
-              <button onClick={() => window.history.back()} className="btn-success">
-                Cancel
-              </button>
-              <button className="btn-success" type="submit" disabled={loading}>
-                {loading ? "Saving..." : isEdit ? "Update User" : "Create User"}
-              </button>
+            {/* Section 4: Status & Actions */}
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-6">
+                <label className="inline-flex items-center gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.isEmployee}
+                    onChange={(e) => update("isEmployee", e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-300 text-brand-900 focus:ring-brand-900"
+                  />
+                  <span className="text-sm font-medium text-slate-800 dark:text-slate-200">
+                    Is Employee
+                  </span>
+                </label>
+                <label className="inline-flex items-center gap-2.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.isActive}
+                    onChange={(e) => update("isActive", e.target.checked)}
+                    className="w-4 h-4 rounded border-slate-300 text-brand-900 focus:ring-brand-900"
+                  />
+                  <span className="text-sm font-medium text-slate-800 dark:text-slate-200">
+                    Active Status
+                  </span>
+                </label>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate("/administration/users")}
+                  className="btn btn-secondary"
+                >
+                  Cancel
+                </button>
+                <button
+                  className="btn btn-primary inline-flex items-center gap-1.5"
+                  type="submit"
+                  disabled={loading}
+                >
+                  <Save size={15} />
+                  {loading
+                    ? "Saving..."
+                    : isEdit
+                      ? "Update User"
+                      : "Create User"}
+                </button>
+              </div>
             </div>
-          </div>
+          </form>
         </div>
-      </form>
+      </div>
     </div>
   );
 }

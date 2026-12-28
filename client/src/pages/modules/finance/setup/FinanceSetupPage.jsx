@@ -84,49 +84,57 @@ export default function FinanceSetupPage() {
 
   /**
    * Generates dynamic Excel template with ExcelJS.
-   * Includes LookupData sheet and Dropdown validation for GroupLevel1 (Asset, Liability, Equity, Income, Expense).
+   * Pre-fills Nature / Class, Group Name, and Sub-Group Name directly from database
+   * (`fin_account_groups`) with zero hardcoded group/sub-group definitions.
    */
   const handleTemplateDownload = async () => {
     try {
-      toast.info("Generating Excel template with lookups...");
+      toast.info("Generating Excel template from Chart of Accounts database...");
       let groups = [];
+      let accounts = [];
       let currencies = [];
+      let baseCurrency = "GHS";
 
       try {
-        const [grpRes, curRes] = await Promise.all([
-          api.get("/finance/account-groups").catch(() => ({ data: { items: [] } })),
+        const [grpRes, accRes, curRes] = await Promise.all([
+          api.get("/finance/account-groups", { params: { active: "1" } }).catch(() => ({ data: { items: [] } })),
+          api.get("/finance/accounts", { params: { active: "1" } }).catch(() => ({ data: { items: [] } })),
           api.get("/finance/currencies").catch(() => ({ data: { items: [] } })),
         ]);
-        groups = (Array.isArray(grpRes?.data?.items) ? grpRes.data.items : [])
-          .map((g) => String(g.name || "").trim())
-          .filter(Boolean);
-        currencies = (Array.isArray(curRes?.data?.items) ? curRes.data.items : [])
+        groups = Array.isArray(grpRes?.data?.items) ? grpRes.data.items : [];
+        accounts = Array.isArray(accRes?.data?.items) ? accRes.data.items : [];
+        const curItems = Array.isArray(curRes?.data?.items) ? curRes.data.items : [];
+        const baseObj = curItems.find((c) => Number(c.is_base) === 1 || c.is_base === true);
+        if (baseObj?.code) baseCurrency = String(baseObj.code).trim();
+        currencies = curItems
           .map((c) => String(c.code || "").trim())
           .filter(Boolean);
       } catch {
-        // Fallbacks
+        // Ignore network fallback
       }
 
       if (!currencies.length) {
-        currencies = ["GHS", "USD", "EUR", "GBP", "NGN", "KES", "CAD", "CNY"];
-      }
-      if (!groups.length) {
-        groups = [
-          "Current Assets",
-          "Cash and Cash Equivalents",
-          "Bank Accounts",
-          "Accounts Receivable",
-          "Fixed Assets",
-          "Current Liabilities",
-          "Accounts Payable",
-          "Owner's Equity",
-          "Operating Revenue",
-          "Operating Expenses",
-          "Administrative Expenses",
-        ];
+        currencies = [baseCurrency];
       }
 
-      const classes = ["Asset", "Liability", "Equity", "Income", "Expense"];
+      const formatNature = (nat) => {
+        const n = String(nat || "").trim().toUpperCase();
+        if (!n) return "";
+        return n.charAt(0) + n.slice(1).toLowerCase();
+      };
+
+      const natureOrder = { ASSET: 1, LIABILITY: 2, EQUITY: 3, INCOME: 4, EXPENSE: 5 };
+      const groupById = new Map(groups.map((g) => [Number(g.id), g]));
+
+      // Derive Nature / Class list dynamically from DB (fallback to standard 5 if empty)
+      const dbNatures = Array.from(
+        new Set(
+          groups
+            .map((g) => String(g.nature || "").trim().toUpperCase())
+            .filter(Boolean),
+        ),
+      ).sort((a, b) => (natureOrder[a] || 99) - (natureOrder[b] || 99));
+      const classes = (dbNatures.length ? dbNatures : ["ASSET", "LIABILITY", "EQUITY", "INCOME", "EXPENSE"]).map(formatNature);
       const postableOpts = ["Yes", "No"];
       const balanceTypes = ["DEBIT", "CREDIT"];
 
@@ -135,43 +143,18 @@ export default function FinanceSetupPage() {
       workbook.lastModifiedBy = "ERP Finance System";
       workbook.created = new Date();
 
-      // 1. Lookup sheet for data validations
-      const lookupSheet = workbook.addWorksheet("LookupData");
-      lookupSheet.getCell("A1").value = "ACCOUNT_CLASS";
-      lookupSheet.getCell("B1").value = "CURRENCY";
-      lookupSheet.getCell("C1").value = "ACCOUNT_GROUPS";
-      lookupSheet.getCell("D1").value = "IS_POSTABLE";
-      lookupSheet.getCell("E1").value = "BALANCE_TYPE";
-
-      classes.forEach((c, idx) => {
-        lookupSheet.getCell(`A${idx + 2}`).value = c;
-      });
-      currencies.forEach((cur, idx) => {
-        lookupSheet.getCell(`B${idx + 2}`).value = cur;
-      });
-      groups.forEach((g, idx) => {
-        lookupSheet.getCell(`C${idx + 2}`).value = g;
-      });
-      postableOpts.forEach((p, idx) => {
-        lookupSheet.getCell(`D${idx + 2}`).value = p;
-      });
-      balanceTypes.forEach((b, idx) => {
-        lookupSheet.getCell(`E${idx + 2}`).value = b;
-      });
-
-      lookupSheet.state = "hidden";
-
-      // 2. Accounts Sheet (Primary)
+      // Single Accounts Sheet
       const acctSheet = workbook.addWorksheet("Accounts");
       acctSheet.columns = [
-        { header: "GroupLevel1*", key: "GroupLevel1", width: 22 },
-        { header: "AccountGroupName*", key: "AccountGroupName", width: 28 },
-        { header: "AccountNumber", key: "AccountNumber", width: 18 },
-        { header: "AccountName*", key: "AccountName", width: 32 },
-        { header: "Currency*", key: "Currency", width: 16 },
-        { header: "IsPostable*", key: "IsPostable", width: 15 },
-        { header: "BalanceType", key: "BalanceType", width: 16 },
-        { header: "Description", key: "Description", width: 35 },
+        { header: "Nature / Class*", key: "NatureClass", width: 20 },
+        { header: "Group Name*", key: "GroupName", width: 28 },
+        { header: "Sub-Group Name*", key: "SubGroupName", width: 32 },
+        { header: "Account Name*", key: "AccountName", width: 34 },
+        { header: "Account Code", key: "AccountCode", width: 16 },
+        { header: "Currency*", key: "Currency", width: 14 },
+        { header: "Postable*", key: "Postable", width: 14 },
+        { header: "Balance Type", key: "BalanceType", width: 15 },
+        { header: "Description", key: "Description", width: 32 },
       ];
 
       // Style header
@@ -180,187 +163,145 @@ export default function FinanceSetupPage() {
       acctHeader.fill = {
         type: "pattern",
         pattern: "solid",
-        fgColor: { argb: "FF0F766E" }, // Teal / brand
+        fgColor: { argb: "FF0F766E" },
       };
       acctHeader.alignment = { vertical: "middle", horizontal: "center" };
       acctHeader.height = 26;
 
-      // Sample rows
-      const sampleAccounts = [
-        {
-          GroupLevel1: "Asset",
-          AccountGroupName: groups[1] || "Cash and Cash Equivalents",
-          AccountNumber: "1001",
-          AccountName: "Main Petty Cash",
-          Currency: currencies[0] || "GHS",
-          IsPostable: "Yes",
-          BalanceType: "DEBIT",
-          Description: "Petty cash float on hand",
-        },
-        {
-          GroupLevel1: "Asset",
-          AccountGroupName: groups[2] || "Bank Accounts",
-          AccountNumber: "1002",
-          AccountName: "Operating Bank Account",
-          Currency: currencies[0] || "GHS",
-          IsPostable: "Yes",
-          BalanceType: "DEBIT",
-          Description: "Commercial operational checking account",
-        },
-        {
-          GroupLevel1: "Asset",
-          AccountGroupName: groups[3] || "Accounts Receivable",
-          AccountNumber: "1003",
-          AccountName: "Trade Debtors Control",
-          Currency: currencies[0] || "GHS",
-          IsPostable: "Yes",
-          BalanceType: "DEBIT",
-          Description: "Customer receivables control account",
-        },
-        {
-          GroupLevel1: "Liability",
-          AccountGroupName: groups[6] || "Accounts Payable",
-          AccountNumber: "2001",
-          AccountName: "Trade Creditors Control",
-          Currency: currencies[0] || "GHS",
-          IsPostable: "Yes",
-          BalanceType: "CREDIT",
-          Description: "Supplier payables control account",
-        },
-        {
-          GroupLevel1: "Equity",
-          AccountGroupName: groups[7] || "Owner's Equity",
-          AccountNumber: "3001",
-          AccountName: "Retained Earnings",
-          Currency: currencies[0] || "GHS",
-          IsPostable: "Yes",
-          BalanceType: "CREDIT",
-          Description: "Accumulated profit and loss reserve",
-        },
-        {
-          GroupLevel1: "Income",
-          AccountGroupName: groups[8] || "Operating Revenue",
-          AccountNumber: "4001",
-          AccountName: "Sales Revenue",
-          Currency: currencies[0] || "GHS",
-          IsPostable: "Yes",
-          BalanceType: "CREDIT",
-          Description: "Main operational sales revenue",
-        },
-        {
-          GroupLevel1: "Expense",
-          AccountGroupName: groups[9] || "Operating Expenses",
-          AccountNumber: "5001",
-          AccountName: "Office Rent Expense",
-          Currency: currencies[0] || "GHS",
-          IsPostable: "Yes",
-          BalanceType: "DEBIT",
-          Description: "Monthly office building lease",
-        },
-      ];
-
-      sampleAccounts.forEach((s) => {
-        const r = acctSheet.addRow(s);
-        r.height = 20;
-      });
-
-      // 3. AccountGroups Sheet
-      const grpSheet = workbook.addWorksheet("AccountGroups");
-      grpSheet.columns = [
-        { header: "GroupLevel1*", key: "GroupLevel1", width: 22 },
-        { header: "GroupName*", key: "GroupName", width: 28 },
-        { header: "GroupCode", key: "GroupCode", width: 18 },
-        { header: "ParentGroup", key: "ParentGroup", width: 26 },
-        { header: "Description", key: "Description", width: 35 },
-      ];
-
-      const grpHeader = grpSheet.getRow(1);
-      grpHeader.font = { name: "Calibri", bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
-      grpHeader.fill = {
-        type: "pattern",
-        pattern: "solid",
-        fgColor: { argb: "FF0F766E" },
+      // Filter core GL accounts from DB (exclude individual customer/supplier sub-ledger accounts)
+      const isCoreGlAccount = (acc) => {
+        const sgName = String(acc.sub_group_name || "").trim().toUpperCase();
+        if (sgName === "DEBTORS" || sgName === "CREDITORS") return false;
+        return /^[0-9]{4}$/.test(String(acc.code || "").trim());
       };
-      grpHeader.alignment = { vertical: "middle", horizontal: "center" };
-      grpHeader.height = 26;
 
-      const sampleGroups = [
-        { GroupLevel1: "Asset", GroupName: "Current Assets", GroupCode: "AST_CURR", ParentGroup: "", Description: "Short-term operating assets" },
-        { GroupLevel1: "Asset", GroupName: "Cash and Bank", GroupCode: "AST_CASH", ParentGroup: "Current Assets", Description: "Cash and bank accounts" },
-        { GroupLevel1: "Liability", GroupName: "Current Liabilities", GroupCode: "LIA_CURR", ParentGroup: "", Description: "Short-term debts & payables" },
-        { GroupLevel1: "Equity", GroupName: "Capital & Reserves", GroupCode: "EQU_CAP", ParentGroup: "", Description: "Owner capital and reserves" },
-        { GroupLevel1: "Income", GroupName: "Operating Revenue", GroupCode: "INC_OPS", ParentGroup: "", Description: "Commercial sales & fees" },
-        { GroupLevel1: "Expense", GroupName: "Operating Expenses", GroupCode: "EXP_OPS", ParentGroup: "", Description: "Day-to-day operating overhead" },
-      ];
-      sampleGroups.forEach((sg) => {
-        const r = grpSheet.addRow(sg);
+      const coreAccountsBySubGroup = new Map();
+      accounts.filter(isCoreGlAccount).forEach((acc) => {
+        const key = Number(acc.sub_group_id || 0);
+        if (!coreAccountsBySubGroup.has(key)) coreAccountsBySubGroup.set(key, []);
+        coreAccountsBySubGroup.get(key).push(acc);
+      });
+
+      // Build template rows dynamically from DB fin_account_groups & fin_accounts
+      const activeSubGroups = groups
+        .filter((g) => g.group_type === "SUB_GROUP")
+        .sort((a, b) => {
+          const na = natureOrder[String(a.nature || "").toUpperCase()] || 99;
+          const nb = natureOrder[String(b.nature || "").toUpperCase()] || 99;
+          if (na !== nb) return na - nb;
+          const pa = groupById.get(Number(a.parent_id));
+          const pb = groupById.get(Number(b.parent_id));
+          const pCmp = String(pa?.code || "").localeCompare(String(pb?.code || ""));
+          if (pCmp !== 0) return pCmp;
+          return String(a.code || "").localeCompare(String(b.code || ""));
+        });
+
+      const templateRows = [];
+      activeSubGroups.forEach((sg) => {
+        const parentGrp = groupById.get(Number(sg.parent_id));
+        const nat = String(sg.nature || parentGrp?.nature || "").toUpperCase();
+        const sgAccounts = (coreAccountsBySubGroup.get(Number(sg.id)) || []).sort((a, b) =>
+          String(a.code || "").localeCompare(String(b.code || "")),
+        );
+
+        if (sgAccounts.length > 0) {
+          sgAccounts.forEach((acc) => {
+            templateRows.push({
+              NatureClass: formatNature(nat),
+              GroupName: parentGrp?.name || sg.parent_name || acc.group_name || "",
+              SubGroupName: sg.name || "",
+              AccountName: acc.name || "",
+              AccountCode: acc.code || "",
+              Currency: acc.currency_code || baseCurrency,
+              Postable: Number(acc.is_postable) === 0 ? "No" : "Yes",
+              BalanceType: acc.balance_type || (nat === "ASSET" || nat === "EXPENSE" ? "DEBIT" : "CREDIT"),
+              Description: "",
+            });
+          });
+        } else {
+          // Include a ready-to-fill row for sub-groups without core GL accounts
+          templateRows.push({
+            NatureClass: formatNature(nat),
+            GroupName: parentGrp?.name || sg.parent_name || "",
+            SubGroupName: sg.name || "",
+            AccountName: "",
+            AccountCode: "",
+            Currency: baseCurrency,
+            Postable: "Yes",
+            BalanceType: nat === "ASSET" || nat === "EXPENSE" ? "DEBIT" : "CREDIT",
+            Description: "",
+          });
+        }
+      });
+
+      // If no sub-groups exist yet, fall back to Main Groups from DB
+      if (!templateRows.length) {
+        groups
+          .filter((g) => g.group_type === "GROUP")
+          .forEach((g) => {
+            const nat = String(g.nature || "").toUpperCase();
+            templateRows.push({
+              NatureClass: formatNature(nat),
+              GroupName: g.name || "",
+              SubGroupName: "",
+              AccountName: "",
+              AccountCode: "",
+              Currency: baseCurrency,
+              Postable: "Yes",
+              BalanceType: nat === "ASSET" || nat === "EXPENSE" ? "DEBIT" : "CREDIT",
+              Description: "",
+            });
+          });
+      }
+
+      templateRows.forEach((rowObj) => {
+        const r = acctSheet.addRow(rowObj);
         r.height = 20;
       });
 
-      // Data validation for Accounts sheet (GroupLevel1 Dropdown)
-      const maxCurRow = Math.max(currencies.length + 1, 2);
-      const maxGrpRow = Math.max(groups.length + 1, 2);
-
-      for (let r = 2; r <= 1000; r++) {
-        // GroupLevel1 dropdown: Asset, Liability, Equity, Income, Expense
+      // Inline data validations (no LookupData sheet required)
+      const currencyListStr = currencies.slice(0, 20).join(",");
+      const maxValidationRow = Math.max(templateRows.length + 500, 1000);
+      for (let r = 2; r <= maxValidationRow; r++) {
+        // Nature / Class dropdown
         acctSheet.getCell(`A${r}`).dataValidation = {
           type: "list",
           allowBlank: false,
-          formulae: [`LookupData!$A$2:$A$6`],
+          formulae: [`"${classes.join(",")}"`],
           showErrorMessage: true,
           errorTitle: "Invalid Account Class",
-          error: "Please select an Account Class (Asset, Liability, Equity, Income, Expense) from the dropdown list.",
-        };
-
-        // GroupName dropdown
-        acctSheet.getCell(`B${r}`).dataValidation = {
-          type: "list",
-          allowBlank: true,
-          formulae: [`LookupData!$C$2:$C$${maxGrpRow}`],
-          showErrorMessage: false,
+          error: "Please select Asset, Liability, Equity, Income, or Expense.",
         };
 
         // Currency dropdown
-        acctSheet.getCell(`E${r}`).dataValidation = {
-          type: "list",
-          allowBlank: true,
-          formulae: [`LookupData!$B$2:$B$${maxCurRow}`],
-          showErrorMessage: true,
-          errorTitle: "Invalid Currency",
-          error: "Please select a currency code from the dropdown list.",
-        };
+        if (currencyListStr.length > 0 && currencyListStr.length <= 240) {
+          acctSheet.getCell(`F${r}`).dataValidation = {
+            type: "list",
+            allowBlank: true,
+            formulae: [`"${currencyListStr}"`],
+            showErrorMessage: false,
+          };
+        }
 
-        // IsPostable dropdown
-        acctSheet.getCell(`F${r}`).dataValidation = {
+        // Postable dropdown
+        acctSheet.getCell(`G${r}`).dataValidation = {
           type: "list",
           allowBlank: true,
-          formulae: [`LookupData!$D$2:$D$3`],
+          formulae: [`"${postableOpts.join(",")}"`],
           showErrorMessage: true,
           errorTitle: "Invalid Option",
           error: "Please select Yes or No.",
         };
 
-        // BalanceType dropdown
-        acctSheet.getCell(`G${r}`).dataValidation = {
+        // Balance Type dropdown
+        acctSheet.getCell(`H${r}`).dataValidation = {
           type: "list",
           allowBlank: true,
-          formulae: [`LookupData!$E$2:$E$3`],
+          formulae: [`"${balanceTypes.join(",")}"`],
           showErrorMessage: true,
           errorTitle: "Invalid Balance Type",
           error: "Please select DEBIT or CREDIT.",
         };
-
-        // AccountGroups sheet: GroupLevel1 dropdown
-        if (r <= 500) {
-          grpSheet.getCell(`A${r}`).dataValidation = {
-            type: "list",
-            allowBlank: false,
-            formulae: [`LookupData!$A$2:$A$6`],
-            showErrorMessage: true,
-            errorTitle: "Invalid Account Class",
-            error: "Please select an Account Class (Asset, Liability, Equity, Income, Expense) from the dropdown list.",
-          };
-        }
       }
 
       // Generate file buffer and trigger download
@@ -374,7 +315,7 @@ export default function FinanceSetupPage() {
       anchor.download = "chart_of_accounts_template.xlsx";
       anchor.click();
       window.URL.revokeObjectURL(url);
-      toast.success("Excel template downloaded with account class dropdowns!");
+      toast.success(`Excel template downloaded with ${templateRows.length} database sub-group row(s)!`);
     } catch (err) {
       console.error("Template generation error:", err);
       toast.error("Failed to generate Excel template: " + (err.message || "Unknown error"));
@@ -398,14 +339,15 @@ export default function FinanceSetupPage() {
       const workbook = new ExcelJS.Workbook();
       const acctSheet = workbook.addWorksheet("Chart of Accounts");
       acctSheet.columns = [
-        { header: "Account Code", key: "code", width: 16 },
-        { header: "Account Name", key: "name", width: 32 },
+        { header: "Nature / Class", key: "nature", width: 16 },
         { header: "Group Name", key: "group_name", width: 26 },
-        { header: "Nature / Class", key: "nature", width: 18 },
-        { header: "Currency", key: "currency_code", width: 14 },
-        { header: "Postable", key: "is_postable", width: 14 },
-        { header: "Balance Type", key: "balance_type", width: 16 },
-        { header: "Active", key: "is_active", width: 14 },
+        { header: "Sub-Group Name", key: "sub_group_name", width: 28 },
+        { header: "Account Name", key: "name", width: 32 },
+        { header: "Account Code", key: "code", width: 16 },
+        { header: "Currency", key: "currency_code", width: 12 },
+        { header: "Postable", key: "is_postable", width: 12 },
+        { header: "Balance Type", key: "balance_type", width: 14 },
+        { header: "Active", key: "is_active", width: 12 },
       ];
 
       const header = acctSheet.getRow(1);
@@ -419,14 +361,44 @@ export default function FinanceSetupPage() {
 
       accs.forEach((a) => {
         acctSheet.addRow({
-          code: a.code,
-          name: a.name,
-          group_name: a.group_name || a.group_code || "",
           nature: a.nature || "",
+          group_name: a.group_name || a.group_code || "",
+          sub_group_name: a.sub_group_name || a.sub_group_code || "",
+          name: a.name,
+          code: a.code,
           currency_code: a.currency_code || "GHS",
           is_postable: Number(a.is_postable) === 1 ? "Yes" : "No",
           balance_type: a.balance_type || "",
           is_active: Number(a.is_active) === 1 ? "Active" : "Inactive",
+        });
+      });
+
+      const grpSheet = workbook.addWorksheet("Account Groups Hierarchy");
+      grpSheet.columns = [
+        { header: "Code", key: "code", width: 22 },
+        { header: "Name", key: "name", width: 30 },
+        { header: "Level", key: "group_type", width: 16 },
+        { header: "Nature", key: "nature", width: 16 },
+        { header: "Parent Group", key: "parent_name", width: 26 },
+        { header: "Active", key: "is_active", width: 12 },
+      ];
+      const grpHeader = grpSheet.getRow(1);
+      grpHeader.font = { bold: true, color: { argb: "FFFFFFFF" } };
+      grpHeader.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FF0F766E" },
+      };
+      grpHeader.height = 24;
+
+      grps.forEach((g) => {
+        grpSheet.addRow({
+          code: g.code,
+          name: g.name,
+          group_type: g.group_type || "GROUP",
+          nature: g.nature || "",
+          parent_name: g.parent_name || "",
+          is_active: Number(g.is_active) === 1 ? "Active" : "Inactive",
         });
       });
 
@@ -479,9 +451,9 @@ export default function FinanceSetupPage() {
         const parsed = rawJson.map((row, idx) => {
           const getVal = (aliases) => {
             for (const a of aliases) {
-              const cleanA = a.replace(/[*_\s]/g, "").toUpperCase();
+              const cleanA = a.replace(/[*_\s/-]/g, "").toUpperCase();
               for (const [k, v] of Object.entries(row)) {
-                const cleanK = k.replace(/[*_\s]/g, "").toUpperCase();
+                const cleanK = k.replace(/[*_\s/-]/g, "").toUpperCase();
                 if (cleanK === cleanA && v !== undefined && String(v).trim() !== "") {
                   return String(v).trim();
                 }
@@ -491,6 +463,8 @@ export default function FinanceSetupPage() {
           };
 
           const rawClass = getVal([
+            "NatureClass",
+            "Nature / Class",
             "GroupLevel1",
             "AccountGroupLevel1",
             "AccountClass",
@@ -502,6 +476,12 @@ export default function FinanceSetupPage() {
             "GroupName",
             "Group",
             "AccountGroup",
+          ]);
+          const subGroupName = getVal([
+            "SubGroupName",
+            "SubGroup",
+            "Sub-GroupName",
+            "Sub-Group",
           ]);
           const code = getVal([
             "AccountNumber",
@@ -538,6 +518,13 @@ export default function FinanceSetupPage() {
               String(g.name || "").trim().toUpperCase() === groupName.toUpperCase() ||
               String(g.code || "").trim().toUpperCase() === groupName.toUpperCase()
           );
+          const existingSubGrp = subGroupName
+            ? existingGroups.find(
+                (g) =>
+                  String(g.name || "").trim().toUpperCase() === subGroupName.toUpperCase() ||
+                  String(g.code || "").trim().toUpperCase() === subGroupName.toUpperCase()
+              )
+            : null;
 
           return {
             rowNum: idx + 2,
@@ -545,6 +532,8 @@ export default function FinanceSetupPage() {
             normalizedClass: normalizedClass.includes("REV") ? "INCOME" : normalizedClass,
             groupName: groupName || "General",
             groupExists: !!existingGrp,
+            subGroupName: subGroupName || "",
+            subGroupExists: !subGroupName || !!existingSubGrp,
             code,
             name,
             currency,
@@ -585,33 +574,52 @@ export default function FinanceSetupPage() {
       const grpRes = await api.get("/finance/account-groups");
       const currentGroups = grpRes.data?.items || [];
       const groupMap = new Map();
+      const classByNature = new Map();
       currentGroups.forEach((g) => {
         groupMap.set(String(g.name).trim().toUpperCase(), g);
         if (g.code) groupMap.set(String(g.code).trim().toUpperCase(), g);
+        if (g.group_type === "CLASS") classByNature.set(String(g.nature).toUpperCase(), g);
       });
 
-      // 2. Create missing groups
+      // 2. Create missing main groups & sub-groups
       let groupsCreated = 0;
+      const natureMap = { ASSET: "AST", LIABILITY: "LIA", EQUITY: "EQU", INCOME: "INC", EXPENSE: "EXP" };
       for (const r of validRows) {
+        const nat = r.normalizedClass in natureMap ? r.normalizedClass : "ASSET";
         const gKey = r.groupName.toUpperCase();
         if (!groupMap.has(gKey)) {
           try {
-            const natureMap = { ASSET: "AST", LIABILITY: "LIA", EQUITY: "EQU", INCOME: "INC", EXPENSE: "EXP" };
-            const nat = r.normalizedClass in natureMap ? r.normalizedClass : "ASSET";
-            const token = r.groupName.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 8);
-            const gCode = `${natureMap[nat]}_${token || "GRP"}`;
-
+            const classGrp = classByNature.get(nat);
             const res = await api.post("/finance/account-groups", {
               name: r.groupName,
               nature: nat,
-              code: gCode,
+              parentId: classGrp?.id || null,
               isActive: 1,
             });
-            const newGroup = res.data?.item || { id: res.data?.id, name: r.groupName, nature: nat };
+            const newGroup = { id: res.data?.id, name: r.groupName, nature: nat, group_type: "GROUP" };
             groupMap.set(gKey, newGroup);
             groupsCreated++;
           } catch (gErr) {
             console.warn(`Could not create group "${r.groupName}":`, gErr);
+          }
+        }
+        if (r.subGroupName) {
+          const sgKey = r.subGroupName.toUpperCase();
+          if (!groupMap.has(sgKey)) {
+            try {
+              const parentGrp = groupMap.get(gKey);
+              const res = await api.post("/finance/account-groups", {
+                name: r.subGroupName,
+                nature: nat,
+                parentId: parentGrp?.id || null,
+                isActive: 1,
+              });
+              const newSubGroup = { id: res.data?.id, name: r.subGroupName, nature: nat, group_type: "SUB_GROUP" };
+              groupMap.set(sgKey, newSubGroup);
+              groupsCreated++;
+            } catch (sgErr) {
+              console.warn(`Could not create sub-group "${r.subGroupName}":`, sgErr);
+            }
           }
         }
       }
@@ -623,11 +631,13 @@ export default function FinanceSetupPage() {
       for (const r of validRows) {
         const gKey = r.groupName.toUpperCase();
         const grp = groupMap.get(gKey) || currentGroups[0];
+        const subGrp = r.subGroupName ? groupMap.get(r.subGroupName.toUpperCase()) : null;
         if (!grp || !grp.id) continue;
 
         try {
           await api.post("/finance/accounts", {
             groupId: Number(grp.id),
+            subGroupId: subGrp?.id ? Number(subGrp.id) : null,
             code: r.code ? r.code.trim() : null,
             name: r.name.trim(),
             isPostable: r.isPostable.toLowerCase().startsWith("n") ? 0 : 1,
@@ -702,25 +712,6 @@ export default function FinanceSetupPage() {
                   <Wallet size={15} /> Open Petty Cash Book
                 </Link>
               )}
-              <button
-                type="button"
-                onClick={handleTemplateDownload}
-                className="btn btn-secondary inline-flex items-center gap-1.5 text-xs font-semibold"
-                title="Download Excel Template with dropdown lookups"
-              >
-                <FileSpreadsheet size={15} />
-                <span>Download Template</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="btn btn-secondary inline-flex items-center gap-1.5 text-xs font-semibold"
-                title="Upload filled Excel template"
-              >
-                <Upload size={15} />
-                <span>Upload Template</span>
-              </button>
 
               {/* Bulk Operations Popover */}
               <div className="relative">
@@ -841,6 +832,7 @@ export default function FinanceSetupPage() {
               {/* Create Group Button */}
               <button
                 type="button"
+                data-rbac-exempt="true"
                 onClick={handleManualCreateGroup}
                 className="btn btn-secondary inline-flex items-center gap-1.5 text-xs font-semibold"
               >
@@ -850,6 +842,7 @@ export default function FinanceSetupPage() {
               {/* Create Account Button */}
               <button
                 type="button"
+                data-rbac-exempt="true"
                 onClick={handleManualCreateAccount}
                 className="btn btn-primary inline-flex items-center gap-1.5 text-xs font-semibold"
               >
@@ -968,8 +961,9 @@ export default function FinanceSetupPage() {
                   <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 uppercase font-semibold border-b border-slate-200 dark:border-slate-700">
                     <tr>
                       <th className="p-3">Row</th>
-                      <th className="p-3">Account Class (Level 1)</th>
+                      <th className="p-3">Account Class</th>
                       <th className="p-3">Group Name</th>
+                      <th className="p-3">Sub-Group Name</th>
                       <th className="p-3">Account Code</th>
                       <th className="p-3">Account Name</th>
                       <th className="p-3">Currency</th>
@@ -996,6 +990,14 @@ export default function FinanceSetupPage() {
                           {!row.groupExists && (
                             <span className="ml-1.5 text-[10px] bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 px-1.5 py-0.5 rounded font-medium">
                               New Group
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-3 text-slate-700 dark:text-slate-300">
+                          {row.subGroupName || <span className="text-slate-400">—</span>}
+                          {row.subGroupName && !row.subGroupExists && (
+                            <span className="ml-1.5 text-[10px] bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 px-1.5 py-0.5 rounded font-medium">
+                              New Sub-Group
                             </span>
                           )}
                         </td>

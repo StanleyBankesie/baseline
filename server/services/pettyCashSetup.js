@@ -7,11 +7,12 @@ import pool from '../db/pool.js';
 export async function ensurePettyCashSchema() {
   const conn = await pool.getConnection();
   try {
-    // 1. Ensure default "Petty Cash Account" exists in fin_accounts under "Cash and Cash Equivalents"
+    // 1. Ensure default "Petty Cash Account" exists in fin_accounts under Current Assets -> Cash and Cash Equivalents
     const [cashGroup] = await conn.query(
-      `SELECT id FROM fin_account_groups WHERE name = 'Cash and Cash Equivalents' AND company_id = 1 LIMIT 1`
+      `SELECT id, parent_id FROM fin_account_groups WHERE name = 'Cash and Cash Equivalents' AND company_id = 1 LIMIT 1`
     );
-    const groupId = cashGroup?.[0]?.id || 23;
+    const subGroupId = cashGroup?.[0]?.id || 23;
+    const groupId = cashGroup?.[0]?.parent_id || 6;
 
     const [existingAccount] = await conn.query(
       `SELECT id FROM fin_accounts WHERE (code = '1023' OR name = 'Petty Cash Account') AND company_id = 1 LIMIT 1`
@@ -21,10 +22,10 @@ export async function ensurePettyCashSchema() {
     if (existingAccount.length === 0) {
       const [insertAcc] = await conn.query(
         `INSERT INTO fin_accounts 
-          (company_id, group_id, code, name, balance_type, currency_id, is_control_account, is_postable, is_active, created_at, updated_at)
+          (company_id, group_id, sub_group_id, code, name, balance_type, currency_id, is_control_account, is_postable, is_active, created_at, updated_at)
          VALUES 
-          (1, ?, '1023', 'Petty Cash Account', 'DEBIT', 1, 0, 1, 1, NOW(), NOW())`,
-        [groupId]
+          (1, ?, ?, '1023', 'Petty Cash Account', 'DEBIT', 1, 0, 1, 1, NOW(), NOW())`,
+        [groupId, subGroupId]
       );
       defaultAccountId = insertAcc.insertId;
       console.log('Created default Petty Cash Account with ID:', defaultAccountId);

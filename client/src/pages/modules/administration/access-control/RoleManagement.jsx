@@ -71,7 +71,9 @@ export default function RoleManagement() {
         api.get("/access/roles"),
         api.get("/access/modules"),
       ]);
-      setRoles(rolesRes?.data?.items || []);
+      setRoles(
+        (rolesRes?.data?.items || []).filter((r) => Number(r?.id) !== 1),
+      );
       setModules(modRes?.data?.modules || []);
     } catch (err) {
       setError(err?.response?.data?.message || "Failed to load");

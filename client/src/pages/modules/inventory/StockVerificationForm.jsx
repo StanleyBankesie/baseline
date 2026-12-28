@@ -2,7 +2,16 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { api } from "api/client";
-import { Save, Plus, Trash2, ArrowLeft, Check } from "lucide-react";
+import {
+  Save,
+  Plus,
+  Trash2,
+  ArrowLeft,
+  Check,
+  ClipboardCheck,
+  Package,
+  X,
+} from "lucide-react";
 import { filterByPrefix } from "@/utils/searchUtils.js";
 import { usePermission } from "@/auth/PermissionContext.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
@@ -406,146 +415,184 @@ export default function StockVerificationForm({
 
   const formContent = (
     <>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3">
           {!isModal && (
             <Link
               to="/inventory/stock-verification"
-              className="p-2 bg-white rounded-full shadow-sm hover:bg-gray-100 transition-colors"
+              className="btn btn-secondary inline-flex items-center gap-1.5"
             >
-              <ArrowLeft className="w-5 h-5 text-gray-600" />
+              <ArrowLeft className="w-4 h-4" />
+              Back
             </Link>
           )}
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
+              <ClipboardCheck className="w-6 h-6 text-brand-900 dark:text-brand-400" />
               {isNew ? "New Stock Verification" : "Edit Stock Verification"}
             </h1>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
               {isNew
                 ? "Create a new stock verification record"
                 : `Editing ${formData.verification_number}`}
             </p>
           </div>
         </div>
-        {isModal && (
-          <button
-            type="button"
-            onClick={() => onClose && onClose()}
-            className="text-slate-400 hover:text-slate-600 text-3xl pb-1"
-          >
-            ×
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {formData.status && (
+            <span
+              className={`badge ${
+                formData.status === "DRAFT"
+                  ? "badge-neutral"
+                  : "badge-success"
+              }`}
+            >
+              {formData.status}
+            </span>
+          )}
+          {isModal && (
+            <button
+              type="button"
+              onClick={() => onClose && onClose()}
+              className="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              aria-label="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
+        </div>
       </div>
 
       {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700">
+        <div className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-5 py-3 text-sm text-rose-700 dark:text-rose-300">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="text-center py-12">Loading...</div>
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+          Loading...
+        </div>
       ) : (
         <div className="space-y-6">
           {/* Main Info Card */}
-          <div className="bg-white dark:bg-slate-800 rounded-lg shadow p-6">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4 pb-2 border-b dark:border-slate-700">
-              Verification Details
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
-                  Verification Number
-                </label>
-                <input
-                  type="text"
-                  name="verification_number"
-                  value={formData.verification_number}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-900 text-gray-500 dark:text-slate-300"
-                  readOnly
-                />
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+                <ClipboardCheck className="w-4 h-4" />
               </div>
-
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
-                  Verification Date *
-                </label>
-                <AntDateTimeInput
-                  type="date"
-                  name="verification_date"
-                  value={formData.verification_date}
-                  onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  required
-                
-                  disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
-                  Warehouse *
-                </label>
-                <select
-                  name="warehouse_id"
-                  value={formData.warehouse_id}
-                  onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  required
-                >
-                  <option value="">Select Warehouse</option>
-                  {warehouses.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.warehouse_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
-                  Verification Type *
-                </label>
-                <select
-                  name="verification_type"
-                  value={formData.verification_type}
-                  onChange={handleInputChange}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  required
-                >
-                  {verificationTypes.map((type) => (
-                    <option key={type.value} value={type.value}>
-                      {type.label}
-                    </option>
-                  ))}
-                </select>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Verification Details
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Document number, verification date, warehouse, and count type
+                </p>
               </div>
             </div>
 
-            <div className="mt-4">
-              <label className="block text-sm font-medium text-gray-700 dark:text-slate-300 mb-1">
-                Remarks
-              </label>
-              <textarea
-                name="remarks"
-                value={formData.remarks}
-                onChange={handleInputChange}
-                rows="4"
-                className="w-96 px-3 py-2 border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="Enter any additional remarks..."
-              />
+            <div className="p-6 space-y-5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div>
+                  <label className="label">Verification Number</label>
+                  <input
+                    type="text"
+                    name="verification_number"
+                    value={formData.verification_number}
+                    className="input w-full bg-slate-50 dark:bg-slate-800/60"
+                    readOnly
+                  />
+                </div>
+
+                <div>
+                  <label className="label">
+                    Verification Date <span className="text-rose-500">*</span>
+                  </label>
+                  <AntDateTimeInput
+                    type="date"
+                    name="verification_date"
+                    value={formData.verification_date}
+                    onChange={handleInputChange}
+                    className="input w-full"
+                    required
+                    disabled={!isNew && !hasExceptional("DOCUMENT.EDIT_DATE")}
+                  />
+                </div>
+
+                <div>
+                  <label className="label">
+                    Warehouse <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    name="warehouse_id"
+                    value={formData.warehouse_id}
+                    onChange={handleInputChange}
+                    className="input w-full"
+                    required
+                  >
+                    <option value="">Select Warehouse</option>
+                    {warehouses.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.warehouse_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="label">
+                    Verification Type <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    name="verification_type"
+                    value={formData.verification_type}
+                    onChange={handleInputChange}
+                    className="input w-full"
+                    required
+                  >
+                    {verificationTypes.map((type) => (
+                      <option key={type.value} value={type.value}>
+                        {type.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800">
+                <label className="label">Remarks</label>
+                <textarea
+                  name="remarks"
+                  value={formData.remarks}
+                  onChange={handleInputChange}
+                  rows="3"
+                  className="input w-full"
+                  placeholder="Enter any additional remarks..."
+                />
+              </div>
             </div>
           </div>
 
           {/* Items Card */}
-          <div className="bg-white dark:bg-slate-800 rounded-lg shadow overflow-hidden">
-            <div className="p-6 border-b border-gray-200 dark:border-slate-700 flex justify-between items-center bg-gray-50 dark:bg-slate-800/50">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Items</h2>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-wrap justify-between items-center gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+                  <Package className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Items
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Compare system balances against verified physical counts
+                  </p>
+                </div>
+              </div>
               <button
+                type="button"
                 onClick={addItem}
-                className="flex items-center gap-2 px-3 py-1.5 text-white text-sm font-medium rounded-md hover:opacity-90 transition-opacity"
-                style={{ backgroundColor: "#0E3646" }}
+                className="btn btn-primary text-sm inline-flex items-center gap-1.5"
               >
                 <Plus className="w-4 h-4" />
                 Add Item
@@ -553,44 +600,34 @@ export default function StockVerificationForm({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="table w-full">
-                <thead className="bg-gray-50 dark:bg-slate-800 border-b dark:border-slate-700">
+              <table className="table w-full text-sm">
+                <thead>
                   <tr>
-                    <th className="w-1/2 min-w-[280px] px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
-                      Item
-                    </th>
-                    <th className="w-24 min-w-[90px] px-3 py-3 text-center text-xs font-medium text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+                    <th className="w-1/2 min-w-[280px] text-left">Item</th>
+                    <th className="w-24 min-w-[90px] text-center text-sky-600 dark:text-sky-400">
                       Available Qty
                     </th>
-                    <th className="w-24 min-w-[90px] px-3 py-3 text-center text-xs font-medium text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                    <th className="w-24 min-w-[90px] text-center text-amber-600 dark:text-amber-400">
                       Reserve Qty
                     </th>
-                    <th className="w-28 min-w-[110px] px-3 py-3 text-center text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
+                    <th className="w-28 min-w-[110px] text-center">
                       Verified Qty
                     </th>
-                    <th className="w-24 min-w-[90px] px-3 py-3 text-center text-xs font-medium text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+                    <th className="w-24 min-w-[90px] text-center text-indigo-600 dark:text-indigo-400">
                       Balance Qty
                     </th>
-                    <th className="w-28 min-w-[100px] px-3 py-3 text-center text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
-                      Variance
-                    </th>
-                    <th className="w-20 min-w-[80px] px-3 py-3 text-left text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
-                      UOM
-                    </th>
-                    <th className="w-96 min-w-[380px] px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
-                      Remarks
-                    </th>
-                    <th className="w-16 px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-slate-400 uppercase tracking-wider">
-                      Action
-                    </th>
+                    <th className="w-28 min-w-[100px] text-center">Variance</th>
+                    <th className="w-20 min-w-[80px] text-left">UOM</th>
+                    <th className="w-96 min-w-[380px] text-left">Remarks</th>
+                    <th className="w-16 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="bg-white dark:bg-slate-800 divide-y divide-gray-200 dark:divide-slate-700">
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                   {items.length === 0 ? (
                     <tr>
                       <td
                         colSpan="9"
-                        className="px-6 py-8 text-center text-gray-500"
+                        className="px-6 py-8 text-center text-slate-500 dark:text-slate-400"
                       >
                         No items added yet. Click "Add Item" to start.
                       </td>
@@ -604,13 +641,21 @@ export default function StockVerificationForm({
                             searchFields: ["item_code", "item_name", "barcode"],
                           })
                         : [];
+                      const variance =
+                        Number(item.verified_qty || 0) -
+                        (Number(item.system_qty || 0) +
+                          Number(item.reserve_qty || 0));
                       return (
-                        <tr key={item.id}>
-                          <td className="px-6 py-4">
+                        <tr
+                          key={item.id}
+                          className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                        >
+                          <td className="px-4 py-3">
                             <div className="relative">
                               <input
-                                id={`sv-item-search-${item.id}`} autoComplete="off"
-                                className="w-full px-3 py-2 border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                id={`sv-item-search-${item.id}`}
+                                autoComplete="off"
+                                className="input w-full text-sm py-1.5"
                                 placeholder="Scan barcode or type item name"
                                 value={itemQueries[item.id] || ""}
                                 onChange={(e) => {
@@ -648,14 +693,14 @@ export default function StockVerificationForm({
                                   const r = el ? el.getBoundingClientRect() : { bottom: 0, left: 0, width: 0 };
                                   return (
                                     <div
-                                      className="bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg shadow-lg max-h-48 overflow-auto"
+                                      className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg max-h-48 overflow-auto"
                                       style={{ position: 'fixed', top: `${r.bottom + 4}px`, left: `${r.left}px`, width: `${r.width}px`, zIndex: 9999 }}
                                     >
                                       {searchResults.map((o) => (
                                         <button
                                           type="button"
                                           key={o.id}
-                                          className="block w-full text-left px-3 py-2 hover:bg-gray-50 dark:hover:bg-slate-700 dark:text-white text-xs"
+                                          className="block w-full text-left px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs"
                                           onClick={() => {
                                             updateItem(
                                               item.id,
@@ -677,17 +722,17 @@ export default function StockVerificationForm({
                               ) : null}
                             </div>
                           </td>
-                          <td className="px-3 py-4 text-center">
-                            <span className="font-mono font-bold text-blue-600">
+                          <td className="px-3 py-3 text-center">
+                            <span className="font-mono font-bold text-sky-600 dark:text-sky-400">
                               {Number(item.system_qty || 0).toLocaleString()}
                             </span>
                           </td>
-                          <td className="px-3 py-4 text-center">
-                            <span className="font-mono font-bold text-amber-600">
+                          <td className="px-3 py-3 text-center">
+                            <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
                               {Number(item.reserve_qty || 0).toLocaleString()}
                             </span>
                           </td>
-                          <td className="px-3 py-4 text-center">
+                          <td className="px-3 py-3 text-center">
                             <input
                               type="number"
                               value={item.verified_qty}
@@ -700,69 +745,56 @@ export default function StockVerificationForm({
                                     : Number(e.target.value),
                                 )
                               }
-                              className="w-full px-3 py-2 border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center font-semibold"
+                              className="input w-full text-sm py-1.5 text-center font-semibold"
                               step="1"
                             />
                           </td>
-                          <td className="px-3 py-4 text-center">
-                            <span className="font-mono font-bold text-indigo-600">
+                          <td className="px-3 py-3 text-center">
+                            <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
                               {(
                                 Number(item.system_qty || 0) +
                                 Number(item.reserve_qty || 0)
                               ).toLocaleString()}
                             </span>
                           </td>
-                          <td className="px-3 py-4">
+                          <td className="px-3 py-3">
                             <div
-                              className={`w-full px-3 py-2 border rounded-lg font-bold text-center ${
-                                Number(item.verified_qty || 0) -
-                                  (Number(item.system_qty || 0) +
-                                    Number(item.reserve_qty || 0)) <
-                                0
-                                  ? "bg-red-50 text-red-700 border-red-200"
-                                  : Number(item.verified_qty || 0) -
-                                        (Number(item.system_qty || 0) +
-                                          Number(item.reserve_qty || 0)) >
-                                      0
-                                    ? "bg-green-50 text-green-700 border-green-200"
-                                    : "bg-gray-50 text-gray-500 border-gray-300"
+                              className={`w-full px-3 py-1.5 border rounded-lg font-bold font-mono text-center text-sm ${
+                                variance < 0
+                                  ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/70"
+                                  : variance > 0
+                                    ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70"
+                                    : "bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700"
                               }`}
                             >
-                              {Number(item.verified_qty || 0) -
-                                (Number(item.system_qty || 0) +
-                                  Number(item.reserve_qty || 0)) >
-                              0
-                                ? "+"
-                                : ""}
-                              {Number(item.verified_qty || 0) -
-                                (Number(item.system_qty || 0) +
-                                  Number(item.reserve_qty || 0))}
+                              {variance > 0 ? "+" : ""}
+                              {variance}
                             </div>
                           </td>
-                          <td className="px-3 py-4">
-                            <div className="flex items-center gap-2">
-                              <span className="text-gray-600 dark:text-slate-300 font-medium">
-                                {item.uom || "PCS"}
-                              </span>
-                            </div>
+                          <td className="px-3 py-3">
+                            <span className="text-slate-600 dark:text-slate-300 font-medium">
+                              {item.uom || "PCS"}
+                            </span>
                           </td>
-                          <td className="px-6 py-4">
+                          <td className="px-4 py-3">
                             <input
                               type="text"
                               value={item.remarks || ""}
                               onChange={(e) =>
                                 updateItem(item.id, "remarks", e.target.value)
                               }
-                              className="w-full px-3 py-2 border border-gray-300 dark:border-slate-600 dark:bg-slate-700 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                              className="input w-full text-sm py-1.5"
                               placeholder="Optional"
                             />
                           </td>
-                          <td className="px-6 py-4 text-right">
+                          <td className="px-4 py-3 text-right">
                             <button
+                              type="button"
                               onClick={() => removeItem(item.id)}
-                              className="text-red-600 hover:text-red-900 p-2 hover:bg-red-50 dark:hover:bg-slate-700 rounded-full transition-colors"
+                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors"
+                              title="Remove item"
                             >
-                              <Trash2 className="w-5 h-5" />
+                              <Trash2 className="w-4 h-4" />
                             </button>
                           </td>
                         </tr>
@@ -774,47 +806,43 @@ export default function StockVerificationForm({
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 rounded-lg shadow p-6">
-            <div className="flex flex-col md:flex-row gap-3 md:justify-end">
-              <button
-                type="button"
-                onClick={() =>
-                  isModal
-                    ? onClose && onClose()
-                    : navigate("/inventory/stock-verification")
-                }
-                className="px-4 py-2 bg-white dark:bg-slate-700 text-gray-700 dark:text-white border border-gray-300 dark:border-slate-600 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-600 transition-colors"
-              >
-                Cancel
-              </button>
-              {(!formData.status || formData.status === "DRAFT") && (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleSubmit}
-                    disabled={saving}
-                    className="flex items-center justify-center gap-2 px-4 py-2 text-white rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
-                    style={{ backgroundColor: "#15803d" }}
-                  >
-                    <Save className="w-5 h-5" />
-                    {saving ? "Saving..." : "Save"}
-                  </button>
-                  {((!isWfActive && !checkingWf) || id !== "new") &&
-                    (!formData.status || formData.status === "DRAFT") && (
-                      <button
-                        type="button"
-                        onClick={handleConfirmVerification}
-                        disabled={saving}
-                        className="flex items-center justify-center gap-2 px-4 py-2 text-white rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
-                        style={{ backgroundColor: "#4f46e5" }}
-                      >
-                        <Check className="w-5 h-5" />
-                        {saving ? "Confirming..." : "Confirm Verification"}
-                      </button>
-                    )}
-                </>
-              )}
-            </div>
+          <div className="border-t border-slate-200 dark:border-slate-800 pt-5 flex flex-wrap justify-end gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                isModal
+                  ? onClose && onClose()
+                  : navigate("/inventory/stock-verification")
+              }
+              className="btn btn-secondary"
+            >
+              Cancel
+            </button>
+            {(!formData.status || formData.status === "DRAFT") && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={saving}
+                  className="btn btn-success inline-flex items-center gap-2"
+                >
+                  <Save className="w-4 h-4" />
+                  {saving ? "Saving..." : "Save"}
+                </button>
+                {((!isWfActive && !checkingWf) || id !== "new") &&
+                  (!formData.status || formData.status === "DRAFT") && (
+                    <button
+                      type="button"
+                      onClick={handleConfirmVerification}
+                      disabled={saving}
+                      className="btn btn-primary inline-flex items-center gap-2"
+                    >
+                      <Check className="w-4 h-4" />
+                      {saving ? "Confirming..." : "Confirm Verification"}
+                    </button>
+                  )}
+              </>
+            )}
           </div>
         </div>
       )}
@@ -824,16 +852,12 @@ export default function StockVerificationForm({
   if (isModal) {
     return (
       <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
-        <div className="bg-white rounded-xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-y-auto relative animate-in fade-in zoom-in duration-200 p-6">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-y-auto relative p-6 space-y-6 animate-in fade-in zoom-in duration-200">
           {formContent}
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-7xl mx-auto">{formContent}</div>
-    </div>
-  );
+  return <div className="space-y-6">{formContent}</div>;
 }

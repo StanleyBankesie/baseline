@@ -15,6 +15,9 @@ import FaceCaptureModal from "@/components/common/FaceCaptureModal";
 import FingerprintCaptureModal from "@/components/common/FingerprintCaptureModal";
 import { Camera, ShieldCheck, CheckCircle2, UserCheck, Trash2, RefreshCw, Fingerprint } from "lucide-react";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
+import { Users, Save } from "lucide-react";
+import { Button } from "@/components/ui";
+import { HrFormHeader } from "../components/HrFormLayout.jsx";
 
 const GHANA_REGIONS = [
   "Ahafo",
@@ -704,59 +707,28 @@ export default function EmployeeForm() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="card">
-        <div className="card-header bg-brand text-white rounded-t-lg">
-          <div className="flex justify-between items-center text-white">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 bg-white/20 rounded-lg overflow-hidden flex items-center justify-center border-2 border-white/30">
-                {form.picture_url ? (
-                  <img
-                    src={resolveImageUrl(form.picture_url)}
-                    alt="Profile"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span className="text-2xl">👤</span>
-                )}
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold dark:text-brand-300">
-                  {isEdit ? "Edit Employee" : "New Employee"}
-                </h1>
-                <p className="text-sm mt-1">Comprehensive employee record</p>
-              </div>
+    <div className="space-y-6 w-full">
+      <HrFormHeader
+        icon={Users}
+        title={isEdit ? "Edit Employee" : "New Employee"}
+        subtitle="Manage employee profile, employment details, compensation, and biometrics"
+        backLabel="Back"
+        actions={
+          form.picture_url ? (
+            <div className="w-11 h-11 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shadow-xs">
+              <img
+                src={resolveImageUrl(form.picture_url)}
+                alt="Profile"
+                className="w-full h-full object-cover"
+              />
             </div>
-            <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  className="btn-secondary text-xs"
-                  onClick={downloadTemplate}
-                >
-                  Download Template
-                </button>
-                <label className="btn-secondary text-xs cursor-pointer">
-                  Upload
-                  <input
-                    type="file"
-                    accept=".xlsx,.xls"
-                    onChange={handleBulkUpload}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-              <button onClick={() => window.history.back()} className="btn-secondary">
-                Back to List
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+          ) : null
+        }
+      />
 
-      <form onSubmit={submit}>
-        <div className="card">
-          <div className="card-body">
+      <form onSubmit={submit} className="space-y-6">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div className="p-6">
             {error && <div className="alert alert-error mb-4">{error}</div>}
 
             <div className="flex flex-col md:flex-row gap-8">
@@ -1390,13 +1362,13 @@ export default function EmployeeForm() {
               </section>
             </div>
 
-            <div className="flex justify-end gap-3 border-t pt-4 mt-8">
-              <button onClick={() => window.history.back()} className="btn-secondary">
+            <div className="flex items-center justify-end gap-3 border-t border-slate-100 dark:border-slate-800 pt-5 mt-8">
+              <Button type="button" variant="secondary" size="md" onClick={() => window.history.back()} disabled={loading}>
                 Cancel
-              </button>
-              <button className="btn-primary" type="submit" disabled={loading}>
-                {loading ? "Saving..." : "Save Employee record"}
-              </button>
+              </Button>
+              <Button type="submit" variant="prominent" size="md" icon={<Save className="w-4 h-4" />} loading={loading}>
+                {loading ? "Saving..." : "Save Employee Record"}
+              </Button>
             </div>
           </div>
         </div>

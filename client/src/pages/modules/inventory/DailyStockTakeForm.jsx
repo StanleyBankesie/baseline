@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
+  ArrowLeft,
   CalendarCheck,
   Play,
   Save,
@@ -656,31 +657,49 @@ export default function DailyStockTakeForm() {
   // ==========================================
   if (isNew) {
     return (
-      <div className="space-y-6 max-w-6xl mx-auto p-4 sm:p-6">
-        <div className="card shadow-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 rounded-lg">
-          <div className="card-header bg-brand text-white rounded-t-lg p-5">
-            <div className="flex justify-between items-center">
-              <div>
-                <h1 className="text-2xl font-bold flex items-center gap-2">
-                  <CalendarCheck className="w-7 h-7" /> Quick Daily Stock Take
-                  Setup
-                </h1>
-                <p className="text-sm mt-1 opacity-90">
-                  Select target products for routine operational check or
-                  scheduled daily count
-                </p>
-              </div>
-              <button
-                onClick={() => window.history.back()}
-                className="btn btn-secondary text-xs"
-              >
-                Back to List
-              </button>
+      <div className="space-y-6">
+        {/* Canonical Page Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <button
+              type="button"
+              onClick={() => window.history.back()}
+              className="btn btn-secondary inline-flex items-center gap-1.5"
+              title="Back to List"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back
+            </button>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
+                <CalendarCheck className="w-6 h-6 text-brand-900 dark:text-brand-400" />
+                <span>Quick Daily Stock Take Setup</span>
+              </h1>
+              <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                Select target products for routine operational check or
+                scheduled daily count
+              </p>
             </div>
           </div>
+        </div>
 
-          <div className="card-body p-6">
-            <form onSubmit={handleCreateSubmit} className="space-y-6">
+        <form onSubmit={handleCreateSubmit} className="space-y-6">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+                <CalendarCheck className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  Daily Count Parameters &amp; Product Scope
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Configure warehouse, date, tolerance threshold, and items to count
+                </p>
+              </div>
+            </div>
+
+            <div className="p-6 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="label font-semibold text-slate-700 dark:text-slate-300">
@@ -844,26 +863,27 @@ export default function DailyStockTakeForm() {
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-700">
-                <button
-                  type="button"
-                  onClick={() => window.history.back()}
-                  className="btn btn-secondary text-xs"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="btn btn-success text-xs flex items-center gap-1.5 font-semibold"
-                >
-                  {actionLoading ? "Initializing..." : "Create Daily Count"}{" "}
-                  <ArrowRight size={14} />
-                </button>
-              </div>
-            </form>
+            </div>
           </div>
-        </div>
+
+          <div className="border-t border-slate-200 dark:border-slate-800 pt-5 flex flex-wrap justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => window.history.back()}
+              className="btn btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={actionLoading}
+              className="btn btn-success inline-flex items-center gap-1.5 font-semibold"
+            >
+              {actionLoading ? "Initializing..." : "Create Daily Count"}{" "}
+              <ArrowRight size={14} />
+            </button>
+          </div>
+        </form>
       </div>
     );
   }
@@ -880,26 +900,35 @@ export default function DailyStockTakeForm() {
     currentStatus === "ADJUSTMENT_POSTED" || currentStatus === "CLOSED";
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto p-4 sm:p-6">
-      {/* Top Banner */}
-      <div className="card shadow-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 rounded-lg">
-        <div className="card-header bg-brand text-white rounded-t-lg p-5">
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-            <div>
-              <div className="flex items-center gap-3">
-                <h1 className="text-2xl font-bold font-mono">
-                  {stockTake?.stock_take_no || `Daily Count #${id}`}
-                </h1>
-                <span className="px-3 py-0.5 rounded-full text-xs font-semibold uppercase bg-white/20 text-white border border-white/30">
-                  {stockTake?.status || "DRAFT"}
+    <div className="space-y-6">
+      {/* Canonical Page Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <button
+            type="button"
+            onClick={() => navigate("/inventory/daily-stock-take")}
+            className="btn btn-secondary inline-flex items-center gap-1.5"
+            title="Back to List"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </button>
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-2.5 font-mono">
+                <CalendarCheck className="w-6 h-6 text-brand-900 dark:text-brand-400 shrink-0" />
+                <span>{stockTake?.stock_take_no || `Daily Count #${id}`}</span>
+              </h1>
+              <span className="badge badge-info uppercase">
+                {stockTake?.status || "DRAFT"}
+              </span>
+              {Number(stockTake?.tolerance_pct || 0) > 0 && (
+                <span className="badge badge-success">
+                  Tolerance: ±{stockTake.tolerance_pct}%
                 </span>
-                {Number(stockTake?.tolerance_pct || 0) > 0 && (
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/30 text-white border border-white/20">
-                    Tolerance: ±{stockTake.tolerance_pct}%
-                  </span>
-                )}
-              </div>
-              <p className="text-sm mt-1 opacity-90 flex flex-wrap items-center gap-x-4 gap-y-1">
+              )}
+            </div>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span>
                   Warehouse:{" "}
                   <strong>{stockTake?.warehouse_name || "All"}</strong>
@@ -920,35 +949,31 @@ export default function DailyStockTakeForm() {
                     Adjustment: <strong>{stockTake.adjustment_no}</strong>
                   </span>
                 )}
-              </p>
-            </div>
-
-            {/* Top Buttons */}
-            <div className="flex flex-wrap gap-2 items-center">
-              <button
-                onClick={() => navigate("/inventory/daily-stock-take")}
-                className="btn btn-secondary text-xs"
-              >
-                Back to List
-              </button>
-              <button
-                onClick={printCountSheet}
-                className="btn btn-outline btn-sm text-white border-white/30 hover:bg-white/10 flex items-center gap-1.5 text-xs"
-              >
-                <FileText size={14} /> Count Sheet
-              </button>
-              <button
-                onClick={printVarianceReport}
-                className="btn btn-outline btn-sm text-white border-white/30 hover:bg-white/10 flex items-center gap-1.5 text-xs"
-              >
-                <Printer size={14} /> Variance Report
-              </button>
-            </div>
+            </p>
           </div>
         </div>
 
-        {/* Stepper */}
-        <div className="p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40">
+        {/* Top Buttons */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={printCountSheet}
+            className="btn btn-secondary inline-flex items-center gap-1.5 text-xs"
+          >
+            <FileText size={14} /> Count Sheet
+          </button>
+          <button
+            type="button"
+            onClick={printVarianceReport}
+            className="btn btn-secondary inline-flex items-center gap-1.5 text-xs"
+          >
+            <Printer size={14} /> Variance Report
+          </button>
+        </div>
+      </div>
+
+      {/* Stepper */}
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-4">
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-xs">
             {STATUS_STEPS.map((st, idx) => {
               const stepIndex = STATUS_STEPS.findIndex(
@@ -981,7 +1006,6 @@ export default function DailyStockTakeForm() {
               );
             })}
           </div>
-        </div>
       </div>
 
       {/* KPI Cards Summary */}
@@ -1048,7 +1072,7 @@ export default function DailyStockTakeForm() {
       </div>
 
       {/* Main Workflow Action Toolbar */}
-      <div className="card p-4 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 rounded-lg shadow-sm">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm p-4">
         <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
           <div className="text-sm font-medium text-slate-700 dark:text-slate-300 flex items-center gap-2">
             <span className="font-bold text-brand">Action:</span>
@@ -1149,8 +1173,8 @@ export default function DailyStockTakeForm() {
       </div>
 
       {/* Main Table Grid Card */}
-      <div className="card shadow-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 rounded-lg p-5">
-        <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4 mb-4 pb-4 border-b border-slate-200 dark:border-slate-700">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-4">
           <div className="flex flex-wrap gap-2">
             <button
               onClick={() => setActiveTab("ALL")}
@@ -1207,6 +1231,7 @@ export default function DailyStockTakeForm() {
         </div>
 
         {/* ITEMS COUNTING TABLE */}
+        <div className="p-6">
         {activeTab !== "LOGS" ? (
           <div className="overflow-x-auto max-h-[600px] overflow-y-auto">
             <table className="table w-full text-left">
@@ -1466,6 +1491,7 @@ export default function DailyStockTakeForm() {
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* MODAL: REQUEST RECOUNT */}

@@ -7,6 +7,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from "../../../../api/client.js";
 import { toast } from "react-toastify";
+import { Clock, Save } from "lucide-react";
+import { Button } from "@/components/ui";
+import { HrFormHeader, HrSectionCard } from "../components/HrFormLayout.jsx";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
 
@@ -86,20 +89,14 @@ export default function ShiftForm() {
   }
 
   return (
-    <div className="p-4 space-y-4">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold">
-          {isEdit ? "Edit Shift" : "New Shift"}
-        </h1>
-        <button onClick={() => window.history.back()} className="btn-secondary">
-          Back
-        </button>
-      </div>
-
-      <form
-        onSubmit={submit}
-        className="bg-white dark:bg-slate-800 p-6 rounded-lg shadow-sm space-y-6 max-w-2xl mx-auto"
-      >
+    <div className="space-y-6 w-full">
+      <HrFormHeader
+        icon={Clock}
+        title={isEdit ? "Edit Shift" : "New Shift"}
+        subtitle="Define work shift schedule, hours, and break duration"
+      />
+      <form onSubmit={submit} className="space-y-6">
+        <HrSectionCard icon={Clock} title="Shift Schedule" description="Configure start time, end time, and break allowance">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <label className="label font-semibold">Shift Code *</label>
@@ -169,13 +166,12 @@ export default function ShiftForm() {
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 pt-4 border-t">
-          <button onClick={() => window.history.back()} className="btn-secondary">
-            Cancel
-          </button>
-          <button className="btn-primary px-8" type="submit" disabled={loading}>
+        </HrSectionCard>
+        <div className="flex items-center justify-end gap-3 pt-2">
+          <Button type="button" variant="secondary" size="md" onClick={() => window.history.back()} disabled={loading}>Cancel</Button>
+          <Button type="submit" variant="prominent" size="md" icon={<Save className="w-4 h-4" />} loading={loading}>
             {loading ? "Saving..." : "Save Shift"}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

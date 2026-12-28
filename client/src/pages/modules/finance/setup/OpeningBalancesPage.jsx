@@ -42,6 +42,8 @@ export default function OpeningBalancesPage() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef(null);
+  const userPickedDateRef = useRef(false);
+  const dirtyIdsRef = useRef(new Set());
 
   async function loadFiscalYearsAndCurrencies() {
     try {
@@ -55,8 +57,10 @@ export default function OpeningBalancesPage() {
       const open = list.find((x) => Number(x.is_open) === 1) || list[0];
       if (open) {
         setSelectedFyId(String(open.id));
-        const dt = open.start_date ? String(open.start_date).slice(0, 10) : "";
-        setOpeningDate(dt);
+        if (!userPickedDateRef.current) {
+          const dt = open.start_date ? String(open.start_date).slice(0, 10) : "";
+          setOpeningDate((prev) => prev || dt);
+        }
       }
 
       const curList = curRes.data?.items || [];
@@ -128,17 +132,29 @@ export default function OpeningBalancesPage() {
       const arr = accRes?.data?.items || accRes?.data || [];
       setAccounts(arr);
       const map = new Map();
+      let latestSavedDate = "";
       if (obRes?.data?.items) {
         for (const r of obRes.data.items || []) {
+          const savedDt = r.opening_date ? String(r.opening_date).slice(0, 10) : null;
+          if (savedDt && /^\d{4}-\d{2}-\d{2}$/.test(savedDt) && (Number(r.opening_debit || 0) > 0 || Number(r.opening_credit || 0) > 0)) {
+            if (!latestSavedDate || savedDt > latestSavedDate) {
+              latestSavedDate = savedDt;
+            }
+          }
           map.set(String(r.account_id || r._id), {
             debit: Number(r.opening_debit || 0),
             credit: Number(r.opening_credit || 0),
             currencyId: r.currency_id ? Number(r.currency_id) : (baseCurrencyId || null),
             exchangeRate: Number(r.exchange_rate || 1) > 0 ? Number(r.exchange_rate) : 1,
+            openingDate: savedDt,
           });
         }
       }
       setOpeningMap(map);
+      dirtyIdsRef.current = new Set();
+      if (!userPickedDateRef.current && latestSavedDate) {
+        setOpeningDate(latestSavedDate);
+      }
     } catch (e) {
       toast.error(e?.response?.data?.message || "Failed to load data");
     } finally {
@@ -208,11 +224,13 @@ export default function OpeningBalancesPage() {
         netBase,
         opening_balance_type: obType,
         opening_balance_amount: obAmt,
+        openingDate: entry.openingDate || null,
       };
     });
   }, [accounts, openingMap, searchTerm, currencies, baseCurrencyId, baseCurrencyCode]);
 
   function setValue(id, field, val) {
+    dirtyIdsRef.current.add(String(id));
     setOpeningMap((prev) => {
       const m = new Map(prev);
       const current = m.get(String(id)) || {
@@ -220,6 +238,7 @@ export default function OpeningBalancesPage() {
         credit: 0,
         currencyId: baseCurrencyId || 1,
         exchangeRate: 1.0,
+        openingDate: openingDate || null,
       };
 
       if (field === "currencyId") {
@@ -227,22 +246,22 @@ export default function OpeningBalancesPage() {
         const curObj = currencies.find((c) => Number(c.id) === curId);
         const isBase = Boolean(Number(curObj?.is_base) === 1);
         const autoRate = isBase ? 1.0 : (ratesMap.get(curId) || Number(current.exchangeRate) || 1.0);
-        m.set(String(id), { ...current, currencyId: curId, exchangeRate: autoRate });
+        m.set(String(id), { ...current, currencyId: curId, exchangeRate: autoRate, openingDate: openingDate || current.openingDate || null });
       } else if (field === "exchangeRate") {
         const rawVal = String(val || "").replace(/,/g, "").trim();
         const parsed = parseFloat(rawVal);
         const rate = Math.max(0.000001, isNaN(parsed) ? 1.0 : parsed);
-        m.set(String(id), { ...current, exchangeRate: rate });
+        m.set(String(id), { ...current, exchangeRate: rate, openingDate: openingDate || current.openingDate || null });
       } else if (field === "debit") {
         const rawVal = String(val || "").replace(/,/g, "").trim();
         const parsed = parseFloat(rawVal);
         const n = Math.max(0, isNaN(parsed) ? 0 : parsed);
-        m.set(String(id), { ...current, debit: n, credit: 0 });
+        m.set(String(id), { ...current, debit: n, credit: 0, openingDate: openingDate || current.openingDate || null });
       } else if (field === "credit") {
         const rawVal = String(val || "").replace(/,/g, "").trim();
         const parsed = parseFloat(rawVal);
         const n = Math.max(0, isNaN(parsed) ? 0 : parsed);
-        m.set(String(id), { ...current, debit: 0, credit: n });
+        m.set(String(id), { ...current, debit: 0, credit: n, openingDate: openingDate || current.openingDate || null });
       }
 
       return m;
@@ -276,11 +295,16 @@ export default function OpeningBalancesPage() {
       setSaving(true);
       const fy = Number(selectedFyId);
       const items = [];
+      const applyGlobalDateToAll = userPickedDateRef.current && dirtyIdsRef.current.size === 0;
       for (const [accId, v] of openingMap.entries()) {
+        const itemOpeningDate = dirtyIdsRef.current.has(String(accId)) || applyGlobalDateToAll
+          ? (openingDate || v.openingDate || null)
+          : (v.openingDate || openingDate || null);
         items.push({
           accountId: accId,
           currencyId: v.currencyId || baseCurrencyId || null,
           exchangeRate: Number(v.exchangeRate || 1) > 0 ? Number(v.exchangeRate) : 1,
+          openingDate: itemOpeningDate,
           openingDebit: Number(v.debit || 0),
           openingCredit: Number(v.credit || 0),
         });
@@ -297,6 +321,7 @@ export default function OpeningBalancesPage() {
       );
       const n = Number(resp?.data?.upserted || items.length || 0);
       toast.success(`Opening balances saved successfully (${n} accounts updated)`);
+      userPickedDateRef.current = false;
       await loadData();
     } catch (e) {
       toast.error(e?.response?.data?.message || "Failed to save opening balances");
@@ -403,11 +428,14 @@ export default function OpeningBalancesPage() {
           if (parsedRate > 0) rate = parsedRate;
         }
 
-        next.set(String(acc.id || acc._id), {
+        const accKey = String(acc.id || acc._id);
+        dirtyIdsRef.current.add(accKey);
+        next.set(accKey, {
           debit: d > 0 ? Math.round(d * 100) / 100 : 0,
           credit: c > 0 ? Math.round(c * 100) / 100 : 0,
           currencyId: curId,
           exchangeRate: rate,
+          openingDate: openingDate || null,
         });
       }
       setOpeningMap(next);
@@ -435,7 +463,7 @@ export default function OpeningBalancesPage() {
   }
 
   return (
-    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section space-y-4 w-full">
+    <div className="card p-5 sm:p-6 shadow-sm w-full finance-mother-section opening-balances-page space-y-4">
       {/* Header Banner */}
       <div className="card shadow-sm">
         <div className="card-header bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 rounded-t-xl px-6 py-4">
@@ -500,11 +528,11 @@ export default function OpeningBalancesPage() {
         <div className="card p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex justify-between items-center">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Opening Debits ({baseCurrencyCode})</p>
-            <h3 className="text-xl font-bold text-blue-600 dark:text-blue-400 mt-1">
+            <h3 className="text-xl font-bold text-teal-700 dark:text-teal-400 mt-1">
               {baseCurrencyCode} {totals.totalDebit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </h3>
           </div>
-          <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-950 flex items-center justify-center text-blue-600 font-bold text-sm">
+          <div className="w-10 h-10 rounded-full bg-teal-50 dark:bg-teal-950/60 border border-teal-200/70 dark:border-teal-800/60 flex items-center justify-center text-teal-700 dark:text-teal-300 font-bold text-sm">
             Dr
           </div>
         </div>
@@ -512,11 +540,11 @@ export default function OpeningBalancesPage() {
         <div className="card p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex justify-between items-center">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Opening Credits ({baseCurrencyCode})</p>
-            <h3 className="text-xl font-bold text-purple-600 dark:text-purple-400 mt-1">
+            <h3 className="text-xl font-bold text-rose-700 dark:text-rose-400 mt-1">
               {baseCurrencyCode} {totals.totalCredit.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </h3>
           </div>
-          <div className="w-10 h-10 rounded-full bg-purple-50 dark:bg-purple-950 flex items-center justify-center text-purple-600 font-bold text-sm">
+          <div className="w-10 h-10 rounded-full bg-rose-50 dark:bg-rose-950/60 border border-rose-200/70 dark:border-rose-800/60 flex items-center justify-center text-rose-700 dark:text-rose-300 font-bold text-sm">
             Cr
           </div>
         </div>
@@ -573,6 +601,7 @@ export default function OpeningBalancesPage() {
                 value={selectedFyId}
                 onChange={(e) => {
                   const val = e.target.value;
+                  userPickedDateRef.current = false;
                   setSelectedFyId(val);
                   const hit = fiscalYears.find((x) => String(x.id) === String(val));
                   if (hit?.start_date) setOpeningDate(String(hit.start_date).slice(0, 10));
@@ -595,7 +624,10 @@ export default function OpeningBalancesPage() {
                 type="date"
                 className="input text-sm font-semibold"
                 value={openingDate}
-                onChange={(e) => setOpeningDate(e.target.value)}
+                onChange={(e) => {
+                  userPickedDateRef.current = true;
+                  setOpeningDate(e.target.value);
+                }}
               />
             </div>
           </div>
@@ -711,8 +743,8 @@ export default function OpeningBalancesPage() {
                       <div>
                         <span className={`font-bold ${
                           r.opening_balance_type === "Dr" 
-                            ? "text-blue-600 dark:text-blue-400" 
-                            : "text-purple-600 dark:text-purple-400"
+                            ? "text-teal-700 dark:text-teal-400" 
+                            : "text-rose-700 dark:text-rose-400"
                         }`}>
                           {baseCurrencyCode} {Number(r.opening_balance_amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {r.opening_balance_type}
                         </span>
@@ -720,6 +752,11 @@ export default function OpeningBalancesPage() {
                       {!r.isBase && (r.debit > 0 || r.credit > 0) && (
                         <div className="text-[11px] text-slate-500 dark:text-slate-400 font-normal">
                           {r.currencyCode} {Math.abs(r.netForeign).toLocaleString(undefined, { minimumFractionDigits: 2 })} @ {r.exchangeRate}
+                        </div>
+                      )}
+                      {(r.debit > 0 || r.credit > 0) && r.openingDate && (
+                        <div className="text-[11px] text-slate-400 dark:text-slate-500 font-sans font-normal">
+                          As of {r.openingDate}
                         </div>
                       )}
                     </td>

@@ -167,6 +167,7 @@ function normalizeModuleKey(moduleKey) {
     inv: "inventory",
     purchase: "purchase",
     pur: "purchase",
+    procurement: "purchase",
     finance: "finance",
     fin: "finance",
     hr: "human-resources",
@@ -178,6 +179,7 @@ function normalizeModuleKey(moduleKey) {
     prod: "production",
     projects: "project-management",
     project: "project-management",
+    pm: "project-management",
     "project-management": "project-management",
     proj: "project-management",
     pos: "pos",
@@ -186,7 +188,24 @@ function normalizeModuleKey(moduleKey) {
     businessintelligence: "business-intelligence",
     service: "service-management",
     svc: "service-management",
+    sm: "service-management",
     "service-management": "service-management",
+    assets: "asset-management",
+    "asset-management": "asset-management",
+    trans: "transport",
+    transport: "transport",
+    ehs: "ehs",
+    hse: "ehs",
+    "environmental-health-safety": "ehs",
+    executive: "executive-overview",
+    exec: "executive-overview",
+    "executive-overview": "executive-overview",
+    system: "system-configuration",
+    sys: "system-configuration",
+    "system-configuration": "system-configuration",
+    property: "property-management",
+    "property-management": "property-management",
+    facilities: "facilities",
   };
   return aliases[raw] || raw;
 }
@@ -3058,8 +3077,14 @@ router.get("/user-permissions", requireAuth, async (req, res, next) => {
       { userId },
     );
 
+    const headerCompanyId = Number(req.headers?.["x-company-id"] || req.query?.company_id || 0);
     const userCompanyId = Number(
-      roleResult?.[0]?.company_id || req.user?.company_id || req.user?.companyIds?.[0] || req.scope?.companyId || 1
+      (Number.isFinite(headerCompanyId) && headerCompanyId > 0 ? headerCompanyId : 0) ||
+      req.scope?.companyId ||
+      roleResult?.[0]?.company_id ||
+      req.user?.company_id ||
+      req.user?.companyIds?.[0] ||
+      0
     );
 
     let licensedTokens = [];
@@ -3178,14 +3203,41 @@ router.get("/user-permissions", requireAuth, async (req, res, next) => {
     let finalPermissions = normalizedPermissions;
     let finalRoleFeatures = normalizedRoleFeatures;
 
-    // Only filter by modules explicitly assigned to the role.
-    // License enforcement happens at role-assignment time (in saveRoleModules).
-    // Do NOT strip role-assigned modules by license here — that causes enabled modules
-    // (e.g. transport) to disappear from sidebar even when checked in role setup.
-    finalPermissions = finalPermissions.filter(p => explicitModules.has(p.module_key));
-    finalRoleFeatures = finalRoleFeatures.filter(f => {
+    // Filter modules, permissions, and features by the organization's licensed modules.
+    // Normalize both licensed tokens and role module keys so aliases (e.g. hr <-> human-resources,
+    // procurement <-> purchase, projects <-> project-management) always match accurately.
+    let hasWildcardLicense = false;
+    const licensedCanonicalSet = new Set();
+    for (const rawTok of Array.isArray(licensedTokens) ? licensedTokens : []) {
+      const tok = String(rawTok || "").trim().toLowerCase();
+      if (!tok) continue;
+      if (tok === "*") {
+        hasWildcardLicense = true;
+        continue;
+      }
+      if (tok.startsWith("page:")) {
+        const parts = tok.split(":");
+        const pageMod = parts[1] ? normalizeModuleKey(parts[1]) : "";
+        if (pageMod) licensedCanonicalSet.add(pageMod);
+      } else {
+        const normMod = normalizeModuleKey(tok);
+        if (normMod) licensedCanonicalSet.add(normMod);
+      }
+    }
+
+    const isModLicensed = (modKey) => {
+      if (hasWildcardLicense) return true;
+      if (licensedCanonicalSet.size === 0) return false;
+      const norm = normalizeModuleKey(modKey);
+      return Boolean(norm && licensedCanonicalSet.has(norm));
+    };
+
+    finalModules = finalModules.filter((m) => isModLicensed(m));
+    const allowedModuleSet = new Set(finalModules);
+    finalPermissions = finalPermissions.filter((p) => allowedModuleSet.has(p.module_key));
+    finalRoleFeatures = finalRoleFeatures.filter((f) => {
       const [m] = f.split(":");
-      return explicitModules.has(m);
+      return allowedModuleSet.has(m);
     });
 
     res.json({

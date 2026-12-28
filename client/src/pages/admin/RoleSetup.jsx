@@ -178,7 +178,12 @@ export default function RoleSetup() {
   async function loadRoles() {
     try {
       const res = await api.get("/admin/roles");
-      setRoles(res.data || []);
+      const items = Array.isArray(res.data)
+        ? res.data
+        : Array.isArray(res.data?.items)
+          ? res.data.items
+          : [];
+      setRoles(items.filter((r) => Number(r?.id) !== 1));
     } catch (err) {
       setError("Failed to load roles");
     }
