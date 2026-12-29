@@ -125,7 +125,7 @@ function ConversationList({
   }, [users, search]);
 
   return (
-    <div className="w-[30%] md:w-[290px] border-r border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 h-full flex flex-col text-slate-800 dark:text-slate-100 shrink-0">
+    <div className="w-full h-full border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex flex-col text-slate-800 dark:text-slate-100">
       {/* Header */}
       <div className="p-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <span className="font-bold text-sm text-slate-900 dark:text-slate-100">
@@ -143,21 +143,24 @@ function ConversationList({
       </div>
 
       {/* Tabs: Project Groups vs Direct Chats */}
-      <div className="p-2 border-b border-slate-200/60 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-850">
-        <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-200/70 dark:bg-slate-800 rounded-xl text-xs font-bold">
+      <div className="p-2.5 border-b border-slate-200/60 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
+        <div
+          className="text-xs font-bold"
+          style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "8px", width: "100%" }}
+        >
           <button
             type="button"
             onClick={() => {
               setActiveTab("groups");
               setSearch("");
             }}
-            className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`flex-1 min-w-0 py-2 px-3 rounded-lg border flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
               activeTab === "groups"
-                ? "bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-xs"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                ? "bg-[#0E3646] border-[#0E3646] text-white shadow-xs dark:bg-brand-700 dark:border-brand-600"
+                : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
             }`}
           >
-            <FolderKanban size={13} />
+            <FolderKanban size={13} className="shrink-0" />
             <span>Groups</span>
             {totalGroupUnread > 0 && (
               <span className="px-1.5 py-0.2 rounded-full bg-emerald-500 text-white text-[9px] font-extrabold leading-tight">
@@ -171,16 +174,16 @@ function ConversationList({
               setActiveTab("direct");
               setSearch("");
             }}
-            className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            className={`flex-1 min-w-0 py-2 px-3 rounded-lg border flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
               activeTab === "direct"
-                ? "bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-xs"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                ? "bg-[#0E3646] border-[#0E3646] text-white shadow-xs dark:bg-brand-700 dark:border-brand-600"
+                : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
             }`}
           >
-            <Users size={13} />
+            <Users size={13} className="shrink-0" />
             <span>Direct</span>
             {totalDirectUnread > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full bg-brand-600 text-white text-[9px] font-extrabold leading-tight">
+              <span className="px-1.5 py-0.2 rounded-full bg-emerald-500 text-white text-[9px] font-extrabold leading-tight">
                 {totalDirectUnread}
               </span>
             )}
@@ -1291,6 +1294,9 @@ export default function ChatModal({ onClose }) {
    */
   async function openConversation(c) {
     setActive(c);
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
     try {
       if (socket) {
         try {
@@ -1846,9 +1852,25 @@ export default function ChatModal({ onClose }) {
   }
 
   return (
-    <div data-floating-ignore="true" className="fixed right-4 bottom-20 md:right-6 md:bottom-20 z-50 animate-in fade-in zoom-in-95 duration-200">
-      <div className="w-[920px] max-w-[96vw] h-[580px] max-h-[90vh] rounded-2xl shadow-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 overflow-hidden flex text-slate-800 dark:text-slate-100">
-        <div className={(sidebarOpen ? "" : "hidden ") + "md:block h-full"}>
+    <div data-floating-ignore="true" className="fixed inset-0 z-[10050] md:inset-auto md:right-6 md:bottom-20 md:z-50 animate-in fade-in zoom-in-95 duration-200">
+      <div className="relative w-full h-[100dvh] md:w-[920px] md:max-w-[96vw] md:h-[580px] md:max-h-[90vh] rounded-none md:rounded-2xl shadow-none md:shadow-2xl bg-white dark:bg-slate-900 border-0 md:border border-slate-200/90 dark:border-slate-800 overflow-hidden flex text-slate-800 dark:text-slate-100">
+        {/* Mobile backdrop when sidebar overlay is open */}
+        {sidebarOpen && (
+          <div
+            className="md:hidden absolute inset-0 bg-slate-900/45 backdrop-blur-[1px] z-20"
+            onClick={() => setSidebarOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+        {/* Sidebar: overlapping drawer on mobile (completely hidden when closed), static column on desktop */}
+        <div
+          className={
+            (sidebarOpen
+              ? "absolute inset-y-0 left-0 z-30 w-[280px] max-w-[85%] shadow-2xl md:shadow-none md:relative md:inset-auto md:z-auto md:w-[290px] md:max-w-none "
+              : "hidden md:block md:relative md:w-[290px] ") +
+            "h-full shrink-0"
+          }
+        >
           <ConversationList
             items={convos}
             activeId={active?.id}
@@ -1863,7 +1885,7 @@ export default function ChatModal({ onClose }) {
           />
         </div>
 
-        <div className="flex-1 flex flex-col bg-white dark:bg-slate-900 min-w-0">
+        <div className="flex-1 flex flex-col bg-white dark:bg-slate-900 min-w-0 w-full">
           {/* Header */}
           <div className="px-4 py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200/90 dark:border-slate-800 flex items-center justify-between z-10 shadow-2xs shrink-0">
             <div className="flex items-center gap-3 min-w-0">
@@ -2020,17 +2042,21 @@ export default function ChatModal({ onClose }) {
           )}
 
           {/* Input Bar */}
-          <div className="p-2.5 bg-slate-50/90 dark:bg-slate-900/90 border-t border-slate-200/90 dark:border-slate-800 flex items-center gap-2 relative shrink-0">
+          <div
+            className="p-2.5 bg-slate-50/90 dark:bg-slate-900/90 border-t border-slate-200/90 dark:border-slate-800 relative shrink-0 w-full"
+            style={{ display: "flex", alignItems: "center", flexWrap: "nowrap", gap: "8px", width: "100%", maxWidth: "100%" }}
+          >
             {active ? (
               <>
-                <div className="relative" ref={attachRootRef}>
+                <div className="relative shrink-0" ref={attachRootRef}>
                   <button
                     type="button"
-                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all cursor-pointer shrink-0 ${
                       attachOpen
                         ? "bg-brand-600 text-white shadow-md rotate-45"
                         : "bg-white dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-750 shadow-2xs"
                     }`}
+                    style={{ width: "40px", height: "40px", minWidth: "40px", flexShrink: 0 }}
                     title="Attach File"
                     onClick={() => setAttachOpen((v) => !v)}
                   >
@@ -2200,17 +2226,18 @@ export default function ChatModal({ onClose }) {
                     else onTyping();
                   }}
                   placeholder="Type a message..."
-                  className="flex-1 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 shadow-2xs transition-all"
+                  className="flex-1 min-w-0 w-0 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 shadow-2xs transition-all"
                 />
 
                 <button
                   type="button"
                   disabled={!text.trim()}
-                  className="w-10 h-10 rounded-full bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center shadow-sm shrink-0 active:scale-95 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="w-10 h-10 rounded-full bg-[#0E3646] hover:bg-[#173d50] text-white flex items-center justify-center shadow-sm shrink-0 active:scale-95 transition-all disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                  style={{ width: "40px", height: "40px", minWidth: "40px", flexShrink: 0 }}
                   onClick={sendText}
                   title="Send message"
                 >
-                  <Send size={16} className="-mr-0.5" />
+                  <Send size={16} className="-mr-0.5 shrink-0" />
                 </button>
               </>
             ) : (

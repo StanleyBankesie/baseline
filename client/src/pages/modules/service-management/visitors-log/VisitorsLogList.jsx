@@ -162,25 +162,25 @@ export default function VisitorsLogList() {
         {[
           {
             label: "Active Visitor Logs",
-            val: (visitors || []).filter((x) => x.status === "ACTIVE" || x.status === "IN_PROGRESS" || x.status === "OPEN").length,
+            val: (items || []).filter((x) => x.status === "ACTIVE" || x.status === "IN_PROGRESS" || x.status === "OPEN").length,
             icon: <Activity size={20} className="stroke-[2.5]" />,
             color: "bg-sky-600 dark:bg-sky-500 text-white",
           },
           {
             label: "Total Visitor Logs",
-            val: (visitors || []).length,
+            val: (items || []).length,
             icon: <UserCheck size={20} className="stroke-[2.5]" />,
             color: "bg-brand-900 dark:bg-brand-700 text-white",
           },
           {
             label: "Pending Visitor Logs",
-            val: (visitors || []).filter((x) => x.status === "PENDING" || x.status === "DRAFT" || x.status === "SUBMITTED" || x.status === "PENDING_APPROVAL").length,
+            val: (items || []).filter((x) => x.status === "PENDING" || x.status === "DRAFT" || x.status === "SUBMITTED" || x.status === "PENDING_APPROVAL").length,
             icon: <Clock size={20} className="stroke-[2.5]" />,
             color: "bg-amber-500 text-white",
           },
           {
             label: "Completed Visitor Logs",
-            val: (visitors || []).filter((x) => x.status === "COMPLETED" || x.status === "APPROVED" || x.status === "CLOSED" || x.status === "POSTED").length,
+            val: (items || []).filter((x) => x.status === "COMPLETED" || x.status === "APPROVED" || x.status === "CLOSED" || x.status === "POSTED").length,
             icon: <CheckCircle2 size={20} className="stroke-[2.5]" />,
             color: "bg-emerald-600 text-white",
           },

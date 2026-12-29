@@ -2,19 +2,38 @@ import { httpError } from "../utils/httpError.js";
 import {
   verifyAccessToken,
   lookupGraceToken,
+  getPasswordChangeTimestamp,
 } from "../services/token.service.js";
 import { query } from "../db/pool.js";
 import { parseCookieHeader } from "../services/token.service.js";
-import { cacheGet, cacheSet } from "../utils/redis.js";
+import { cacheGet, cacheSet, cacheDel } from "../utils/redis.js";
 import { isBranchIsolationEnabled } from "../utils/branchSharing.js";
 import "../utils/loadServerEnv.js";
 
-// Utility function to check if authentication bypass is allowed in development environment
-function allowDevBypass() {
-  return (
-    process.env.NODE_ENV !== "production" &&
-    String(process.env.AUTH_ALLOW_DEV_BYPASS || "").trim() === "1"
-  );
+const EXACT_ADMIN_ROLE_NAMES = new Set([
+  "admin",
+  "superadmin",
+  "super_admin",
+  "super admin",
+  "system admin",
+  "system administrator",
+  "super administrator",
+]);
+
+function isExactAdminRoleName(name) {
+  return EXACT_ADMIN_ROLE_NAMES.has(String(name || "").trim().toLowerCase());
+}
+
+// Utility function to check if authentication bypass is allowed strictly on loopback in development
+function allowDevBypass(req) {
+  if (String(process.env.NODE_ENV || "").toLowerCase() !== "development") {
+    return false;
+  }
+  if (String(process.env.AUTH_ALLOW_DEV_BYPASS || "").trim() !== "1") {
+    return false;
+  }
+  const ip = String(req?.ip || req?.socket?.remoteAddress || "").trim();
+  return ip === "127.0.0.1" || ip === "::1" || ip === "::ffff:127.0.0.1";
 }
 
 // Utility function to attach a mock developer user to the request for development bypassing
@@ -65,7 +84,31 @@ export async function requireAuth(req, res, next) {
       }
 
       if (sessionData && sessionData.user) {
-        // Slide session TTL
+        const sessUserId = Number(sessionData.user.sub || sessionData.user.id) || 0;
+        const pwdChangedAt = await getPasswordChangeTimestamp(sessUserId);
+        const issuedAt = Number(sessionData.issuedAt || 0);
+        if (pwdChangedAt > 0 && (!issuedAt || issuedAt < pwdChangedAt)) {
+          await cacheDel(`omnisuite_session:${sessionId}`).catch(() => {});
+          return next(httpError(401, "SESSION_REVOKED", "Session expired due to password change"));
+        }
+
+        // Enforce server-side inactivity timeout (default 60 minutes when not rememberMe)
+        const idleMinutes = Math.max(
+          5,
+          Number(process.env.SESSION_IDLE_TIMEOUT_MINUTES || 60),
+        );
+        if (
+          !sessionData.rememberMe &&
+          sessionData.lastActivityAt &&
+          Date.now() - Number(sessionData.lastActivityAt) > idleMinutes * 60 * 1000
+        ) {
+          await cacheDel(`omnisuite_session:${sessionId}`).catch(() => {});
+          return next(httpError(401, "SESSION_TIMEOUT", "Session timed out due to inactivity"));
+        }
+
+        // Slide session TTL and activity timestamp
+        sessionData.lastActivityAt = Date.now();
+        if (!sessionData.issuedAt) sessionData.issuedAt = Date.now();
         const ttlSeconds =
           Number(process.env.SESSION_REFRESH_HOURS || 7 * 24) * 60 * 60;
         await cacheSet(
@@ -84,8 +127,7 @@ export async function requireAuth(req, res, next) {
           ...sessionData.user,
         };
         req.scope = req.scope || {};
-        req.scope.userId =
-          Number(sessionData.user.sub || sessionData.user.id) || null;
+        req.scope.userId = sessUserId || null;
         return next();
       }
     }
@@ -93,6 +135,11 @@ export async function requireAuth(req, res, next) {
     if (bearerToken) {
       try {
         const payload = verifyAccessToken(bearerToken);
+        const tokenUserId = Number(payload.sub || payload.id) || 0;
+        const pwdChangedAt = await getPasswordChangeTimestamp(tokenUserId);
+        if (pwdChangedAt > 0 && payload.iat && payload.iat * 1000 + 1000 < pwdChangedAt) {
+          return next(httpError(401, "TOKEN_REVOKED", "Session expired due to password change"));
+        }
         req.user = {
           ...(req.user || {}),
           ...payload,
@@ -135,7 +182,7 @@ export async function requireAuth(req, res, next) {
     }
 
     // If token is missing but dev bypass is allowed, attach dev user
-    if (allowDevBypass()) {
+    if (allowDevBypass(req)) {
       attachDevUser(req);
       req.scope = req.scope || {};
       req.scope.userId = 1;
@@ -144,7 +191,7 @@ export async function requireAuth(req, res, next) {
 
     return next(httpError(401, "UNAUTHORIZED", "Authentication required"));
   } catch (err) {
-    if (allowDevBypass()) {
+    if (allowDevBypass(req)) {
       attachDevUser(req);
       req.scope = req.scope || {};
       req.scope.userId = 1;
@@ -245,7 +292,7 @@ export async function requireCompanyScope(req, res, next) {
       const rId = Number(roleRows?.[0]?.role_id || 0);
       const rCode = String(roleRows?.[0]?.code || "").toUpperCase();
       const rName = String(roleRows?.[0]?.name || "").toLowerCase();
-      if (rId === 1 || rCode === "SUPER_ADMIN" || rCode === "ADMIN" || rName.includes("admin")) {
+      if (rId === 1 || rCode === "SUPER_ADMIN" || rCode === "ADMIN" || isExactAdminRoleName(rName)) {
         req.scope.companyId = requestedCompanyId;
         return next();
       }
@@ -414,7 +461,7 @@ export async function requireBranchScope(req, res, next) {
           const rId = Number(roleRows?.[0]?.role_id || 0);
           const rCode = String(roleRows?.[0]?.code || "").toUpperCase();
           const rName = String(roleRows?.[0]?.name || "").toLowerCase();
-          if (rId === 1 || rCode === "SUPER_ADMIN" || rCode === "ADMIN" || rName.includes("admin")) {
+          if (rId === 1 || rCode === "SUPER_ADMIN" || rCode === "ADMIN" || isExactAdminRoleName(rName)) {
             branchAccessGranted = true;
           }
         }

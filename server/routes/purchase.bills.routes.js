@@ -385,8 +385,8 @@ router.post(
   },
 );
 
-// Simple test route to verify router is working
-router.get("/test", (req, res) => {
+// Simple test route to verify router is working (requires auth)
+router.get("/test", requireAuth, (req, res) => {
   res.json({ message: "Purchase bills router is working!" });
 });
 

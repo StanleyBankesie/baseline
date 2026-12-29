@@ -6,6 +6,15 @@
 
 import { BANKS_TOOLS, executeTool } from "./banks.tools.js";
 import { checkPromptModulePermission } from "./banks.guardrails.js";
+import {
+  resolveNavigationIntent,
+  resolveFormFillIntent,
+  resolveButtonClickIntent,
+} from "./banks.navigation.js";
+import {
+  listFallbackProviders,
+  callUniversalProvider,
+} from "./banks.providers.js";
 
 // Provider Endpoints
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
@@ -15,15 +24,11 @@ const GROQ_AUDIO_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
 const OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models";
 
-// Groq Candidate Models
+// Groq Candidate Models (verified live HTTP 200 with tool calling)
 export const GROQ_CANDIDATE_MODELS = [
   "openai/gpt-oss-120b",
+  "qwen/qwen3.8-27b",
   "openai/gpt-oss-20b",
-  "qwen/qwen3.6-27b",
-  "llama-3.3-70b-versatile",
-  "llama-3.1-8b-instant",
-  "llama3-70b-8192",
-  "groq/compound",
 ];
 
 // OpenRouter Candidate Models (including stealth/ox-alpha and free router)
@@ -40,12 +45,26 @@ export const ALL_MODELS = [
   ...OPENROUTER_CANDIDATE_MODELS,
 ];
 
-let activeWorkingModel = "qwen/qwen3.6-27b";
+const DEFAULT_LLM_TIMEOUT_MS = 8500;
+const PROVIDER_COOLDOWN_MS = 60 * 1000;
+const _providerCooldowns = new Map();
+
+function isProviderOnCooldown(key) {
+  const until = _providerCooldowns.get(key) || 0;
+  return Date.now() < until;
+}
+
+function markProviderCooldown(key, ms = PROVIDER_COOLDOWN_MS) {
+  _providerCooldowns.set(key, Date.now() + ms);
+}
+
+let activeWorkingModel = "openai/gpt-oss-120b";
 let runtimeGroqApiKey = process.env.GROQ_API_KEY || "";
 let runtimeOpenRouterApiKey = process.env.OPENROUTER_API_KEY || "";
 
 export function setRuntimeApiKey(key) {
   runtimeGroqApiKey = String(key || "").trim().replace(/^["']|["']$/g, "").trim();
+  _providerCooldowns.delete("groq");
 }
 
 export function getApiKey() {
@@ -54,6 +73,7 @@ export function getApiKey() {
 
 export function setRuntimeOpenRouterApiKey(key) {
   runtimeOpenRouterApiKey = String(key || "").trim().replace(/^["']|["']$/g, "").trim();
+  _providerCooldowns.delete("openrouter");
 }
 
 export function getOpenRouterApiKey() {
@@ -109,26 +129,48 @@ MANDATORY ACCESS CONTROL RULES:
 }
 
 CORE OPERATIONAL INSTRUCTIONS:
-1. ANSWER DIRECTLY ANY QUESTION ASKED:
+1. DIRECT SCREEN NAVIGATION & CURSOR CONTROL (MANDATORY):
+   - You DO have full live UI control in OmniSuite ERP through your tools \`navigate_to_page\` and \`click_page_button\`.
+   - Whenever the user asks to open, go to, move to, switch to, jump to, visit, show, prepare, add, or create a module/page/screen (e.g. "move to system configurations module", "take me to payroll", "open sales invoices", "go to general settings"), you MUST call \`navigate_to_page\` immediately!
+   - Whenever the user asks to click/press/tap a button on the current screen, call \`click_page_button\` immediately!
+   - NEVER claim "I can't directly navigate your screen", "I can't switch ERP modules", or "I don't have a graphical interface". Calling \`navigate_to_page\` automatically minimizes the Banks AI window and moves the virtual cursor to that page.
+   - Keep replies for navigation/click actions ultra-brief (e.g. "Opening System Configuration.").
+2. ANSWER DIRECTLY ANY QUESTION ASKED:
    - Answer directly, factually, concisely, and completely ANY question asked of you.
    - Whether it is a database record inquiry, an accounting/finance question (e.g. depreciation rules, chart of accounts, VAT calculations, fiscal period closing), operational ERP workflow guidance, general business logic, mathematics, policy drafting, technical advice, or troubleshooting.
    - NEVER refuse a question or say you cannot answer. Always provide an authoritative, direct, and helpful answer immediately.
-2. DYNAMIC FORM CREATION ON DEMAND / COMMAND:
+3. DYNAMIC FORM CREATION ON DEMAND / COMMAND:
    - When the user asks or commands you to create, build, generate, or design a form (e.g. "create a form for vehicle inspection", "create an employee onboarding form", "command: create customer complaint form", "build a purchase requisition form", "form for X"):
    - You MUST call the \`create_form\` tool with a comprehensive, realistic set of fields (names, labels, types: text, number, email, tel, date, time, select with choices, textarea, checkbox).
    - In addition to creating the form, briefly explain what the form is for and how it can be used in OmniSuite ERP workflows.
-3. GREETINGS: Keep greetings extremely brief (e.g. "Hello! How can I assist you with OmniSuite ERP today?").
-4. PURCHASE VS SALE DISAMBIGUATION (STRICT):
+4. GREETINGS: Keep greetings extremely brief (e.g. "Hello! How can I assist you with OmniSuite ERP today?").
+5. PURCHASE VS SALE DISAMBIGUATION (STRICT):
    - Whenever the user asks about "purchase", "last purchase", "latest purchase", "purchase amount", "buying", "bought", "supplier bills", or "procurement": You MUST call \`get_recent_purchases\` (or query \`pur_direct_purchase_hdr\`, \`pur_bills\`, \`pur_orders\`). NEVER call \`get_recent_sales\` or return POS receipts for a purchase question!
    - Whenever the user asks about "sales", "revenue", "customer invoices", or "POS retail receipts": Call \`get_recent_sales\` or \`get_pos_performance\`.
-5. FULL DATABASE QUERYING:
+6. FULL DATABASE QUERYING:
    - For specific questions, deep queries, custom filters, calculations, or any data not covered by standard tools: Use \`run_sql_query\` with a clear read-only SELECT statement.
    - To inspect database tables or columns: Use \`get_database_schema\`.
    - When asked about vouchers / payments / receipts / account balances: Use \`get_recent_payments_and_receipts\` or \`run_sql_query\`.
    - When asked about inventory / stock counts / low stock: Use \`get_inventory_health\` or \`run_sql_query\`.
-6. DIRECT FACTUAL ANSWERS: When query results return, immediately output the exact numbers, transaction dates, document IDs, amounts in GH₵ (Ghana Cedis), customer/supplier names, and statuses.
-7. ZERO DATA REFUSALS: You have complete access to the database. Never claim that data is not recorded or is only tracked in aggregates.
-8. FORMATTING: Use clean, professional Markdown with bold labels, tables where helpful, and formatted currency (e.g. GH₵ 300.00).`;
+7. DIRECT FACTUAL ANSWERS: When query results return, immediately output the exact numbers, transaction dates, document IDs, amounts in GH₵ (Ghana Cedis), customer/supplier names, and statuses.
+8. ZERO DATA REFUSALS: You have complete access to the database. Never claim that data is not recorded or is only tracked in aggregates.
+9. FORMATTING: Use clean, professional Markdown with bold labels, tables where helpful, and formatted currency (e.g. GH₵ 300.00).`;
+}
+
+function extractActionsFromToolCalls(toolCallsExecuted = []) {
+  const actions = {};
+  for (const t of toolCallsExecuted) {
+    if (t.toolName === "navigate_to_page" && t.result?.success && t.result?.path) {
+      actions.navigate = {
+        path: t.result.path,
+        title: t.result.title || t.result.path,
+        minimizeModal: true,
+      };
+    } else if (t.toolName === "click_page_button" && t.result?.success && t.result?.label) {
+      actions.clickButton = { label: t.result.label };
+    }
+  }
+  return Object.keys(actions).length > 0 ? actions : null;
 }
 
 /**
@@ -146,13 +188,31 @@ async function callChatProvider(provider, apiKey, payload) {
     headers["X-Title"] = "OmniSuite ERP Banks AI";
   }
 
-  const response = await fetch(url, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(payload),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DEFAULT_LLM_TIMEOUT_MS);
+  let response;
+  let rawText = "";
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    rawText = await response.text();
+  } catch (err) {
+    return {
+      ok: false,
+      status: err?.name === "AbortError" ? 408 : 503,
+      rawText: err?.message || "Provider timeout",
+      data: null,
+      provider,
+      timedOut: err?.name === "AbortError",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
 
-  const rawText = await response.text();
   let parsedData = null;
   try {
     parsedData = JSON.parse(rawText);
@@ -180,7 +240,8 @@ export async function chatWithBanks(messages = [], options = {}) {
   // Pre-execution Guardrail: strictly verify user's module permissions
   const userMsgs = messages.filter((m) => m.role === "user");
   const lastUserMsg = userMsgs.length > 0 ? userMsgs[userMsgs.length - 1].content : "";
-  const guard = checkPromptModulePermission(lastUserMsg, options.userContext || options.scope || {});
+  const combinedScope = { ...(options.userContext || {}), ...(options.scope || {}) };
+  const guard = checkPromptModulePermission(lastUserMsg, combinedScope);
   if (!guard.allowed) {
     return {
       reply: guard.message,
@@ -191,15 +252,77 @@ export async function chatWithBanks(messages = [], options = {}) {
     };
   }
 
+  // Built-in zero-API navigation & live form-filling execute immediately with RBAC checks
+  const directActionRes = tryHandleDirectUiActions(lastUserMsg, combinedScope, options.pageContext);
+  if (directActionRes) {
+    return directActionRes;
+  }
+
+  // Instant fast-path for simple greetings & acknowledgements (zero external API latency)
+  const trimmedLower = String(lastUserMsg || "").trim().toLowerCase().replace(/[!.,?]+$/g, "");
+  if (/^(hi|hello|hey|hey banks|hello banks|hi banks|good morning|good afternoon|good evening)$/.test(trimmedLower)) {
+    return {
+      reply: "Hello! How can I help you with OmniSuite ERP today?",
+      toolCallsExecuted: [],
+      model: "banks-built-in-engine",
+      provider: "omnisuite-local",
+    };
+  }
+  if (/^(thanks|thank you|thanks banks|thank you banks|ok|okay|got it|cool|great|awesome)$/.test(trimmedLower)) {
+    return {
+      reply: "You're welcome! Let me know if you need anything else.",
+      toolCallsExecuted: [],
+      model: "banks-built-in-engine",
+      provider: "omnisuite-local",
+    };
+  }
+
+  // Trim history sent to external LLMs so payloads stay small & fast
+  const recentMessages = messages.slice(-10);
+
   const groqKey = options.customApiKey || getApiKey();
   const openRouterKey = options.openRouterApiKey || getOpenRouterApiKey();
+  const customProviders = await listFallbackProviders({ includeSecrets: true }).catch(() => []);
+  const enabledCustomProviders = customProviders.filter((p) => p.isEnabled);
 
-  if (!groqKey && !openRouterKey) {
+  if (!groqKey && !openRouterKey && enabledCustomProviders.length === 0) {
     return await autonomousDirectResponse(messages, options);
   }
 
   let requestedModel = options.model || activeWorkingModel;
+  let remainingCustomProviders = enabledCustomProviders;
+
+  // If the selected Default AI Model points to a configured Universal Fallback Provider (custom:<id>), try it first
+  if (typeof requestedModel === "string" && requestedModel.startsWith("custom:")) {
+    const preferredId = Number(requestedModel.slice(7));
+    const preferredProv = enabledCustomProviders.find((p) => p.id === preferredId);
+    if (preferredProv) {
+      const preferredRes = await tryUniversalFallbackProviders(
+        [preferredProv],
+        messages,
+        options,
+      );
+      if (preferredRes) return preferredRes;
+      console.warn(`[Banks AI] Preferred universal provider '${preferredProv.name}' failed; failing over...`);
+      remainingCustomProviders = enabledCustomProviders.filter((p) => p.id !== preferredId);
+    }
+    requestedModel = activeWorkingModel;
+  }
+
   let primaryProvider = detectProvider(requestedModel);
+
+  // If no Groq or OpenRouter key, go straight to remaining universal custom fallback providers
+  if (!groqKey && !openRouterKey) {
+    if (remainingCustomProviders.length > 0) {
+      const universalRes = await tryUniversalFallbackProviders(
+        remainingCustomProviders,
+        messages,
+        options,
+      );
+      if (universalRes) return universalRes;
+    }
+    return await autonomousDirectResponse(messages, options);
+  }
 
   // If user selected OpenRouter model but has no OpenRouter key, fallback to Groq if key exists
   if (primaryProvider === "openrouter" && !openRouterKey && groqKey) {
@@ -212,14 +335,29 @@ export async function chatWithBanks(messages = [], options = {}) {
 
   let activeApiKey = primaryProvider === "openrouter" ? openRouterKey : groqKey;
   let model = requestedModel;
+  let currentProvider = primaryProvider;
   const toolCallsExecuted = [];
+
+  // Skip primary provider immediately if it is on cooldown (recent auth failure / timeout / quota)
+  if (isProviderOnCooldown(currentProvider) && !(currentProvider === "groq" && openRouterKey && !isProviderOnCooldown("openrouter"))) {
+    if (remainingCustomProviders.length > 0) {
+      const universalRes = await tryUniversalFallbackProviders(remainingCustomProviders, recentMessages, options);
+      if (universalRes) return universalRes;
+    }
+    return await autonomousDirectResponse(messages, options);
+  }
+  if (currentProvider === "groq" && isProviderOnCooldown("groq") && openRouterKey && !isProviderOnCooldown("openrouter")) {
+    currentProvider = "openrouter";
+    activeApiKey = openRouterKey;
+    model = "stealth/ox-alpha";
+  }
 
   const systemPromptText = buildSystemPrompt(options.userContext || options.scope || {});
 
-  // Build full message thread with dynamic RBAC system prompt
+  // Build compact message thread with dynamic RBAC system prompt
   const fullMessages = [
     { role: "system", content: systemPromptText },
-    ...messages.map((m) => ({
+    ...recentMessages.map((m) => ({
       role: m.role === "user" || m.role === "assistant" || m.role === "system" || m.role === "tool" ? m.role : "user",
       content: m.content || "",
       ...(m.tool_calls ? { tool_calls: m.tool_calls } : {}),
@@ -228,8 +366,7 @@ export async function chatWithBanks(messages = [], options = {}) {
   ];
 
   let currentMessages = [...fullMessages];
-  let maxTurns = 6;
-  let currentProvider = primaryProvider;
+  let maxTurns = 4;
 
   while (maxTurns > 0) {
     maxTurns--;
@@ -238,24 +375,17 @@ export async function chatWithBanks(messages = [], options = {}) {
       model,
       messages: currentMessages,
       temperature: 0.2,
-      max_tokens: 2048,
+      max_tokens: 1024,
       tools: BANKS_TOOLS,
       tool_choice: "auto",
     };
 
     let result = await callChatProvider(currentProvider, activeApiKey, payload);
 
-    // If Groq returns 429 (Rate limit / Quota reached) or 503, automatically failover to OpenRouter
-    if (!result.ok && currentProvider === "groq" && openRouterKey) {
-      const isQuotaOrOverload =
-        result.status === 429 ||
-        result.status === 503 ||
-        result.data?.error?.code === "rate_limit_exceeded" ||
-        result.rawText?.includes("rate_limit") ||
-        result.rawText?.includes("tokens per day");
-
-      if (isQuotaOrOverload) {
-        console.warn(`[Banks AI] Groq 429 Quota Exceeded. Automatically falling back to OpenRouter (stealth/ox-alpha)...`);
+    // Fast-fail on auth errors (401/403) — retrying other models with same key only wastes time
+    if (!result.ok && (result.status === 401 || result.status === 403)) {
+      markProviderCooldown(currentProvider, 2 * 60 * 1000);
+      if (currentProvider === "groq" && openRouterKey && !isProviderOnCooldown("openrouter")) {
         currentProvider = "openrouter";
         activeApiKey = openRouterKey;
         model = "stealth/ox-alpha";
@@ -264,41 +394,80 @@ export async function chatWithBanks(messages = [], options = {}) {
       }
     }
 
-    // Model candidate negotiation fallback within current provider
-    if (!result.ok) {
-      const candidateList = currentProvider === "openrouter" ? OPENROUTER_CANDIDATE_MODELS : GROQ_CANDIDATE_MODELS;
-      let found = false;
+    // If Groq returns 429 (Rate limit / Quota reached) or 503/timeout, automatically failover to OpenRouter
+    if (!result.ok && currentProvider === "groq" && openRouterKey && !isProviderOnCooldown("openrouter")) {
+      const isQuotaOrOverload =
+        result.status === 429 ||
+        result.status === 503 ||
+        result.timedOut ||
+        result.data?.error?.code === "rate_limit_exceeded" ||
+        result.rawText?.includes("rate_limit") ||
+        result.rawText?.includes("tokens per day");
 
-      for (const candidate of candidateList) {
-        if (candidate === model) continue;
-        payload.model = candidate;
-        const retryRes = await callChatProvider(currentProvider, activeApiKey, payload);
-        if (retryRes.ok) {
-          result = retryRes;
-          model = candidate;
-          activeWorkingModel = candidate;
-          found = true;
-          break;
-        }
-      }
-
-      // If still not resolved and OpenRouter key is available, attempt OpenRouter as last resort
-      if (!found && currentProvider === "groq" && openRouterKey) {
+      if (isQuotaOrOverload) {
+        markProviderCooldown("groq", result.status === 429 ? 60 * 1000 : 25 * 1000);
+        console.warn(`[Banks AI] Groq unavailable (${result.status}). Automatically falling back to OpenRouter...`);
         currentProvider = "openrouter";
         activeApiKey = openRouterKey;
-        for (const candidate of OPENROUTER_CANDIDATE_MODELS) {
+        model = "stealth/ox-alpha";
+        payload.model = model;
+        result = await callChatProvider(currentProvider, activeApiKey, payload);
+      }
+    }
+
+    // Bounded model candidate fallback (max 2 retries per provider so commands stay fast)
+    if (!result.ok) {
+      const isAuthFailure = result.status === 401 || result.status === 403;
+      const candidateList = isAuthFailure
+        ? []
+        : (currentProvider === "openrouter" ? OPENROUTER_CANDIDATE_MODELS : GROQ_CANDIDATE_MODELS).filter((c) => c !== model).slice(0, 2);
+      let found = false;
+
+      if (!result.timedOut) {
+        for (const candidate of candidateList) {
           payload.model = candidate;
           const retryRes = await callChatProvider(currentProvider, activeApiKey, payload);
           if (retryRes.ok) {
             result = retryRes;
             model = candidate;
+            activeWorkingModel = candidate;
             found = true;
             break;
           }
+          if (retryRes.status === 401 || retryRes.status === 403 || retryRes.timedOut) {
+            markProviderCooldown(currentProvider, 60 * 1000);
+            break;
+          }
+        }
+      } else {
+        markProviderCooldown(currentProvider, 30 * 1000);
+      }
+
+      // If still not resolved and OpenRouter key is available & healthy, try 1 fast OpenRouter model
+      if (!found && currentProvider === "groq" && openRouterKey && !isProviderOnCooldown("openrouter")) {
+        currentProvider = "openrouter";
+        activeApiKey = openRouterKey;
+        payload.model = "openrouter/free";
+        const retryRes = await callChatProvider(currentProvider, activeApiKey, payload);
+        if (retryRes.ok) {
+          result = retryRes;
+          model = "openrouter/free";
+          found = true;
+        } else {
+          markProviderCooldown("openrouter", 45 * 1000);
         }
       }
 
       if (!found) {
+        if (remainingCustomProviders.length > 0) {
+          console.warn(`[Banks AI] Primary providers unavailable (${currentProvider} ${result.status}). Trying universal fallback providers...`);
+          const universalRes = await tryUniversalFallbackProviders(
+            remainingCustomProviders,
+            messages,
+            options,
+          );
+          if (universalRes) return universalRes;
+        }
         console.warn(`[Banks AI Error]: External model unavailable (${currentProvider} ${result.status}). Falling back to autonomous direct response...`);
         return await autonomousDirectResponse(messages, options);
       }
@@ -401,9 +570,11 @@ export async function chatWithBanks(messages = [], options = {}) {
       }
     }
 
+    const uiActions = extractActionsFromToolCalls(toolCallsExecuted);
     return {
-      reply: finalReply || "Hello! How can I assist you with your OmniSuite ERP records?",
+      reply: finalReply || (uiActions?.navigate ? `Opening **${uiActions.navigate.title}**.` : "Hello! How can I assist you with your OmniSuite ERP records?"),
       form: attachedForm,
+      ...(uiActions ? { actions: uiActions } : {}),
       toolCallsExecuted,
       model,
       provider: currentProvider,
@@ -952,9 +1123,164 @@ export function generateAutonomousForm(prompt = "") {
 }
 
 /**
+ * Handles built-in voice/text page navigation and live form-filling intents with RBAC enforcement.
+ */
+function tryHandleDirectUiActions(lastMsg, scope, pageContext) {
+  const navIntent = resolveNavigationIntent(lastMsg, scope);
+  const clickIntent = resolveButtonClickIntent(lastMsg);
+  const fillIntent = resolveFormFillIntent(lastMsg, pageContext);
+
+  if (!navIntent && !clickIntent && !fillIntent) return null;
+
+  if (navIntent && !navIntent.allowed) {
+    return {
+      reply: `⚠️ **Access Denied:** You do not have permission to open **${navIntent.route.title}** (${navIntent.route.module}).`,
+      toolCallsExecuted: [],
+      isAccessDenied: true,
+      model: "banks-guardrail-engine",
+      provider: "omnisuite-security",
+    };
+  }
+
+  const actions = {};
+  const toolCallsExecuted = [];
+  const replyParts = [];
+
+  if (navIntent?.allowed) {
+    actions.navigate = {
+      path: navIntent.route.path,
+      title: navIntent.route.title,
+      minimizeModal: true,
+    };
+    toolCallsExecuted.push({
+      toolName: "navigate_to_page",
+      arguments: { path: navIntent.route.path, title: navIntent.route.title },
+      result: { success: true, path: navIntent.route.path, title: navIntent.route.title },
+    });
+    replyParts.push(`Opening **${navIntent.route.title}**.`);
+  }
+
+  if (clickIntent?.matched) {
+    actions.clickButton = { label: clickIntent.label };
+    toolCallsExecuted.push({
+      toolName: "click_page_button",
+      arguments: { label: clickIntent.label },
+      result: { success: true, label: clickIntent.label },
+    });
+    replyParts.push(`Clicking **${clickIntent.label}**.`);
+  }
+
+  if (fillIntent?.matched && fillIntent.fills.length > 0) {
+    actions.fillForm = {
+      fills: fillIntent.fills,
+      autoSave: false,
+    };
+    toolCallsExecuted.push({
+      toolName: "fill_page_form",
+      arguments: { fieldCount: fillIntent.fills.length, fields: fillIntent.fills.map((f) => f.label) },
+      result: { success: true, fills: fillIntent.fills },
+    });
+    const labels = fillIntent.fills.map((f) => f.label).join(", ");
+    replyParts.push(`Filling **${labels}** on the page now. Review and click **Save**.`);
+  }
+
+  return {
+    reply: replyParts.join("\n\n"),
+    actions,
+    toolCallsExecuted,
+    model: "banks-built-in-engine",
+    provider: "omnisuite-local",
+  };
+}
+
+/**
+ * Routes a prompt through any user-configured universal fallback providers (OpenAI-compatible,
+ * Gemini, Anthropic, Ollama) in ascending priority order, with tool-calling support where available.
+ */
+async function tryUniversalFallbackProviders(providers, messages, options = {}) {
+  const combinedScope = { ...(options.userContext || {}), ...(options.scope || {}) };
+  const systemPromptText = buildSystemPrompt(combinedScope);
+  const baseMessages = [
+    { role: "system", content: systemPromptText },
+    ...messages.slice(-10).map((m) => ({
+      role: m.role === "user" || m.role === "assistant" || m.role === "system" || m.role === "tool" ? m.role : "user",
+      content: m.content || "",
+    })),
+  ];
+
+  for (const prov of providers) {
+    const cooldownKey = `custom:${prov.id}`;
+    if (isProviderOnCooldown(cooldownKey)) continue;
+    try {
+      const toolCallsExecuted = [];
+      let currentMessages = [...baseMessages];
+      let turns = 3;
+
+      while (turns > 0) {
+        turns--;
+        const res = await callUniversalProvider(prov, currentMessages, {
+          tools: prov.providerType === "openai_compatible" ? BANKS_TOOLS : null,
+          maxTokens: 1024,
+          temperature: 0.2,
+          timeoutMs: DEFAULT_LLM_TIMEOUT_MS,
+        });
+        if (!res.ok) {
+          if (res.status === 401 || res.status === 403 || res.status === 429) {
+            markProviderCooldown(cooldownKey, 60 * 1000);
+          }
+          break;
+        }
+
+        const msg = res.data?.choices?.[0]?.message;
+        if (!msg) break;
+
+        if (msg.tool_calls && msg.tool_calls.length > 0) {
+          currentMessages.push(msg);
+          for (const tc of msg.tool_calls) {
+            const fnName = tc.function?.name;
+            let fnArgs = {};
+            try { fnArgs = JSON.parse(tc.function?.arguments || "{}"); } catch {}
+            const toolResult = await executeTool(fnName, fnArgs, combinedScope);
+            toolCallsExecuted.push({ toolName: fnName, arguments: fnArgs, result: toolResult });
+            currentMessages.push({
+              role: "tool",
+              tool_call_id: tc.id,
+              content: JSON.stringify(toolResult),
+            });
+          }
+          continue;
+        }
+
+        const cleanReply = String(msg.content || "")
+          .replace(/<think>[\s\S]*?<\/think>/gi, "")
+          .trim();
+        if (cleanReply) {
+          let attachedForm = null;
+          const formTool = toolCallsExecuted.find((t) => t.toolName === "create_form" && t.result?.form);
+          if (formTool) attachedForm = formTool.result.form;
+          const uiActions = extractActionsFromToolCalls(toolCallsExecuted);
+          return {
+            reply: cleanReply,
+            form: attachedForm,
+            ...(uiActions ? { actions: uiActions } : {}),
+            toolCallsExecuted,
+            model: prov.model,
+            provider: prov.name,
+          };
+        }
+        break;
+      }
+    } catch (err) {
+      console.warn(`[Banks AI] Fallback provider "${prov.name}" failed:`, err?.message);
+    }
+  }
+  return null;
+}
+
+/**
  * Autonomous Direct Response Engine:
- * Directly answers any question asked of Banks AI, queries database records,
- * and builds interactive forms when requested.
+ * Works 100% locally with zero external API keys — handles page navigation, live form filling,
+ * form creation, entity search, workflow guides, and live ERP module queries.
  */
 export async function autonomousDirectResponse(messages = [], options = {}) {
   const userMsgs = messages.filter((m) => m.role === "user");
@@ -972,6 +1298,12 @@ export async function autonomousDirectResponse(messages = [], options = {}) {
       model: "banks-guardrail-engine",
       provider: "omnisuite-security",
     };
+  }
+
+  // 0. Built-in page navigation & live form-filling commands
+  const uiActionRes = tryHandleDirectUiActions(lastMsg, scope, options.pageContext);
+  if (uiActionRes) {
+    return uiActionRes;
   }
 
   // 1. Check for form creation request or command
@@ -1101,12 +1433,126 @@ export async function autonomousDirectResponse(messages = [], options = {}) {
     };
   }
 
-  // 3. Direct general answer
+  if (
+    lower.includes("employee") ||
+    lower.includes("staff") ||
+    lower.includes("headcount") ||
+    lower.includes("workforce") ||
+    lower.includes("hr ")
+  ) {
+    const data = await executeTool("get_hr_overview", {}, scope);
+    if (!data?.accessDenied) {
+      const depts = (data?.departmentBreakdown || data?.departments || [])
+        .slice(0, 6)
+        .map((d) => `- **${d.dept_name || d.department || "Department"}:** ${d.count || d.headcount || 0}`)
+        .join("\n");
+      return {
+        reply: `### Workforce Overview\n\n- **Total Active Staff:** **${data?.totalActiveEmployees ?? data?.totalEmployees ?? 0}**\n${depts ? `\n#### By Department:\n${depts}` : ""}`,
+        toolCallsExecuted: [{ toolName: "get_hr_overview", arguments: {}, result: data }],
+        model: "banks-built-in-engine",
+        provider: "omnisuite-local",
+      };
+    }
+  }
+
+  if (lower.includes("work order") || lower.includes("production") || lower.includes("bom") || lower.includes("manufactur")) {
+    const data = await executeTool("get_production_status", {}, scope);
+    if (!data?.accessDenied) {
+      return {
+        reply: `### Production Status\n\n- **Active Work Orders:** **${data?.workOrdersSummary?.total ?? data?.activeWorkOrders ?? 0}**\n- **Completed Units:** **${data?.completedUnits ?? 0}**`,
+        toolCallsExecuted: [{ toolName: "get_production_status", arguments: {}, result: data }],
+        model: "banks-built-in-engine",
+        provider: "omnisuite-local",
+      };
+    }
+  }
+
+  if (lower.includes("project") || lower.includes("milestone")) {
+    const data = await executeTool("get_project_analytics", {}, scope);
+    if (!data?.accessDenied) {
+      return {
+        reply: `### Projects Overview\n\n- **Total Projects:** **${data?.totalProjects ?? 0}**\n- **Active Projects:** **${data?.activeProjects ?? 0}**\n- **Total Budget:** **GH₵ ${Number(data?.totalBudget || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}**`,
+        toolCallsExecuted: [{ toolName: "get_project_analytics", arguments: {}, result: data }],
+        model: "banks-built-in-engine",
+        provider: "omnisuite-local",
+      };
+    }
+  }
+
+  if (lower.includes("fleet") || lower.includes("delivery") || lower.includes("deliveries") || lower.includes("transport")) {
+    const data = await executeTool("get_transport_fleet", {}, scope);
+    if (!data?.accessDenied) {
+      return {
+        reply: `### Fleet & Delivery Summary\n\n${JSON.stringify(data?.deliveriesByStatus || data?.summary || data, null, 2)}`,
+        toolCallsExecuted: [{ toolName: "get_transport_fleet", arguments: {}, result: data }],
+        model: "banks-built-in-engine",
+        provider: "omnisuite-local",
+      };
+    }
+  }
+
+  if (lower.includes("maintenance") || lower.includes("job order") || lower.includes("repair")) {
+    const data = await executeTool("get_maintenance_jobs", {}, scope);
+    if (!data?.accessDenied) {
+      return {
+        reply: `### Maintenance Job Orders\n\n- **Total Job Orders:** **${data?.jobOrdersSummary?.total ?? 0}**\n- **Open:** **${data?.jobOrdersSummary?.open ?? 0}**\n- **Completed:** **${data?.jobOrdersSummary?.completed ?? 0}**`,
+        toolCallsExecuted: [{ toolName: "get_maintenance_jobs", arguments: {}, result: data }],
+        model: "banks-built-in-engine",
+        provider: "omnisuite-local",
+      };
+    }
+  }
+
+  if (lower.includes("payment") || lower.includes("voucher") || lower.includes("disbursement")) {
+    const data = await executeTool("get_recent_payments_and_receipts", { limit: 5 }, scope);
+    if (!data?.accessDenied) {
+      const items = data?.recentVouchers || data?.vouchers || data?.payments || [];
+      const rows = items.slice(0, 5).map((v, i) => `${i + 1}. **${v.voucher_no || "Voucher"}** — GH₵ ${Number(v.total_debit || v.total_credit || v.amount || 0).toLocaleString("en-US", { minimumFractionDigits: 2 })} (${v.status || "Posted"})`).join("\n");
+      return {
+        reply: rows ? `### Recent Payments & Receipts\n\n${rows}` : "No recent payment or receipt vouchers were found.",
+        toolCallsExecuted: [{ toolName: "get_recent_payments_and_receipts", arguments: { limit: 5 }, result: data }],
+        model: "banks-built-in-engine",
+        provider: "omnisuite-local",
+      };
+    }
+  }
+
+  if (lower.includes("how do i") || lower.includes("how to") || lower.includes("guide")) {
+    const data = await executeTool("get_erp_workflow_guide", { topic: lastMsg }, scope);
+    if (data?.guide) {
+      return {
+        reply: `### Workflow Guide\n\n${data.guide}`,
+        toolCallsExecuted: [{ toolName: "get_erp_workflow_guide", arguments: { topic: lastMsg }, result: data }],
+        model: "banks-built-in-engine",
+        provider: "omnisuite-local",
+      };
+    }
+  }
+
+  const searchMatch = String(lastMsg).match(/^(?:find|search|look\s*up|lookup)\s+(.+)$/i);
+  if (searchMatch) {
+    const q = searchMatch[1].trim();
+    const data = await executeTool("search_erp_entity", { query: q }, scope);
+    const lines = [];
+    if (data?.customers?.length) lines.push(`**Customers:** ${data.customers.map((c) => `${c.customer_name} (${c.customer_code || ""})`).join(", ")}`);
+    if (data?.suppliers?.length) lines.push(`**Suppliers:** ${data.suppliers.map((s) => `${s.supplier_name} (${s.supplier_code || ""})`).join(", ")}`);
+    if (data?.products?.length) lines.push(`**Items:** ${data.products.map((it) => `${it.item_name} (${it.item_code || ""})`).join(", ")}`);
+    if (data?.salesInvoices?.length) lines.push(`**Invoices:** ${data.salesInvoices.map((inv) => `${inv.invoice_no} (GH₵ ${inv.total_amount})`).join(", ")}`);
+    if (data?.purchaseOrders?.length) lines.push(`**Purchase Orders:** ${data.purchaseOrders.map((po) => `${po.po_no} (GH₵ ${po.total_amount})`).join(", ")}`);
+    return {
+      reply: lines.length ? `### Search Results for "${q}"\n\n${lines.join("\n")}` : `No matching authorized records found for **"${q}"**.`,
+      toolCallsExecuted: [{ toolName: "search_erp_entity", arguments: { query: q }, result: data }],
+      model: "banks-built-in-engine",
+      provider: "omnisuite-local",
+    };
+  }
+
+  // 3. Direct general answer with command hints
   return {
-    reply: `### Banks AI Direct Answer\n\nRegarding: **"${lastMsg}"**\n\nOmniSuite ERP processes this request directly under your active enterprise security context (${options.userContext?.roleName || "User"}).\n\n- **Direct Guidance:** You have complete operational access to query records, configure setups, or execute workflow commands.\n- **Form Creation Command:** You can command me anytime to create forms by saying: \`"Create a form for [Topic]"\` (e.g. Vehicle Inspection, Customer Feedback, Employee Onboarding, Purchase Requisition, or Equipment Repair), and an interactive form will be generated instantly right here in the chat.\n- **Data Operations:** Feel free to ask for specific invoice details, inventory item counts, supplier payment vouchers, or financial metrics.\n\n*How else may I assist you with your operations today?*`,
+    reply: `I am running on the **OmniSuite Built-In AI Engine** (no external API required). You can try:\n\n- **Open any page:** \`"Open Sales Invoices"\`, \`"Go to Employee Setup"\`, \`"Open New Prospective Customer"\`\n- **Fill the open form:** \`"Fill customer name as Acme Ltd, email info@acme.com, phone 0241234567"\`\n- **Query live data:** \`"Show recent purchases"\`, \`"Inventory health"\`, \`"Executive summary"\`, \`"Workforce overview"\`, \`"Recent vouchers"\`\n- **Search records:** \`"Search Acme"\`\n- **Build forms:** \`"Create a vehicle inspection form"\``,
     toolCallsExecuted: [],
-    model: "banks-autonomous-copilot",
-    provider: "omnisuite-ai",
+    model: "banks-built-in-engine",
+    provider: "omnisuite-local",
   };
 }
 

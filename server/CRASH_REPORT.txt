@@ -32324,3 +32324,3438 @@ status: 500
 Technical details:
 (no stack)
 --------------------------------------------------------------------------------
+
+[2026-12-28T16:17:53.485Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/setup/departments (status 404)
+Context:
+requestId: my7hdvdi-5o6a53ed
+durationMs: 54
+method: GET
+url: /api/hr/setup/departments
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T16:17:53.500Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/setup/positions (status 404)
+Context:
+requestId: my7hdvdo-8b278ejj
+durationMs: 64
+method: GET
+url: /api/hr/setup/positions
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T16:17:55.673Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/taxes (status 404)
+Context:
+requestId: my7hdx3b-mvk9g08d
+durationMs: 17
+method: GET
+url: /api/hr/taxes
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T16:18:15.834Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/setup/departments (status 404)
+Context:
+requestId: my7hecmn-3kncvaga
+durationMs: 42
+method: GET
+url: /api/hr/setup/departments
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T16:18:15.840Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/setup/positions (status 404)
+Context:
+requestId: my7hecmy-ks3hzfvf
+durationMs: 38
+method: GET
+url: /api/hr/setup/positions
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T16:18:16.073Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/taxes (status 404)
+Context:
+requestId: my7hecss-n1nus14m
+durationMs: 61
+method: GET
+url: /api/hr/taxes
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T16:55:02.713Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/admin/companies/current (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/admin/companies/current
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyById (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:322:20)
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-28T16:59:25.534Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/admin/companies/current (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/admin/companies/current
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyById (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:322:20)
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-28T17:07:57.350Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/admin/companies/current (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/admin/companies/current
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyById (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:322:20)
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-28T17:10:35.355Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/admin/companies/current (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/admin/companies/current
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyById (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:322:20)
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-28T17:10:44.973Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/admin/companies/current (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/admin/companies/current
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyById (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:322:20)
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-28T17:12:30.041Z] HTTP_404
+Summary: Company logo not found
+Request: GET /api/admin/companies/2/logo?t=1798477949952 (status 404)
+Context:
+status: 404
+code: NOT_FOUND
+method: GET
+url: /api/admin/companies/2/logo?t=1798477949952
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {"t":"1798477949952"}
+Technical details:
+Error: Company logo not found
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyLogo (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:427:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T17:12:36.012Z] HTTP_404
+Summary: Company logo not found
+Request: GET /api/admin/companies/3/logo?t=1798477955864 (status 404)
+Context:
+status: 404
+code: NOT_FOUND
+method: GET
+url: /api/admin/companies/3/logo?t=1798477955864
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {"t":"1798477955864"}
+Technical details:
+Error: Company logo not found
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyLogo (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:427:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T17:14:22.497Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/admin/companies/current (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/admin/companies/current
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyById (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:322:20)
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-28T17:21:02.023Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/admin/companies/current (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/admin/companies/current
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyById (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:322:20)
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-28T21:06:25.162Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/setup/departments (status 404)
+Context:
+requestId: my7rox5p-og9wlcby
+durationMs: 44
+method: GET
+url: /api/hr/setup/departments
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T21:06:25.175Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/setup/positions (status 404)
+Context:
+requestId: my7rox5z-94xqnheh
+durationMs: 48
+method: GET
+url: /api/hr/setup/positions
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T21:06:25.231Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/taxes (status 404)
+Context:
+requestId: my7rox80-xleea68b
+durationMs: 30
+method: GET
+url: /api/hr/taxes
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T21:07:22.300Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/setup/departments (status 404)
+Context:
+requestId: my7rq58s-sjobpdue
+durationMs: 48
+method: GET
+url: /api/hr/setup/departments
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T21:07:22.339Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/setup/positions (status 404)
+Context:
+requestId: my7rq593-n6ju9nnp
+durationMs: 76
+method: GET
+url: /api/hr/setup/positions
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T21:07:22.572Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/taxes (status 404)
+Context:
+requestId: my7rq5g2-h0265jb9
+durationMs: 58
+method: GET
+url: /api/hr/taxes
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T21:07:51.698Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: my7rqk21-42hnkdrn
+durationMs: 10249
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:41.221Z] HTTP_401
+Summary: Authentication required
+Request: GET /protected (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /protected
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at jsonParser (C:\Users\stanl\demo\server\node_modules\body-parser\lib\types\json.js:117:7)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.455Z] HTTP_401
+Summary: Session expired due to password change
+Request: GET /protected (status 401)
+Context:
+status: 401
+code: TOKEN_REVOKED
+method: GET
+url: /protected
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Session expired due to password change
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:141:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.478Z] HTTP_403
+Summary: Unrecognized permission scope: NONEXISTENT_MODULE.MANAGE
+Request: GET /unknown-perm (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: GET
+url: /unknown-perm
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 42
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Unrecognized permission scope: NONEXISTENT_MODULE.MANAGE
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at composedMiddleware (file:///C:/Users/stanl/demo/server/middleware/requirePermission.js:116:9)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at file:///C:/Users/stanl/demo/server/tests/security_regression.test.js:138:7
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.486Z] HTTP_403
+Summary: Permission required
+Request: GET /empty-any (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: GET
+url: /empty-any
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 42
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Permission required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at composedAnyMiddleware (file:///C:/Users/stanl/demo/server/middleware/requirePermission.js:157:19)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at file:///C:/Users/stanl/demo/server/tests/security_regression.test.js:138:7
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.502Z] HTTP_401
+Summary: Authentication required
+Request: GET /api/backups (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /api/backups
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.511Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/backups/trigger (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/backups/trigger
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.519Z] HTTP_401
+Summary: Authentication required
+Request: GET /api/backups/download/db_2026.zip (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /api/backups/download/db_2026.zip
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at param (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:365:14)
+    at param (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:376:14)
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:421:3)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.526Z] HTTP_401
+Summary: Authentication required
+Request: DELETE /api/backups/db_2026.zip (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: DELETE
+url: /api/backups/db_2026.zip
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at param (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:365:14)
+    at param (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:376:14)
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:421:3)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.534Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/backups/test-s3 (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/backups/test-s3
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.620Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/ai/chat (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/ai/chat
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.627Z] HTTP_401
+Summary: Authentication required
+Request: GET /api/ai/status (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /api/ai/status
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.633Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/ai/save-key (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/ai/save-key
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.640Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/ai/toggle-visibility (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/ai/toggle-visibility
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.646Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/ai/retention-settings (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/ai/retention-settings
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.649Z] HTTP_401
+Summary: Authentication required
+Request: GET /api/db/config (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /api/db/config
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.672Z] HTTP_403
+Summary: Administrator access required
+Request: POST /api/admin/roles (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/roles
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSystemAdmin (file:///C:/Users/stanl/demo/server/routes/admin.route.js:155:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.683Z] HTTP_403
+Summary: Administrator access required
+Request: PUT /api/admin/roles/2 (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: PUT
+url: /api/admin/roles/2
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSystemAdmin (file:///C:/Users/stanl/demo/server/routes/admin.route.js:155:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.693Z] HTTP_403
+Summary: Administrator access required
+Request: POST /api/admin/role-modules (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/role-modules
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSystemAdmin (file:///C:/Users/stanl/demo/server/routes/admin.route.js:155:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.702Z] HTTP_403
+Summary: Administrator access required
+Request: POST /api/admin/role-permissions (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/role-permissions
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSystemAdmin (file:///C:/Users/stanl/demo/server/routes/admin.route.js:155:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.710Z] HTTP_403
+Summary: Administrator access required
+Request: POST /api/admin/role-features (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/role-features
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSystemAdmin (file:///C:/Users/stanl/demo/server/routes/admin.route.js:155:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.716Z] HTTP_403
+Summary: Super Administrator access required
+Request: GET /api/admin/settings/env (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: GET
+url: /api/admin/settings/env
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Super Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSuperAdminOnly (file:///C:/Users/stanl/demo/server/routes/admin.route.js:169:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:154:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.723Z] HTTP_403
+Summary: Super Administrator access required
+Request: POST /api/admin/settings/env (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/settings/env
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Super Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSuperAdminOnly (file:///C:/Users/stanl/demo/server/routes/admin.route.js:169:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:154:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.728Z] HTTP_403
+Summary: Super Administrator access required
+Request: GET /api/admin/settings/neon (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: GET
+url: /api/admin/settings/neon
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Super Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSuperAdminOnly (file:///C:/Users/stanl/demo/server/routes/admin.route.js:169:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:154:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.734Z] HTTP_403
+Summary: Super Administrator access required
+Request: POST /api/admin/settings/neon (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/settings/neon
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Super Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSuperAdminOnly (file:///C:/Users/stanl/demo/server/routes/admin.route.js:169:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:154:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:52:42.742Z] HTTP_403
+Summary: Super Administrator access required
+Request: POST /api/admin/settings/neon/test (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/settings/neon/test
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Super Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSuperAdminOnly (file:///C:/Users/stanl/demo/server/routes/admin.route.js:169:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:154:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:10.855Z] HTTP_401
+Summary: Authentication required
+Request: GET /protected (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /protected
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at jsonParser (C:\Users\stanl\demo\server\node_modules\body-parser\lib\types\json.js:117:7)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.253Z] HTTP_401
+Summary: Session expired due to password change
+Request: GET /protected (status 401)
+Context:
+status: 401
+code: TOKEN_REVOKED
+method: GET
+url: /protected
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Session expired due to password change
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:141:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.274Z] HTTP_403
+Summary: Unrecognized permission scope: NONEXISTENT_MODULE.MANAGE
+Request: GET /unknown-perm (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: GET
+url: /unknown-perm
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 42
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Unrecognized permission scope: NONEXISTENT_MODULE.MANAGE
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at composedMiddleware (file:///C:/Users/stanl/demo/server/middleware/requirePermission.js:116:9)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at file:///C:/Users/stanl/demo/server/tests/security_regression.test.js:138:7
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.282Z] HTTP_403
+Summary: Permission required
+Request: GET /empty-any (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: GET
+url: /empty-any
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 42
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Permission required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at composedAnyMiddleware (file:///C:/Users/stanl/demo/server/middleware/requirePermission.js:157:19)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at file:///C:/Users/stanl/demo/server/tests/security_regression.test.js:138:7
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.297Z] HTTP_401
+Summary: Authentication required
+Request: GET /api/backups (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /api/backups
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.305Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/backups/trigger (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/backups/trigger
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.311Z] HTTP_401
+Summary: Authentication required
+Request: GET /api/backups/download/db_2026.zip (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /api/backups/download/db_2026.zip
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at param (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:365:14)
+    at param (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:376:14)
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:421:3)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.318Z] HTTP_401
+Summary: Authentication required
+Request: DELETE /api/backups/db_2026.zip (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: DELETE
+url: /api/backups/db_2026.zip
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at param (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:365:14)
+    at param (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:376:14)
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:421:3)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.326Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/backups/test-s3 (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/backups/test-s3
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.467Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/ai/chat (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/ai/chat
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.500Z] HTTP_401
+Summary: Authentication required
+Request: GET /api/ai/status (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /api/ai/status
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.507Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/ai/save-key (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/ai/save-key
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.513Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/ai/toggle-visibility (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/ai/toggle-visibility
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.519Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/ai/retention-settings (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/ai/retention-settings
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.523Z] HTTP_401
+Summary: Authentication required
+Request: GET /api/db/config (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /api/db/config
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.581Z] HTTP_403
+Summary: Administrator access required
+Request: POST /api/admin/roles (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/roles
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSystemAdmin (file:///C:/Users/stanl/demo/server/routes/admin.route.js:155:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.602Z] HTTP_403
+Summary: Administrator access required
+Request: PUT /api/admin/roles/2 (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: PUT
+url: /api/admin/roles/2
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSystemAdmin (file:///C:/Users/stanl/demo/server/routes/admin.route.js:155:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.635Z] HTTP_403
+Summary: Administrator access required
+Request: POST /api/admin/role-modules (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/role-modules
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSystemAdmin (file:///C:/Users/stanl/demo/server/routes/admin.route.js:155:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.686Z] HTTP_403
+Summary: Administrator access required
+Request: POST /api/admin/role-permissions (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/role-permissions
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSystemAdmin (file:///C:/Users/stanl/demo/server/routes/admin.route.js:155:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.711Z] HTTP_403
+Summary: Administrator access required
+Request: POST /api/admin/role-features (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/role-features
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSystemAdmin (file:///C:/Users/stanl/demo/server/routes/admin.route.js:155:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.725Z] HTTP_403
+Summary: Super Administrator access required
+Request: GET /api/admin/settings/env (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: GET
+url: /api/admin/settings/env
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Super Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSuperAdminOnly (file:///C:/Users/stanl/demo/server/routes/admin.route.js:169:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:154:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.744Z] HTTP_403
+Summary: Super Administrator access required
+Request: POST /api/admin/settings/env (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/settings/env
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Super Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSuperAdminOnly (file:///C:/Users/stanl/demo/server/routes/admin.route.js:169:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:154:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.771Z] HTTP_403
+Summary: Super Administrator access required
+Request: GET /api/admin/settings/neon (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: GET
+url: /api/admin/settings/neon
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Super Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSuperAdminOnly (file:///C:/Users/stanl/demo/server/routes/admin.route.js:169:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:154:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.792Z] HTTP_403
+Summary: Super Administrator access required
+Request: POST /api/admin/settings/neon (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/settings/neon
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Super Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSuperAdminOnly (file:///C:/Users/stanl/demo/server/routes/admin.route.js:169:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:154:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-28T22:53:12.806Z] HTTP_403
+Summary: Super Administrator access required
+Request: POST /api/admin/settings/neon/test (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/settings/neon/test
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Super Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSuperAdminOnly (file:///C:/Users/stanl/demo/server/routes/admin.route.js:169:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:154:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T00:08:15.860Z] HTTP_400
+Summary: Invalid id
+Request: GET /api/sales/invoices/next-no (status 400)
+Context:
+status: 400
+code: VALIDATION_ERROR
+method: GET
+url: /api/sales/invoices/next-no
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Invalid id
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at file:///C:/Users/stanl/demo/server/routes/sales.route.js:5838:15
+    at Layer.__apm$wrapped (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:49:9)
+    at __apm$traced (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:54:26)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:81:14
+    at run (node:diagnostics_channel:162:14)
+    at AsyncLocalStorage.run (node:internal/async_local_storage/async_hooks:80:14)
+    at node:diagnostics_channel:94:18
+    at Channel.runStores (node:diagnostics_channel:171:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:79:33)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:00.409Z] HTTP_401
+Summary: Authentication required
+Request: GET /protected (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /protected
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at jsonParser (C:\Users\stanl\demo\server\node_modules\body-parser\lib\types\json.js:117:7)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:01.672Z] HTTP_401
+Summary: Session expired due to password change
+Request: GET /protected (status 401)
+Context:
+status: 401
+code: TOKEN_REVOKED
+method: GET
+url: /protected
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Session expired due to password change
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:141:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:01.698Z] HTTP_403
+Summary: Unrecognized permission scope: NONEXISTENT_MODULE.MANAGE
+Request: GET /unknown-perm (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: GET
+url: /unknown-perm
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 42
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Unrecognized permission scope: NONEXISTENT_MODULE.MANAGE
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at composedMiddleware (file:///C:/Users/stanl/demo/server/middleware/requirePermission.js:116:9)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at file:///C:/Users/stanl/demo/server/tests/security_regression.test.js:138:7
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:01.706Z] HTTP_403
+Summary: Permission required
+Request: GET /empty-any (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: GET
+url: /empty-any
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 42
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Permission required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at composedAnyMiddleware (file:///C:/Users/stanl/demo/server/middleware/requirePermission.js:157:19)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at file:///C:/Users/stanl/demo/server/tests/security_regression.test.js:138:7
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:01.722Z] HTTP_401
+Summary: Authentication required
+Request: GET /api/backups (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /api/backups
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:01.740Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/backups/trigger (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/backups/trigger
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:01.746Z] HTTP_401
+Summary: Authentication required
+Request: GET /api/backups/download/db_2026.zip (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /api/backups/download/db_2026.zip
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at param (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:365:14)
+    at param (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:376:14)
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:421:3)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:01.752Z] HTTP_401
+Summary: Authentication required
+Request: DELETE /api/backups/db_2026.zip (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: DELETE
+url: /api/backups/db_2026.zip
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at param (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:365:14)
+    at param (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:376:14)
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:421:3)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:01.759Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/backups/test-s3 (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/backups/test-s3
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:01.856Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/ai/chat (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/ai/chat
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:01.866Z] HTTP_401
+Summary: Authentication required
+Request: GET /api/ai/status (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /api/ai/status
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:01.872Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/ai/save-key (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/ai/save-key
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:01.879Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/ai/toggle-visibility (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/ai/toggle-visibility
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:01.885Z] HTTP_401
+Summary: Authentication required
+Request: POST /api/ai/retention-settings (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: POST
+url: /api/ai/retention-settings
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:286:9
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:01.889Z] HTTP_401
+Summary: Authentication required
+Request: GET /api/db/config (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /api/db/config
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:284:15
+    at Function.process_params (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:280:10)
+    at Function.handle (C:\Users\stanl\demo\server\node_modules\express\lib\router\index.js:175:3)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:01.983Z] HTTP_403
+Summary: Administrator access required
+Request: POST /api/admin/roles (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/roles
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSystemAdmin (file:///C:/Users/stanl/demo/server/routes/admin.route.js:155:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:02.002Z] HTTP_403
+Summary: Administrator access required
+Request: PUT /api/admin/roles/2 (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: PUT
+url: /api/admin/roles/2
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSystemAdmin (file:///C:/Users/stanl/demo/server/routes/admin.route.js:155:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:02.016Z] HTTP_403
+Summary: Administrator access required
+Request: POST /api/admin/role-modules (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/role-modules
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSystemAdmin (file:///C:/Users/stanl/demo/server/routes/admin.route.js:155:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:02.058Z] HTTP_403
+Summary: Administrator access required
+Request: POST /api/admin/role-permissions (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/role-permissions
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSystemAdmin (file:///C:/Users/stanl/demo/server/routes/admin.route.js:155:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:02.113Z] HTTP_403
+Summary: Administrator access required
+Request: POST /api/admin/role-features (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/role-features
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSystemAdmin (file:///C:/Users/stanl/demo/server/routes/admin.route.js:155:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:02.154Z] HTTP_403
+Summary: Super Administrator access required
+Request: GET /api/admin/settings/env (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: GET
+url: /api/admin/settings/env
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Super Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSuperAdminOnly (file:///C:/Users/stanl/demo/server/routes/admin.route.js:169:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:154:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:02.188Z] HTTP_403
+Summary: Super Administrator access required
+Request: POST /api/admin/settings/env (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/settings/env
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Super Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSuperAdminOnly (file:///C:/Users/stanl/demo/server/routes/admin.route.js:169:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:154:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:02.198Z] HTTP_403
+Summary: Super Administrator access required
+Request: GET /api/admin/settings/neon (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: GET
+url: /api/admin/settings/neon
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Super Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSuperAdminOnly (file:///C:/Users/stanl/demo/server/routes/admin.route.js:169:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:154:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:02.224Z] HTTP_403
+Summary: Super Administrator access required
+Request: POST /api/admin/settings/neon (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/settings/neon
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Super Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSuperAdminOnly (file:///C:/Users/stanl/demo/server/routes/admin.route.js:169:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:154:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:45:02.253Z] HTTP_403
+Summary: Super Administrator access required
+Request: POST /api/admin/settings/neon/test (status 403)
+Context:
+status: 403
+code: FORBIDDEN
+method: POST
+url: /api/admin/settings/neon/test
+ip: 127.0.0.1
+origin: 
+userAgent: node
+userId: 77777
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Super Administrator access required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireSuperAdminOnly (file:///C:/Users/stanl/demo/server/routes/admin.route.js:169:17)
+    at Layer.handle [as handle_request] (C:\Users\stanl\demo\server\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\stanl\demo\server\node_modules\express\lib\router\route.js:149:13)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:154:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:48:31.324Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: my81rhmr-pphhuu1z
+durationMs: 10201
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:51:12.420Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/adm/branches (status 404)
+Context:
+requestId: my81v5s4-lhr9r4y6
+durationMs: 32
+method: GET
+url: /api/adm/branches
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:51:13.164Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/compliance (status 404)
+Context:
+requestId: my81v6cn-vlnk2w6x
+durationMs: 37
+method: GET
+url: /api/transport/templates/compliance
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T01:51:13.196Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/servicing (status 404)
+Context:
+requestId: my81v6cw-0pvbr5hh
+durationMs: 60
+method: GET
+url: /api/transport/templates/servicing
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T07:21:23.873Z] HTTP_401
+Summary: Session timed out due to inactivity
+Request: GET /api/access/dashboard-permissions/version (status 401)
+Context:
+status: 401
+code: SESSION_TIMEOUT
+method: GET
+url: /api/access/dashboard-permissions/version
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Session timed out due to inactivity
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:106:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T07:21:27.865Z] HTTP_401
+Summary: Authentication required
+Request: GET /api/auth/me (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /api/auth/me
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T07:21:28.431Z] HTTP_401
+Summary: Authentication required
+Request: GET /api/admin/user-permissions (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /api/admin/user-permissions
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T07:21:34.746Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/adm/branches (status 404)
+Context:
+requestId: my8do0rj-p3th0489
+durationMs: 59
+method: GET
+url: /api/adm/branches
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T07:21:34.815Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/compliance (status 404)
+Context:
+requestId: my8do0u5-idq7u3dq
+durationMs: 34
+method: GET
+url: /api/transport/templates/compliance
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T07:21:34.949Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/servicing (status 404)
+Context:
+requestId: my8do0xv-b7mjixz2
+durationMs: 34
+method: GET
+url: /api/transport/templates/servicing
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T07:25:51.382Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/adm/branches (status 404)
+Context:
+requestId: my8dtitd-i9jb92xv
+durationMs: 21
+method: GET
+url: /api/adm/branches
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T07:25:52.367Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/compliance (status 404)
+Context:
+requestId: my8dtjl1-cg3ipa8z
+durationMs: 10
+method: GET
+url: /api/transport/templates/compliance
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T07:25:52.478Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/servicing (status 404)
+Context:
+requestId: my8dtjns-g2odd2mo
+durationMs: 22
+method: GET
+url: /api/transport/templates/servicing
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T12:22:09.891Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/adm/branches (status 404)
+Context:
+requestId: my8oeks5-lsr63mxz
+durationMs: 45
+method: GET
+url: /api/adm/branches
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T12:22:10.189Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/compliance (status 404)
+Context:
+requestId: my8oel02-tqmkqhws
+durationMs: 59
+method: GET
+url: /api/transport/templates/compliance
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T12:22:10.236Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/servicing (status 404)
+Context:
+requestId: my8oel1l-m4vtnvsl
+durationMs: 51
+method: GET
+url: /api/transport/templates/servicing
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T12:59:39.719Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/adm/branches (status 404)
+Context:
+requestId: my8pqss4-irpfzj7h
+durationMs: 19
+method: GET
+url: /api/adm/branches
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T12:59:39.810Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/compliance (status 404)
+Context:
+requestId: my8pqsup-8ov65wvu
+durationMs: 17
+method: GET
+url: /api/transport/templates/compliance
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T12:59:39.893Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/servicing (status 404)
+Context:
+requestId: my8pqswx-czjwrzks
+durationMs: 20
+method: GET
+url: /api/transport/templates/servicing
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T13:53:20.913Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/compliance (status 404)
+Context:
+requestId: my8rnu8j-ot3mzj0x
+durationMs: 62
+method: GET
+url: /api/transport/templates/compliance
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T13:53:20.924Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/servicing (status 404)
+Context:
+requestId: my8rnu8z-88ldausg
+durationMs: 57
+method: GET
+url: /api/transport/templates/servicing
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T15:15:31.352Z] HTTP_401
+Summary: Session timed out due to inactivity
+Request: GET /api/access/dashboard-permissions/version (status 401)
+Context:
+status: 401
+code: SESSION_TIMEOUT
+method: GET
+url: /api/access/dashboard-permissions/version
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Session timed out due to inactivity
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:106:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T15:15:35.661Z] HTTP_401
+Summary: Authentication required
+Request: GET /api/auth/me (status 401)
+Context:
+status: 401
+code: UNAUTHORIZED
+method: GET
+url: /api/auth/me
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Authentication required
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at requireAuth (file:///C:/Users/stanl/demo/server/middleware/auth.js:192:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-29T15:15:40.274Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/adm/branches (status 404)
+Context:
+requestId: my8ulphl-qzxqs8am
+durationMs: 41
+method: GET
+url: /api/adm/branches
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T15:15:40.960Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/compliance (status 404)
+Context:
+requestId: my8ulpie-ic2wwu2i
+durationMs: 698
+method: GET
+url: /api/transport/templates/compliance
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T15:15:40.974Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/servicing (status 404)
+Context:
+requestId: my8ulq1n-9gbhl4di
+durationMs: 19
+method: GET
+url: /api/transport/templates/servicing
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-29T16:24:33.561Z] HTTP_500
+Summary: Unknown column 'status' in 'field list'
+Request: GET /api/chat/projects (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/chat/projects
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Linux; Android 17; Xiaomi 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.112 Mobile Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 'status' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async file:///C:/Users/stanl/demo/server/routes/chat.routes.js:133:22
+--------------------------------------------------------------------------------
+
+[2026-12-29T16:28:19.733Z] HTTP_500
+Summary: Unknown column 'u_creator.name' in 'field list'
+Request: GET /api/finance/budgets (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/finance/budgets
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 'u_creator.name' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:476:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:618:24)
+    at async listBudgets (file:///C:/Users/stanl/demo/server/controllers/finance.budget.controller.js:82:21)
+--------------------------------------------------------------------------------
+
+[2026-12-29T16:31:55.207Z] HTTP_500
+Summary: Unknown column 'status' in 'field list'
+Request: GET /api/chat/projects (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/chat/projects
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Linux; Android 17; Xiaomi 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.112 Mobile Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 'status' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async file:///C:/Users/stanl/demo/server/routes/chat.routes.js:133:22
+--------------------------------------------------------------------------------
+
+[2026-12-29T16:46:31.728Z] HTTP_500
+Summary: Unknown column 'status' in 'field list'
+Request: GET /api/chat/projects (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/chat/projects
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 'status' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async file:///C:/Users/stanl/demo/server/routes/chat.routes.js:133:22
+--------------------------------------------------------------------------------
+
+[2026-12-29T16:50:19.434Z] HTTP_500
+Summary: Unknown column 'status' in 'field list'
+Request: GET /api/chat/projects (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/chat/projects
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 'status' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async file:///C:/Users/stanl/demo/server/routes/chat.routes.js:133:22
+--------------------------------------------------------------------------------
+
+[2026-12-29T16:50:53.377Z] HTTP_500
+Summary: Unknown column 'status' in 'field list'
+Request: GET /api/chat/projects (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/chat/projects
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 'status' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async file:///C:/Users/stanl/demo/server/routes/chat.routes.js:133:22
+--------------------------------------------------------------------------------
+
+[2026-12-29T16:51:45.269Z] HTTP_500
+Summary: Unknown column 'status' in 'field list'
+Request: GET /api/chat/projects (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/chat/projects
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 'status' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async file:///C:/Users/stanl/demo/server/routes/chat.routes.js:133:22
+--------------------------------------------------------------------------------
+
+[2026-12-29T17:01:18.284Z] HTTP_500
+Summary: Unknown column 'status' in 'field list'
+Request: GET /api/chat/projects (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/chat/projects
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Linux; Android 17; DN2103) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.112 Mobile Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 'status' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async file:///C:/Users/stanl/demo/server/routes/chat.routes.js:133:22
+--------------------------------------------------------------------------------
+
+[2026-12-29T17:05:17.259Z] HTTP_500
+Summary: Unknown column 'status' in 'field list'
+Request: GET /api/chat/projects (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/chat/projects
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Linux; Android 17; DN2103) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.112 Mobile Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 'status' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async file:///C:/Users/stanl/demo/server/routes/chat.routes.js:133:22
+--------------------------------------------------------------------------------
+
+[2026-12-29T17:08:10.560Z] HTTP_500
+Summary: Unknown column 'status' in 'field list'
+Request: GET /api/chat/projects (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/chat/projects
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Linux; Android 17; DN2103) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.112 Mobile Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 'status' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async file:///C:/Users/stanl/demo/server/routes/chat.routes.js:133:22
+--------------------------------------------------------------------------------
+
+[2026-12-29T17:18:08.839Z] HTTP_500
+Summary: Unknown column 'status' in 'field list'
+Request: GET /api/chat/projects (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/chat/projects
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Linux; Android 17; DN2103) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.112 Mobile Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 'status' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async file:///C:/Users/stanl/demo/server/routes/chat.routes.js:133:22
+--------------------------------------------------------------------------------
+
+[2026-12-29T17:20:53.400Z] HTTP_500
+Summary: Unknown column 'status' in 'field list'
+Request: GET /api/chat/projects (status 500)
+Context:
+status: 500
+code: ER_BAD_FIELD_ERROR
+method: GET
+url: /api/chat/projects
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Linux; Android 17; DN2103) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.112 Mobile Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+body: {}
+query: {}
+Technical details:
+Error: Unknown column 'status' in 'field list'
+    at withPoolOperation.sqlText (file:///C:/Users/stanl/demo/server/db/pool.js:485:42)
+    at file:///C:/Users/stanl/demo/server/db/pool.js:374:13
+    at withQueryTimeout (file:///C:/Users/stanl/demo/server/db/pool.js:284:24)
+    at withPoolOperation (file:///C:/Users/stanl/demo/server/db/pool.js:373:26)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
+    at async file:///C:/Users/stanl/demo/server/routes/chat.routes.js:133:22
+--------------------------------------------------------------------------------

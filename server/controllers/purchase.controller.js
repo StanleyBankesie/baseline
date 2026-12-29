@@ -2564,9 +2564,15 @@ export const createServiceBill = async (req, res, next) => {
       voucherTypeId,
     });
     const voucherDate = billDate || toYmd(new Date());
-    const serviceExpenseAccId = await resolveServiceExpenseAccountIdAuto(conn, {
-      companyId,
-    });
+    // Prioritize pur_suppliers.expense_account_id so Service Bills match Purchases & Debit Notes
+    const [supExpRows] = await conn.execute(
+      `SELECT expense_account_id FROM pur_suppliers WHERE company_id = :companyId AND id = :supplierId LIMIT 1`,
+      { companyId, supplierId: toNumber(supplierId) },
+    );
+    const supplierExpenseAccId = Number(supExpRows?.[0]?.expense_account_id || 0) || 0;
+    const serviceExpenseAccId =
+      supplierExpenseAccId ||
+      (await resolveServiceExpenseAccountIdAuto(conn, { companyId }));
     const vatInputAccId =
       taxAmount > 0
         ? await resolveVatInputAccountIdAuto(conn, { companyId })

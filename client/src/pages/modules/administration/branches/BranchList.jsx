@@ -5,6 +5,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { ArrowLeft, Check, ChevronRight, Plus, Search, Store, X } from "lucide-react";
 import { api } from "api/client";
 import "../../../../styles/BranchSetup.css";
 import { filterAndSort } from "@/utils/searchUtils.js";
@@ -451,61 +452,110 @@ export default function BranchList() {
     );
   }
 
+  const [branchSearch, setBranchSearch] = useState("");
+  const filteredBranches = React.useMemo(() => {
+    const q = branchSearch.trim().toLowerCase();
+    if (!q) return branches;
+    return branches.filter((b) =>
+      [b.code, b.name, b.company_name, b.city, b.location]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q)),
+    );
+  }, [branches, branchSearch]);
+
   return (
-    <div className="branch-setup-container">
-      <div className="branch-header">
-        <div>
-          <h1>🏢 Branch Management System</h1>
+    <div className="max-w-7xl mx-auto space-y-4 pb-8">
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium pt-1"
+      >
+        <Link
+          to={moduleHome}
+          className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+        >
+          {isSystemConfig ? "System Configuration" : "Administration"}
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+        <span className="text-slate-800 dark:text-slate-200 font-semibold">
+          Branch Setup
+        </span>
+      </nav>
+
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white dark:bg-slate-900 px-4 py-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950/70 border border-brand-100 dark:border-brand-900 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+            <Store className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Branch Setup
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Configure and manage company branches
+            </p>
+          </div>
         </div>
-        <div className="header-actions">
-          <Link to={moduleHome} className="btn btn-secondary">
-            Return to Menu
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <Link
+            to={moduleHome}
+            className="btn-secondary h-9 px-3.5 text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
           </Link>
-          
+          <button
+            type="button"
+            className="btn-primary h-9 px-4 text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+            onClick={() => openModal(null)}
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Branch</span>
+          </button>
         </div>
       </div>
 
-      <div className="branch-content">
-        {/* Branch Management Tab */}
-        <div className="tab-content active">
-          <div className="search-bar">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden">
+        <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60 dark:bg-slate-900/50">
+          <div className="relative flex-1 min-w-[220px] max-w-sm">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              className="search-input"
-              placeholder="🔍 Search branches..."
+              className="input pl-9 h-9 text-xs w-full"
+              placeholder="Search branches by name, code, company..."
+              value={branchSearch}
+              onChange={(e) => setBranchSearch(e.target.value)}
             />
-            <button className="btn btn-success" onClick={() => openModal(null)}>
-              ➕ Add New Branch
-            </button>
           </div>
+          <ViewToggle viewMode={viewMode} setViewMode={setViewMode} />
+        </div>
 
-          <div className="table-container">
-            {loading ? (
-              <div className="p-8 text-center">Loading...</div>
-            ) : error ? (
-              <div className="p-8 text-center text-red-500">{error}</div>
-            ) : (
-              <table className={"branch-table " + (viewMode === 'grid' ? 'table-grid-mode' : '')}>
-                <thead>
+        <div className="overflow-x-auto">
+          {loading ? (
+            <div className="p-8 text-center text-sm text-slate-500">Loading...</div>
+          ) : error ? (
+            <div className="p-8 text-center text-sm text-rose-600">{error}</div>
+          ) : (
+            <table className={"table " + (viewMode === "grid" ? "table-grid-mode" : "")}>
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Name</th>
+                  <th>Company</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                  <th>Created By</th>
+                  <th>Created At</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredBranches.length === 0 ? (
                   <tr>
-                    <th>Code</th>
-                    <th>Name</th>
-                    <th>Company</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                    <th>Created By</th>
-                    <th>Created At</th>
+                    <td colSpan="7" className="text-center py-8 text-slate-500">
+                      No branches found.
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {branches.length === 0 ? (
-                    <tr>
-                      <td colSpan="7" className="text-center">
-                        No branches found.
-                      </td>
-                    </tr>
-                  ) : (
-                    branches.map((b) => (
+                ) : (
+                  filteredBranches.map((b) => (
                       <tr key={b.id}>
                         <td>{b.code}</td>
                         <td>{b.name}</td>
@@ -535,132 +585,161 @@ export default function BranchList() {
                 </tbody>
               </table>
             )}
-          </div>
         </div>
       </div>
 
-      {/* Modal */}
+      {/* Standard Application Modal */}
       {isModalOpen && (
-        <div className="branch-modal-overlay">
-          <div className="branch-modal">
-            <div className="branch-modal-header">
-              <h2>{currentBranch ? "Edit Branch" : "New Branch"}</h2>
-              <button className="branch-close-btn" onClick={closeModal}>
-                &times;
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            {/* White Modal Header */}
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-brand-50 dark:bg-brand-950/70 border border-brand-100 dark:border-brand-900 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+                  <Store className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white leading-tight">
+                    {currentBranch ? "Edit Branch" : "New Branch"}
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Configure branch identity, location, and contact details
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={closeModal}
+                aria-label="Close modal"
+                className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleSave}>
-              <div className="branch-modal-body">
+
+            <form onSubmit={handleSave} className="flex flex-col flex-1 overflow-hidden">
+              <div className="p-5 overflow-y-auto space-y-4">
                 {modalError && (
-                  <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+                  <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm font-medium">
                     {modalError}
                   </div>
                 )}
 
-                <div className="mb-4">
-                  <label className="block text-gray-700 text-sm font-semibold mb-2">
-                    Company *
-                  </label>
-                  <select
-                    className="search-input w-full"
-                    value={formData.companyId}
-                    onChange={(e) =>
-                      setFormData({ ...formData, companyId: e.target.value })
-                    }
-                    required
-                  >
-                    <option value="">-- Select Company --</option>
-                    {companies.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} ({c.code})
-                      </option>
-                    ))}
-                  </select>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="label">Company *</label>
+                    <select
+                      className="input w-full"
+                      value={formData.companyId}
+                      onChange={(e) =>
+                        setFormData({ ...formData, companyId: e.target.value })
+                      }
+                      required
+                    >
+                      <option value="">-- Select Company --</option>
+                      {companies.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="label">Code *</label>
+                    <input
+                      type="text"
+                      className="input w-full"
+                      value={formData.code}
+                      onChange={(e) =>
+                        setFormData({ ...formData, code: e.target.value })
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="label">Name *</label>
+                    <input
+                      type="text"
+                      className="input w-full"
+                      value={formData.name}
+                      onChange={(e) =>
+                        setFormData({ ...formData, name: e.target.value })
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="label">Status</label>
+                    <select
+                      className="input w-full"
+                      value={formData.isActive ? "1" : "0"}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          isActive: e.target.value === "1",
+                        })
+                      }
+                    >
+                      <option value="1">Active</option>
+                      <option value="0">Inactive</option>
+                    </select>
+                  </div>
                 </div>
 
-                <div className="mb-4">
-                  <label className="block text-gray-700 text-sm font-semibold mb-2">
-                    Code *
-                  </label>
-                  <input
-                    type="text"
-                    className="search-input w-full"
-                    value={formData.code}
-                    onChange={(e) =>
-                      setFormData({ ...formData, code: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-
-                <div className="mb-4">
-                  <label className="block text-gray-700 text-sm font-semibold mb-2">
-                    Name *
-                  </label>
-                  <input
-                    type="text"
-                    className="search-input w-full"
-                    value={formData.name}
-                    onChange={(e) =>
-                      setFormData({ ...formData, name: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-
-                <div className="mb-4">
-                  <label className="block text-gray-700 text-sm font-semibold mb-2">
-                    Status
-                  </label>
-                  <select
-                    className="search-input w-full"
-                    value={formData.isActive ? "1" : "0"}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        isActive: e.target.value === "1",
-                      })
-                    }
-                  >
-                    <option value="1">Active</option>
-                    <option value="0">Inactive</option>
-                  </select>
-                </div>
-
-                <div className="mb-4 flex items-center gap-3">
+                <div className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30">
                   <button
                     type="button"
                     role="switch"
                     aria-checked={formData.is_superbranch}
-                    onClick={(e) => { e.preventDefault(); setFormData({ ...formData, is_superbranch: !formData.is_superbranch }); }}
-                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 ${
-                      formData.is_superbranch ? "bg-brand" : "bg-slate-300"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setFormData({
+                        ...formData,
+                        is_superbranch: !formData.is_superbranch,
+                      });
+                    }}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 ${
+                      formData.is_superbranch
+                        ? "bg-brand"
+                        : "bg-slate-300 dark:bg-slate-600"
                     }`}
                   >
                     <span
                       className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                        formData.is_superbranch ? "translate-x-6" : "translate-x-1"
+                        formData.is_superbranch
+                          ? "translate-x-6"
+                          : "translate-x-1"
                       }`}
                     />
                   </button>
                   <div>
-                    <label className="text-sm font-semibold text-slate-800 cursor-pointer" onClick={(e) => { e.preventDefault(); setFormData({ ...formData, is_superbranch: !formData.is_superbranch }); }}>
+                    <label
+                      className="text-sm font-semibold text-slate-800 dark:text-slate-200 cursor-pointer"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setFormData({
+                          ...formData,
+                          is_superbranch: !formData.is_superbranch,
+                        });
+                      }}
+                    >
                       Superbranch
                     </label>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Users assigned here can also be given access to child branches.
                     </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-gray-700 text-sm font-semibold mb-2">
-                      Address
-                    </label>
+                    <label className="label">Address</label>
                     <input
                       type="text"
-                      className="search-input w-full"
+                      className="input w-full"
                       value={formData.address}
                       onChange={(e) =>
                         setFormData({ ...formData, address: e.target.value })
@@ -668,12 +747,10 @@ export default function BranchList() {
                     />
                   </div>
                   <div>
-                    <label className="block text-gray-700 text-sm font-semibold mb-2">
-                      Location
-                    </label>
+                    <label className="label">Location</label>
                     <input
                       type="text"
-                      className="search-input w-full"
+                      className="input w-full"
                       value={formData.location}
                       onChange={(e) =>
                         setFormData({ ...formData, location: e.target.value })
@@ -681,12 +758,10 @@ export default function BranchList() {
                     />
                   </div>
                   <div>
-                    <label className="block text-gray-700 text-sm font-semibold mb-2">
-                      City
-                    </label>
+                    <label className="label">City</label>
                     <input
                       type="text"
-                      className="search-input w-full"
+                      className="input w-full"
                       value={formData.city}
                       onChange={(e) =>
                         setFormData({ ...formData, city: e.target.value })
@@ -694,12 +769,10 @@ export default function BranchList() {
                     />
                   </div>
                   <div>
-                    <label className="block text-gray-700 text-sm font-semibold mb-2">
-                      State
-                    </label>
+                    <label className="label">State</label>
                     <input
                       type="text"
-                      className="search-input w-full"
+                      className="input w-full"
                       value={formData.state}
                       onChange={(e) =>
                         setFormData({ ...formData, state: e.target.value })
@@ -707,12 +780,10 @@ export default function BranchList() {
                     />
                   </div>
                   <div>
-                    <label className="block text-gray-700 text-sm font-semibold mb-2">
-                      Postal Code
-                    </label>
+                    <label className="label">Postal Code</label>
                     <input
                       type="text"
-                      className="search-input w-full"
+                      className="input w-full"
                       value={formData.postal_code}
                       onChange={(e) =>
                         setFormData({
@@ -723,12 +794,10 @@ export default function BranchList() {
                     />
                   </div>
                   <div>
-                    <label className="block text-gray-700 text-sm font-semibold mb-2">
-                      Country
-                    </label>
+                    <label className="label">Country</label>
                     <input
                       type="text"
-                      className="search-input w-full"
+                      className="input w-full"
                       value={formData.country}
                       onChange={(e) =>
                         setFormData({ ...formData, country: e.target.value })
@@ -736,12 +805,10 @@ export default function BranchList() {
                     />
                   </div>
                   <div>
-                    <label className="block text-gray-700 text-sm font-semibold mb-2">
-                      Telephone
-                    </label>
+                    <label className="label">Telephone</label>
                     <input
                       type="text"
-                      className="search-input w-full"
+                      className="input w-full"
                       value={formData.telephone}
                       onChange={(e) =>
                         setFormData({
@@ -752,25 +819,21 @@ export default function BranchList() {
                     />
                   </div>
                   <div>
-                    <label className="block text-gray-700 text-sm font-semibold mb-2">
-                      Email
-                    </label>
+                    <label className="label">Email</label>
                     <input
                       type="email"
-                      className="search-input w-full"
+                      className="input w-full"
                       value={formData.email}
                       onChange={(e) =>
                         setFormData({ ...formData, email: e.target.value })
                       }
                     />
                   </div>
-                  <div className="md:col-span-2">
-                    <label className="block text-gray-700 text-sm font-semibold mb-2">
-                      Remarks
-                    </label>
+                  <div className="sm:col-span-2">
+                    <label className="label">Remarks</label>
                     <textarea
-                      className="search-input w-full"
-                      rows="3"
+                      className="input w-full py-2 resize-none"
+                      rows={2}
                       value={formData.remarks}
                       onChange={(e) =>
                         setFormData({ ...formData, remarks: e.target.value })
@@ -780,20 +843,21 @@ export default function BranchList() {
                 </div>
               </div>
 
-              <div className="branch-modal-footer">
+              <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
-                  className="btn btn-secondary"
+                  className="btn-secondary h-10 px-4 text-sm"
                   onClick={closeModal}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="btn btn-success"
+                  className="btn-primary h-10 px-5 text-sm inline-flex items-center gap-1.5"
                   disabled={modalLoading}
                 >
-                  {modalLoading ? "Saving..." : "Save Branch"}
+                  <Check className="w-4 h-4" />
+                  <span>{modalLoading ? "Saving..." : "Save Branch"}</span>
                 </button>
               </div>
             </form>

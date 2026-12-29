@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { api } from "../../../api/client.js";
 import { toast } from "react-toastify";
 import { useAuth } from "../../../auth/AuthContext.jsx";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Clock,
   CheckCircle2,
@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Save,
   ArrowLeft,
+  ChevronRight,
   Play,
   Database,
   Link2,
@@ -456,27 +457,55 @@ export default function BackupPage() {
     ) : null;
 
   return (
-    <div className="p-5 max-w-4xl mx-auto">
-      <div className="flex flex-wrap justify-between items-center gap-3 mb-5">
-        <h1 className="text-xl font-bold text-slate-800 dark:text-white">
+    <div className="max-w-7xl mx-auto space-y-4 pb-8">
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium pt-1"
+      >
+        <Link
+          to="/system-configuration"
+          className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+        >
+          System Configuration
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+        <span className="text-slate-800 dark:text-slate-200 font-semibold">
           Backup Settings
-        </h1>
+        </span>
+      </nav>
+
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white dark:bg-slate-900 px-4 py-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950/70 border border-brand-100 dark:border-brand-900 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+            <Database className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Backup Settings
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Configure automated database backup schedules and cloud storage destinations
+            </p>
+          </div>
+        </div>
         <button
           type="button"
           onClick={() => navigate("/system-configuration")}
-          className="btn-secondary flex items-center gap-1.5 text-sm"
+          className="btn-secondary h-9 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back
+          <span>Back</span>
         </button>
       </div>
 
       {loading ? (
-        <div className="text-slate-500 text-sm">Loading backup settings...</div>
+        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 text-slate-500 text-sm">
+          Loading backup settings...
+        </div>
       ) : (
         <form onSubmit={handleSave} className="space-y-4">
           {/* Manual Backup */}
-          <div className="bg-white dark:bg-slate-800 p-4 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm">
+          <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <Database className="w-4 h-4 text-[#0E3646] dark:text-sky-400" />

@@ -114,6 +114,68 @@ import { isMailerConfigured, sendMail } from "../utils/mailer.js";
 
 const router = express.Router();
 
+async function isRequestSuperOrAdmin(req) {
+  const userId = Number(req.user?.sub || req.user?.id || 0);
+  if (!userId) return false;
+  const rawSuperId = process.env.LICENSE_SUPER_ADMIN_ID;
+  const superAdminId = rawSuperId ? parseInt(String(rawSuperId).trim(), 10) : 1;
+  if (
+    userId === 1 ||
+    userId === superAdminId ||
+    Boolean(req.user?.isSuperAdmin) ||
+    Boolean(req.user?.is_super_admin) ||
+    (Array.isArray(req.user?.permissions) && req.user.permissions.includes("*"))
+  ) {
+    return true;
+  }
+  const roleRows = await query(
+    `SELECT u.role_id, r.code, r.name
+       FROM adm_users u
+       LEFT JOIN adm_roles r ON r.id = u.role_id
+      WHERE u.id = :userId
+      LIMIT 1`,
+    { userId },
+  ).catch(() => []);
+  const rId = Number(roleRows?.[0]?.role_id || 0);
+  const rCode = String(roleRows?.[0]?.code || "").toUpperCase();
+  const rName = String(roleRows?.[0]?.name || "").trim().toLowerCase();
+  return (
+    rId === 1 ||
+    rCode === "SUPER_ADMIN" ||
+    rCode === "ADMIN" ||
+    ["admin", "superadmin", "super_admin", "super admin", "system admin", "system administrator", "super administrator"].includes(rName)
+  );
+}
+
+async function requireSystemAdmin(req, res, next) {
+  try {
+    if (await isRequestSuperOrAdmin(req)) {
+      return next();
+    }
+    return next(httpError(403, "FORBIDDEN", "Administrator access required"));
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function requireSuperAdminOnly(req, res, next) {
+  try {
+    const userId = Number(req.user?.sub || req.user?.id || 0);
+    const rawSuperId = process.env.LICENSE_SUPER_ADMIN_ID;
+    const superAdminId = rawSuperId ? parseInt(String(rawSuperId).trim(), 10) : 1;
+    if (userId === 1 || userId === superAdminId) {
+      return next();
+    }
+    return next(httpError(403, "FORBIDDEN", "Super Administrator access required"));
+  } catch (err) {
+    return next(err);
+  }
+}
+
+function sanitizeEnvValue(raw) {
+  return String(raw ?? "").replace(/[\r\n\0]/g, "");
+}
+
 /**
  * Utility function to safely convert a value to a number.
  * Fallbacks to the provided default if the result is not finite.
@@ -1846,83 +1908,256 @@ async function ensureLoginBrandingTable() {
   _brandingTableEnsured = true;
 }
 
-// Get login background metadata
-router.get("/settings/login-bg-info", async (req, res) => {
+const _loginBrandingCache = {
+  bgMeta: null,
+  heroMeta: null,
+  bgImage: null,
+  heroImage: null,
+  metaExpiresAt: 0,
+};
+
+function invalidateLoginBrandingCache(kind = "all") {
+  if (kind === "all" || kind === "bg") {
+    _loginBrandingCache.bgMeta = null;
+    _loginBrandingCache.bgImage = null;
+  }
+  if (kind === "all" || kind === "hero") {
+    _loginBrandingCache.heroMeta = null;
+    _loginBrandingCache.heroImage = null;
+  }
+  _loginBrandingCache.metaExpiresAt = 0;
+}
+
+function getBgDir() {
+  return path.join(process.cwd(), "uploads", "backgrounds");
+}
+
+function findDiskBrandingFile(prefix) {
+  const bgDir = getBgDir();
+  const exts = ["jpg", "jpeg", "png", "webp"];
+  for (const ext of exts) {
+    const f = path.join(bgDir, `${prefix}.${ext}`);
+    if (fs.existsSync(f)) {
+      const mime =
+        ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+      return { file: f, mime };
+    }
+  }
+  return null;
+}
+
+function removeDiskBrandingFiles(prefix) {
+  const bgDir = getBgDir();
+  for (const ext of ["jpg", "jpeg", "png", "webp"]) {
+    const f = path.join(bgDir, `${prefix}.${ext}`);
+    if (fs.existsSync(f)) {
+      try { fs.unlinkSync(f); } catch {}
+    }
+  }
+}
+
+function writeDiskBrandingFile(prefix, buffer, mime) {
   try {
-    await ensureLoginBrandingTable().catch(() => {});
-    const rows = await query(
-      `SELECT background_image IS NOT NULL AS has_background, background_opacity, updated_at
-         FROM adm_login_branding
-        WHERE id = 1
-        LIMIT 1`,
-    ).catch(() => []);
-    const row = rows[0] || {};
+    const bgDir = getBgDir();
+    if (!fs.existsSync(bgDir)) fs.mkdirSync(bgDir, { recursive: true });
+    removeDiskBrandingFiles(prefix);
+    const ext = String(mime || "").includes("png")
+      ? "png"
+      : String(mime || "").includes("webp")
+        ? "webp"
+        : "jpg";
+    fs.writeFileSync(path.join(bgDir, `${prefix}.${ext}`), buffer);
+  } catch (fsErr) {
+    console.warn(`Failed to write ${prefix} image to disk:`, fsErr.message);
+  }
+}
+
+function makeBufferEtag(buffer, versionHint = "") {
+  const len = buffer?.length || 0;
+  // Fast fingerprint using length + sampled bytes + versionHint (avoids full SHA on multi-MB buffers)
+  const head = buffer ? buffer.subarray(0, 64).toString("base64") : "";
+  const tail = buffer && len > 64 ? buffer.subarray(len - 64).toString("base64") : "";
+  const raw = `${len}:${versionHint}:${head}:${tail}`;
+  let hash = 2166136261;
+  for (let i = 0; i < raw.length; i++) {
+    hash ^= raw.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `"lb-${len}-${(hash >>> 0).toString(16)}"`;
+}
+
+function sendCachedBrandingImage(req, res, entry) {
+  if (!entry?.buffer) return res.status(404).end();
+  const hasVersion = Boolean(req.query?.v);
+  res.setHeader("ETag", entry.etag);
+  res.setHeader("Content-Type", entry.mime || "image/jpeg");
+  res.setHeader(
+    "Cache-Control",
+    hasVersion
+      ? "public, max-age=31536000, immutable"
+      : "public, max-age=3600, stale-while-revalidate=86400",
+  );
+  if (req.headers["if-none-match"] === entry.etag) {
+    return res.status(304).end();
+  }
+  res.setHeader("Content-Length", entry.buffer.length);
+  return res.end(entry.buffer);
+}
+
+async function getLoginBgMeta() {
+  const now = Date.now();
+  if (_loginBrandingCache.bgMeta && now < _loginBrandingCache.metaExpiresAt) {
+    return _loginBrandingCache.bgMeta;
+  }
+  await ensureLoginBrandingTable().catch(() => {});
+  const disk = findDiskBrandingFile("login-bg");
+  let diskMtime = null;
+  if (disk) {
+    try { diskMtime = fs.statSync(disk.file).mtime.toISOString(); } catch {}
+  }
+  const rows = await query(
+    `SELECT background_image IS NOT NULL AS has_background, background_opacity, updated_at
+       FROM adm_login_branding
+      WHERE id = 1
+      LIMIT 1`,
+  ).catch(() => []);
+  const row = rows[0] || {};
+  const meta = {
+    hasBackground: Boolean(disk) || Number(row.has_background || 0) === 1,
+    opacity:
+      typeof row.background_opacity === "number" && !isNaN(row.background_opacity)
+        ? row.background_opacity
+        : 20,
+    updatedAt: row.updated_at || diskMtime || null,
+  };
+  _loginBrandingCache.bgMeta = meta;
+  _loginBrandingCache.metaExpiresAt = now + 60 * 1000;
+  return meta;
+}
+
+async function getLoginHeroMeta() {
+  const now = Date.now();
+  if (_loginBrandingCache.heroMeta && now < _loginBrandingCache.metaExpiresAt) {
+    return _loginBrandingCache.heroMeta;
+  }
+  await ensureLoginBrandingTable().catch(() => {});
+  const disk = findDiskBrandingFile("login-hero");
+  let diskMtime = null;
+  if (disk) {
+    try { diskMtime = fs.statSync(disk.file).mtime.toISOString(); } catch {}
+  }
+  const rows = await query(
+    `SELECT hero_image IS NOT NULL AS has_background, updated_at
+       FROM adm_login_branding
+      WHERE id = 1
+      LIMIT 1`,
+  ).catch(() => []);
+  const row = rows[0] || {};
+  const meta = {
+    hasBackground: Boolean(disk) || Number(row.has_background || 0) === 1,
+    updatedAt: row.updated_at || diskMtime || null,
+  };
+  _loginBrandingCache.heroMeta = meta;
+  _loginBrandingCache.metaExpiresAt = now + 60 * 1000;
+  return meta;
+}
+
+async function loadBrandingImageCached(kind) {
+  const isHero = kind === "hero";
+  const cacheKey = isHero ? "heroImage" : "bgImage";
+  const diskPrefix = isHero ? "login-hero" : "login-bg";
+  const imgCol = isHero ? "hero_image" : "background_image";
+  const mimeCol = isHero ? "hero_mime" : "background_mime";
+
+  if (_loginBrandingCache[cacheKey]) {
+    return _loginBrandingCache[cacheKey];
+  }
+
+  // 1. Try fast disk cache first
+  const disk = findDiskBrandingFile(diskPrefix);
+  if (disk) {
+    try {
+      const buffer = fs.readFileSync(disk.file);
+      const stat = fs.statSync(disk.file);
+      const entry = {
+        buffer,
+        mime: disk.mime,
+        etag: makeBufferEtag(buffer, stat.mtimeMs),
+      };
+      _loginBrandingCache[cacheKey] = entry;
+      return entry;
+    } catch {}
+  }
+
+  // 2. Load once from MySQL, persist to disk & warm RAM cache
+  await ensureLoginBrandingTable();
+  const rows = await query(
+    `SELECT ${imgCol} AS image_blob, ${mimeCol} AS image_mime, updated_at
+       FROM adm_login_branding
+      WHERE id = 1
+      LIMIT 1`,
+  );
+  const row = rows[0] || null;
+  if (!row?.image_blob) return null;
+
+  const buffer = Buffer.isBuffer(row.image_blob)
+    ? row.image_blob
+    : Buffer.from(row.image_blob);
+  const mime = row.image_mime || "image/jpeg";
+  writeDiskBrandingFile(diskPrefix, buffer, mime);
+  const entry = {
+    buffer,
+    mime,
+    etag: makeBufferEtag(buffer, row.updated_at || ""),
+  };
+  _loginBrandingCache[cacheKey] = entry;
+  return entry;
+}
+
+// Combined single-roundtrip login branding metadata endpoint
+router.get("/settings/login-branding-info", async (_req, res) => {
+  try {
+    const [background, hero] = await Promise.all([
+      getLoginBgMeta(),
+      getLoginHeroMeta(),
+    ]);
+    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+    res.json({ background, hero });
+  } catch {
     res.json({
-      hasBackground: Number(row.has_background || 0) === 1,
-      opacity: typeof row.background_opacity === "number" && !isNaN(row.background_opacity) ? row.background_opacity : 20,
-      updatedAt: row.updated_at || null,
+      background: { hasBackground: false, opacity: 20, updatedAt: null },
+      hero: { hasBackground: false, updatedAt: null },
     });
-  } catch (err) {
+  }
+});
+
+// Get login background metadata
+router.get("/settings/login-bg-info", async (_req, res) => {
+  try {
+    const meta = await getLoginBgMeta();
+    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+    res.json(meta);
+  } catch {
     res.json({ hasBackground: false, opacity: 20, updatedAt: null });
   }
 });
 
 // Get login hero background metadata
-router.get("/settings/login-hero-bg-info", async (req, res) => {
+router.get("/settings/login-hero-bg-info", async (_req, res) => {
   try {
-    await ensureLoginBrandingTable().catch(() => {});
-    const bgDir = path.join(process.cwd(), "uploads", "backgrounds");
-    const candidates = [
-      path.join(bgDir, "login-hero.jpg"),
-      path.join(bgDir, "login-hero.jpeg"),
-      path.join(bgDir, "login-hero.png"),
-      path.join(bgDir, "login-hero.webp"),
-    ];
-    let diskFound = false;
-    let diskMtime = null;
-    for (const f of candidates) {
-      if (fs.existsSync(f)) {
-        diskFound = true;
-        try {
-          diskMtime = fs.statSync(f).mtime.toISOString();
-        } catch {}
-        break;
-      }
-    }
-    const rows = await query(
-      `SELECT hero_image IS NOT NULL AS has_background, updated_at
-         FROM adm_login_branding
-        WHERE id = 1
-        LIMIT 1`,
-    ).catch(() => []);
-    const row = rows[0] || {};
-    const hasBg = diskFound || Number(row.has_background || 0) === 1;
-    res.json({
-      hasBackground: hasBg,
-      updatedAt: row.updated_at || diskMtime || null,
-    });
-  } catch (err) {
+    const meta = await getLoginHeroMeta();
+    res.setHeader("Cache-Control", "public, max-age=30, stale-while-revalidate=60");
+    res.json(meta);
+  } catch {
     res.json({ hasBackground: false, updatedAt: null });
   }
 });
 
 router.get("/settings/login-background", async (req, res, next) => {
   try {
-    await ensureLoginBrandingTable();
-    const rows = await query(
-      `SELECT background_image, background_mime
-         FROM adm_login_branding
-        WHERE id = 1
-        LIMIT 1`,
-    );
-    const row = rows[0] || null;
-    if (!row?.background_image) return res.status(404).end();
-    const body = Buffer.isBuffer(row.background_image)
-      ? row.background_image
-      : Buffer.from(row.background_image);
-    res.setHeader("Content-Type", row.background_mime || "image/jpeg");
-    res.setHeader("Cache-Control", "public, max-age=300");
-    return res.end(body);
+    const entry = await loadBrandingImageCached("bg");
+    if (!entry) return res.status(404).end();
+    return sendCachedBrandingImage(req, res, entry);
   } catch (err) {
     next(err);
   }
@@ -1930,35 +2165,9 @@ router.get("/settings/login-background", async (req, res, next) => {
 
 router.get("/settings/login-hero-background", async (req, res, next) => {
   try {
-    const bgDir = path.join(process.cwd(), "uploads", "backgrounds");
-    const candidates = [
-      path.join(bgDir, "login-hero.jpg"),
-      path.join(bgDir, "login-hero.jpeg"),
-      path.join(bgDir, "login-hero.png"),
-      path.join(bgDir, "login-hero.webp"),
-    ];
-    for (const file of candidates) {
-      if (fs.existsSync(file)) {
-        res.setHeader("Cache-Control", "public, max-age=300");
-        return res.sendFile(file);
-      }
-    }
-
-    await ensureLoginBrandingTable();
-    const rows = await query(
-      `SELECT hero_image, hero_mime
-         FROM adm_login_branding
-        WHERE id = 1
-        LIMIT 1`,
-    );
-    const row = rows[0] || null;
-    if (!row?.hero_image) return res.status(404).end();
-    const body = Buffer.isBuffer(row.hero_image)
-      ? row.hero_image
-      : Buffer.from(row.hero_image);
-    res.setHeader("Content-Type", row.hero_mime || "image/jpeg");
-    res.setHeader("Cache-Control", "public, max-age=300");
-    return res.end(body);
+    const entry = await loadBrandingImageCached("hero");
+    if (!entry) return res.status(404).end();
+    return sendCachedBrandingImage(req, res, entry);
   } catch (err) {
     next(err);
   }
@@ -1975,6 +2184,8 @@ router.post(
         throw httpError(400, "VALIDATION_ERROR", "Background image is required");
       }
       await ensureLoginBrandingTable();
+      const mime = req.file.mimetype || "image/jpeg";
+      writeDiskBrandingFile("login-bg", req.file.buffer, mime);
       try { await query("SET SESSION max_allowed_packet = 16777216"); } catch {}
       await query(
         `INSERT INTO adm_login_branding (id, background_image, background_mime)
@@ -1984,9 +2195,10 @@ router.post(
            background_mime = VALUES(background_mime)`,
         {
           image: req.file.buffer,
-          mime: req.file.mimetype || "image/jpeg",
+          mime,
         },
       );
+      invalidateLoginBrandingCache("bg");
       res.json({ success: true, updatedAt: new Date().toISOString() });
     } catch (err) {
       next(err);
@@ -2005,17 +2217,8 @@ router.post(
         throw httpError(400, "VALIDATION_ERROR", "Hero image is required");
       }
       await ensureLoginBrandingTable();
-
-      // Write to uploads/backgrounds disk storage for static streaming
-      try {
-        const bgDir = path.join(process.cwd(), "uploads", "backgrounds");
-        if (!fs.existsSync(bgDir)) fs.mkdirSync(bgDir, { recursive: true });
-        const ext = req.file.mimetype?.includes("png") ? "png" : "jpg";
-        const heroDiskPath = path.join(bgDir, `login-hero.${ext}`);
-        fs.writeFileSync(heroDiskPath, req.file.buffer);
-      } catch (fsErr) {
-        console.warn("Failed to write login hero image to disk:", fsErr.message);
-      }
+      const mime = req.file.mimetype || "image/jpeg";
+      writeDiskBrandingFile("login-hero", req.file.buffer, mime);
 
       try { await query("SET SESSION max_allowed_packet = 16777216"); } catch {}
       await query(
@@ -2026,9 +2229,10 @@ router.post(
            hero_mime = VALUES(hero_mime)`,
         {
           image: req.file.buffer,
-          mime: req.file.mimetype || "image/jpeg",
+          mime,
         },
       );
+      invalidateLoginBrandingCache("hero");
       res.json({ success: true, updatedAt: new Date().toISOString() });
     } catch (err) {
       next(err);
@@ -2042,8 +2246,10 @@ router.delete(
   requirePageAccess("/administration/settings", "delete"),
   async (req, res, next) => {
     try {
+      removeDiskBrandingFiles("login-bg");
       await ensureLoginBrandingTable();
       await query(`UPDATE adm_login_branding SET background_image = NULL, background_mime = NULL WHERE id = 1`);
+      invalidateLoginBrandingCache("bg");
       res.json({ success: true });
     } catch (err) {
       next(err);
@@ -2066,6 +2272,7 @@ router.post(
          ON DUPLICATE KEY UPDATE background_opacity = VALUES(background_opacity)`,
         { opacity: num },
       );
+      invalidateLoginBrandingCache("bg");
       res.json({ success: true, opacity: num });
     } catch (err) {
       next(err);
@@ -2079,20 +2286,10 @@ router.delete(
   requirePageAccess("/administration/settings", "delete"),
   async (req, res, next) => {
     try {
-      const bgDir = path.join(process.cwd(), "uploads", "backgrounds");
-      const candidates = [
-        path.join(bgDir, "login-hero.jpg"),
-        path.join(bgDir, "login-hero.jpeg"),
-        path.join(bgDir, "login-hero.png"),
-        path.join(bgDir, "login-hero.webp"),
-      ];
-      for (const file of candidates) {
-        if (fs.existsSync(file)) {
-          try { fs.unlinkSync(file); } catch {}
-        }
-      }
+      removeDiskBrandingFiles("login-hero");
       await ensureLoginBrandingTable();
       await query(`UPDATE adm_login_branding SET hero_image = NULL, hero_mime = NULL WHERE id = 1`);
+      invalidateLoginBrandingCache("hero");
       res.json({ success: true });
     } catch (err) {
       next(err);
@@ -2109,6 +2306,14 @@ router.get(
   requireAuth,
   requirePermission("ADMIN.COMPANIES.VIEW"),
   getCompanies,
+);
+
+router.get(
+  "/companies/current",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  getCurrentCompany,
 );
 
 router.get(
@@ -2712,12 +2917,19 @@ router.get("/reports/system-log-book", requireAuth, async (req, res, next) => {
 
 // ---- Comprehensive Audit Log Endpoints ----
 
-router.get("/audit-logs/meta", requireAuth, async (req, res, next) => {
+router.get(
+  "/audit-logs/meta",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("ADMIN.AUDIT.VIEW"),
+  async (req, res, next) => {
   try {
     await ensureAuditLogTable();
-    const companyId =
-      req.scope?.companyId ??
-      (req.headers["x-company-id"] ? Number(req.headers["x-company-id"]) : null);
+    const isSuper = await isRequestSuperOrAdmin(req);
+    const companyId = Number(req.scope?.companyId || 0) || null;
+    if (!isSuper && !companyId) {
+      return res.status(403).json({ message: "Company scope required" });
+    }
 
     const where = companyId ? "WHERE company_id = :companyId" : "WHERE 1=1";
     const params = companyId ? { companyId } : {};
@@ -2769,11 +2981,14 @@ router.get("/audit-logs/meta", requireAuth, async (req, res, next) => {
   }
 });
 
-router.get("/audit-logs/verify-chain", requireAuth, async (req, res, next) => {
+router.get(
+  "/audit-logs/verify-chain",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("ADMIN.AUDIT.VIEW"),
+  async (req, res, next) => {
   try {
-    const companyId =
-      req.scope?.companyId ??
-      (req.headers["x-company-id"] ? Number(req.headers["x-company-id"]) : null);
+    const companyId = Number(req.scope?.companyId || 0) || null;
     const limit = Math.min(5000, Math.max(10, Number(req.query.limit || 1000)));
     const result = await verifyAuditChain(companyId, limit);
     res.json(result);
@@ -2782,12 +2997,19 @@ router.get("/audit-logs/verify-chain", requireAuth, async (req, res, next) => {
   }
 });
 
-router.get("/audit-logs", requireAuth, async (req, res, next) => {
+router.get(
+  "/audit-logs",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("ADMIN.AUDIT.VIEW"),
+  async (req, res, next) => {
   try {
     await ensureAuditLogTable();
-    const companyId =
-      req.scope?.companyId ??
-      (req.headers["x-company-id"] ? Number(req.headers["x-company-id"]) : null);
+    const isSuper = await isRequestSuperOrAdmin(req);
+    const companyId = Number(req.scope?.companyId || 0) || null;
+    if (!isSuper && !companyId) {
+      return res.status(403).json({ message: "Company scope required" });
+    }
     const {
       from,
       to,
@@ -2891,15 +3113,22 @@ router.get("/audit-logs", requireAuth, async (req, res, next) => {
   }
 });
 
-router.get("/audit-logs/:id", requireAuth, async (req, res, next) => {
+router.get(
+  "/audit-logs/:id",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("ADMIN.AUDIT.VIEW"),
+  async (req, res, next) => {
   try {
     await ensureAuditLogTable();
     const id = Number(req.params.id);
     if (!id) return res.status(400).json({ message: "Invalid audit log ID" });
 
-    const companyId =
-      req.scope?.companyId ??
-      (req.headers["x-company-id"] ? Number(req.headers["x-company-id"]) : null);
+    const isSuper = await isRequestSuperOrAdmin(req);
+    const companyId = Number(req.scope?.companyId || 0) || null;
+    if (!isSuper && !companyId) {
+      return res.status(403).json({ message: "Company scope required" });
+    }
 
     const rows = await query(
       `SELECT
@@ -3059,21 +3288,21 @@ router.delete("/push/unsubscribe", requireAuth, async (req, res, next) => {
 });
 
 // ===== RBAC SYSTEM ROUTES =====
-// ROLES MANAGEMENT
+// ROLES MANAGEMENT (strictly restricted to System Administrators to prevent privilege escalation)
 router.get("/roles", requireAuth, getRolesRbac);
-router.post("/roles", requireAuth, createRoleRbac);
-router.put("/roles/:id", requireAuth, updateRoleRbac);
+router.post("/roles", requireAuth, requireSystemAdmin, createRoleRbac);
+router.put("/roles/:id", requireAuth, requireSystemAdmin, updateRoleRbac);
 
 // ROLE MODULES
 router.get("/role-modules/:roleId", requireAuth, getRoleModules);
-router.post("/role-modules", requireAuth, saveRoleModules);
+router.post("/role-modules", requireAuth, requireSystemAdmin, saveRoleModules);
 
 router.get("/role-permissions/:roleId", requireAuth, getRolePermissions);
-router.post("/role-permissions", requireAuth, saveRolePermissions);
+router.post("/role-permissions", requireAuth, requireSystemAdmin, saveRolePermissions);
 
 // ROLE FEATURES (allowlist)
 router.get("/role-features/:roleId", requireAuth, getRoleFeatures);
-router.post("/role-features", requireAuth, saveRoleFeatures);
+router.post("/role-features", requireAuth, requireSystemAdmin, saveRoleFeatures);
 
 // USER PERMISSIONS ENDPOINT
 router.get("/user-permissions", requireAuth, async (req, res, next) => {
@@ -5091,7 +5320,7 @@ router.get("/notification-settings", requireAuth, requireCompanyScope, async (re
 });
 
 // POST /admin/notification-settings
-router.post("/notification-settings", requireAuth, requireCompanyScope, async (req, res, next) => {
+router.post("/notification-settings", requireAuth, requireCompanyScope, requireSystemAdmin, async (req, res, next) => {
   try {
     const { companyId } = req.scope;
     const { items } = req.body;
@@ -5152,7 +5381,7 @@ router.get("/settings/compliance-template", requireAuth, requireCompanyScope, as
 });
 
 // POST /admin/settings/compliance-template
-router.post("/settings/compliance-template", requireAuth, requireCompanyScope, async (req, res, next) => {
+router.post("/settings/compliance-template", requireAuth, requireCompanyScope, requireSystemAdmin, async (req, res, next) => {
   try {
     const { companyId } = req.scope;
     const { template } = req.body;
@@ -5183,7 +5412,7 @@ router.get("/settings/servicing-template", requireAuth, requireCompanyScope, asy
 });
 
 // POST /admin/settings/servicing-template
-router.post("/settings/servicing-template", requireAuth, requireCompanyScope, async (req, res, next) => {
+router.post("/settings/servicing-template", requireAuth, requireCompanyScope, requireSystemAdmin, async (req, res, next) => {
   try {
     const { companyId } = req.scope;
     const { template } = req.body;
@@ -5199,7 +5428,7 @@ router.post("/settings/servicing-template", requireAuth, requireCompanyScope, as
   }
 });
 
-router.get("/settings/env", requireAuth, async (req, res, next) => {
+router.get("/settings/env", requireAuth, requireSuperAdminOnly, async (req, res, next) => {
   try {
     const fs = await import("fs");
     const path = await import("path");
@@ -5249,7 +5478,7 @@ router.get("/settings/env", requireAuth, async (req, res, next) => {
   }
 });
 
-router.post("/settings/env", requireAuth, async (req, res, next) => {
+router.post("/settings/env", requireAuth, requireSuperAdminOnly, async (req, res, next) => {
   try {
     const fs = await import("fs");
     const path = await import("path");
@@ -5258,7 +5487,7 @@ router.post("/settings/env", requireAuth, async (req, res, next) => {
       path.resolve(process.cwd(), ".env"),
     ];
 
-    const updates = req.body;
+    const updates = req.body || {};
     const allowedKeys = [
       "GOOGLE_MAPS_API_KEY", "GROQ_API_KEY", "ARKESEL_API_KEY", "ARKESEL_SENDER_ID", "GREEN_API_ID_INSTANCE", "GREEN_API_TOKEN_INSTANCE",
       "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "SMTP_FROM", "SMTP_SECURE",
@@ -5268,7 +5497,7 @@ router.post("/settings/env", requireAuth, async (req, res, next) => {
 
     for (const key of allowedKeys) {
       if (updates[key] !== undefined && updates[key] !== "********") {
-        const val = String(updates[key]);
+        const val = sanitizeEnvValue(updates[key]);
         process.env[key] = val; // Update in-memory
         if (key === "GROQ_API_KEY") {
           setRuntimeApiKey(val);
@@ -5287,7 +5516,7 @@ router.post("/settings/env", requireAuth, async (req, res, next) => {
       let lines = content.split(/\r?\n/);
       for (const key of allowedKeys) {
         if (updates[key] !== undefined && updates[key] !== "********") {
-          const val = String(updates[key]);
+          const val = sanitizeEnvValue(updates[key]);
           const index = lines.findIndex(line => line.startsWith(key + "="));
           if (index >= 0) {
             lines[index] = `${key}=${val}`;
@@ -5340,7 +5569,7 @@ router.get("/settings/announcements", requireAuth, async (req, res, next) => {
   }
 });
 
-router.post("/settings/announcements", requireAuth, async (req, res, next) => {
+router.post("/settings/announcements", requireAuth, requireSystemAdmin, async (req, res, next) => {
   try {
     await query(`
       CREATE TABLE IF NOT EXISTS app_settings (
@@ -5399,7 +5628,7 @@ function maskConnString(connStr) {
   return s.replace(/:([^@/:]+)@/, ":********@");
 }
 
-router.get("/settings/neon", requireAuth, async (req, res, next) => {
+router.get("/settings/neon", requireAuth, requireSuperAdminOnly, async (req, res, next) => {
   try {
     const fs = await import("fs");
     const path = await import("path");
@@ -5458,13 +5687,41 @@ router.get("/settings/neon", requireAuth, async (req, res, next) => {
   }
 });
 
-router.post("/settings/neon", requireAuth, async (req, res, next) => {
+const SAFE_NEON_IDENT_RE = /^[A-Za-z0-9._-]{1,128}$/;
+
+function validateExternalPostgresUrl(connStr) {
+  let parsed;
+  try {
+    parsed = new URL(connStr);
+  } catch {
+    throw httpError(400, "VALIDATION_ERROR", "Invalid PostgreSQL connection URL");
+  }
+  if (!["postgres:", "postgresql:"].includes(parsed.protocol)) {
+    throw httpError(400, "VALIDATION_ERROR", "Connection string must use postgres:// or postgresql://");
+  }
+  const host = String(parsed.hostname || "").toLowerCase();
+  // Prevent SSRF to cloud metadata or local services
+  if (
+    !host ||
+    host === "localhost" ||
+    host === "0.0.0.0" ||
+    host === "::1" ||
+    host.startsWith("127.") ||
+    host.startsWith("169.254.") ||
+    host === "metadata.google.internal"
+  ) {
+    throw httpError(400, "VALIDATION_ERROR", "Internal or loopback PostgreSQL hosts are not allowed");
+  }
+  return parsed;
+}
+
+router.post("/settings/neon", requireAuth, requireSuperAdminOnly, async (req, res, next) => {
   try {
     const fs = await import("fs");
     const path = await import("path");
-    const { exec } = await import("child_process");
+    const { execFile } = await import("child_process");
     const util = await import("util");
-    const execPromise = util.promisify(exec);
+    const execFilePromise = util.promisify(execFile);
 
     const {
       apiKey,
@@ -5476,18 +5733,44 @@ router.post("/settings/neon", requireAuth, async (req, res, next) => {
     } = req.body || {};
 
     const updates = {};
-    if (apiKey && !isMaskedSecret(apiKey)) updates.NEON_API_KEY = String(apiKey).trim();
-    if (projectId) updates.NEON_PROJECT_ID = String(projectId).trim();
-    if (orgId) updates.NEON_ORG_ID = String(orgId).trim();
-    if (branch) updates.NEON_BRANCH = String(branch).trim();
+    if (apiKey && !isMaskedSecret(apiKey)) {
+      const cleanKey = sanitizeEnvValue(apiKey).trim();
+      if (!SAFE_NEON_IDENT_RE.test(cleanKey)) {
+        throw httpError(400, "VALIDATION_ERROR", "Invalid Neon API key format");
+      }
+      updates.NEON_API_KEY = cleanKey;
+    }
+    if (projectId) {
+      const cleanProj = sanitizeEnvValue(projectId).trim();
+      if (!SAFE_NEON_IDENT_RE.test(cleanProj)) {
+        throw httpError(400, "VALIDATION_ERROR", "Invalid Neon projectId format");
+      }
+      updates.NEON_PROJECT_ID = cleanProj;
+    }
+    if (orgId) {
+      const cleanOrg = sanitizeEnvValue(orgId).trim();
+      if (!SAFE_NEON_IDENT_RE.test(cleanOrg)) {
+        throw httpError(400, "VALIDATION_ERROR", "Invalid Neon orgId format");
+      }
+      updates.NEON_ORG_ID = cleanOrg;
+    }
+    if (branch) {
+      const cleanBranch = sanitizeEnvValue(branch).trim();
+      if (!SAFE_NEON_IDENT_RE.test(cleanBranch)) {
+        throw httpError(400, "VALIDATION_ERROR", "Invalid Neon branch format");
+      }
+      updates.NEON_BRANCH = cleanBranch;
+    }
     if (databaseUrl && !isMaskedSecret(databaseUrl)) {
-      let u = String(databaseUrl).trim();
+      let u = sanitizeEnvValue(databaseUrl).trim();
       if ((u.startsWith('"') && u.endsWith('"')) || (u.startsWith("'") && u.endsWith("'"))) u = u.slice(1, -1);
+      validateExternalPostgresUrl(u);
       updates.DATABASE_URL = u;
     }
     if (databaseUrlUnpooled && !isMaskedSecret(databaseUrlUnpooled)) {
-      let u = String(databaseUrlUnpooled).trim();
+      let u = sanitizeEnvValue(databaseUrlUnpooled).trim();
       if ((u.startsWith('"') && u.endsWith('"')) || (u.startsWith("'") && u.endsWith("'"))) u = u.slice(1, -1);
+      validateExternalPostgresUrl(u);
       updates.DATABASE_URL_UNPOOLED = u;
     }
 
@@ -5525,19 +5808,25 @@ router.post("/settings/neon", requireAuth, async (req, res, next) => {
       }
     }
 
-    // If apiKey was updated, sync with neon CLI profile
+    // SECURITY: Use execFile with argument arrays (shell: false) to prevent OS command injection
     if (updates.NEON_API_KEY) {
       try {
-        await execPromise(`neon profile create DEFAULT --api-key "${updates.NEON_API_KEY}"`);
+        await execFilePromise("neon", ["profile", "create", "DEFAULT", "--api-key", updates.NEON_API_KEY], {
+          shell: false,
+          timeout: 15000,
+        });
       } catch (e) {
         console.warn("[Neon Settings] Failed syncing neon CLI profile:", e.message);
       }
     }
 
-    // If projectId/orgId are set and CLI is authenticated, link the project
     if (updates.NEON_PROJECT_ID && updates.NEON_ORG_ID) {
       try {
-        await execPromise(`neon link --org-id "${updates.NEON_ORG_ID}" --project-id "${updates.NEON_PROJECT_ID}" -y`);
+        await execFilePromise(
+          "neon",
+          ["link", "--org-id", updates.NEON_ORG_ID, "--project-id", updates.NEON_PROJECT_ID, "-y"],
+          { shell: false, timeout: 15000 },
+        );
       } catch (e) {
         console.warn("[Neon Settings] Failed linking via CLI:", e.message);
       }
@@ -5552,7 +5841,7 @@ router.post("/settings/neon", requireAuth, async (req, res, next) => {
   }
 });
 
-router.post("/settings/neon/test", requireAuth, async (req, res, next) => {
+router.post("/settings/neon/test", requireAuth, requireSuperAdminOnly, async (req, res, next) => {
   try {
     const { databaseUrl } = req.body || {};
     let connStr = (databaseUrl && !isMaskedSecret(databaseUrl))
@@ -5592,6 +5881,8 @@ router.post("/settings/neon/test", requireAuth, async (req, res, next) => {
       return res.status(400).json({ success: false, error: "No connection string configured to test." });
     }
 
+    validateExternalPostgresUrl(connStr);
+
     const { Client } = await import("pg");
     const startTime = Date.now();
     const client = new Client({
@@ -5622,18 +5913,25 @@ router.post("/settings/neon/test", requireAuth, async (req, res, next) => {
   }
 });
 
-router.post("/settings/neon/pull", requireAuth, async (req, res, next) => {
+router.post("/settings/neon/pull", requireAuth, requireSuperAdminOnly, async (req, res, next) => {
   try {
-    const { exec } = await import("child_process");
+    const { execFile } = await import("child_process");
     const util = await import("util");
-    const execPromise = util.promisify(exec);
+    const execFilePromise = util.promisify(execFile);
     const fs = await import("fs");
     const path = await import("path");
 
-    const orgId = process.env.NEON_ORG_ID || "org-floral-violet-64520038";
-    const projectId = process.env.NEON_PROJECT_ID || "soft-firefly-41205475";
+    const orgId = String(process.env.NEON_ORG_ID || "org-floral-violet-64520038").trim();
+    const projectId = String(process.env.NEON_PROJECT_ID || "soft-firefly-41205475").trim();
+    if (!SAFE_NEON_IDENT_RE.test(orgId) || !SAFE_NEON_IDENT_RE.test(projectId)) {
+      return res.status(400).json({ success: false, error: "Invalid Neon orgId or projectId configuration." });
+    }
 
-    const { stdout, stderr } = await execPromise(`neon link --org-id "${orgId}" --project-id "${projectId}" -y`);
+    const { stdout, stderr } = await execFilePromise(
+      "neon",
+      ["link", "--org-id", orgId, "--project-id", projectId, "-y"],
+      { shell: false, timeout: 15000 },
+    );
 
     // Read back updated values from .env.local
     const localEnvPath = path.resolve(process.cwd(), ".env.local");

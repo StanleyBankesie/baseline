@@ -11,6 +11,7 @@ import RedisStore from "rate-limit-redis";
 import helmet from "helmet";
 import morgan from "morgan";
 import { logToCrashReport } from "./utils/crashLogger.js";
+import { isAllowedOrigin } from "./utils/corsOrigin.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { notFound } from "./middleware/notFound.js";
 import { sanitizeInput } from "./middleware/sanitize.middleware.js";
@@ -119,50 +120,6 @@ const app = express();
 app.set("trust proxy", 1);
 
 /* ---------------- CORS CONFIGURATION ---------------- */
-const allowedOrigins = (() => {
-  const raw = String(process.env.CORS_ALLOWED_ORIGINS || "").trim();
-  const origins = raw
-    ? raw
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean)
-    : [];
-
-  const defaults = [
-    "https://demo.omnisuite-erp.com",
-    "https://demoserver.omnisuite-erp.com",
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://localhost:4002",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:4002",
-  ];
-  for (const d of defaults) {
-    if (!origins.includes(d)) origins.push(d);
-  }
-  return origins;
-})();
-
-const isAllowedOrigin = (origin) => {
-  if (!origin) return true;
-  if (allowedOrigins.includes(origin)) return true;
-  if (
-    origin.endsWith(".omnisuite-erp.com") ||
-    origin.includes("omnisuite-erp.com") ||
-    origin.includes("localhost") ||
-    origin.includes("127.0.0.1") ||
-    origin.includes("192.168.") ||
-    origin.includes("10.") ||
-    origin.includes("172.") ||
-    origin.startsWith("exp://") ||
-    origin.startsWith("http://") ||
-    origin.startsWith("https://")
-  ) {
-    return true;
-  }
-  return false;
-};
-
 const corsOptions = {
   origin: (origin, cb) => {
     if (isAllowedOrigin(origin)) {
@@ -190,8 +147,9 @@ const corsOptions = {
 // Universal CORS & Preflight handler at the top of the stack
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && isAllowedOrigin(origin)) {
+  if (origin && isAllowedOrigin(origin, req)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Credentials", "true");
     res.setHeader(
       "Access-Control-Allow-Methods",
@@ -425,10 +383,10 @@ function setupRateLimiter() {
 setupRateLimiter();
 app.use("/api", apiLimiter);
 
-/* SECURITY: Rate limiting for authentication endpoints */
+/* SECURITY: Rate limiting for authentication and OTP endpoints (both /api and root aliases) */
 const authLimiter = rateLimit({
   windowMs: Number(process.env.AUTH_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000, // 15 minutes
-  max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 60, // 60 attempts per 15 minutes per IP
+  max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 30, // 30 attempts per 15 minutes per IP
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -436,8 +394,44 @@ const authLimiter = rateLimit({
     message: "Too many authentication attempts, please try again later",
   },
 });
-app.use("/api/login", authLimiter);
-app.use("/api/forgot-password", authLimiter);
+const otpResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: Number(process.env.OTP_RATE_LIMIT_MAX) || 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: "TOO_MANY_REQUESTS",
+    message: "Too many password reset attempts, please try again later",
+  },
+});
+app.use(
+  [
+    "/api/login",
+    "/login",
+    "/api/forgot-password",
+    "/forgot-password",
+    "/api/tenant/auth/login",
+    "/tenant/auth/login",
+    "/api/tenant/auth/forgot-password",
+    "/tenant/auth/forgot-password",
+    "/api/owner/auth/login",
+    "/owner/auth/login",
+    "/api/owner/auth/forgot-password",
+    "/owner/auth/forgot-password",
+  ],
+  authLimiter,
+);
+app.use(
+  [
+    "/api/forgot-password/reset",
+    "/forgot-password/reset",
+    "/api/tenant/auth/forgot-password/reset",
+    "/tenant/auth/forgot-password/reset",
+    "/api/owner/auth/forgot-password/reset",
+    "/owner/auth/forgot-password/reset",
+  ],
+  otpResetLimiter,
+);
 
 app.head("/api/ping", (_req, res) => res.status(200).end());
 app.get("/api/ping", (_req, res) => res.json({ ok: true }));
@@ -1017,12 +1011,40 @@ for (const dir of [serverUploadsDir, rootUploadsDir]) {
   } catch {}
 }
 
+const SAFE_INLINE_UPLOAD_EXTS = new Set([
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".webp",
+  ".avif",
+  ".bmp",
+  ".ico",
+  ".pdf",
+  ".mp4",
+  ".webm",
+  ".mp3",
+  ".wav",
+  ".ogg",
+]);
+
 const staticUploadsOptions = {
-  setHeaders: (res) => {
+  dotfiles: "deny",
+  index: false,
+  setHeaders: (res, servedPath) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "*");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Range");
     res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox",
+    );
+    const ext = path.extname(String(servedPath || "")).toLowerCase();
+    if (!SAFE_INLINE_UPLOAD_EXTS.has(ext)) {
+      res.setHeader("Content-Disposition", "attachment");
+    }
   },
 };
 
@@ -1116,8 +1138,13 @@ const apiPaths = [
   { path: "/user-notes", router: userNotesRoutes },
 ];
 
-// Debug Endpoint to view production crash reports directly from the browser
-app.get("/api/debug-status", async (req, res) => {
+// Debug Endpoint to view production crash reports (RESTRICTED TO SUPER ADMIN ONLY)
+app.get("/api/debug-status", requireAuthMiddleware, async (req, res) => {
+  if (Number(req.user?.id || req.user?.sub) !== 1) {
+    return res
+      .status(403)
+      .json({ error: "FORBIDDEN", message: "Super Admin access required" });
+  }
   try {
     const fs = await import("fs");
     const path = await import("path");
@@ -1133,24 +1160,37 @@ app.get("/api/debug-status", async (req, res) => {
     const dbHealth = await (
       await import("./db/pool.js")
     ).getDbHealth({ probe: true });
-    const dbConfig = await (await import("./db/pool.js")).getDbConfig();
 
     res.json({
       ok: true,
-      dbHealth,
-      dbConfig,
+      dbHealth: { status: dbHealth?.status || "unknown" },
       crashReport,
       nodeEnv: process.env.NODE_ENV,
-      cwd: process.cwd(),
     });
   } catch (err) {
-    res.status(500).json({ error: err.message, stack: err.stack });
+    res.status(500).json({ error: "INTERNAL_ERROR", message: "Diagnostics error" });
   }
 });
 
+const rootApiGuard = (req, res, next) => {
+  // Skip API rate/license middleware only for top-level browser HTML document navigations
+  if (
+    req.method === "GET" &&
+    String(req.headers.accept || "").includes("text/html") &&
+    !req.headers.authorization &&
+    !req.headers["x-access-token"]
+  ) {
+    return next("router");
+  }
+  return apiLimiter(req, res, (err) => {
+    if (err) return next(err);
+    return requireLicense(req, res, next);
+  });
+};
+
 apiPaths.forEach(({ path, router }) => {
   app.use(`/api${path}`, router);
-  app.use(path, router);
+  app.use(path, rootApiGuard, router);
 });
 
 app.use("/api", authRoutes);
@@ -1210,14 +1250,32 @@ if (_spaFrontendPath && serveFrontendFlag) {
         req.path,
       )
     ) {
+      const isProdEnv =
+        String(process.env.NODE_ENV || "").toLowerCase() === "production";
+      if (isProdEnv && /\.map$/i.test(req.path)) {
+        return res.status(404).type("text/plain").send("Not found");
+      }
       // Try to find the file in any of our active static candidate directories
-      const relativePath = req.path.replace(/^\//, "");
+      let decodedReqPath = req.path;
+      try {
+        decodedReqPath = decodeURIComponent(req.path);
+      } catch {
+        return res.status(400).type("text/plain").send("Bad request");
+      }
+      const relativePath = decodedReqPath.replace(/^[\\/]+/, "");
       for (const candidate of _activeFrontendPaths) {
+        const resolvedBase = path.resolve(candidate);
         const pathsToTry = [
-          path.join(candidate, relativePath),
-          path.join(candidate, "assets", path.basename(relativePath)),
+          path.resolve(resolvedBase, relativePath),
+          path.resolve(resolvedBase, "assets", path.basename(relativePath)),
         ];
         for (const fullFilePath of pathsToTry) {
+          if (
+            !fullFilePath.startsWith(resolvedBase + path.sep) &&
+            fullFilePath !== resolvedBase
+          ) {
+            continue;
+          }
           if (
             fs.existsSync(fullFilePath) &&
             fs.statSync(fullFilePath).isFile()

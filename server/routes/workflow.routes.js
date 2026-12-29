@@ -8,6 +8,7 @@ import {
   requireCompanyScope,
   requireBranchScope,
 } from "../middleware/auth.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import * as workflowController from "../controllers/workflow.controller.js";
 import { query } from "../db/pool.js";
 
@@ -79,14 +80,16 @@ router.post(
   workflowController.reverseApproval,
 );
 
-// Direct Approve by Document Type + ID (simple approval bypassing multi-step workflow)
+// Direct Approve by Document Type + ID (enforces procurement edit/approve permission + prevents self-approval)
 router.post(
   "/approve",
   requireAuth,
   requireCompanyScope,
+  requirePermission("PUR.EDIT"),
   async (req, res, next) => {
     try {
       const { companyId = null } = req.scope || {};
+      const userId = Number(req.user?.sub || req.user?.id || 0);
       const { document_type, document_id } = req.body || {};
       if (!document_type || !document_id) {
         return res.status(400).json({ message: "document_type and document_id are required" });
@@ -104,7 +107,7 @@ router.post(
         return res.status(400).json({ message: `Unsupported document_type: ${document_type}` });
       }
       const [existing] = await query(
-        `SELECT id, status FROM ${mapping.table} WHERE ${mapping.idCol} = :id AND company_id = :companyId`,
+        `SELECT id, status, created_by FROM ${mapping.table} WHERE ${mapping.idCol} = :id AND company_id = :companyId`,
         { id, companyId },
       );
       if (!existing) {
@@ -112,6 +115,9 @@ router.post(
       }
       if (String(existing.status || "").toUpperCase() !== "PENDING") {
         return res.status(400).json({ message: `Document is not PENDING (current status: ${existing.status})` });
+      }
+      if (userId !== 1 && existing.created_by && Number(existing.created_by) === userId) {
+        return res.status(403).json({ message: "Self-approval is not permitted" });
       }
       await query(
         `UPDATE ${mapping.table} SET status = 'APPROVED' WHERE ${mapping.idCol} = :id AND company_id = :companyId`,

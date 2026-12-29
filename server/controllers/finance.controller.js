@@ -3160,10 +3160,56 @@ export const updateVoucher = async (req, res, next) => {
   try {
     const companyId = req.scope.companyId;
     const branchId = req.scope.branchId;
-  const branchIdsStr = req.scope.branchIdsStr;
+    const branchIdsStr = req.scope.branchIdsStr;
     const id = Number(req.params.id || 0);
     if (!id) return next(httpError(400, "VALIDATION_ERROR", "Invalid id"));
+
+    const existingRows = await query(
+      `SELECT id, status, created_by
+         FROM fin_vouchers
+        WHERE company_id = :companyId
+          AND (:branchId IS NULL OR (:branchIdsStr = '' OR FIND_IN_SET(branch_id, :branchIdsStr)) OR branch_id IS NULL)
+          AND id = :id
+        LIMIT 1`,
+      { companyId, branchId, branchIdsStr, id },
+    );
+    const existing = existingRows?.[0];
+    if (!existing) {
+      return next(httpError(404, "NOT_FOUND", "Voucher not found"));
+    }
+
+    const currentStatus = String(existing.status || "").trim().toUpperCase();
+    if (["POSTED", "APPROVED", "REVERSED"].includes(currentStatus)) {
+      return next(
+        httpError(
+          400,
+          "IMMUTABLE_VOUCHER",
+          `Cannot modify a ${currentStatus} voucher directly. Use the voucher reversal workflow.`,
+        ),
+      );
+    }
+
     const { voucherDate, remarks, narration: bodyNarration, status, exchangeRate, costCenterId } = req.body || {};
+    const requestedStatus = status ? String(status).trim().toUpperCase() : null;
+    if (requestedStatus && ["POSTED", "APPROVED"].includes(requestedStatus)) {
+      const userId = Number(req.user?.sub || req.user?.id || 0);
+      const userRole = String(req.user?.role || req.user?.role_name || "").trim().toLowerCase();
+      const isAdmin =
+        userId === 1 ||
+        Number(req.user?.role_id || req.user?.roleId) === 1 ||
+        (Array.isArray(req.user?.permissions) && req.user.permissions.includes("*")) ||
+        ["admin", "superadmin", "super_admin", "super admin", "system administrator"].includes(userRole);
+      if (!isAdmin && existing.created_by && Number(existing.created_by) === userId) {
+        return next(
+          httpError(
+            403,
+            "SELF_APPROVAL_FORBIDDEN",
+            "Voucher creator cannot directly mark their own voucher as POSTED or APPROVED.",
+          ),
+        );
+      }
+    }
+
     const effectiveRemarks = remarks || bodyNarration || null;
     await query(
       `UPDATE fin_vouchers
@@ -3177,12 +3223,13 @@ export const updateVoucher = async (req, res, next) => {
           AND id = :id`,
       {
         companyId,
-        branchId, branchIdsStr,
+        branchId,
+        branchIdsStr,
         id,
         voucherDate: voucherDate || null,
         remarks: effectiveRemarks,
         exchangeRate: Number(exchangeRate || 0) || null,
-        status: status || null,
+        status: requestedStatus || null,
         costCenterId: costCenterId ? Number(costCenterId) : null,
       },
     );
@@ -4220,6 +4267,23 @@ export const updateTaxCodeComponent = async (req, res, next) => {
     if (!rows.length) throw httpError(404, "NOT_FOUND", "Component not found");
     const taxDetailId = rows[0].tax_detail_id;
 
+    const [detailRows] = await conn.execute(
+      "SELECT component_name, account_id FROM fin_tax_details WHERE company_id = :companyId AND id = :id LIMIT 1",
+      { companyId, id: taxDetailId },
+    );
+    const existingDetail = detailRows?.[0] || null;
+    const prevComponentName = String(existingDetail?.component_name || "").trim();
+    const trimmedComponentName =
+      componentName !== undefined && componentName !== null
+        ? String(componentName).trim()
+        : "";
+    const parsedAccountId =
+      accountId === undefined
+        ? undefined
+        : accountId === null || accountId === ""
+          ? null
+          : Number(accountId) || null;
+
     if (componentName !== undefined || accountId !== undefined) {
       await conn.execute(
         `UPDATE fin_tax_details
@@ -4229,8 +4293,30 @@ export const updateTaxCodeComponent = async (req, res, next) => {
         {
           companyId,
           id: taxDetailId,
-          componentName: componentName ? String(componentName).trim() : null,
-          accountId: accountId === null ? null : Number(accountId) || null,
+          componentName: trimmedComponentName || null,
+          accountId: parsedAccountId === undefined ? null : parsedAccountId,
+        },
+      );
+    }
+
+    // Automatically rename the linked financial account when the component name changes
+    const linkedAccountId =
+      parsedAccountId && parsedAccountId > 0
+        ? parsedAccountId
+        : Number(existingDetail?.account_id || 0);
+    if (
+      trimmedComponentName &&
+      trimmedComponentName !== prevComponentName &&
+      linkedAccountId > 0
+    ) {
+      await conn.execute(
+        `UPDATE fin_accounts
+         SET name = :name
+         WHERE company_id = :companyId AND id = :accountId`,
+        {
+          companyId,
+          accountId: linkedAccountId,
+          name: trimmedComponentName,
         },
       );
     }

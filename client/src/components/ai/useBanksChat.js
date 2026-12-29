@@ -4,10 +4,17 @@
  */
 
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import { api } from "../../api/client.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import { usePermission } from "../../auth/PermissionContext.jsx";
 import { extractFormFromContent } from "./formParser.js";
+import {
+  scanCurrentPageContext,
+  applyFormFillsToPage,
+} from "./pageFormBridge.js";
+import { runBanksCursorTask } from "./banksCursorAgent.js";
 
 export const CHAT_STORAGE_KEY = "omnisuite.banks_ai.chat_history";
 
@@ -55,7 +62,8 @@ export function persistChatHistory(messages) {
   }
 }
 
-export function useBanksChat() {
+export function useBanksChat({ onNavigate, onMinimize } = {}) {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { isSuperAdmin, modules } = usePermission();
 
@@ -142,9 +150,13 @@ export function useBanksChat() {
       setActiveToolBadge("Analyzing request...");
 
       try {
+        // Capture live visible form fields on the currently opened ERP page for API-free voice/text form filling
+        const pageContext = scanCurrentPageContext();
+
         const res = await api.post("/ai/chat", {
-          messages: newMessages,
+          messages: newMessages.slice(-12),
           model: customModel,
+          pageContext,
           userContext: {
             roleName: user?.role_name || user?.role || "User",
             isSuperAdmin: Boolean(isSuperAdmin || user?.id === 1),
@@ -152,13 +164,43 @@ export function useBanksChat() {
           },
         });
 
-        const reply = res.data?.data?.reply;
-        const toolsExecuted = res.data?.data?.toolCallsExecuted || [];
-        const form = res.data?.data?.form || extractFormFromContent(reply);
+        const payload = res.data?.data || {};
+        const reply = payload.reply;
+        const toolsExecuted = payload.toolCallsExecuted || [];
+        const form = payload.form || extractFormFromContent(reply);
+        const actions = payload.actions || null;
 
         if (toolsExecuted.length > 0) {
           const toolNames = toolsExecuted.map((t) => t.toolName.replace(/_/g, " ")).join(", ");
           setActiveToolBadge(`Executed: ${toolNames}`);
+        }
+
+        // Execute built-in UI actions: auto-minimize Banks AI and glide virtual cursor on the live page
+        const hasUiTask = Boolean(
+          actions?.navigate?.path ||
+          actions?.clickButton?.label ||
+          actions?.fillForm?.fills?.length
+        );
+        if (hasUiTask) {
+          if (typeof onMinimize === "function") {
+            onMinimize(actions);
+          } else if (actions?.navigate?.closeModal && typeof onNavigate === "function") {
+            setTimeout(() => onNavigate(actions.navigate), 150);
+          }
+
+          runBanksCursorTask(actions, { navigate }).then((resSummary) => {
+            if (actions?.navigate?.path) {
+              toast.info(`Opened ${actions.navigate.title || actions.navigate.path}`, { autoClose: 2200 });
+            }
+            if (resSummary.clicked) {
+              toast.info(`Clicked "${resSummary.clicked}"`, { autoClose: 2000 });
+            }
+            if (resSummary.applied.length > 0) {
+              toast.success(`Filled: ${resSummary.applied.join(", ")}. Review & Save.`, { autoClose: 3000 });
+            } else if (resSummary.failed.length > 0 && !resSummary.navigated) {
+              toast.warn(`Could not find: ${resSummary.failed.join(", ")}`, { autoClose: 2500 });
+            }
+          });
         }
 
         const assistantMessage = {
@@ -166,6 +208,7 @@ export function useBanksChat() {
           content: reply,
           tools: toolsExecuted,
           form,
+          actions,
           timestamp: Date.now(),
         };
 
@@ -175,7 +218,7 @@ export function useBanksChat() {
       } catch (err) {
         const errMsg =
           err?.response?.data?.message ||
-          "I encountered an issue connecting to the AI engine. Please configure your Groq API key under System Configuration -> General Settings.";
+          "Banks AI encountered a temporary error processing your request.";
 
         const errorMessage = {
           role: "assistant",
@@ -192,7 +235,7 @@ export function useBanksChat() {
         setActiveToolBadge(null);
       }
     },
-    [input, loading, messages, user, isSuperAdmin, userAllowedModules]
+    [input, loading, messages, user, isSuperAdmin, userAllowedModules, navigate, onNavigate, onMinimize]
   );
 
   // Delete & Clear Chat History

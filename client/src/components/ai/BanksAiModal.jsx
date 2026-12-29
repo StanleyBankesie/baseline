@@ -146,6 +146,8 @@ export default function BanksAiModal({ isOpen, onClose }) {
   const { user } = useAuth();
   const { isSuperAdmin, canAccessPath } = usePermission();
 
+  const skipDeleteOnCloseRef = useRef(false);
+
   const {
     messages,
     input,
@@ -156,7 +158,14 @@ export default function BanksAiModal({ isOpen, onClose }) {
     sendMessage,
     deleteChatHistory,
     startNewChat,
-  } = useBanksChat();
+  } = useBanksChat({
+    onNavigate: () => {
+      setWindowMode("minimized");
+    },
+    onMinimize: () => {
+      setWindowMode("minimized");
+    },
+  });
 
   const {
     isListening,
@@ -175,6 +184,7 @@ export default function BanksAiModal({ isOpen, onClose }) {
     toggleSpeak,
     toggleVoiceMode,
   } = useSpeech({
+    allowWhisperFallback: Boolean(aiStatus?.groq?.connected),
     onAutoSend: (spokenText) => {
       if (spokenText && spokenText.trim()) {
         sendMessage(spokenText);
@@ -194,7 +204,15 @@ export default function BanksAiModal({ isOpen, onClose }) {
     prevMsgCountRef.current = messages.length;
   }, [messages, isVoiceMode, speak]);
 
-  const [isExpanded, setIsExpanded] = useState(false);
+  // 3-state window mode: "normal" -> "fullscreen" -> "minimized" -> "normal"
+  const [windowMode, setWindowMode] = useState("normal");
+  const cycleWindowMode = () => {
+    setWindowMode((prev) => {
+      if (prev === "normal") return "fullscreen";
+      if (prev === "fullscreen") return "minimized";
+      return "normal";
+    });
+  };
   const [copiedIdx, setCopiedIdx] = useState(null);
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -220,7 +238,7 @@ export default function BanksAiModal({ isOpen, onClose }) {
 
   // Automatically delete user's chat history from the database when the chat is closed
   const handleClose = async () => {
-    stopSpeaking();
+    stopSpeaking({ resumeListening: false });
     stopListening();
     try {
       await deleteChatHistory();
@@ -231,15 +249,19 @@ export default function BanksAiModal({ isOpen, onClose }) {
   const wasOpenRef = useRef(isOpen);
   useEffect(() => {
     if (wasOpenRef.current && !isOpen) {
-      // Chat closed via external trigger (e.g. Alt + B or parent state)
-      deleteChatHistory().catch(() => {});
+      if (skipDeleteOnCloseRef.current) {
+        skipDeleteOnCloseRef.current = false;
+      } else {
+        // Chat closed via external trigger (e.g. Alt + B or parent state)
+        deleteChatHistory().catch(() => {});
+      }
     }
     wasOpenRef.current = isOpen;
   }, [isOpen, deleteChatHistory]);
 
-  // Close & auto-delete on Escape key
+  // Close & auto-delete on Escape key (only when window is not minimized)
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || windowMode === "minimized") return;
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -248,7 +270,7 @@ export default function BanksAiModal({ isOpen, onClose }) {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, deleteChatHistory]);
+  }, [isOpen, windowMode, deleteChatHistory]);
 
   const messagesEndRef = useRef(null);
 
@@ -274,19 +296,112 @@ export default function BanksAiModal({ isOpen, onClose }) {
 
   if (!isOpen) return null;
 
+  if (windowMode === "minimized") {
+    const statusLabel = isSpeaking
+      ? "Speaking..."
+      : isListening
+      ? "Listening..."
+      : isVoiceMode
+      ? "Voice Mode ON"
+      : loading
+      ? "Working..."
+      : "Banks AI";
+
+    return (
+      <div
+        data-floating-ignore="true"
+        className="fixed bottom-4 right-4 z-[60] flex items-center gap-2 rounded-full bg-brand-900/95 text-white border border-brand-700/80 shadow-2xl px-3 py-2 backdrop-blur-md pointer-events-auto"
+      >
+        <button
+          type="button"
+          onClick={() => setWindowMode("normal")}
+          title="Restore Banks AI"
+          className="flex items-center gap-2 pr-1 hover:opacity-90 transition-opacity"
+        >
+          <span className="relative flex h-7 w-7 items-center justify-center rounded-full bg-white/10 border border-white/20">
+            <img src={banksIcon} alt="Banks AI" className="w-4 h-4 object-contain" />
+            <span
+              className={`absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-brand-900 ${
+                isListening
+                  ? "bg-rose-500 animate-ping"
+                  : isSpeaking || isVoiceMode
+                  ? "bg-emerald-400 animate-pulse"
+                  : "bg-secondary"
+              }`}
+            />
+          </span>
+          <span className="text-xs font-bold whitespace-nowrap">{statusLabel}</span>
+        </button>
+
+        {isSpeaking && (
+          <button
+            type="button"
+            onClick={() => stopSpeaking({ resumeListening: true })}
+            title="Stop audio & speak"
+            className="px-2 py-1 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-[10px] font-bold transition-colors"
+          >
+            Stop
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() =>
+            toggleVoiceMode(
+              (interim) => setInput(interim),
+              (final) => setInput(final)
+            )
+          }
+          title={isVoiceMode ? "Disable Voice Mode" : "Enable Voice Mode"}
+          className={`p-1.5 rounded-full transition-colors ${
+            isVoiceMode
+              ? "bg-emerald-500 text-white animate-pulse"
+              : "bg-white/10 hover:bg-white/20 text-white"
+          }`}
+        >
+          <Headphones size={14} />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setWindowMode("normal")}
+          title="Restore Banks AI window"
+          className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+        >
+          <Maximize2 size={14} />
+        </button>
+
+        <button
+          type="button"
+          onClick={handleClose}
+          title="Close Banks AI"
+          className="p-1.5 rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors"
+        >
+          <X size={14} />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div
       data-floating-ignore="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3 md:p-6 transition-all"
+      className={`fixed inset-0 z-[10050] flex items-center justify-center transition-all ${
+        windowMode === "fullscreen"
+          ? "p-0 bg-slate-900"
+          : "p-0 bg-slate-900 md:bg-slate-900/60 md:backdrop-blur-sm md:p-6"
+      }`}
       onClick={(e) => {
-        if (e.target === e.currentTarget) {
+        if (windowMode !== "fullscreen" && e.target === e.currentTarget) {
           handleClose();
         }
       }}
     >
       <div
-        className={`bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden transition-all duration-200 ${
-          isExpanded ? "w-full h-full max-w-6xl max-h-[95vh]" : "w-full max-w-3xl h-[680px] max-h-[90vh]"
+        className={`bg-white dark:bg-slate-900 shadow-2xl flex flex-col overflow-hidden transition-all duration-200 ${
+          windowMode === "fullscreen"
+            ? "w-screen h-[100dvh] max-w-none max-h-none rounded-none border-0"
+            : "w-full h-[100dvh] rounded-none border-0 md:max-w-3xl md:h-[680px] md:max-h-[90vh] md:rounded-2xl md:border md:border-slate-200 md:dark:border-slate-800"
         }`}
       >
         {/* Header */}
@@ -351,11 +466,16 @@ export default function BanksAiModal({ isOpen, onClose }) {
               <Trash2 size={16} />
             </button>
             <button
-              onClick={() => setIsExpanded(!isExpanded)}
-              title={isExpanded ? "Collapse" : "Expand Fullscreen"}
-              className="p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors hidden md:block"
+              type="button"
+              onClick={cycleWindowMode}
+              title={
+                windowMode === "normal"
+                  ? "Full screen (click again to minimize)"
+                  : "Minimize Banks AI (stays active)"
+              }
+              className="p-2 text-white/70 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
             >
-              {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              {windowMode === "fullscreen" ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
             </button>
             <button
               onClick={handleClose}
@@ -399,11 +519,11 @@ export default function BanksAiModal({ isOpen, onClose }) {
           <div className="bg-emerald-50 dark:bg-emerald-950/70 border-b border-emerald-200 dark:border-emerald-900/60 px-4 py-1.5 flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-200 animate-fadeIn">
             <span className="flex items-center gap-2 font-medium">
               <Volume2 size={14} className="text-emerald-600 dark:text-emerald-400 animate-bounce" />
-              <span>Banks is speaking...</span>
+              <span>Banks is speaking... (say "stop" or click Stop Audio to talk)</span>
             </span>
             <button
               type="button"
-              onClick={stopSpeaking}
+              onClick={() => stopSpeaking({ resumeListening: true })}
               className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-200 dark:bg-emerald-800 text-emerald-900 dark:text-emerald-100 hover:bg-emerald-300 transition-colors"
             >
               Stop Audio

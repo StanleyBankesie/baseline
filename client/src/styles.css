@@ -3549,5 +3549,79 @@ table:not(.table-grid-mode) td.grid-created-by-cell {
   padding-left: 0.875rem !important;
 }
 
+/* ── Global Form Field Side Gap (+50% horizontal column-gap across all form pages) ── */
+form .grid.gap-2,
+form .grid.gap-x-2,
+.form-section .grid.gap-2,
+.form-section .grid.gap-x-2,
+[data-form] .grid.gap-2,
+[data-form] .grid.gap-x-2 {
+  column-gap: 0.75rem !important; /* 0.5rem * 1.5 */
+}
+
+form .grid.gap-2\.5,
+form .grid.gap-x-2\.5,
+.form-section .grid.gap-2\.5,
+.form-section .grid.gap-x-2\.5,
+[data-form] .grid.gap-2\.5,
+[data-form] .grid.gap-x-2\.5 {
+  column-gap: 0.9375rem !important; /* 0.625rem * 1.5 */
+}
+
+form .grid.gap-3,
+form .grid.gap-x-3,
+.form-section .grid.gap-3,
+.form-section .grid.gap-x-3,
+[data-form] .grid.gap-3,
+[data-form] .grid.gap-x-3 {
+  column-gap: 1.125rem !important; /* 0.75rem * 1.5 */
+}
+
+form .grid.gap-3\.5,
+form .grid.gap-x-3\.5,
+.form-section .grid.gap-3\.5,
+.form-section .grid.gap-x-3\.5,
+[data-form] .grid.gap-3\.5,
+[data-form] .grid.gap-x-3\.5 {
+  column-gap: 1.3125rem !important; /* 0.875rem * 1.5 */
+}
+
+form .grid.gap-4,
+form .grid.gap-x-4,
+.form-section .grid.gap-4,
+.form-section .grid.gap-x-4,
+[data-form] .grid.gap-4,
+[data-form] .grid.gap-x-4 {
+  column-gap: 1.5rem !important; /* 1rem * 1.5 */
+}
+
+form .grid.gap-5,
+form .grid.gap-x-5,
+.form-section .grid.gap-5,
+.form-section .grid.gap-x-5,
+[data-form] .grid.gap-5,
+[data-form] .grid.gap-x-5 {
+  column-gap: 1.875rem !important; /* 1.25rem * 1.5 */
+}
+
+form .grid.gap-6,
+form .grid.gap-x-6,
+.form-section .grid.gap-6,
+.form-section .grid.gap-x-6,
+[data-form] .grid.gap-6,
+[data-form] .grid.gap-x-6 {
+  column-gap: 2.25rem !important; /* 1.5rem * 1.5 */
+}
+
+form .grid.gap-8,
+form .grid.gap-x-8,
+.form-section .grid.gap-8,
+.form-section .grid.gap-x-8,
+[data-form] .grid.gap-8,
+[data-form] .grid.gap-x-8 {
+  column-gap: 3rem !important; /* 2rem * 1.5 */
+}
+
+
 
 

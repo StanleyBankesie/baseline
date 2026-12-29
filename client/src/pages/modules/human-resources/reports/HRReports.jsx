@@ -28,6 +28,9 @@ import {
   Filter,
   CheckCircle2,
   TrendingUp,
+  TrendingDown,
+  Wallet,
+  Scale,
 } from "lucide-react";
 import AntDateTimeInput from "@/components/common/AntDateTimeInput.jsx";
 
@@ -154,19 +157,16 @@ export default function HRReports() {
       ]);
       const pItems = periodsRes.data?.items || [];
       setPeriods(pItems);
-      if (pItems.length > 0 && !selectedPeriodId) {
-        setSelectedPeriodId(String(pItems[0].id));
-      }
       setDepartments(deptsRes.data?.items || []);
     } catch {
       // Fallback
     }
   };
 
-  // Reload report when type, period, or polling triggers
+  // Reload report automatically when filters or polling change
   useEffect(() => {
     loadReport();
-  }, [reportType, selectedPeriodId, filterDept, pollingCounter]);
+  }, [reportType, selectedPeriodId, filterDept, fromDate, toDate, pollingCounter]);
 
   const loadReport = async () => {
     setLoading(true);
@@ -845,225 +845,343 @@ export default function HRReports() {
                 </div>
               </div>
             )}
-
-            <button
-              onClick={loadReport}
-              className="btn-primary h-9 px-4 text-xs font-semibold"
-            >
-              Generate Report
-            </button>
           </div>
         </div>
 
-        {/* KPI Summary Cards */}
+        {/* KPI Summary Cards (Profit & Loss Report Card Design) */}
         {summary && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-              <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                Headcount
-              </span>
-              <p className="text-xl font-bold text-slate-900 dark:text-white mt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Headcount
+                </span>
+                <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                  <Users size={18} />
+                </span>
+              </div>
+              <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">
                 {summary.headcount || 0}
-              </p>
-              <span className="text-[10px] text-emerald-600 font-medium">Processed Staff</span>
+              </div>
+              <div className="text-xs text-slate-400 mt-2">
+                Processed Staff
+              </div>
             </div>
 
             {reportType === "ssf" && (
               <>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    Basic Qualifying
-                  </span>
-                  <p className="text-lg font-bold text-slate-900 dark:text-white mt-1">
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      Basic Qualifying
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                      <DollarSign size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">
                     GHS {fmtGHS(summary.total_basic_salary)}
-                  </p>
-                  <span className="text-[10px] text-slate-400 font-medium">Wages Base</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">Wages Base</div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    SSNIT Employee 5.5%
-                  </span>
-                  <p className="text-lg font-bold text-amber-600 mt-1">
+
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      SSNIT Employee 5.5%
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                      <ShieldCheck size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-2">
                     GHS {fmtGHS(summary.total_ssf_employee)}
-                  </p>
-                  <span className="text-[10px] text-amber-600 font-medium">Deducted at source</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">Deducted at source</div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    SSNIT Employer 13.0%
-                  </span>
-                  <p className="text-lg font-bold text-indigo-600 mt-1">
+
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      SSNIT Employer 13.0%
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                      <Building2 size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-2">
                     GHS {fmtGHS(summary.total_ssf_employer)}
-                  </p>
-                  <span className="text-[10px] text-indigo-600 font-medium">Employer Cost</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">Employer Cost</div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    Total SSNIT 18.5%
-                  </span>
-                  <p className="text-lg font-bold text-brand mt-1">
+
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      Total SSNIT 18.5%
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                      <Scale size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-brand mt-2">
                     GHS {fmtGHS(summary.total_ssnit)}
-                  </p>
-                  <span className="text-[10px] text-brand font-medium">Tier 1 & 2 Combined</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">Tier 1 &amp; 2 Combined</div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    Total Remittance
-                  </span>
-                  <p className="text-lg font-bold text-emerald-600 mt-1">
+
+                <div className="rounded-2xl p-5 shadow-sm flex flex-col justify-between text-white bg-gradient-to-br from-emerald-500 to-emerald-600">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-white/85 uppercase tracking-wider">
+                      Total Remittance
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+                      <TrendingUp size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-white mt-2">
                     GHS {fmtGHS(summary.total_remittance)}
-                  </p>
-                  <span className="text-[10px] text-emerald-600 font-medium">SSNIT + Tier 3</span>
+                  </div>
+                  <div className="text-xs font-semibold text-white/90 mt-2">SSNIT + Tier 3</div>
                 </div>
               </>
             )}
 
             {reportType === "paye" && (
               <>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    Gross Emoluments
-                  </span>
-                  <p className="text-lg font-bold text-slate-900 dark:text-white mt-1">
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      Gross Emoluments
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <TrendingUp size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">
                     GHS {fmtGHS(summary.total_gross_salary)}
-                  </p>
-                  <span className="text-[10px] text-slate-400 font-medium">Basic + Allowances</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">Basic + Allowances</div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    Total Tax Reliefs
-                  </span>
-                  <p className="text-lg font-bold text-teal-600 mt-1">
+
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      Total Tax Reliefs
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0">
+                      <ShieldCheck size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-teal-600 dark:text-teal-400 mt-2">
                     GHS {fmtGHS(summary.total_tax_reliefs)}
-                  </p>
-                  <span className="text-[10px] text-teal-600 font-medium">SSNIT + Tier 3 + GRA</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">SSNIT + Tier 3 + GRA</div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    Taxable Income
-                  </span>
-                  <p className="text-lg font-bold text-amber-600 mt-1">
+
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      Taxable Income
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                      <Scale size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-2">
                     GHS {fmtGHS(summary.total_taxable_income)}
-                  </p>
-                  <span className="text-[10px] text-amber-600 font-medium">Chargeable Income</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">Chargeable Income</div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    PAYE Income Tax
-                  </span>
-                  <p className="text-lg font-bold text-rose-600 mt-1">
+
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      PAYE Income Tax
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                      <TrendingDown size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 mt-2">
                     GHS {fmtGHS(summary.total_paye_tax)}
-                  </p>
-                  <span className="text-[10px] text-rose-600 font-medium">GRA Progressive Tax</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">GRA Progressive Tax</div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    Net Salaries
-                  </span>
-                  <p className="text-lg font-bold text-emerald-600 mt-1">
+
+                <div className="rounded-2xl p-5 shadow-sm flex flex-col justify-between text-white bg-gradient-to-br from-emerald-500 to-emerald-600">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-white/85 uppercase tracking-wider">
+                      Net Salaries
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+                      <Wallet size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-white mt-2">
                     GHS {fmtGHS(summary.total_net_salary)}
-                  </p>
-                  <span className="text-[10px] text-emerald-600 font-medium">Disbursed Take-home</span>
+                  </div>
+                  <div className="text-xs font-semibold text-white/90 mt-2">Disbursed Take-home</div>
                 </div>
               </>
             )}
 
             {reportType === "salaries" && (
               <>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    Base Salaries
-                  </span>
-                  <p className="text-lg font-bold text-slate-900 dark:text-white mt-1">
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      Base Salaries
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                      <DollarSign size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">
                     GHS {fmtGHS(summary.total_basic_salary)}
-                  </p>
-                  <span className="text-[10px] text-slate-400 font-medium">Core Basic Pay</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">Core Basic Pay</div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    Total Allowances
-                  </span>
-                  <p className="text-lg font-bold text-indigo-600 mt-1">
+
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      Total Allowances
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                      <TrendingUp size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-2">
                     GHS {fmtGHS(summary.total_allowances)}
-                  </p>
-                  <span className="text-[10px] text-indigo-600 font-medium">Cash Allowances</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">Cash Allowances</div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    Gross Salaries
-                  </span>
-                  <p className="text-lg font-bold text-slate-900 dark:text-white mt-1">
+
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      Gross Salaries
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <Scale size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">
                     GHS {fmtGHS(summary.total_gross_salary)}
-                  </p>
-                  <span className="text-[10px] text-slate-400 font-medium">Total Earnings</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">Total Earnings</div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    Total Deductions
-                  </span>
-                  <p className="text-lg font-bold text-rose-600 mt-1">
+
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      Total Deductions
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                      <TrendingDown size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 mt-2">
                     GHS {fmtGHS(summary.total_deductions)}
-                  </p>
-                  <span className="text-[10px] text-rose-600 font-medium">SSNIT + PAYE + Loans</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">SSNIT + PAYE + Loans</div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    Total Net Pay
-                  </span>
-                  <p className="text-lg font-bold text-emerald-600 mt-1">
+
+                <div className="rounded-2xl p-5 shadow-sm flex flex-col justify-between text-white bg-gradient-to-br from-emerald-500 to-emerald-600">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-white/85 uppercase tracking-wider">
+                      Total Net Pay
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+                      <Wallet size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-white mt-2">
                     GHS {fmtGHS(summary.total_net_salary)}
-                  </p>
-                  <span className="text-[10px] text-emerald-600 font-medium">Net Disbursed</span>
+                  </div>
+                  <div className="text-xs font-semibold text-white/90 mt-2">Net Disbursed</div>
                 </div>
               </>
             )}
 
             {reportType === "monthly-payroll" && (
               <>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    Gross Emoluments
-                  </span>
-                  <p className="text-lg font-bold text-slate-900 dark:text-white mt-1">
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      Gross Emoluments
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                      <TrendingUp size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">
                     GHS {fmtGHS(summary.total_gross_salary)}
-                  </p>
-                  <span className="text-[10px] text-slate-400 font-medium">Basic + Allowances</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">Basic + Allowances</div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    SSNIT 18.5% Total
-                  </span>
-                  <p className="text-lg font-bold text-brand mt-1">
+
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      SSNIT 18.5% Total
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                      <ShieldCheck size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-brand mt-2">
                     GHS {fmtGHS(summary.total_ssf_combined)}
-                  </p>
-                  <span className="text-[10px] text-brand font-medium">Emp: {fmtGHS(summary.total_ssf_employee)} | Emplr: {fmtGHS(summary.total_ssf_employer)}</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">
+                    Emp: {fmtGHS(summary.total_ssf_employee)} | Emplr: {fmtGHS(summary.total_ssf_employer)}
+                  </div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    GRA PAYE Tax
-                  </span>
-                  <p className="text-lg font-bold text-rose-600 mt-1">
+
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      GRA PAYE Tax
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                      <TrendingDown size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 mt-2">
                     GHS {fmtGHS(summary.total_paye_tax)}
-                  </p>
-                  <span className="text-[10px] text-rose-600 font-medium">Statutory Tax</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">Statutory Tax</div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    Net Pay Disbursed
-                  </span>
-                  <p className="text-lg font-bold text-emerald-600 mt-1">
+
+                <div className="rounded-2xl p-5 shadow-sm flex flex-col justify-between text-white bg-gradient-to-br from-emerald-500 to-emerald-600">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-white/85 uppercase tracking-wider">
+                      Net Pay Disbursed
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
+                      <Wallet size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-white mt-2">
                     GHS {fmtGHS(summary.total_net_salary)}
-                  </p>
-                  <span className="text-[10px] text-emerald-600 font-medium">Staff Take-Home</span>
+                  </div>
+                  <div className="text-xs font-semibold text-white/90 mt-2">Staff Take-Home</div>
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                  <span className="text-[10px] font-bold uppercase text-slate-500 tracking-wider">
-                    Total Employer Cost
-                  </span>
-                  <p className="text-lg font-bold text-indigo-700 dark:text-indigo-400 mt-1">
+
+                <div className="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                      Total Employer Cost
+                    </span>
+                    <span className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                      <Scale size={18} />
+                    </span>
+                  </div>
+                  <div className="text-2xl font-extrabold text-indigo-700 dark:text-indigo-400 mt-2">
                     GHS {fmtGHS(summary.total_employer_cost)}
-                  </p>
-                  <span className="text-[10px] text-indigo-600 font-medium">Gross + SSNIT 13%</span>
+                  </div>
+                  <div className="text-xs text-slate-400 mt-2">Gross + SSNIT 13%</div>
                 </div>
               </>
             )}

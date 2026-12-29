@@ -4,6 +4,7 @@
  */
 
 import { logToCrashReport } from "../utils/crashLogger.js";
+import { isAllowedOrigin } from "../utils/corsOrigin.js";
 
 function sanitizeBody(value) {
   if (value == null) return value;
@@ -36,10 +37,11 @@ export function errorHandler(err, req, res, next) {
     return next(err);
   }
 
-  // Ensure CORS headers are preserved even on 500 / error responses
+  // Ensure CORS headers are preserved on error responses ONLY for trusted origins
   const origin = req.headers?.origin;
-  if (origin) {
+  if (origin && isAllowedOrigin(origin, req)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Credentials", "true");
   }
 

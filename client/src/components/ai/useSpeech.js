@@ -41,6 +41,94 @@ export function sanitizeMarkdownForSpeech(text) {
     .trim();
 }
 
+// Detect male voice names so we always prefer a female voice
+const MALE_VOICE_NAME_RE =
+  /\b(abeo|chilemba|luke|elimu|david|mark|george|daniel|ryan|guy|eric|andrew|brian|christopher|liam|connor|james|thomas|richard|william|paul|male|man|boy)\b/i;
+
+const FEMALE_VOICE_NAME_RE =
+  /\b(ezinne|asilia|leah|imani|akua|ama|abena|efua|adjoa|sonia|libby|maisie|hazel|susan|serena|kate|martha|jenny|aria|ava|emma|michelle|samantha|victoria|zira|eva|natasha|clara|female|woman)\b/i;
+
+const AFRICAN_ENGLISH_LOCALES = [
+  "en-gh", // Ghana (closest exact match)
+  "en-ng", // Nigeria (West African cadence, closest to Ghanaian English)
+  "en-ke", // Kenya
+  "en-tz", // Tanzania
+  "en-za", // South Africa
+  "en-ug", // Uganda
+  "en-zw", // Zimbabwe
+  "en-zm", // Zambia
+  "en-rw", // Rwanda
+  "en-bw", // Botswana
+  "en-na", // Namibia
+];
+
+/**
+ * Selects the best available African female (preferably Ghanaian/West African)
+ * or warm British/Commonwealth female newscaster voice from the browser's installed voices.
+ */
+export function selectAfricanNewscasterVoice(voices = []) {
+  if (!Array.isArray(voices) || voices.length === 0) return null;
+
+  const isLikelyFemale = (v) => {
+    const name = String(v?.name || "");
+    if (MALE_VOICE_NAME_RE.test(name)) return false;
+    return FEMALE_VOICE_NAME_RE.test(name) || !MALE_VOICE_NAME_RE.test(name);
+  };
+
+  // 1. Exact Ghanaian English female voice
+  const ghFemale = voices.find((v) => String(v.lang || "").toLowerCase().startsWith("en-gh") && FEMALE_VOICE_NAME_RE.test(v.name || "")) ||
+    voices.find((v) => String(v.lang || "").toLowerCase().startsWith("en-gh") && !MALE_VOICE_NAME_RE.test(v.name || ""));
+  if (ghFemale) return ghFemale;
+
+  // 2. Other African English female voices (prioritize West African / Natural voices like Microsoft Ezinne Online en-NG)
+  for (const loc of AFRICAN_ENGLISH_LOCALES.slice(1)) {
+    const naturalMatch = voices.find(
+      (v) =>
+        String(v.lang || "").toLowerCase().startsWith(loc) &&
+        /natural|online/i.test(v.name || "") &&
+        isLikelyFemale(v),
+    );
+    if (naturalMatch) return naturalMatch;
+
+    const anyFemaleMatch = voices.find(
+      (v) => String(v.lang || "").toLowerCase().startsWith(loc) && isLikelyFemale(v),
+    );
+    if (anyFemaleMatch) return anyFemaleMatch;
+  }
+
+  // 3. Sweet, poised Commonwealth/British female newscaster voices (closest broadcast cadence to Ghanaian English)
+  const preferredNewscasters = [
+    /ezinne/i,
+    /asilia/i,
+    /imani/i,
+    /sonia.*natural|sonia.*online|microsoft sonia/i,
+    /libby.*natural|libby.*online|microsoft libby/i,
+    /google uk english female/i,
+    /aria.*natural|aria.*online|microsoft aria/i,
+    /jenny.*natural|jenny.*online|microsoft jenny/i,
+    /samantha/i,
+    /serena/i,
+    /kate/i,
+    /hazel/i,
+    /natasha/i,
+    /clara/i,
+    /zira/i,
+  ];
+  for (const re of preferredNewscasters) {
+    const match = voices.find((v) => String(v.lang || "").toLowerCase().startsWith("en") && re.test(v.name || ""));
+    if (match) return match;
+  }
+
+  // 4. Fallback: any English female Natural/Google voice, then any en-GB / en-US / en voice
+  return (
+    voices.find((v) => String(v.lang || "").toLowerCase().startsWith("en") && /natural|google/i.test(v.name || "") && FEMALE_VOICE_NAME_RE.test(v.name || "")) ||
+    voices.find((v) => String(v.lang || "").toLowerCase().startsWith("en-gb") && !MALE_VOICE_NAME_RE.test(v.name || "")) ||
+    voices.find((v) => String(v.lang || "").toLowerCase().startsWith("en-us") && !MALE_VOICE_NAME_RE.test(v.name || "")) ||
+    voices.find((v) => String(v.lang || "").toLowerCase().startsWith("en")) ||
+    null
+  );
+}
+
 // Detect best audio MIME type supported by browser MediaRecorder
 function getBestAudioMimeType() {
   if (typeof window === "undefined" || typeof MediaRecorder === "undefined") {
@@ -61,7 +149,72 @@ function getBestAudioMimeType() {
   return { mimeType: "", ext: "webm" };
 }
 
-export function useSpeech({ onAutoSend } = {}) {
+// Detect spoken interruption phrases while Banks AI is talking
+const STOP_COMMAND_RE =
+  /\b(stop(\s+talking|\s+speaking|\s+audio|\s+it|\s+please|\s+now)?|quiet|be\s+quiet|hush|shut\s+up|hold\s+on|pause|enough|wait(\s+a\s+second|\s+a\s+moment)?|okay\s+stop|ok\s+stop|banks\s+stop|hey\s+banks\s+stop)\b/i;
+
+const LEADING_STOP_RE =
+  /^(okay\s+|ok\s+|hey\s+banks\s+|banks\s+|please\s+)?(stop|pause|wait|hold on|quiet|enough|hush)\b/i;
+
+// Helper to keep AI speech brief, natural, and crisp (never reads long tables or essays verbatim)
+export function summarizeForBriefSpeech(text, maxChars = 220, maxSentences = 2) {
+  if (!text) return "";
+  const raw = String(text);
+  const hasTable = /^\s*\|.+\|\s*$/m.test(raw);
+  const hasCodeBlock = /```[\s\S]*?```/.test(raw);
+
+  // Drop markdown table lines & code blocks before speaking
+  const withoutTablesAndCode = raw
+    .replace(/```[\s\S]*?```/g, " ")
+    .split("\n")
+    .filter((line) => !/^\s*\|.*\|\s*$/.test(line))
+    .join(" ");
+
+  const cleaned = sanitizeMarkdownForSpeech(withoutTablesAndCode)
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!cleaned) {
+    if (hasTable || hasCodeBlock) return "I have displayed the details on your screen.";
+    return "";
+  }
+
+  // Split into sentences and take up to maxSentences within maxChars
+  const sentences = cleaned.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [cleaned];
+  let summary = "";
+  let sentenceCount = 0;
+
+  for (const s of sentences) {
+    const piece = s.trim();
+    if (!piece) continue;
+    if (sentenceCount >= maxSentences) break;
+    const candidate = summary ? `${summary} ${piece}` : piece;
+    if (candidate.length > maxChars && summary.length > 0) break;
+    summary = candidate;
+    sentenceCount++;
+  }
+
+  let wasTruncated = false;
+  if (summary.length > maxChars) {
+    const cut = summary.slice(0, maxChars);
+    const lastSpace = cut.lastIndexOf(" ");
+    summary = (lastSpace > 60 ? cut.slice(0, lastSpace) : cut).replace(/[,;:\s]+$/, "") + ".";
+    wasTruncated = true;
+  } else if (cleaned.length > summary.length + 25) {
+    wasTruncated = true;
+  }
+
+  if (hasTable && !/screen|table|below/i.test(summary)) {
+    return `${summary.replace(/[.!?]*$/, ".")} Details are on your screen.`;
+  }
+  if (wasTruncated && !/screen|more|below/i.test(summary)) {
+    return `${summary.replace(/[.!?]*$/, ".")} See the screen for more.`;
+  }
+  return summary;
+}
+
+export function useSpeech({ onAutoSend, allowWhisperFallback = false } = {}) {
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakingId, setSpeakingId] = useState(null);
@@ -73,6 +226,7 @@ export function useSpeech({ onAutoSend } = {}) {
 
   // Internal refs
   const recognitionRef = useRef(null);
+  const bargeInRecognitionRef = useRef(null);
   const mediaRecorderRef = useRef(null);
   const mediaStreamRef = useRef(null);
   const audioChunksRef = useRef([]);
@@ -83,8 +237,20 @@ export function useSpeech({ onAutoSend } = {}) {
   const isVoiceModeRef = useRef(isVoiceMode);
   isVoiceModeRef.current = isVoiceMode;
 
+  const isListeningRef = useRef(isListening);
+  isListeningRef.current = isListening;
+
+  const isSpeakingRef = useRef(isSpeaking);
+  isSpeakingRef.current = isSpeaking;
+
+  const manualStopSpeakingRef = useRef(false);
+  const resumeTimerRef = useRef(null);
+
   const onAutoSendRef = useRef(onAutoSend);
   onAutoSendRef.current = onAutoSend;
+
+  const allowWhisperRef = useRef(allowWhisperFallback);
+  allowWhisperRef.current = allowWhisperFallback;
 
   const onInterimRef = useRef(null);
   const onFinalRef = useRef(null);
@@ -98,6 +264,40 @@ export function useSpeech({ onAutoSend } = {}) {
       ? window.SpeechRecognition || window.webkitSpeechRecognition
       : null;
   const isSpeechRecognitionSupported = Boolean(SpeechRecognition);
+
+  // Preload browser SpeechSynthesis voices early (Chrome/Edge populate them asynchronously)
+  const voicesCacheRef = useRef([]);
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const loadVoices = () => {
+      const list = window.speechSynthesis.getVoices() || [];
+      if (list.length > 0) voicesCacheRef.current = list;
+    };
+    loadVoices();
+    window.speechSynthesis.addEventListener?.("voiceschanged", loadVoices);
+    return () => {
+      window.speechSynthesis.removeEventListener?.("voiceschanged", loadVoices);
+    };
+  }, []);
+
+  const stopBargeInListener = useCallback(() => {
+    if (bargeInRecognitionRef.current) {
+      try {
+        bargeInRecognitionRef.current.onresult = null;
+        bargeInRecognitionRef.current.onerror = null;
+        bargeInRecognitionRef.current.onend = null;
+        bargeInRecognitionRef.current.abort();
+      } catch {}
+      bargeInRecognitionRef.current = null;
+    }
+  }, []);
+
+  const clearResumeTimer = useCallback(() => {
+    if (resumeTimerRef.current) {
+      clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+  }, []);
 
   // Stop audio visualizer and audio stream
   const cleanupAudioStream = useCallback(() => {
@@ -167,8 +367,11 @@ export function useSpeech({ onAutoSend } = {}) {
     }
   }, []);
 
-  // Transcribe recorded audio with server-side Groq Whisper
+  // Transcribe recorded audio with server-side Groq Whisper (only when external Groq key is active)
   const sendAudioToWhisper = useCallback(async (audioBlob, ext) => {
+    if (!allowWhisperRef.current) {
+      return "";
+    }
     try {
       setIsTranscribing(true);
       const formData = new FormData();
@@ -188,7 +391,7 @@ export function useSpeech({ onAutoSend } = {}) {
         if (isVoiceModeRef.current && onAutoSendRef.current) {
           setTimeout(() => {
             onAutoSendRef.current(text);
-          }, 200);
+          }, 50);
         }
         return text;
       }
@@ -230,6 +433,7 @@ export function useSpeech({ onAutoSend } = {}) {
 
     cleanupAudioStream();
     setIsListening(false);
+    isListeningRef.current = false;
 
     // If native speech recognition captured text and triggerSend is requested
     const finalText = (currentTranscriptRef.current || "").trim();
@@ -240,7 +444,7 @@ export function useSpeech({ onAutoSend } = {}) {
       if (onAutoSendRef.current) {
         setTimeout(() => {
           onAutoSendRef.current(finalText);
-        }, 150);
+        }, 50);
       }
     }
   }, [cleanupAudioStream]);
@@ -248,8 +452,11 @@ export function useSpeech({ onAutoSend } = {}) {
   // Start listening with real-time browser recognition + parallel Whisper backup
   const startListening = useCallback(
     async (onInterim, onFinal) => {
+      clearResumeTimer();
+      stopBargeInListener();
       // Cancel speech synthesis if Banks is talking
       if (typeof window !== "undefined" && window.speechSynthesis) {
+        manualStopSpeakingRef.current = true;
         window.speechSynthesis.cancel();
         setIsSpeaking(false);
         setSpeakingId(null);
@@ -298,9 +505,9 @@ export function useSpeech({ onAutoSend } = {}) {
           }
         };
         recorder.onstop = async () => {
-          // If native speech recognition yielded no text, fallback to Whisper!
+          // If native speech recognition yielded no text, fallback to Whisper ONLY when configured
           const nativeText = (currentTranscriptRef.current || "").trim();
-          if (!nativeText && audioChunksRef.current.length > 0 && hasSpokenRef.current) {
+          if (allowWhisperRef.current && !nativeText && audioChunksRef.current.length > 0 && hasSpokenRef.current) {
             const blobType = mimeType || "audio/webm";
             const audioBlob = new Blob(audioChunksRef.current, { type: blobType });
             if (audioBlob.size > 1500) {
@@ -351,14 +558,14 @@ export function useSpeech({ onAutoSend } = {}) {
               }
 
               // Voice Activity Detection / Auto-silence finalizer:
-              // In continuous Voice Mode, auto-finalize when user finishes speaking (1.8s silence)
+              // In continuous Voice Mode, auto-finalize quickly when user finishes speaking (0.9s silence)
               if (silenceTimerRef.current) {
                 clearTimeout(silenceTimerRef.current);
               }
               if (isVoiceModeRef.current) {
                 silenceTimerRef.current = setTimeout(() => {
                   stopListening(true);
-                }, 1800);
+                }, 900);
               }
             }
           };
@@ -377,7 +584,7 @@ export function useSpeech({ onAutoSend } = {}) {
 
           recognition.onend = () => {
             // If in continuous Voice Mode and user didn't stop intentionally, re-arm
-            if (isVoiceModeRef.current && isListening) {
+            if (isVoiceModeRef.current && isListeningRef.current && !isSpeakingRef.current) {
               try {
                 recognition.start();
               } catch {}
@@ -398,7 +605,7 @@ export function useSpeech({ onAutoSend } = {}) {
         setIsListening(true);
       }
     },
-    [isSpeechRecognitionSupported, startAudioVisualizer, sendAudioToWhisper, stopListening, isListening]
+    [isSpeechRecognitionSupported, startAudioVisualizer, sendAudioToWhisper, stopListening, clearResumeTimer, stopBargeInListener]
   );
 
   // Toggle listening button
@@ -413,83 +620,211 @@ export function useSpeech({ onAutoSend } = {}) {
     [isListening, startListening, stopListening]
   );
 
-  // Text-to-Speech (Voice Output)
+  // Helper to resume microphone shortly after speech stops or is interrupted
+  const scheduleResumeListening = useCallback(() => {
+    clearResumeTimer();
+    if (!isVoiceModeRef.current) return;
+    resumeTimerRef.current = setTimeout(() => {
+      if (isVoiceModeRef.current && !isListeningRef.current && !isSpeakingRef.current) {
+        startListening(onInterimRef.current, onFinalRef.current);
+      }
+    }, 260);
+  }, [clearResumeTimer, startListening]);
+
+  // Lightweight barge-in listener so saying "stop" while Banks is speaking interrupts immediately
+  const startBargeInListener = useCallback(() => {
+    stopBargeInListener();
+    if (!isSpeechRecognitionSupported || !isVoiceModeRef.current) return;
+    try {
+      const rec = new SpeechRecognition();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = "en-US";
+      rec.maxAlternatives = 1;
+
+      rec.onresult = (event) => {
+        if (!isSpeakingRef.current) return;
+        let combined = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          combined += " " + (event.results[i]?.[0]?.transcript || "");
+        }
+        const heard = combined.replace(/\s+/g, " ").trim();
+        if (!heard) return;
+
+        const wordCount = heard.split(" ").length;
+        const isStopCommand =
+          (wordCount <= 6 && STOP_COMMAND_RE.test(heard)) ||
+          LEADING_STOP_RE.test(heard);
+
+        if (isStopCommand) {
+          stopBargeInListener();
+          manualStopSpeakingRef.current = true;
+          if (typeof window !== "undefined" && window.speechSynthesis) {
+            window.speechSynthesis.cancel();
+          }
+          setIsSpeaking(false);
+          setSpeakingId(null);
+          isSpeakingRef.current = false;
+          toast.info("Stopped — listening...", { autoClose: 1500 });
+          scheduleResumeListening();
+        }
+      };
+
+      rec.onerror = () => {
+        // Ignore transient recognition errors during barge-in monitoring
+      };
+
+      rec.onend = () => {
+        if (isSpeakingRef.current && isVoiceModeRef.current && bargeInRecognitionRef.current === rec) {
+          try {
+            rec.start();
+          } catch {}
+        }
+      };
+
+      bargeInRecognitionRef.current = rec;
+      rec.start();
+    } catch {}
+  }, [isSpeechRecognitionSupported, SpeechRecognition, stopBargeInListener, scheduleResumeListening]);
+
+  // Text-to-Speech (Voice Output) — concise summary by default so Banks speaks briefly
   const speak = useCallback(
-    (text, messageId = null, onEnd = null) => {
+    (text, messageId = null, onEnd = null, options = {}) => {
       if (typeof window === "undefined" || !("speechSynthesis" in window)) {
         toast.warn("Speech synthesis is not supported on this browser.");
         return;
       }
 
-      window.speechSynthesis.cancel();
+      clearResumeTimer();
+      stopBargeInListener();
+      // Ensure main recording recognition is paused while AI speaks so it won't transcribe itself
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.onend = null;
+          recognitionRef.current.onresult = null;
+          recognitionRef.current.onerror = null;
+          recognitionRef.current.stop();
+        } catch {}
+        recognitionRef.current = null;
+      }
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {}
+      }
+      mediaRecorderRef.current = null;
+      cleanupAudioStream();
+      setIsListening(false);
+      isListeningRef.current = false;
 
-      const sanitized = sanitizeMarkdownForSpeech(text);
-      if (!sanitized) {
+      manualStopSpeakingRef.current = true;
+      window.speechSynthesis.cancel();
+      manualStopSpeakingRef.current = false;
+
+      const spokenText = options?.full
+        ? sanitizeMarkdownForSpeech(text)
+        : summarizeForBriefSpeech(text);
+      if (!spokenText) {
         if (onEnd) onEnd();
+        scheduleResumeListening();
         return;
       }
 
-      const utterance = new SpeechSynthesisUtterance(sanitized);
-      utterance.rate = 1.05;
-      utterance.pitch = 1.0;
-      utterance.lang = "en-US";
+      const utterance = new SpeechSynthesisUtterance(spokenText);
+      // Warm, poised female newscaster prosody (clear, sweet, unhurried broadcast cadence)
+      utterance.rate = 0.96;
+      utterance.pitch = 1.06;
+      utterance.volume = 1.0;
 
-      // Select natural English voice if available
-      const voices = window.speechSynthesis.getVoices();
-      const preferredVoice =
-        voices.find((v) => v.lang.startsWith("en") && (v.name.includes("Google") || v.name.includes("Natural") || v.name.includes("Jenny") || v.name.includes("Samantha"))) ||
-        voices.find((v) => v.lang.startsWith("en-US")) ||
-        voices.find((v) => v.lang.startsWith("en"));
+      // Select African/Ghanaian female newscaster voice (falls back cleanly to best warm Commonwealth female voice)
+      const voices = window.speechSynthesis.getVoices() || voicesCacheRef.current || [];
+      const preferredVoice = selectAfricanNewscasterVoice(voices);
       if (preferredVoice) {
         utterance.voice = preferredVoice;
+        utterance.lang = preferredVoice.lang || "en-GH";
+      } else {
+        utterance.lang = "en-GH";
       }
 
       utterance.onstart = () => {
         setIsSpeaking(true);
+        isSpeakingRef.current = true;
         setSpeakingId(messageId);
+        // Enable hands-free "stop" barge-in while Banks speaks in Voice Mode
+        if (isVoiceModeRef.current) {
+          startBargeInListener();
+        }
       };
 
       utterance.onend = () => {
+        stopBargeInListener();
         setIsSpeaking(false);
+        isSpeakingRef.current = false;
         setSpeakingId(null);
+        const wasManual = manualStopSpeakingRef.current;
+        manualStopSpeakingRef.current = false;
         if (onEnd) onEnd();
 
-        // Speech-to-Speech mode: Once Banks finishes speaking, auto-listen for next user question
-        if (isVoiceModeRef.current) {
-          setTimeout(() => {
-            if (isVoiceModeRef.current && !isListening) {
-              startListening(onInterimRef.current, onFinalRef.current);
-            }
-          }, 500);
+        // Speech-to-Speech mode: Once Banks finishes speaking naturally, auto-listen for next question
+        if (!wasManual && isVoiceModeRef.current) {
+          scheduleResumeListening();
         }
       };
 
       utterance.onerror = (e) => {
-        console.warn("SpeechSynthesis error:", e);
+        stopBargeInListener();
+        const isExpectedCancel =
+          manualStopSpeakingRef.current ||
+          e?.error === "interrupted" ||
+          e?.error === "canceled";
+        if (!isExpectedCancel) {
+          console.warn("SpeechSynthesis error:", e);
+        }
         setIsSpeaking(false);
+        isSpeakingRef.current = false;
         setSpeakingId(null);
+        manualStopSpeakingRef.current = false;
         if (onEnd) onEnd();
       };
 
       window.speechSynthesis.speak(utterance);
     },
-    [isListening, startListening]
+    [clearResumeTimer, stopBargeInListener, cleanupAudioStream, startBargeInListener, scheduleResumeListening]
   );
 
-  // Stop Speaking
-  const stopSpeaking = useCallback(() => {
-    if (typeof window !== "undefined" && window.speechSynthesis) {
-      window.speechSynthesis.cancel();
-    }
-    setIsSpeaking(false);
-    setSpeakingId(null);
-  }, []);
+  // Stop Speaking — when Voice Mode is ON, automatically resume listening so user never has to reset Voice Mode
+  const stopSpeaking = useCallback(
+    (arg = undefined) => {
+      const shouldResume =
+        typeof arg === "boolean"
+          ? arg
+          : typeof arg?.resumeListening === "boolean"
+          ? arg.resumeListening
+          : true;
+
+      stopBargeInListener();
+      manualStopSpeakingRef.current = true;
+      if (typeof window !== "undefined" && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+      setIsSpeaking(false);
+      isSpeakingRef.current = false;
+      setSpeakingId(null);
+
+      if (shouldResume && isVoiceModeRef.current) {
+        scheduleResumeListening();
+      } else {
+        clearResumeTimer();
+      }
+    },
+    [stopBargeInListener, scheduleResumeListening, clearResumeTimer]
+  );
 
   // Toggle Speaking for a specific message
   const toggleSpeak = useCallback(
     (text, messageId) => {
       if (isSpeaking && speakingId === messageId) {
-        stopSpeaking();
+        stopSpeaking({ resumeListening: false });
       } else {
         speak(text, messageId);
       }
@@ -502,28 +837,34 @@ export function useSpeech({ onAutoSend } = {}) {
     (onInterim, onFinal) => {
       const nextMode = !isVoiceMode;
       setIsVoiceMode(nextMode);
+      isVoiceModeRef.current = nextMode;
 
       if (nextMode) {
-        toast.info("🎙️ Voice Mode Active: Banks will speak responses and listen continuously.", { autoClose: 3500 });
+        toast.info("🎙️ Voice Mode Active: Speak naturally — say 'stop' anytime to interrupt.", { autoClose: 3500 });
         startListening(onInterim, onFinal);
       } else {
+        clearResumeTimer();
+        stopBargeInListener();
         stopListening(false);
-        stopSpeaking();
+        stopSpeaking({ resumeListening: false });
         toast.info("Voice Mode deactivated.", { autoClose: 2000 });
       }
     },
-    [isVoiceMode, startListening, stopListening, stopSpeaking]
+    [isVoiceMode, startListening, stopListening, stopSpeaking, clearResumeTimer, stopBargeInListener]
   );
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      clearResumeTimer();
+      stopBargeInListener();
       if (typeof window !== "undefined" && window.speechSynthesis) {
+        manualStopSpeakingRef.current = true;
         window.speechSynthesis.cancel();
       }
       stopListening(false);
     };
-  }, [stopListening]);
+  }, [stopListening, clearResumeTimer, stopBargeInListener]);
 
   return {
     isListening,

@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../../api/client.js";
 import { toast } from "react-toastify";
 import { useAuth } from "../../../auth/AuthContext.jsx";
-import { Brain, Sparkles, CheckCircle, ShieldCheck, Clock, Save, ArrowLeft, Database, ExternalLink, RefreshCw, Key, Check, Copy, Eye, EyeOff, Server } from "lucide-react";
+import { Brain, Sparkles, CheckCircle, ShieldCheck, Clock, Save, ArrowLeft, ChevronRight, Database, ExternalLink, RefreshCw, Key, Check, Copy, Eye, EyeOff, Server, Settings } from "lucide-react";
 import BranchDataSharingSection from "../../../components/BranchDataSharingSection.jsx";
 import ExecutiveOverviewIsolationSection from "../../../components/ExecutiveOverviewIsolationSection.jsx";
 import BiIsolationSection from "../../../components/BiIsolationSection.jsx";
@@ -79,6 +79,21 @@ export default function GeneralSettingsPage() {
   const [openRouterSaving, setOpenRouterSaving] = useState(false);
   const [openRouterTesting, setOpenRouterTesting] = useState(false);
   const [selectedAiModel, setSelectedAiModel] = useState("openai/gpt-oss-120b");
+  const [savingDefaultModel, setSavingDefaultModel] = useState(false);
+  const [activeTab, setActiveTab] = useState("banks-ai");
+
+  // Universal Fallback AI Providers (works with ANY OpenAI-compatible API, Gemini, Anthropic, or Ollama)
+  const [fallbackProviders, setFallbackProviders] = useState([]);
+  const [fallbackForm, setFallbackForm] = useState({
+    name: "",
+    providerType: "openai_compatible",
+    baseUrl: "",
+    apiKey: "",
+    model: "",
+    priority: 10,
+  });
+  const [fallbackSaving, setFallbackSaving] = useState(false);
+  const [fallbackTestingId, setFallbackTestingId] = useState(null);
   const [banksAiEnabled, setBanksAiEnabled] = useState(() => {
     try {
       const val = localStorage.getItem("omnisuite.banks_ai_enabled");
@@ -328,6 +343,9 @@ export default function GeneralSettingsPage() {
         if (mounted && res.data) {
           setAiStatus(res.data);
           if (res.data.defaultModel) setSelectedAiModel(res.data.defaultModel);
+          if (Array.isArray(res.data.fallbackProviders)) {
+            setFallbackProviders(res.data.fallbackProviders);
+          }
           if (res.data.enabled !== undefined) {
             setBanksAiEnabled(Boolean(res.data.enabled));
             try {
@@ -412,6 +430,85 @@ export default function GeneralSettingsPage() {
       toast.error("Failed to test connection to Groq API.");
     } finally {
       setGroqTesting(false);
+    }
+  }
+
+  async function saveDefaultAiModel(nextModel) {
+    setSelectedAiModel(nextModel);
+    try {
+      setSavingDefaultModel(true);
+      const res = await api.post("/ai/default-model", { model: nextModel });
+      setAiStatus((prev) => (prev ? { ...prev, defaultModel: res.data?.defaultModel || nextModel } : prev));
+      toast.success(res.data?.message || "Default AI model preference saved.");
+    } catch (e) {
+      toast.error(e?.response?.data?.message || "Failed to save default AI model preference.");
+    } finally {
+      setSavingDefaultModel(false);
+    }
+  }
+
+  async function saveFallbackProviderEntry() {
+    if (!fallbackForm.name.trim() || !fallbackForm.baseUrl.trim() || !fallbackForm.model.trim()) {
+      toast.warn("Please enter provider name, endpoint URL, and model ID.");
+      return;
+    }
+    if (fallbackForm.providerType !== "ollama" && fallbackForm.providerType !== "lm_studio" && !fallbackForm.apiKey.trim()) {
+      toast.warn("Please enter an API key for this provider.");
+      return;
+    }
+    try {
+      setFallbackSaving(true);
+      const res = await api.post("/ai/fallback-providers", fallbackForm);
+      if (Array.isArray(res.data?.items)) setFallbackProviders(res.data.items);
+      setFallbackForm({
+        name: "",
+        providerType: "openai_compatible",
+        baseUrl: "",
+        apiKey: "",
+        model: "",
+        priority: (fallbackProviders.length + 1) * 10 + 10,
+      });
+      toast.success(res.data?.message || "Fallback AI provider added!");
+    } catch (e) {
+      toast.error(e?.response?.data?.message || "Failed to save fallback provider.");
+    } finally {
+      setFallbackSaving(false);
+    }
+  }
+
+  async function toggleFallbackProviderEntry(id, nextEnabled) {
+    try {
+      const res = await api.patch(`/ai/fallback-providers/${id}/toggle`, { isEnabled: nextEnabled });
+      if (Array.isArray(res.data?.items)) setFallbackProviders(res.data.items);
+    } catch (e) {
+      toast.error(e?.response?.data?.message || "Failed to update provider status.");
+    }
+  }
+
+  async function deleteFallbackProviderEntry(id) {
+    try {
+      const res = await api.delete(`/ai/fallback-providers/${id}`);
+      if (Array.isArray(res.data?.items)) setFallbackProviders(res.data.items);
+      if (res.data?.defaultModel && selectedAiModel === `custom:${id}`) {
+        setSelectedAiModel(res.data.defaultModel);
+      }
+      toast.success("Fallback provider removed.");
+    } catch (e) {
+      toast.error(e?.response?.data?.message || "Failed to remove provider.");
+    }
+  }
+
+  async function testFallbackProviderEntry(provider = null) {
+    const testKey = provider?.id || "draft";
+    try {
+      setFallbackTestingId(testKey);
+      const payload = provider ? { id: provider.id } : fallbackForm;
+      const res = await api.post("/ai/fallback-providers/test", payload);
+      toast.success(res.data?.message || "Provider connection succeeded!");
+    } catch (e) {
+      toast.error(e?.response?.data?.message || "Provider connection test failed.");
+    } finally {
+      setFallbackTestingId(null);
     }
   }
 
@@ -798,39 +895,6 @@ export default function GeneralSettingsPage() {
     } finally { setGoogleMapsSaving(false); }
   }
 
-  async function saveGroqSettings() {
-    if (!groqKey.trim()) return;
-    try {
-      setGroqSaving(true);
-      const res = await api.post("/ai/save-key", { apiKey: groqKey.trim() });
-      toast.success(res.data?.message || "Groq AI Key verified and saved successfully!");
-      setGroqKey("");
-      const statusRes = await api.get("/ai/status");
-      setGroqStatus(statusRes.data);
-    } catch (e) {
-      toast.error(e?.response?.data?.message || e?.message || "Failed to verify Groq key");
-    } finally {
-      setGroqSaving(false);
-    }
-  }
-
-  async function testGroqConnection() {
-    try {
-      setGroqTesting(true);
-      const res = await api.get("/ai/status");
-      if (res.data?.connected) {
-        toast.success("Groq Cloud AI Engine is connected and responding!");
-      } else {
-        toast.warn(res.data?.statusMessage || "Groq API key is not yet configured.");
-      }
-      setGroqStatus(res.data);
-    } catch (e) {
-      toast.error("Failed to test connection to Groq API.");
-    } finally {
-      setGroqTesting(false);
-    }
-  }
-
   if (user?.id !== 1) {
     return (
       <div className="flex flex-col items-center justify-center h-64 text-slate-500">
@@ -841,27 +905,72 @@ export default function GeneralSettingsPage() {
   }
 
   return (
-    <div className="p-6 max-w-4xl space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="text-xs text-slate-500 mb-1 flex items-center gap-1.5">
-            <Link to="/system-configuration" className="text-brand-600 hover:underline">System Configuration</Link> / General Settings
+    <div className="max-w-7xl mx-auto space-y-4 pb-8">
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium pt-1"
+      >
+        <Link
+          to="/system-configuration"
+          className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+        >
+          System Configuration
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+        <span className="text-slate-800 dark:text-slate-200 font-semibold">
+          General Settings
+        </span>
+      </nav>
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 px-4 py-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950/70 border border-brand-100 dark:border-brand-900 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+            <Settings className="w-5 h-5" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-white">General Settings</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Manage environment configurations, API integrations, AI copilot, and system defaults.</p>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              General Settings
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Manage environment configurations, API integrations, AI copilot, and system defaults
+            </p>
+          </div>
         </div>
-        <div>
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="btn btn-secondary inline-flex items-center gap-2"
-          >
-            <ArrowLeft size={16} /> Back
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => navigate("/system-configuration")}
+          className="btn-secondary h-9 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5"
+        >
+          <ArrowLeft size={16} />
+          <span>Back</span>
+        </button>
       </div>
 
-      <div className="space-y-6">
+      {/* Concise Tab Navigation */}
+      <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+        {[
+          { id: "banks-ai", label: "Banks AI & APIs" },
+          { id: "integrations", label: "Integrations" },
+          { id: "appearance", label: "Appearance" },
+          { id: "security", label: "Security & Modules" },
+          { id: "templates", label: "Broadcast & Templates" },
+        ].map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setActiveTab(t.id)}
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+              activeTab === t.id
+                ? "bg-brand-900 text-white shadow-xs"
+                : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className={activeTab === "banks-ai" ? "space-y-4" : "hidden"}>
         {/* Banks AI Dual-Provider Configuration (Groq + OpenRouter 0x Alpha) */}
         <div className="card border-slate-200 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-900">
           <div className="card-body space-y-5">
@@ -1012,12 +1121,16 @@ export default function GeneralSettingsPage() {
             {/* Model Selection & Auto-Failover Summary */}
             <div className="pt-2 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
               <div>
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Default AI Model Preference
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between mb-1">
+                  <span>Default AI Model Preference</span>
+                  {savingDefaultModel && (
+                    <span className="text-[10px] font-medium text-brand-600 dark:text-brand-400">Saving...</span>
+                  )}
                 </label>
                 <select
                   value={selectedAiModel}
-                  onChange={(e) => setSelectedAiModel(e.target.value)}
+                  onChange={(e) => saveDefaultAiModel(e.target.value)}
+                  disabled={savingDefaultModel}
                   className="input w-full text-xs"
                 >
                   <optgroup label="🚀 OpenRouter (0x Alpha & Free Models)">
@@ -1028,22 +1141,255 @@ export default function GeneralSettingsPage() {
                   </optgroup>
                   <optgroup label="⚡ Groq Cloud High Speed Models">
                     <option value="openai/gpt-oss-120b">GPT-OSS 120B (Best: Deep ERP Reasoning & Tools)</option>
-                    <option value="llama-3.3-70b-versatile">Llama 3.3 70B Versatile (Meta Flagship)</option>
-                    <option value="qwen/qwen3.6-27b">Qwen 3.6 27B (High Efficiency & Code Reasoning)</option>
-                    <option value="llama-3.1-8b-instant">Llama 3.1 8B Instant (Ultra-Fast)</option>
+                    <option value="qwen/qwen3.8-27b">Qwen 3.8 27B (Fast Reasoning & Code)</option>
+                    <option value="openai/gpt-oss-20b">GPT-OSS 20B (Ultra-Fast Lightweight)</option>
                   </optgroup>
+                  {fallbackProviders.length > 0 && (
+                    <optgroup label="🌐 Universal Fallback AI Providers">
+                      {fallbackProviders.map((prov) => (
+                        <option
+                          key={prov.id}
+                          value={`custom:${prov.id}`}
+                          disabled={!prov.isEnabled}
+                        >
+                          {prov.name} — {prov.model} [{prov.providerType}]{!prov.isEnabled ? " (Disabled)" : ""}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
                 </select>
               </div>
 
               <div className="text-[11px] text-slate-500 dark:text-slate-400 space-y-1 bg-white dark:bg-slate-900/50 p-3 rounded-lg border border-slate-200 dark:border-slate-800">
                 <div className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1">
                   <ShieldCheck size={13} className="text-emerald-500" />
-                  <span>Smart Auto-Failover Active</span>
+                  <span>Built-In API-Free Engine + Smart Auto-Failover</span>
                 </div>
                 <p>
-                  If Groq reaches its daily free token quota (HTTP 429), Banks AI automatically routes prompts to OpenRouter <strong>0x Alpha</strong> with zero user downtime.
+                  Banks AI works <strong>without any external API key</strong> for voice/text page navigation, live form filling, browser TTS/STT, and ERP queries. External keys (Groq, OpenRouter, or any universal provider below) are optional fallbacks for open-ended reasoning.
                 </p>
               </div>
+            </div>
+
+            {/* Universal Fallback AI Providers (Any API Source) */}
+            <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4">
+              <div className="space-y-0.5">
+                <div className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                  3. Universal Fallback AI Providers (Any Free or Custom API)
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">
+                  Add API keys from <strong>any source</strong> — OpenAI-compatible endpoints (Cerebras, Mistral, DeepSeek, Together, SambaNova, HuggingFace, GitHub Models, NVIDIA NIM, Fireworks, Cloudflare, etc.), Google Gemini, Anthropic, or a local Ollama server. Used automatically in priority order if primary keys are unavailable or rate-limited.
+                </div>
+              </div>
+
+              {/* Optional quick-fill presets (user can still enter ANY custom endpoint) */}
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { label: "Token Router", providerType: "token_router", baseUrl: "https://api.tokenrouter.io/v1", model: "auto" },
+                  { label: "OpenRouter", providerType: "openai_compatible", baseUrl: "https://openrouter.ai/api/v1", model: "openrouter/free" },
+                  { label: "Google Gemini", providerType: "gemini", baseUrl: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-2.0-flash" },
+                  { label: "HuggingFace", providerType: "huggingface", baseUrl: "https://router.huggingface.co/v1", model: "meta-llama/Llama-3.3-70B-Instruct" },
+                  { label: "Cerebras", providerType: "openai_compatible", baseUrl: "https://api.cerebras.ai/v1", model: "llama-3.3-70b" },
+                  { label: "Mistral", providerType: "openai_compatible", baseUrl: "https://api.mistral.ai/v1", model: "mistral-small-latest" },
+                  { label: "DeepSeek", providerType: "openai_compatible", baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat" },
+                  { label: "Together AI", providerType: "openai_compatible", baseUrl: "https://api.together.xyz/v1", model: "meta-llama/Llama-3.3-70B-Instruct-Turbo" },
+                  { label: "SambaNova", providerType: "openai_compatible", baseUrl: "https://api.sambanova.ai/v1", model: "Meta-Llama-3.3-70B-Instruct" },
+                  { label: "Fireworks AI", providerType: "openai_compatible", baseUrl: "https://api.fireworks.ai/inference/v1", model: "accounts/fireworks/models/llama-v3p3-70b-instruct" },
+                  { label: "NVIDIA NIM", providerType: "openai_compatible", baseUrl: "https://integrate.api.nvidia.com/v1", model: "meta/llama-3.3-70b-instruct" },
+                  { label: "GitHub Models", providerType: "openai_compatible", baseUrl: "https://models.inference.ai.azure.com", model: "gpt-4o-mini" },
+                  { label: "Cohere v2", providerType: "cohere", baseUrl: "https://api.cohere.com/v2", model: "command-r-08-2024" },
+                  { label: "Cloudflare AI", providerType: "cloudflare_workers_ai", baseUrl: "https://api.cloudflare.com/client/v4/accounts/ACCOUNT_ID", model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast" },
+                  { label: "Azure OpenAI", providerType: "azure_openai", baseUrl: "https://YOUR-RESOURCE.openai.azure.com", model: "gpt-4o-mini" },
+                  { label: "Anthropic", providerType: "anthropic", baseUrl: "https://api.anthropic.com/v1", model: "claude-3-5-haiku-latest" },
+                  { label: "Local Ollama", providerType: "ollama", baseUrl: "http://localhost:11434", model: "llama3.2" },
+                  { label: "LM Studio / vLLM", providerType: "lm_studio", baseUrl: "http://localhost:1234/v1", model: "local-model" },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() =>
+                      setFallbackForm((prev) => ({
+                        ...prev,
+                        name: preset.label,
+                        providerType: preset.providerType,
+                        baseUrl: preset.baseUrl,
+                        model: preset.model,
+                      }))
+                    }
+                    className="text-[11px] px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-300 transition-colors"
+                  >
+                    + {preset.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Universal Add Form */}
+              <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50 space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1">
+                      Provider Name *
+                    </label>
+                    <input
+                      type="text"
+                      className="input w-full text-xs"
+                      placeholder="e.g. Gemini Free, Custom LLM"
+                      value={fallbackForm.name}
+                      onChange={(e) => setFallbackForm((p) => ({ ...p, name: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1">
+                      API Format *
+                    </label>
+                    <select
+                      className="input w-full text-xs"
+                      value={fallbackForm.providerType}
+                      onChange={(e) => setFallbackForm((p) => ({ ...p, providerType: e.target.value }))}
+                    >
+                      <option value="openai_compatible">OpenAI-Compatible (Universal)</option>
+                      <option value="token_router">Token Router / Multi-Model Gateway</option>
+                      <option value="huggingface">HuggingFace Inference Router</option>
+                      <option value="gemini">Google Gemini REST</option>
+                      <option value="anthropic">Anthropic Messages</option>
+                      <option value="cohere">Cohere Chat API v2</option>
+                      <option value="cloudflare_workers_ai">Cloudflare Workers AI</option>
+                      <option value="azure_openai">Azure OpenAI Service</option>
+                      <option value="ollama">Local Ollama (No Key Needed)</option>
+                      <option value="lm_studio">Local LM Studio / vLLM (No Key Needed)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1">
+                      Model ID *
+                    </label>
+                    <input
+                      type="text"
+                      className="input w-full text-xs"
+                      placeholder="e.g. gemini-2.0-flash, gpt-4o-mini"
+                      value={fallbackForm.model}
+                      onChange={(e) => setFallbackForm((p) => ({ ...p, model: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1">
+                      Endpoint Base URL *
+                    </label>
+                    <input
+                      type="url"
+                      className="input w-full text-xs"
+                      placeholder="https://api.example.com/v1"
+                      value={fallbackForm.baseUrl}
+                      onChange={(e) => setFallbackForm((p) => ({ ...p, baseUrl: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1">
+                      API Key {(fallbackForm.providerType === "ollama" || fallbackForm.providerType === "lm_studio") ? "(Optional)" : "*"}
+                    </label>
+                    <input
+                      type="password"
+                      className="input w-full text-xs"
+                      placeholder={(fallbackForm.providerType === "ollama" || fallbackForm.providerType === "lm_studio") ? "Not required for local Ollama" : "Paste provider API key"}
+                      value={fallbackForm.apiKey}
+                      onChange={(e) => setFallbackForm((p) => ({ ...p, apiKey: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1">
+                      Priority (Lower = First)
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="999"
+                      className="input w-full text-xs"
+                      value={fallbackForm.priority}
+                      onChange={(e) => setFallbackForm((p) => ({ ...p, priority: Number(e.target.value) || 10 }))}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    className="btn-secondary text-xs px-3 py-1.5"
+                    disabled={fallbackTestingId === "draft" || !fallbackForm.baseUrl.trim() || !fallbackForm.model.trim()}
+                    onClick={() => testFallbackProviderEntry(null)}
+                  >
+                    {fallbackTestingId === "draft" ? "Testing..." : "Test Connection"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-primary text-xs px-3.5 py-1.5"
+                    disabled={fallbackSaving}
+                    onClick={saveFallbackProviderEntry}
+                  >
+                    {fallbackSaving ? "Saving..." : "Add Fallback Provider"}
+                  </button>
+                </div>
+              </div>
+
+              {/* Saved Universal Providers List */}
+              {fallbackProviders.length > 0 && (
+                <div className="space-y-2">
+                  {fallbackProviders.map((prov) => (
+                    <div
+                      key={prov.id}
+                      className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                    >
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-xs font-bold text-slate-800 dark:text-slate-100">{prov.name}</span>
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            {prov.providerType}
+                          </span>
+                          <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-brand-50 dark:bg-brand-950/40 text-brand-700 dark:text-brand-300">
+                            Priority #{prov.priority}
+                          </span>
+                          {prov.maskedKey && (
+                            <span className="text-[10px] font-mono text-slate-400">{prov.maskedKey}</span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          {prov.model} · {prov.baseUrl}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => testFallbackProviderEntry(prov)}
+                          disabled={fallbackTestingId === prov.id}
+                          className="text-[11px] font-medium text-brand-600 dark:text-brand-400 hover:underline px-1.5"
+                        >
+                          {fallbackTestingId === prov.id ? "Testing..." : "Test"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleFallbackProviderEntry(prov.id, !prov.isEnabled)}
+                          className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border ${
+                            prov.isEnabled
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
+                              : "bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
+                          }`}
+                        >
+                          {prov.isEnabled ? "Enabled" : "Disabled"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteFallbackProviderEntry(prov.id)}
+                          className="text-[11px] font-medium text-rose-600 hover:underline px-1.5"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Banks AI Chat History Retention & Auto-Deletion Policy */}
@@ -1115,6 +1461,9 @@ export default function GeneralSettingsPage() {
           </div>
         </div>
 
+      </div>
+
+      <div className={activeTab === "templates" ? "space-y-4" : "hidden"}>
         <div className="card">
           <div className="card-body space-y-4">
             <div>
@@ -1138,6 +1487,9 @@ export default function GeneralSettingsPage() {
           </div>
         </div>
 
+      </div>
+
+      <div className={activeTab === "integrations" ? "space-y-4" : "hidden"}>
         <div className="card">
           <div className="card-body space-y-4">
             <div>
@@ -1528,6 +1880,9 @@ export default function GeneralSettingsPage() {
           </div>
         </div>
 
+      </div>
+
+      <div className={activeTab === "appearance" ? "space-y-4" : "hidden"}>
         <div className="card">
           <div className="card-body space-y-4">
             <div className="flex justify-between items-start gap-4">
@@ -1648,6 +2003,9 @@ export default function GeneralSettingsPage() {
           </div>
         </div>
 
+      </div>
+
+      <div className={activeTab === "security" ? "space-y-4" : "hidden"}>
         <div className="card">
           <div className="card-body space-y-3">
             <div className="flex justify-between items-start gap-4">
@@ -1664,6 +2022,9 @@ export default function GeneralSettingsPage() {
           </div>
         </div>
 
+      </div>
+
+      <div className={activeTab === "integrations" ? "space-y-4" : "hidden"}>
         <div className="card">
           <div className="card-body space-y-3">
             <div className="text-lg font-semibold">Email</div>
@@ -1803,6 +2164,9 @@ export default function GeneralSettingsPage() {
           </div>
         </div>
 
+      </div>
+
+      <div className={activeTab === "appearance" ? "space-y-4" : "hidden"}>
         <SidebarDisplayControlSection />
 
         <FloatingChatControlSection />
@@ -1811,6 +2175,9 @@ export default function GeneralSettingsPage() {
 
         <AppBackgroundControlSection />
 
+      </div>
+
+      <div className={activeTab === "security" ? "space-y-4" : "hidden"}>
         <BranchDataSharingSection />
         <SalesProcessFlowSection />
 
@@ -1822,6 +2189,9 @@ export default function GeneralSettingsPage() {
 
         <BiometricLocationSecuritySection />
 
+      </div>
+
+      <div className={activeTab === "templates" ? "space-y-4" : "hidden"}>
         <div className="card">
           <div className="card-body space-y-3">
             <div className="text-lg font-semibold">Compliance Notification Template</div>

@@ -2,10 +2,10 @@ import React, { useState, useEffect } from "react";
 import { api } from "../../api/client.js";
 import { toast } from "react-toastify";
 import { useAuth } from "../../auth/AuthContext.jsx";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { MODULES_REGISTRY } from "../../data/modulesRegistry.js";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronRight, Lock, ShieldCheck } from "lucide-react";
 
 export default function AdminPermissionsPage() {
   const { user } = useAuth();
@@ -129,28 +129,59 @@ export default function AdminPermissionsPage() {
     : [];
 
   return (
-    <div className="container mx-auto p-6">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h1 className="text-2xl font-bold">Admin Permissions</h1>
-          <p className="text-gray-500 text-sm mt-1">
-            Exclusively grant specific pages to specific users. These pages will be hidden from Role Setup.
-          </p>
+    <div className="max-w-7xl mx-auto space-y-4 pb-8">
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium pt-1"
+      >
+        <Link
+          to={moduleHome}
+          className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+        >
+          {isSystemConfig ? "System Configuration" : "Administration"}
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+        <span className="text-slate-800 dark:text-slate-200 font-semibold">
+          Admin Permissions
+        </span>
+      </nav>
+
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white dark:bg-slate-900 px-4 py-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950/70 border border-brand-100 dark:border-brand-900 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+            <Lock className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Admin Permissions
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Exclusively grant restricted pages to specific users (hidden from Role Setup)
+            </p>
+          </div>
         </div>
         <button
+          type="button"
           onClick={() => navigate(moduleHome)}
-          className="btn-secondary flex items-center gap-2"
+          className="btn-secondary h-9 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5"
         >
           <ArrowLeft size={16} />
-          Back to Menu
+          <span>Back</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="md:col-span-1">
-          <div className="card p-4">
-            <h2 className="text-lg font-semibold mb-4">Grant Permission</h2>
-            <form onSubmit={handleAssign} className="space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="lg:col-span-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800/80 flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-3.5 h-3.5" />
+              </div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Grant Permission
+              </h2>
+            </div>
+            <form onSubmit={handleAssign} className="p-4 space-y-3">
               <div>
                 <label className="label">User</label>
                 <select
@@ -210,7 +241,7 @@ export default function AdminPermissionsPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="btn-success w-full mt-4"
+                className="btn-primary w-full h-10 mt-2"
               >
                 {loading ? "Saving..." : "Grant Permission"}
               </button>
@@ -218,23 +249,31 @@ export default function AdminPermissionsPage() {
           </div>
         </div>
 
-        <div className="md:col-span-2">
-          <div className="card">
+        <div className="lg:col-span-8">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Assigned Exclusive Permissions
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                {permissions.length} assigned
+              </span>
+            </div>
             <div className="overflow-x-auto">
-              <table className="table table-fixed w-full">
+              <table className="table w-full">
                 <thead>
                   <tr>
-                    <th className="w-1/5">User</th>
-                    <th className="w-1/5">Module</th>
-                    <th className="w-1/5">Feature (Page)</th>
-                    <th className="w-1/5">Granted On</th>
-                    <th className="w-1/5 text-right">Action</th>
+                    <th>User</th>
+                    <th>Module</th>
+                    <th>Feature (Page)</th>
+                    <th>Granted On</th>
+                    <th className="text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {permissions.length === 0 ? (
                     <tr>
-                      <td colSpan="5" className="text-center py-4 text-gray-500">
+                      <td colSpan="5" className="text-center py-8 text-slate-500">
                         No exclusive page permissions found.
                       </td>
                     </tr>
@@ -242,8 +281,8 @@ export default function AdminPermissionsPage() {
                     permissions.map(p => (
                       <tr key={p.id}>
                         <td>
-                          {p.full_name} <br/>
-                          <span className="text-xs text-gray-500">@{p.username}</span>
+                          <div className="font-medium text-slate-900 dark:text-slate-100">{p.full_name}</div>
+                          <div className="text-xs text-slate-500">@{p.username}</div>
                         </td>
                         <td>{MODULES_REGISTRY[p.module_key]?.name || p.module_key}</td>
                         <td>
@@ -252,11 +291,12 @@ export default function AdminPermissionsPage() {
                             || p.feature_key.split(':')[1]
                           }
                         </td>
-                        <td>{new Date(p.created_at).toLocaleString()}</td>
+                        <td className="whitespace-nowrap">{new Date(p.created_at).toLocaleString()}</td>
                         <td className="text-right">
                           <button
+                            type="button"
                             onClick={() => handleDelete(p.id)}
-                            className="text-red-500 hover:text-red-700"
+                            className="text-rose-600 hover:text-rose-700 text-xs font-semibold"
                             disabled={loading}
                           >
                             Revoke

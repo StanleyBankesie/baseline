@@ -409,6 +409,15 @@ export default function TaxCodesPage() {
         return n;
       });
       loadComponents(selectedTaxId);
+      api
+        .get("/finance/accounts", {
+          params: { postable: 1, active: 1, _t: Date.now() },
+          __skipWarmCache: true,
+        })
+        .then((res) => {
+          if (Array.isArray(res?.data?.items)) setAccounts(res.data.items);
+        })
+        .catch(() => {});
     } catch (e) {
       toast.error(e?.response?.data?.message || "Failed to update component");
     }

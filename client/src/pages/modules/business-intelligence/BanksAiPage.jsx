@@ -143,6 +143,7 @@ export default function BanksAiPage() {
     toggleSpeak,
     toggleVoiceMode,
   } = useSpeech({
+    allowWhisperFallback: Boolean(aiStatus?.groq?.connected),
     onAutoSend: (spokenText) => {
       if (spokenText && spokenText.trim()) {
         sendMessage(spokenText, activeModel);
@@ -370,11 +371,11 @@ export default function BanksAiPage() {
             <div className="bg-emerald-50 dark:bg-emerald-950/70 border-b border-emerald-200 dark:border-emerald-900/60 px-5 py-2 flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-200 animate-fadeIn">
               <span className="flex items-center gap-2 font-medium">
                 <Volume2 size={14} className="text-emerald-600 dark:text-emerald-400 animate-bounce" />
-                <span>Banks is speaking...</span>
+                <span>Banks is speaking... (say "stop" or click Stop Audio to talk)</span>
               </span>
               <button
                 type="button"
-                onClick={stopSpeaking}
+                onClick={() => stopSpeaking({ resumeListening: true })}
                 className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-200 dark:bg-emerald-800 text-emerald-900 dark:text-emerald-100 hover:bg-emerald-300 transition-colors"
               >
                 Stop Audio

@@ -12,6 +12,7 @@ import { toast } from "react-toastify";
 import { useDispatch } from "react-redux";
 import { setRefresh } from "../../../../store/ui/refreshSlice.js";
 import PhoneInput from "../../../../components/PhoneInput.jsx";
+import SearchableAccountInput from "../../../../components/SearchableAccountInput.jsx";
 import {
   ArrowLeft,
   Building2,
@@ -754,250 +755,19 @@ export default function SupplierForm() {
 
                 <div>
                   <label className="label">Supplier Type</label>
-                  <select
-                    name="supplier_type"
-                    className="input"
-                    value={formData.supplier_type || (supplierTypes[0] || "LOCAL")}
-                    onChange={handleChange}
-                  >
-                    {(() => {
-                      const baseOptions =
-                        supplierTypes.length > 0
-                          ? supplierTypes
-                          : ["LOCAL", "IMPORT", "BOTH"];
-                      const currentVal = String(formData.supplier_type || "").trim();
-                      const options =
-                        currentVal && !baseOptions.includes(currentVal)
-                          ? [currentVal, ...baseOptions]
-                          : baseOptions;
-                      return options.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ));
-                    })()}
-                  </select>
-                </div>
-
-                <div className="flex items-center gap-2.5 h-10">
-                  <input
-                    id="svc_contractor"
-                    type="checkbox"
-                    name="service_contractor"
-                    checked={formData.service_contractor}
-                    onChange={handleChange}
-                    className="w-4 h-4 rounded border-slate-300 text-brand-900 focus:ring-brand-900"
-                  />
-                  <label
-                    htmlFor="svc_contractor"
-                    className="text-sm font-medium text-slate-800 dark:text-slate-200 cursor-pointer"
-                  >
-                    Service Contractor
-                  </label>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="label">Tax Registration Number</label>
-                  <input
-                    type="text"
-                    name="tax_id"
-                    className="input"
-                    value={formData.tax_id}
-                    onChange={handleChange}
-                    placeholder="TIN / VAT number"
-                  />
-                </div>
-
-                <div>
-                  <label className="label">Industry</label>
-                  <select
-                    name="industry"
-                    className="input"
-                    value={formData.industry}
-                    onChange={handleChange}
-                  >
-                    <option value="">-- Select Industry --</option>
-                    <option value="MANUFACTURING">Manufacturing</option>
-                    <option value="TRADING">Trading</option>
-                    <option value="SERVICES">Services</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="label">Website</label>
-                  <input
-                    type="url"
-                    name="website"
-                    className="input"
-                    value={formData.website}
-                    onChange={handleChange}
-                    placeholder="https://www.supplier.com"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Section 2: Address & Contact */}
-            <div className="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <div className="pb-2 border-b border-slate-200 dark:border-slate-800">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Address & Contact
-                </h2>
-              </div>
-
-              <div>
-                <label className="label">Address</label>
-                <textarea
-                  name="address"
-                  rows={2}
-                  className="input w-full"
-                  value={formData.address}
-                  onChange={handleChange}
-                  placeholder="Street address"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="label">City</label>
-                  <input
-                    type="text"
-                    name="city"
-                    list="ghana-cities"
-                    className="input"
-                    value={formData.city}
-                    onChange={handleChange}
-                    placeholder="e.g. Accra"
-                  />
-                  <datalist id="ghana-cities">
-                    {(cityOptions.length > 0 ? cityOptions : ghanaCities).map((c) => (
-                      <option key={c} value={c} />
-                    ))}
-                  </datalist>
-                </div>
-
-                <div>
-                  <label className="label">State / Region</label>
-                  <input
-                    name="state"
-                    list="ghana-regions"
-                    className="input"
-                    value={formData.state}
-                    onChange={handleChange}
-                    placeholder="e.g. Greater Accra"
-                  />
-                  <datalist id="ghana-regions">
-                    {GHANA_REGIONS.map((r) => (
-                      <option key={r} value={r} />
-                    ))}
-                  </datalist>
-                </div>
-
-                <div>
-                  <label className="label">Country</label>
-                  <input
-                    name="country"
-                    list="world-countries"
-                    className="input"
-                    value={formData.country}
-                    onChange={handleChange}
-                  />
-                  <datalist id="world-countries">
-                    {countries.map((c) => (
-                      <option key={c} value={c} />
-                    ))}
-                  </datalist>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="label">Phone</label>
-                  <PhoneInput
-                    className="w-full"
-                    value={formData.phone}
-                    onChange={(v) => setFormData((p) => ({ ...p, phone: v }))}
-                  />
-                </div>
-
-                <div>
-                  <label className="label">Email</label>
-                  <input
-                    type="email"
-                    name="email"
-                    className="input"
-                    value={formData.email}
-                    onChange={handleChange}
-                    placeholder="accounts@supplier.com"
-                  />
-                </div>
-
-                <div>
-                  <label className="label">Contact Person (Primary)</label>
-                  <input
-                    type="text"
-                    name="contact_person"
-                    className="input"
-                    value={formData.contact_person}
-                    onChange={handleChange}
-                    placeholder="Primary contact full name"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Section 3: Financial & Accounting */}
-            <div className="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <div className="pb-2 border-b border-slate-200 dark:border-slate-800">
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  Financial & Accounting
-                </h2>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div>
-                  <label className="label">Payment Terms (Days)</label>
-                  <input
-                    type="text"
-                    name="payment_terms"
-                    className="input"
-                    value={formData.payment_terms}
-                    onChange={handleChange}
-                    placeholder="e.g. 30"
-                  />
-                </div>
-
-                <div>
-                  <label className="label">Credit Limit</label>
-                  <input
-                    type="number"
-                    name="credit_limit"
-                    className="input"
-                    value={formData.credit_limit}
-                    onChange={handleChange}
-                    placeholder="0.00"
-                  />
-                </div>
-
-                <div>
-                  <label className="label">Expense Account *</label>
-                  <select
+                  <SearchableAccountInput
                     name="expense_account_id"
-                    className="input"
+                    accounts={expenseAccounts}
                     value={formData.expense_account_id ? String(formData.expense_account_id) : ""}
-                    onChange={handleChange}
+                    onChange={(val) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        expense_account_id: val,
+                      }))
+                    }
+                    placeholder="Search expense account..."
                     required
-                  >
-                    <option value="">-- Select Expense Account --</option>
-                    {expenseAccounts.map((a) => (
-                      <option key={a.id} value={String(a.id)}>
-                        {a.code ? `${a.code} - ` : ""}
-                        {a.name}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
 
                 <div>

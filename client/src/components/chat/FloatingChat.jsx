@@ -197,6 +197,17 @@ export default function FloatingChat() {
     };
   }, [socket, user?.sub, user?.id, open, lastSent]);
 
+  useEffect(() => {
+    try { window.__OMNI_CHAT_OPEN__ = open; } catch {}
+    window.dispatchEvent(new CustomEvent("omni.chat.window_state", { detail: { open } }));
+    return () => {
+      if (open) {
+        try { window.__OMNI_CHAT_OPEN__ = false; } catch {}
+        window.dispatchEvent(new CustomEvent("omni.chat.window_state", { detail: { open: false } }));
+      }
+    };
+  }, [open]);
+
   const badge = useMemo(() => {
     if (!unread) return null;
     return (
@@ -212,39 +223,41 @@ export default function FloatingChat() {
 
   return (
     <>
-      <div
-        ref={containerRef}
-        data-floating-widget="true"
-        className="fixed bottom-[74px] right-3.5 sm:right-4 lg:bottom-4 lg:right-4 z-[9999] pointer-events-auto print:hidden"
-        style={{
-          transform: `translate3d(0, -${shiftY}px, 0)`,
-          transition: "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)",
-          willChange: "transform",
-        }}
-      >
-        <button
-          type="button"
-          aria-label="Open chat"
-          onClick={() => setOpen(true)}
-          data-rbac-exempt="true"
-          className="relative w-12 h-12 rounded-full shadow-xl text-white flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
+      {!open && (
+        <div
+          ref={containerRef}
+          data-floating-widget="true"
+          className="fixed bottom-[74px] right-3.5 sm:right-4 lg:bottom-4 lg:right-4 z-[9999] pointer-events-auto print:hidden"
           style={{
-            backgroundColor: "#12543B",
+            transform: `translate3d(0, -${shiftY}px, 0)`,
+            transition: "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)",
+            willChange: "transform",
           }}
         >
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="10.5" stroke="white" strokeWidth="1.5" />
-            <g transform="translate(9, 5) scale(0.4)">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="white" />
-            </g>
-            <g transform="translate(5.5, 8) scale(0.45)">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="#12543B" stroke="#12543B" strokeWidth="4" strokeLinejoin="round" />
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="white" />
-            </g>
-          </svg>
-          {badge}
-        </button>
-      </div>
+          <button
+            type="button"
+            aria-label="Open chat"
+            onClick={() => setOpen(true)}
+            data-rbac-exempt="true"
+            className="relative w-12 h-12 rounded-full shadow-xl text-white flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
+            style={{
+              backgroundColor: "#12543B",
+            }}
+          >
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="10.5" stroke="white" strokeWidth="1.5" />
+              <g transform="translate(9, 5) scale(0.4)">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="white" />
+              </g>
+              <g transform="translate(5.5, 8) scale(0.45)">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="#12543B" stroke="#12543B" strokeWidth="4" strokeLinejoin="round" />
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="white" />
+              </g>
+            </svg>
+            {badge}
+          </button>
+        </div>
+      )}
       {open && <ChatModal onClose={() => setOpen(false)} />}
     </>
   );

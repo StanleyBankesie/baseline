@@ -7,21 +7,21 @@ export const AUTH_STORAGE_KEY = "omnisuite.auth";
 export const LAST_ACTIVITY_KEY = "omnisuite.lastActivity";
 export const REMEMBERED_CREDS_KEY = "omnisuite.rememberedCreds";
 export const REMEMBER_ME_PREF_KEY = "omnisuite.rememberMe";
-export const INACTIVITY_TIMEOUT_MS = 0;
+export const INACTIVITY_TIMEOUT_MS = 60 * 60 * 1000; // Default 1-hour inactivity timeout
 
 /**
  * Gets the configured inactivity timeout in milliseconds.
- * Defaults to 0 (disabled) to avoid disconnecting when the computer is not active.
- * @returns {number} The inactivity timeout in milliseconds (0 = disabled).
+ * Defaults to 1 hour (3,600,000 ms); supports explicit custom minutes in localStorage ("0" disables if explicitly set).
+ * @returns {number} The inactivity timeout in milliseconds.
  */
 export function getInactivityTimeoutMs() {
   if (typeof window === "undefined" || typeof localStorage === "undefined") return INACTIVITY_TIMEOUT_MS;
   const val = localStorage.getItem("omnisuite.inactivityTimeout");
-  if (val) {
+  if (val !== null && val !== "") {
     const mins = parseInt(val, 10);
-    if (!isNaN(mins) && mins > 0) return mins * 60 * 1000;
+    if (!isNaN(mins) && mins >= 0) return mins * 60 * 1000;
   }
-  return 0;
+  return INACTIVITY_TIMEOUT_MS;
 }
 const AUTH_EVENT_NAME = "omnisuite:auth-changed";
 
@@ -157,20 +157,30 @@ function normalizeRememberedCredentialPayload(payload) {
       ? [payload]
       : [];
   const seen = new Set();
-  return rows
-    .map((row) => ({
-      username: String(row?.username || row?.u || "").trim(),
-      password: decode(String(row?.password || row?.p || "")),
-      profilePictureUrl: String(row?.profilePictureUrl || ""),
-      avatarColor: String(row?.avatarColor || ""),
-      updatedAt: Number(row?.updatedAt || 0),
-    }))
+  let hadLegacyPassword = false;
+  const cleaned = rows
+    .map((row) => {
+      if (row?.password || row?.p) hadLegacyPassword = true;
+      return {
+        username: String(row?.username || row?.u || "").trim(),
+        password: "",
+        profilePictureUrl: String(row?.profilePictureUrl || ""),
+        avatarColor: String(row?.avatarColor || ""),
+        updatedAt: Number(row?.updatedAt || 0),
+      };
+    })
     .filter((row) => {
       if (!row.username || seen.has(row.username.toLowerCase())) return false;
       seen.add(row.username.toLowerCase());
       return true;
     })
     .sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+
+  // Automatically scrub any legacy stored passwords from browser localStorage
+  if (hadLegacyPassword) {
+    writeRememberedCredentialProfiles(cleaned);
+  }
+  return cleaned;
 }
 
 /**
@@ -209,9 +219,9 @@ function writeRememberedCredentialProfiles(profiles) {
 
 /**
  * Save user profile info so the login page can suggest the username next time.
- * SECURITY: Never store plaintext passwords in client storage.
+ * SECURITY: Never store passwords (plaintext or encoded) in browser storage.
  */
-export function saveRememberedCredentials(username, password, profile = {}) {
+export function saveRememberedCredentials(username, _passwordIgnored, profile = {}) {
   if (!canUseStorage()) return;
   const cleanUsername = String(username || "").trim();
   if (!cleanUsername) return;
@@ -219,7 +229,6 @@ export function saveRememberedCredentials(username, password, profile = {}) {
     const existing = readRememberedCredentialProfiles();
     const nextProfile = {
       username: cleanUsername,
-      password: encode(String(password || "")),
       profilePictureUrl: String(profile?.profilePictureUrl || ""),
       avatarColor: getRememberedAvatarColor(cleanUsername),
       updatedAt: Date.now(),
@@ -244,12 +253,12 @@ export function readRememberedCredentialProfiles() {
 
 /**
  * Read the most recently remembered username.
- * @returns {{ username: string } | null}
+ * @returns {{ username: string, password: string } | null}
  */
 export function readRememberedCredentials() {
   const first = readRememberedCredentialProfiles()[0] || null;
   return first
-    ? { username: first.username, password: first.password }
+    ? { username: first.username, password: "" }
     : null;
 }
 

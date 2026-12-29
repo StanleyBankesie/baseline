@@ -11,6 +11,7 @@ import { api } from "api/client";
 import { useAuth } from "../../../auth/AuthContext.jsx";
 import { readStoredAuth } from "../../../auth/authStorage.js";
 import { resolveImageUrl } from "../../../utils/imageUrl.js";
+import SearchableAccountInput from "../../../components/SearchableAccountInput.jsx";
 import {
   Package,
   Layers,
@@ -1013,11 +1014,11 @@ export default function ItemForm({
           )?.id ||
           1,
         image_url: formData.image_url || null,
-        is_active: Boolean(formData.is_active),
+        is_active: isNew ? true : Boolean(formData.is_active),
         item_type: formData.item_type || null,
         category_id: formData.category_id || null,
         item_group_id: formData.item_group_id || null,
-        description: formData.description || null,
+        description: String(formData.item_name || "").trim() || null,
         min_stock_level: Number(formData.min_stock_level) || 0,
         max_stock_level: Number(formData.max_stock_level) || 0,
         reorder_level: Number(formData.reorder_level) || 0,
@@ -1045,7 +1046,9 @@ export default function ItemForm({
           .includes("PRODUCTION")
           ? "Y"
           : "N",
-        opening_quantity: Number(formData.opening_quantity) || 0,
+        ...(isNew
+          ? { opening_quantity: Number(formData.opening_quantity) || 0 }
+          : {}),
         opening_warehouse_id: formData.opening_warehouse_id || null,
       };
 
@@ -1184,661 +1187,551 @@ export default function ItemForm({
 
         <fieldset
           disabled={isViewMode}
-          className="border-0 p-0 m-0 min-w-0 disabled:opacity-95 space-y-4"
+          className="border-0 p-0 m-0 min-w-0 disabled:opacity-95"
         >
-          {/* Responsive 12-Column Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            {/* Primary Column (8 Cols) */}
-            <div className="lg:col-span-8 space-y-4">
-              {/* Card 1: Identity, Category & Description */}
-              <SectionCard
-                icon={Tag}
-                title="Item Details"
+          {/* Unified Mother Section (all fields & controls in one clean container) */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs p-5 sm:p-6 space-y-5">
+            {/* Core Identity & Category */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <FormField
+                label="Item Name"
+                required
+                error={fieldErrors.item_name}
               >
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <FormField
-                      label="Item Code"
-                      hint="Auto-generated"
-                      error={fieldErrors.item_code}
-                    >
-                      <div className="relative">
-                        <input
-                          type="text"
-                          className={`input w-full bg-white dark:bg-slate-900 font-mono text-slate-700 dark:text-slate-300 border-dashed cursor-not-allowed ${fieldErrors.item_code ? "border-rose-500 ring-1 ring-rose-500" : ""}`}
-                          value={formData.item_code || "AUTO-GENERATED"}
-                          readOnly
-                          aria-readonly="true"
-                        />
-                        <Lock className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      </div>
-                    </FormField>
+                <input
+                  type="text"
+                  className={`input w-full ${fieldErrors.item_name ? "border-rose-500 ring-1 ring-rose-500" : ""}`}
+                  placeholder="e.g. Organic Rolled Oats 500g"
+                  value={formData.item_name}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setFormData({
+                      ...formData,
+                      item_name: val,
+                      description: val,
+                    });
+                    if (fieldErrors.item_name) setFieldErrors((prev) => ({ ...prev, item_name: "" }));
+                  }}
+                  required
+                  aria-required="true"
+                />
+              </FormField>
 
-                    <FormField
-                      label="Item Name"
-                      required
-                      error={fieldErrors.item_name}
-                    >
-                      <input
-                        type="text"
-                        className={`input w-full ${fieldErrors.item_name ? "border-rose-500 ring-1 ring-rose-500" : ""}`}
-                        placeholder="e.g. Organic Rolled Oats 500g"
-                        value={formData.item_name}
-                        onChange={(e) => {
-                          setFormData({ ...formData, item_name: e.target.value });
-                          if (fieldErrors.item_name) setFieldErrors((prev) => ({ ...prev, item_name: "" }));
-                        }}
-                        required
-                        aria-required="true"
-                      />
-                    </FormField>
+              <FormField
+                label="Category"
+                required
+              >
+                <select
+                  className="input w-full"
+                  value={formData.category_id}
+                  onChange={handleCategoryChange}
+                  required
+                  aria-required="true"
+                >
+                  <option value="">-- Select Category --</option>
+                  {lookupLoading ? (
+                    <option disabled>Loading categories...</option>
+                  ) : (
+                    categories.map((c) =>
+                      c ? (
+                        <option key={c.id} value={c.id}>
+                          {c.category_name}
+                        </option>
+                      ) : null,
+                    )
+                  )}
+                </select>
+              </FormField>
 
-                    <FormField
-                      label="Category"
-                      required
-                    >
-                      <select
-                        className="input w-full"
-                        value={formData.category_id}
-                        onChange={handleCategoryChange}
-                        required
-                        aria-required="true"
-                      >
-                        <option value="">-- Select Category --</option>
-                        {lookupLoading ? (
-                          <option disabled>Loading categories...</option>
-                        ) : (
-                          categories.map((c) =>
-                            c ? (
-                              <option key={c.id} value={c.id}>
-                                {c.category_name}
-                              </option>
-                            ) : null,
-                          )
-                        )}
-                      </select>
-                    </FormField>
+              <FormField
+                label="Barcode"
+                error={fieldErrors.barcode}
+              >
+                <div className="relative">
+                  <Barcode className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    className={`input w-full pl-9 font-mono ${fieldErrors.barcode ? "border-rose-500 ring-1 ring-rose-500" : ""}`}
+                    placeholder="Scan or enter barcode"
+                    value={formData.barcode}
+                    onChange={(e) => {
+                      setFormData({ ...formData, barcode: e.target.value });
+                      if (fieldErrors.barcode) setFieldErrors((prev) => ({ ...prev, barcode: "" }));
+                    }}
+                  />
+                </div>
+              </FormField>
+            </div>
 
-                    <FormField
-                      label="Barcode"
-                      error={fieldErrors.barcode}
-                    >
-                      <div className="relative">
-                        <Barcode className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        <input
-                          type="text"
-                          className={`input w-full pl-9 font-mono ${fieldErrors.barcode ? "border-rose-500 ring-1 ring-rose-500" : ""}`}
-                          placeholder="Scan or enter barcode"
-                          value={formData.barcode}
-                          onChange={(e) => {
-                            setFormData({ ...formData, barcode: e.target.value });
-                            if (fieldErrors.barcode) setFieldErrors((prev) => ({ ...prev, barcode: "" }));
-                          }}
-                        />
-                      </div>
-                    </FormField>
-                  </div>
+            {formData.item_type &&
+              (String(formData.item_type).toUpperCase().includes("SERVICE") ||
+                String(formData.item_type)
+                  .toUpperCase()
+                  .includes("NONINVENTORY")) && (
+                <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 flex items-center gap-2.5 text-xs text-blue-800 dark:text-blue-300">
+                  <Info className="w-4 h-4 shrink-0 text-blue-600 dark:text-blue-400" />
+                  <span>
+                    <strong>Service / Non-Inventory:</strong> Non-stockable; physical inventory balances are not tracked.
+                  </span>
+                </div>
+              )}
 
-                  <FormField
-                    label="Description"
-                  >
-                    <textarea
-                      rows={2}
-                      className="input w-full py-2 resize-none leading-relaxed"
-                      placeholder="Optional specifications or notes..."
-                      value={formData.description}
+            {/* Pricing, Unit, Warehouse & Opening Quantity (3-Column Grid) */}
+            <div className="border-t border-slate-100 dark:border-slate-800 pt-5 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <FormField label="Cost Price" required>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">
+                      {currencies.find(
+                        (c) => String(c.id) === String(formData.currency_id),
+                      )?.code || "GHS"}
+                    </span>
+                    <input
+                      type="number"
+                      className="input w-full pl-12 font-mono text-right"
+                      placeholder="0.00"
+                      value={formData.cost_price}
                       onChange={(e) =>
-                        setFormData({ ...formData, description: e.target.value })
+                        setFormData({
+                          ...formData,
+                          cost_price: e.target.value,
+                        })
                       }
+                      min="0"
+                      step="0.01"
+                      required
+                      aria-required="true"
+                    />
+                  </div>
+                </FormField>
+
+                <FormField label="Selling Price" required>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">
+                      {currencies.find(
+                        (c) => String(c.id) === String(formData.currency_id),
+                      )?.code || "GHS"}
+                    </span>
+                    <input
+                      type="number"
+                      className="input w-full pl-12 font-mono text-right"
+                      placeholder="0.00"
+                      value={formData.selling_price}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          selling_price: e.target.value,
+                        })
+                      }
+                      min="0"
+                      step="0.01"
+                      required
+                      aria-required="true"
+                    />
+                  </div>
+                </FormField>
+
+                <FormField label="Currency" required>
+                  <select
+                    className="input w-full"
+                    value={
+                      formData.currency_id ||
+                      currencies.find(
+                        (c) =>
+                          String(c.code || "").toUpperCase() === "GHS" ||
+                          String(c.name || "")
+                            .toLowerCase()
+                            .includes("ghana"),
+                      )?.id ||
+                      "1"
+                    }
+                    onChange={(e) =>
+                      setFormData({ ...formData, currency_id: e.target.value })
+                    }
+                    required
+                    aria-required="true"
+                  >
+                    <option value="">-- Select Currency --</option>
+                    {currencies.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.code})
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+
+                <FormField label="Unit of Measure (UOM)" required>
+                  <select
+                    className="input w-full"
+                    value={formData.uom || "PCS"}
+                    onChange={(e) =>
+                      setFormData({ ...formData, uom: e.target.value })
+                    }
+                    required
+                    aria-required="true"
+                  >
+                    <option value="">-- Select Unit of Measure --</option>
+                    {!uoms.some(
+                      (u) =>
+                        String(u.uom_code || u.code || u.uom || "").toUpperCase() ===
+                        "PCS",
+                    ) && <option value="PCS">PCS</option>}
+                    {lookupLoading ? (
+                      <option disabled>Loading...</option>
+                    ) : (
+                      uoms.map((u) => (
+                        <option
+                          key={u.id || u.uom_code || u.uom_name}
+                          value={u.uom_code || u.code || u.uom || ""}
+                        >
+                          {u.uom_code || u.code || u.uom || "-"}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </FormField>
+
+                {!isProductionMode && (
+                  <FormField label="Warehouse" required>
+                    <select
+                      className="input w-full"
+                      value={formData.opening_warehouse_id || ""}
+                      onChange={(e) => handleWarehouseChange(e.target.value)}
+                      required
+                      aria-required="true"
+                    >
+                      <option value="">-- Select Warehouse --</option>
+                      {warehouses.map((w) => {
+                        const branchObj = branches.find(
+                          (b) => String(b.id) === String(w.branch_id),
+                        );
+                        const branchSuffix = branchObj?.name
+                          ? ` (${branchObj.name})`
+                          : w.branch_name
+                            ? ` (${w.branch_name})`
+                            : "";
+                        return (
+                          <option key={w.id} value={w.id}>
+                            {w.warehouse_name || w.name || w.warehouse_code}
+                            {branchSuffix}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </FormField>
+                )}
+
+                {!isProductionMode && isNew && (
+                  <FormField label="Opening Quantity" hint="Optional">
+                    <input
+                      type="number"
+                      className="input w-full font-mono"
+                      value={formData.opening_quantity}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          opening_quantity: e.target.value,
+                        })
+                      }
+                      min="0"
+                    />
+                  </FormField>
+                )}
+
+                {!isNew && (
+                  <FormField label="Status">
+                    <select
+                      className="input w-full"
+                      value={formData.is_active ? "ACTIVE" : "INACTIVE"}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          is_active: e.target.value === "ACTIVE",
+                        })
+                      }
+                    >
+                      <option value="ACTIVE">ACTIVE (Available)</option>
+                      <option value="INACTIVE">INACTIVE (Archived)</option>
+                    </select>
+                  </FormField>
+                )}
+              </div>
+
+              {/* Stock Threshold Strip */}
+              {!isProductionMode && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-1">
+                  <FormField label="Min Stock" hint="Buffer">
+                    <input
+                      type="number"
+                      className="input w-full font-mono text-center"
+                      value={formData.min_stock_level}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          min_stock_level: e.target.value,
+                        })
+                      }
+                      min="0"
                     />
                   </FormField>
 
-                  {formData.item_type &&
-                    (String(formData.item_type).toUpperCase().includes("SERVICE") ||
-                      String(formData.item_type)
-                        .toUpperCase()
-                        .includes("NONINVENTORY")) && (
-                      <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 flex items-center gap-2.5 text-xs text-blue-800 dark:text-blue-300">
-                        <Info className="w-4 h-4 shrink-0 text-blue-600 dark:text-blue-400" />
-                        <span>
-                          <strong>Service / Non-Inventory:</strong> Non-stockable; physical inventory balances are not tracked.
-                        </span>
-                      </div>
-                    )}
+                  <FormField label="Max Stock" hint="Ceiling">
+                    <input
+                      type="number"
+                      className="input w-full font-mono text-center"
+                      value={formData.max_stock_level}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          max_stock_level: e.target.value,
+                        })
+                      }
+                      min="0"
+                    />
+                  </FormField>
+
+                  <FormField label="Reorder Level" hint="Trigger">
+                    <input
+                      type="number"
+                      className="input w-full font-mono text-center"
+                      value={formData.reorder_level}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          reorder_level: e.target.value,
+                        })
+                      }
+                      min="0"
+                    />
+                  </FormField>
+
+                  <FormField label="Safety Stock" hint="Reserve">
+                    <input
+                      type="number"
+                      className="input w-full font-mono text-center"
+                      value={formData.safety_stock}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          safety_stock: e.target.value,
+                        })
+                      }
+                      min="0"
+                    />
+                  </FormField>
                 </div>
-              </SectionCard>
-
-              {/* Card 2: Pricing & Unit of Measure */}
-              <SectionCard
-                icon={DollarSign}
-                title="Pricing & Unit"
-              >
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <FormField
-                      label="Cost Price"
-                    >
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">
-                          {currencies.find(
-                            (c) => String(c.id) === String(formData.currency_id),
-                          )?.code || "GHS"}
-                        </span>
-                        <input
-                          type="number"
-                          className="input w-full pl-12 font-mono text-right"
-                          placeholder="0.00"
-                          value={formData.cost_price}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              cost_price: e.target.value,
-                            })
-                          }
-                          min="0"
-                          step="0.01"
-                        />
-                      </div>
-                    </FormField>
-
-                    <FormField
-                      label="Selling Price"
-                    >
-                      <div className="relative">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">
-                          {currencies.find(
-                            (c) => String(c.id) === String(formData.currency_id),
-                          )?.code || "GHS"}
-                        </span>
-                        <input
-                          type="number"
-                          className="input w-full pl-12 font-mono text-right"
-                          placeholder="0.00"
-                          value={formData.selling_price}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              selling_price: e.target.value,
-                            })
-                          }
-                          min="0"
-                          step="0.01"
-                        />
-                      </div>
-                    </FormField>
-
-                    <FormField label="Currency">
-                      <select
-                        className="input w-full"
-                        value={
-                          formData.currency_id ||
-                          currencies.find(
-                            (c) =>
-                              String(c.code || "").toUpperCase() === "GHS" ||
-                              String(c.name || "")
-                                .toLowerCase()
-                                .includes("ghana"),
-                          )?.id ||
-                          "1"
-                        }
-                        onChange={(e) =>
-                          setFormData({ ...formData, currency_id: e.target.value })
-                        }
-                      >
-                        <option value="">-- Select Currency --</option>
-                        {currencies.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name} ({c.code})
-                          </option>
-                        ))}
-                      </select>
-                    </FormField>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <FormField
-                      label="Unit of Measure (UOM)"
-                    >
-                      <select
-                        className="input w-full"
-                        value={formData.uom || "PCS"}
-                        onChange={(e) =>
-                          setFormData({ ...formData, uom: e.target.value })
-                        }
-                      >
-                        <option value="">-- Select Unit of Measure --</option>
-                        {!uoms.some(
-                          (u) =>
-                            String(u.uom_code || u.code || u.uom || "").toUpperCase() ===
-                            "PCS",
-                        ) && <option value="PCS">PCS</option>}
-                        {lookupLoading ? (
-                          <option disabled>Loading...</option>
-                        ) : (
-                          uoms.map((u) => (
-                            <option
-                              key={u.id || u.uom_code || u.uom_name}
-                              value={u.uom_code || u.code || u.uom || ""}
-                            >
-                              {u.uom_code || u.code || u.uom || "-"}
-                            </option>
-                          ))
-                        )}
-                      </select>
-                    </FormField>
-
-                    <FormField
-                      label="Status"
-                    >
-                      <select
-                        className="input w-full"
-                        value={formData.is_active ? "ACTIVE" : "INACTIVE"}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            is_active: e.target.value === "ACTIVE",
-                          })
-                        }
-                      >
-                        <option value="ACTIVE">ACTIVE (Available)</option>
-                        <option value="INACTIVE">INACTIVE (Archived)</option>
-                      </select>
-                    </FormField>
-                  </div>
-                </div>
-              </SectionCard>
-
-              {/* Card 3: Fulfillment & Warehouse Allocation */}
-              {!isProductionMode && (
-                <SectionCard
-                  icon={Warehouse}
-                  title="Storage & Stock Thresholds"
-                >
-                  <div className="space-y-3">
-                    <div className={`grid grid-cols-1 ${isNew ? "sm:grid-cols-2" : ""} gap-3`}>
-                      <FormField
-                        label="Warehouse"
-                        required={isNew && Number(formData.opening_quantity) > 0}
-                      >
-                        <select
-                          className="input w-full"
-                          value={formData.opening_warehouse_id || ""}
-                          onChange={(e) => handleWarehouseChange(e.target.value)}
-                          required={isNew && Number(formData.opening_quantity) > 0}
-                          aria-required={
-                            isNew && Number(formData.opening_quantity) > 0
-                          }
-                        >
-                          <option value="">-- Select Warehouse --</option>
-                          {warehouses.map((w) => {
-                            const branchObj = branches.find(
-                              (b) => String(b.id) === String(w.branch_id),
-                            );
-                            const branchSuffix = branchObj?.name
-                              ? ` (${branchObj.name})`
-                              : w.branch_name
-                                ? ` (${w.branch_name})`
-                                : "";
-                            return (
-                              <option key={w.id} value={w.id}>
-                                {w.warehouse_name || w.name || w.warehouse_code}
-                                {branchSuffix}
-                              </option>
-                            );
-                          })}
-                        </select>
-                      </FormField>
-
-                      {isNew && (
-                        <FormField
-                          label="Opening Quantity"
-                          hint="Optional"
-                        >
-                          <input
-                            type="number"
-                            className="input w-full font-mono"
-                            value={formData.opening_quantity}
-                            onChange={(e) =>
-                              setFormData({
-                                ...formData,
-                                opening_quantity: e.target.value,
-                              })
-                            }
-                            min="0"
-                          />
-                        </FormField>
-                      )}
-                    </div>
-
-                    {/* Stock Threshold Strip */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      <FormField label="Min Stock" hint="Buffer">
-                        <input
-                          type="number"
-                          className="input w-full font-mono text-center"
-                          value={formData.min_stock_level}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              min_stock_level: e.target.value,
-                            })
-                          }
-                          min="0"
-                        />
-                      </FormField>
-
-                      <FormField label="Max Stock" hint="Ceiling">
-                        <input
-                          type="number"
-                          className="input w-full font-mono text-center"
-                          value={formData.max_stock_level}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              max_stock_level: e.target.value,
-                            })
-                          }
-                          min="0"
-                        />
-                      </FormField>
-
-                      <FormField label="Reorder Level" hint="Trigger">
-                        <input
-                          type="number"
-                          className="input w-full font-mono text-center"
-                          value={formData.reorder_level}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              reorder_level: e.target.value,
-                            })
-                          }
-                          min="0"
-                        />
-                      </FormField>
-
-                      <FormField label="Safety Stock" hint="Reserve">
-                        <input
-                          type="number"
-                          className="input w-full font-mono text-center"
-                          value={formData.safety_stock}
-                          onChange={(e) =>
-                            setFormData({
-                              ...formData,
-                              safety_stock: e.target.value,
-                            })
-                          }
-                          min="0"
-                        />
-                      </FormField>
-                    </div>
-                  </div>
-                </SectionCard>
               )}
-
-              {/* Card 4: Accounting & Tax Mapping */}
-              <SectionCard
-                icon={FileText}
-                title="Accounting & Tax"
-              >
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <FormField
-                    label="Tax on Purchase"
-                    required
-                  >
-                    <select
-                      className="input w-full"
-                      value={formData.vat_on_purchase_id}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          vat_on_purchase_id: e.target.value,
-                        })
-                      }
-                      required
-                      aria-required="true"
-                    >
-                      <option value="">-- Select Tax Code --</option>
-                      {taxes.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
-
-                  <FormField
-                    label="Tax on Sales"
-                    required
-                  >
-                    <select
-                      className="input w-full"
-                      value={formData.vat_on_sales_id}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          vat_on_sales_id: e.target.value,
-                        })
-                      }
-                      required
-                      aria-required="true"
-                    >
-                      <option value="">-- Select Tax Code --</option>
-                      {taxes.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
-
-                  <FormField
-                    label="Purchase Account (GL)"
-                    required
-                  >
-                    <select
-                      className="input w-full"
-                      value={formData.purchase_account_id}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          purchase_account_id: e.target.value,
-                        })
-                      }
-                      required
-                      aria-required="true"
-                    >
-                      <option value="">-- Select Purchase Account --</option>
-                      {accounts
-                        .filter(
-                          (a) =>
-                            !a.nature ||
-                            ["EXPENSE", "ASSET"].includes(
-                              a.nature.toUpperCase(),
-                            ),
-                        )
-                        .map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name} ({a.code || a.account_number || `#${a.id}`})
-                          </option>
-                        ))}
-                      <option disabled>──────────</option>
-                      {accounts.map((a) => (
-                        <option key={`all-${a.id}`} value={a.id}>
-                          {a.name}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
-
-                  <FormField
-                    label="Sales Account (GL)"
-                    required
-                  >
-                    <select
-                      className="input w-full"
-                      value={formData.sales_account_id}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          sales_account_id: e.target.value,
-                        })
-                      }
-                      required
-                      aria-required="true"
-                    >
-                      <option value="">-- Select Sales Account --</option>
-                      {accounts
-                        .filter(
-                          (a) =>
-                            !a.nature || a.nature.toUpperCase() === "INCOME",
-                        )
-                        .map((a) => (
-                          <option key={a.id} value={a.id}>
-                            {a.name} ({a.code || a.account_number || `#${a.id}`})
-                          </option>
-                        ))}
-                      <option disabled>──────────</option>
-                      {accounts.map((a) => (
-                        <option key={`all-${a.id}`} value={a.id}>
-                          {a.name}
-                        </option>
-                      ))}
-                    </select>
-                  </FormField>
-                </div>
-              </SectionCard>
             </div>
 
-            {/* Secondary Column (4 Cols) */}
-            <div className="lg:col-span-4 space-y-4">
-              {/* Card 5: Item Media */}
-              <SectionCard
-                icon={ImageIcon}
-                title="Item Image"
-              >
-                <div>
-                  {formData.image_url ? (
-                    <div className="relative group rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 p-2.5 overflow-hidden flex flex-col items-center justify-center min-h-[140px]">
-                      <img
-                        src={resolveImageUrl(formData.image_url)}
-                        alt={formData.item_name || "Item Preview"}
-                        className="w-full h-32 object-contain rounded-lg transition-transform duration-300 group-hover:scale-102"
-                      />
-                      {!isViewMode && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setFormData((prev) => ({ ...prev, image_url: "" }))
-                          }
-                          className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/95 dark:bg-slate-800/95 text-rose-600 dark:text-rose-400 border border-slate-200 dark:border-slate-700 shadow-md flex items-center justify-center hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-all focus:outline-none focus:ring-2 focus:ring-rose-500/40"
-                          aria-label="Remove image"
-                          title="Remove image"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
+            {/* Accounting & Tax */}
+            <div className="border-t border-slate-100 dark:border-slate-800 pt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <FormField label="Tax on Purchase" required>
+                <select
+                  className="input w-full"
+                  value={formData.vat_on_purchase_id}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      vat_on_purchase_id: e.target.value,
+                    })
+                  }
+                  required
+                  aria-required="true"
+                >
+                  <option value="">-- Select Tax Code --</option>
+                  {taxes.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+
+              <FormField label="Tax on Sales" required>
+                <select
+                  className="input w-full"
+                  value={formData.vat_on_sales_id}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      vat_on_sales_id: e.target.value,
+                    })
+                  }
+                  required
+                  aria-required="true"
+                >
+                  <option value="">-- Select Tax Code --</option>
+                  {taxes.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+
+              <FormField label="Purchase Account (GL)" required>
+                <SearchableAccountInput
+                  accounts={[
+                    ...accounts.filter(
+                      (a) =>
+                        !a.nature ||
+                        ["EXPENSE", "ASSET"].includes(a.nature.toUpperCase()),
+                    ),
+                    ...accounts,
+                  ]}
+                  value={formData.purchase_account_id}
+                  onChange={(val) =>
+                    setFormData({
+                      ...formData,
+                      purchase_account_id: val,
+                    })
+                  }
+                  placeholder="Search purchase account..."
+                  required
+                />
+              </FormField>
+
+              <FormField label="Sales Account (GL)" required>
+                <SearchableAccountInput
+                  accounts={[
+                    ...accounts.filter(
+                      (a) => !a.nature || a.nature.toUpperCase() === "INCOME",
+                    ),
+                    ...accounts,
+                  ]}
+                  value={formData.sales_account_id}
+                  onChange={(val) =>
+                    setFormData({
+                      ...formData,
+                      sales_account_id: val,
+                    })
+                  }
+                  placeholder="Search sales account..."
+                  required
+                />
+              </FormField>
+            </div>
+
+            {/* Operational Controls (moved from side section) */}
+            <div className="border-t border-slate-100 dark:border-slate-800 pt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <ToggleSwitch
+                label="Stockable"
+                description="Track warehouse quantities & valuation"
+                checked={Boolean(formData.is_stockable)}
+                onChange={(checked) =>
+                  setFormData({ ...formData, is_stockable: checked })
+                }
+                disabled={
+                  isViewMode ||
+                  String(formData.item_type || "")
+                    .toUpperCase()
+                    .includes("SERVICE") ||
+                  String(formData.item_type || "")
+                    .toUpperCase()
+                    .includes("NONINVENTORY")
+                }
+                badge={
+                  String(formData.item_type || "")
+                    .toUpperCase()
+                    .includes("SERVICE") ||
+                  String(formData.item_type || "")
+                    .toUpperCase()
+                    .includes("NONINVENTORY")
+                    ? "Policy Locked"
+                    : undefined
+                }
+              />
+
+              <ToggleSwitch
+                label="Sellable"
+                description="Available for sales, invoices & POS"
+                checked={Boolean(formData.is_sellable)}
+                onChange={(checked) =>
+                  setFormData({ ...formData, is_sellable: checked })
+                }
+                disabled={isViewMode}
+              />
+
+              <ToggleSwitch
+                label="Purchasable"
+                description="Available for POs & material receipts"
+                checked={Boolean(formData.is_purchasable)}
+                onChange={(checked) =>
+                  setFormData({ ...formData, is_purchasable: checked })
+                }
+                disabled={isViewMode}
+              />
+
+              <ToggleSwitch
+                label="Production Item"
+                description="Eligible for BOMs & work orders"
+                checked={Boolean(formData.is_production_item)}
+                onChange={(checked) =>
+                  setFormData({ ...formData, is_production_item: checked })
+                }
+                disabled={isViewMode || isProductionMode}
+              />
+            </div>
+
+            {/* Item Image (moved from side section) */}
+            <div className="border-t border-slate-100 dark:border-slate-800 pt-5">
+              <FormField label="Item Image">
+                {formData.image_url ? (
+                  <div className="relative group rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 p-3 overflow-hidden flex flex-col items-center justify-center min-h-[140px] max-w-sm">
+                    <img
+                      src={resolveImageUrl(formData.image_url)}
+                      alt={formData.item_name || "Item Preview"}
+                      className="w-full h-32 object-contain rounded-lg transition-transform duration-300 group-hover:scale-102"
+                    />
+                    {!isViewMode && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({ ...prev, image_url: "" }))
+                        }
+                        className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/95 dark:bg-slate-800/95 text-rose-600 dark:text-rose-400 border border-slate-200 dark:border-slate-700 shadow-md flex items-center justify-center hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-all focus:outline-none focus:ring-2 focus:ring-rose-500/40"
+                        aria-label="Remove image"
+                        title="Remove image"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <label
+                    className={`group border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-4 bg-slate-50/50 dark:bg-slate-800/30 flex items-center justify-center gap-3 text-left transition-all duration-150 ${
+                      isViewMode
+                        ? "opacity-60 cursor-default"
+                        : "hover:border-brand-500 dark:hover:border-brand-400 hover:bg-brand-50/20 dark:hover:bg-brand-950/20 cursor-pointer"
+                    } ${uploading ? "opacity-60 pointer-events-none" : ""}`}
+                  >
+                    <div className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:border-brand-300 transition-all">
+                      {uploading ? (
+                        <div className="w-4 h-4 border-2 border-brand-600 border-t-transparent rounded-full animate-spin" />
+                      ) : (
+                        <Upload className="w-4 h-4 text-slate-500 group-hover:text-brand-600 transition-colors" />
                       )}
                     </div>
-                  ) : (
-                    <label
-                      className={`group border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-4 bg-slate-50/50 dark:bg-slate-800/30 flex flex-col items-center justify-center text-center transition-all duration-150 ${
-                        isViewMode
-                          ? "opacity-60 cursor-default"
-                          : "hover:border-brand-500 dark:hover:border-brand-400 hover:bg-brand-50/20 dark:hover:bg-brand-950/20 cursor-pointer"
-                      } ${uploading ? "opacity-60 pointer-events-none" : ""}`}
-                    >
-                      <div className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center mb-2 group-hover:scale-105 group-hover:border-brand-300 transition-all">
-                        {uploading ? (
-                          <div className="w-4 h-4 border-2 border-brand-600 border-t-transparent rounded-full animate-spin" />
-                        ) : (
-                          <Upload className="w-4 h-4 text-slate-500 group-hover:text-brand-600 transition-colors" />
-                        )}
-                      </div>
-                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <div>
+                      <div className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                         {uploading ? "Uploading Image..." : "Click to Upload Photo"}
-                      </span>
-                      <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
                         PNG, JPG, or WebP up to 5MB
-                      </span>
-                      {!isViewMode && (
-                        <input
-                          type="file"
-                          className="hidden"
-                          onChange={handleImageUpload}
-                          accept="image/*"
-                          disabled={uploading}
-                        />
-                      )}
-                    </label>
-                  )}
-                </div>
-              </SectionCard>
-
-              {/* Card 6: Operational Behavior & Governance */}
-              <SectionCard
-                icon={ShieldCheck}
-                title="Operational Controls"
-              >
-                <div className="space-y-2">
-                  <ToggleSwitch
-                    label="Stockable"
-                    description="Track warehouse quantities & valuation"
-                    checked={Boolean(formData.is_stockable)}
-                    onChange={(checked) =>
-                      setFormData({ ...formData, is_stockable: checked })
-                    }
-                    disabled={
-                      isViewMode ||
-                      String(formData.item_type || "")
-                        .toUpperCase()
-                        .includes("SERVICE") ||
-                      String(formData.item_type || "")
-                        .toUpperCase()
-                        .includes("NONINVENTORY")
-                    }
-                    badge={
-                      String(formData.item_type || "")
-                        .toUpperCase()
-                        .includes("SERVICE") ||
-                      String(formData.item_type || "")
-                        .toUpperCase()
-                        .includes("NONINVENTORY")
-                        ? "Policy Locked"
-                        : undefined
-                    }
-                  />
-
-                  <ToggleSwitch
-                    label="Sellable"
-                    description="Available for sales, invoices & POS"
-                    checked={Boolean(formData.is_sellable)}
-                    onChange={(checked) =>
-                      setFormData({ ...formData, is_sellable: checked })
-                    }
-                    disabled={isViewMode}
-                  />
-
-                  <ToggleSwitch
-                    label="Purchasable"
-                    description="Available for POs & material receipts"
-                    checked={Boolean(formData.is_purchasable)}
-                    onChange={(checked) =>
-                      setFormData({ ...formData, is_purchasable: checked })
-                    }
-                    disabled={isViewMode}
-                  />
-
-                  <ToggleSwitch
-                    label="Production Item"
-                    description="Eligible for BOMs & work orders"
-                    checked={Boolean(formData.is_production_item)}
-                    onChange={(checked) =>
-                      setFormData({ ...formData, is_production_item: checked })
-                    }
-                    disabled={isViewMode || isProductionMode}
-                  />
-                </div>
-              </SectionCard>
+                      </div>
+                    </div>
+                    {!isViewMode && (
+                      <input
+                        type="file"
+                        className="hidden"
+                        onChange={handleImageUpload}
+                        accept="image/*"
+                        disabled={uploading}
+                      />
+                    )}
+                  </label>
+                )}
+              </FormField>
             </div>
           </div>
         </fieldset>

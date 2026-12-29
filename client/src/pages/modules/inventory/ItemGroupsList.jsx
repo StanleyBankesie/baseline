@@ -341,7 +341,7 @@ const DEFAULT_PRESET_ITEM_TYPES = [
       });
       if (dupCode || dupName) {
         const msg = dupCode
-          ? `A unit of measure with code "${codeVal}" already exists.`
+          ? `A unit of measure with symbol "${codeVal}" already exists.`
           : `A unit of measure with name "${nameVal}" already exists.`;
         setModalError(msg);
         toast.error(msg);
@@ -1068,7 +1068,7 @@ const DEFAULT_PRESET_ITEM_TYPES = [
           )}
           <div>
             <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Code *
+              {modalType === "uom" ? "Symbol *" : "Code *"}
             </label>
             <input
               type="text"

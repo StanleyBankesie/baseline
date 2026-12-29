@@ -323,6 +323,8 @@ export const MODULES_REGISTRY = {
       { key: "paye-report", label: "PAYE Report", type: "feature", path: "/human-resources/reports/paye" },
       { key: "salaries-report", label: "Salaries Report", type: "feature", path: "/human-resources/reports/salaries" },
       { key: "monthly-payroll-report", label: "Monthly Payroll Report", type: "feature", path: "/human-resources/reports/monthly-payroll" },
+      { key: "visitors-log", label: "Visitors Log", type: "feature" },
+      { key: "visitors-log-report", label: "Visitors Log Report", type: "feature", path: "/human-resources/reports/visitors-log" },
     ],
     dashboards: [
 

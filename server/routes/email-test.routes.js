@@ -2,9 +2,19 @@ import express from "express";
 import { query } from "../db/pool.js";
 import { isMailerConfigured, sendMail, verifyMailer } from "../utils/mailer.js";
 import { requireAuth, requireCompanyScope } from "../middleware/auth.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import { httpError } from "../utils/httpError.js";
 
 const router = express.Router();
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 /**
  * Test email configuration and send test email
@@ -14,6 +24,7 @@ router.post(
   "/diagnose",
   requireAuth,
   requireCompanyScope,
+  requirePermission("ADMIN.SETTINGS.MANAGE"),
   async (req, res, next) => {
     try {
       console.log("[EMAIL_DIAGNOSE] Starting email diagnosis...");
@@ -154,6 +165,7 @@ router.post(
   "/send",
   requireAuth,
   requireCompanyScope,
+  requirePermission("ADMIN.SETTINGS.MANAGE"),
   async (req, res, next) => {
     try {
       const { to, subject, message } = req.body;
@@ -178,7 +190,7 @@ router.post(
         to,
         subject,
         text: message,
-        html: `<p>${message}</p>`,
+        html: `<p>${escapeHtml(message)}</p>`,
       });
 
       res.json({ success: true, message: "Email sent to " + to });
@@ -192,7 +204,12 @@ router.post(
  * Get current email configuration status
  * GET /email-test/status
  */
-router.get("/status", requireAuth, async (req, res, next) => {
+router.get(
+  "/status",
+  requireAuth,
+  requireCompanyScope,
+  requirePermission("ADMIN.SETTINGS.MANAGE"),
+  async (req, res, next) => {
   try {
     res.json({
       configured: isMailerConfigured(),

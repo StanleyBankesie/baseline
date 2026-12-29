@@ -23,5 +23,5 @@ router.put(
 );
 // Get user role
 // Retrieves the assigned role for a specific user ID.
-router.get("/user/:id", getUserRole);
+router.get("/user/:id", requireAuth, requireCompanyScope, getUserRole);
 export default router;

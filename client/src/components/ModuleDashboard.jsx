@@ -842,7 +842,10 @@ const ModuleDashboard = ({
             </div>
 
             {resolvedHeaderActions.length > 0 && (
-              <div className="flex items-center flex-wrap gap-2 shrink-0">
+              <div
+                className="flex items-center sm:flex-wrap w-full sm:w-auto overflow-x-auto sm:overflow-visible shrink-0"
+                style={{ gap: "8px", flexWrap: "nowrap" }}
+              >
                 {shouldShowSectionCardsFirst && !searchTerm && activeSection !== null && (
                   <button 
                     type="button"
@@ -852,9 +855,9 @@ const ModuleDashboard = ({
                       searchParams.delete("section");
                       navigate({ pathname: location.pathname, search: searchParams.toString() }, { replace: true });
                     }}
-                    className="btn btn-secondary flex items-center gap-2 shadow-sm hover:shadow transition-all font-semibold rounded-xl text-xs sm:text-sm active:scale-95"
+                    className="btn btn-secondary flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap shadow-sm hover:shadow transition-all font-semibold rounded-xl text-xs sm:text-sm px-3 py-2 sm:px-4 active:scale-95 shrink-0"
                   >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                     </svg>
                     <span>Back to Sections</span>
@@ -864,18 +867,18 @@ const ModuleDashboard = ({
                   <button
                     key={i}
                     onClick={(e) => handleNavigate(a.path, e)}
-                    className={`btn font-semibold rounded-xl text-xs sm:text-sm shadow-sm transition-all active:scale-95 flex items-center gap-2 ${
+                    className={`btn font-semibold rounded-xl text-xs sm:text-sm shadow-sm transition-all active:scale-95 flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap flex-1 sm:flex-none px-3 py-2 sm:px-4 min-w-0 ${
                       a.className || ((!a.variant && (String(a.label || a.title || "").toLowerCase().includes("dashboard") || String(a.path || "").toLowerCase().includes("dashboard"))) ? "btn-dashboard" : "btn btn-primary")
                     }`}
                     data-action={(!a.variant && (String(a.label || a.title || "").toLowerCase().includes("dashboard") || String(a.path || "").toLowerCase().includes("dashboard"))) ? "dashboard" : undefined}
                     title={a.title || a.label}
                   >
                     {(a.icon || (!a.variant && (String(a.label || a.title || "").toLowerCase().includes("dashboard") || String(a.path || "").toLowerCase().includes("dashboard")) ? "📊" : null)) ? (
-                      <span>
+                      <span className="shrink-0">
                         {typeof (a.icon || "📊") === "string" ? (a.icon || "📊") : React.createElement(a.icon, { className: "w-4 h-4 inline" })}
                       </span>
                     ) : null}
-                    <span>{a.label || "Open"}</span>
+                    <span className="truncate">{a.label || "Open"}</span>
                   </button>
                 ))}
               </div>

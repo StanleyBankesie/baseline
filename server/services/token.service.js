@@ -22,7 +22,7 @@ const SESSION_REFRESH_HOURS = Math.max(
 );
 const REMEMBER_REFRESH_HOURS = Math.max(
   SESSION_REFRESH_HOURS,
-  Number(process.env.REFRESH_TOKEN_REMEMBER_DAYS || 30),
+  Number(process.env.REFRESH_TOKEN_REMEMBER_DAYS || 30) * 24,
 );
 const LOGIN_FAILURE_LIMIT = Math.max(
   1,
@@ -612,8 +612,33 @@ export async function expireRefreshTokenGracefully(rawToken) {
   );
 }
 
-// Major Logic: Logs user out everywhere by revoking all their refresh tokens
+const localPasswordChangedAt = new Map();
+
+export async function recordPasswordChangeTimestamp(userId) {
+  const uid = Number(userId);
+  if (!uid) return;
+  const ts = Date.now();
+  localPasswordChangedAt.set(uid, ts);
+  try {
+    const { cacheSet } = await import("../utils/redis.js");
+    await cacheSet(`omnisuite_pwd_changed_at:${uid}`, { ts }, 30 * 24 * 3600);
+  } catch {}
+}
+
+export async function getPasswordChangeTimestamp(userId) {
+  const uid = Number(userId);
+  if (!uid) return 0;
+  try {
+    const { cacheGet } = await import("../utils/redis.js");
+    const cached = await cacheGet(`omnisuite_pwd_changed_at:${uid}`);
+    if (cached?.ts) return Number(cached.ts) || 0;
+  } catch {}
+  return Number(localPasswordChangedAt.get(uid) || 0);
+}
+
+// Major Logic: Logs user out everywhere by revoking all their refresh tokens and invalidating active sessions
 export async function revokeUserRefreshTokens(userId) {
+  await recordPasswordChangeTimestamp(userId);
   await query(`DELETE FROM refresh_tokens WHERE user_id = :userId`, {
     userId: Number(userId),
   });

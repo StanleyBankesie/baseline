@@ -81,6 +81,8 @@ const BiometricAnalyticsPage = React.lazy(() => import("./attendance/BiometricAn
 const MedicalPolicyList = React.lazy(() => import("./medical-policies/MedicalPolicyList.jsx"));
 const MedicalPolicyForm = React.lazy(() => import("./medical-policies/MedicalPolicyForm.jsx"));
 const HRReports = React.lazy(() => import("./reports/HRReports.jsx"));
+const HRVisitorLogForm = React.lazy(() => import("./visitors-log/VisitorLogForm.jsx"));
+const HRVisitorsLogReportPage = React.lazy(() => import("./visitors-log/VisitorsLogReportPage.jsx"));
 import ModuleDashboard from "../../../components/ModuleDashboard.jsx";
 import ModuleLayout from "../../../components/ModuleLayout.jsx";
 
@@ -237,6 +239,19 @@ export const humanResourcesSections = [
         icon: "🎁",
       },
       {
+        name: "Visitors Log Report",
+        path: "/human-resources/reports/visitors-log",
+        actions: [
+          {
+            label: "View",
+            path: "/human-resources/reports/visitors-log",
+            type: "outline",
+          },
+        ],
+        description: "View, filter, and export visitor check-in and check-out logs",
+        icon: "🪪",
+      },
+      {
         name: "HR Reports Dashboard",
         path: "/human-resources/reports",
         actions: [
@@ -266,6 +281,19 @@ export const humanResourcesSections = [
         ],
         description: "Laptop & external USB webcam biometric facial clock-in",
         icon: "📷",
+      },
+      {
+        name: "Visitors Log",
+        path: "/human-resources/visitors-log",
+        actions: [
+          {
+            label: "Sign In",
+            path: "/human-resources/visitors-log",
+            type: "primary",
+          },
+        ],
+        description: "Visitor welcome kiosk and check-in form",
+        icon: "🪪",
       },
       {
         name: "Biometric Audit & Telemetry",
@@ -1151,6 +1179,10 @@ export default function HumanResourcesHome() {
         <Route path="medical-policies" element={<MedicalPolicyList />} />
         <Route path="medical-policies/new" element={<MedicalPolicyForm />} />
         <Route path="medical-policies/:id" element={<MedicalPolicyForm />} />
+        <Route path="visitors-log" element={<HRVisitorLogForm />} />
+        <Route path="visitors-log/new" element={<HRVisitorLogForm />} />
+        <Route path="visitors-log/:id" element={<HRVisitorLogForm />} />
+        <Route path="reports/visitors-log" element={<HRVisitorsLogReportPage />} />
         <Route path="reports" element={<HRReports />} />
         <Route path="reports/:reportId" element={<HRReports />} />
         <Route path="*" element={<Navigate to="/human-resources" replace />} />
@@ -1427,6 +1459,24 @@ export const humanResourcesFeatures = [
     path: "/human-resources/reports/monthly-payroll",
     actions: [
       { label: "View", path: "/human-resources/reports/monthly-payroll", type: "outline" },
+    ],
+    type: "feature",
+  },
+  {
+    module_key: "human-resources",
+    label: "Visitors Log",
+    path: "/human-resources/visitors-log",
+    actions: [
+      { label: "Sign In", path: "/human-resources/visitors-log", type: "primary" },
+    ],
+    type: "feature",
+  },
+  {
+    module_key: "human-resources",
+    label: "Visitors Log Report",
+    path: "/human-resources/reports/visitors-log",
+    actions: [
+      { label: "View", path: "/human-resources/reports/visitors-log", type: "outline" },
     ],
     type: "feature",
   },

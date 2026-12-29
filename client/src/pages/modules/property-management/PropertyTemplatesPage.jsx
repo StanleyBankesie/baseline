@@ -1,8 +1,18 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, FileCode2, Plus, Printer, Save } from "lucide-react";
+import DOMPurify from "dompurify";
 import { api } from "../../../api/client.js";
 import { toast } from "react-toastify";
+
+function escapeHtmlText(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 
 export default function PropertyTemplatesPage({ embedded = false }) {
   const navigate = useNavigate();
@@ -63,9 +73,9 @@ export default function PropertyTemplatesPage({ embedded = false }) {
     };
     let html = form.body_html || "";
     Object.entries(replacements).forEach(([k, v]) => {
-      html = html.split(k).join(String(v));
+      html = html.split(k).join(escapeHtmlText(v));
     });
-    return html;
+    return DOMPurify.sanitize(html, { USE_PROFILES: { html: true } });
   };
 
   return (

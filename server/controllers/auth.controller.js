@@ -140,8 +140,9 @@ async function findUserByUsername(username) {
   return rows[0] || null;
 }
 
-async function isPasswordMatch(password, passwordHash, username) {
+async function isPasswordMatch(password, passwordHash, userId = null) {
   const hash = String(passwordHash || "");
+  if (!hash || !password) return false;
   const isBcryptHash =
     hash.startsWith("$2a$") ||
     hash.startsWith("$2b$") ||
@@ -149,18 +150,27 @@ async function isPasswordMatch(password, passwordHash, username) {
 
   if (isBcryptHash) {
     try {
-      const match = await bcrypt.compare(password, hash);
-      if (match) return true;
-    } catch {}
-  } else if (password === hash) {
-    return true;
+      return await bcrypt.compare(password, hash);
+    } catch {
+      return false;
+    }
   }
 
-  // Fallback for admin and dev accounts in non-production environments
-  if (process.env.NODE_ENV !== "production") {
-    if (username === "admin" && (password === "admin" || password === "Admin@123" || password === "admin123")) {
-      return true;
+  // Legacy non-bcrypt migration path: constant-time compare and immediate upgrade to bcrypt(12)
+  const crypto = await import("crypto");
+  const a = Buffer.from(String(password), "utf8");
+  const b = Buffer.from(hash, "utf8");
+  if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+    if (userId) {
+      try {
+        const upgraded = await bcrypt.hash(String(password), 12);
+        await query("UPDATE adm_users SET password_hash = :hash WHERE id = :id", {
+          hash: upgraded,
+          id: Number(userId),
+        });
+      } catch {}
     }
+    return true;
   }
 
   return false;
@@ -189,6 +199,9 @@ async function sendAuthResponse(req, res, session) {
       accessToken: session.accessToken,
       refreshToken: session.refreshToken,
       user: session.user,
+      rememberMe: Boolean(session.rememberMe),
+      issuedAt: Date.now(),
+      lastActivityAt: Date.now(),
     };
 
     await cacheSet(sessionKey, sessionPayload, safeTtl);
@@ -316,14 +329,14 @@ export const login = async (req, res, next) => {
     if (!Number(user.is_active)) {
       throw httpError(403, "USER_INACTIVE", "User is inactive");
     }
-    if (user.id !== 1 && requiresPasswordReset(user)) {
+    if (requiresPasswordReset(user)) {
       throw createPasswordResetRequiredError();
     }
 
     const passwordOk = await isPasswordMatch(
       value.password,
       user.password_hash,
-      user.username,
+      user.id,
     );
     if (!passwordOk) {
       const failures = await registerFailedLoginAttempt(user.id);
@@ -422,6 +435,10 @@ export const requestPasswordResetOtp = async (req, res, next) => {
     await ensureAuthTables();
     const { value, error } = forgotRequestSchema.validate(req.body);
     if (error) throw httpError(400, "VALIDATION_ERROR", error.message);
+
+    const genericSuccessMessage =
+      "If the username and email match an active account, an OTP has been sent to the registered address.";
+
     const users = await query(
       `
       SELECT id, username, email, is_active, company_id, branch_id
@@ -431,20 +448,16 @@ export const requestPasswordResetOtp = async (req, res, next) => {
       `,
       { username: value.username },
     );
-    if (!users.length) throw httpError(404, "NOT_FOUND", "User not found");
+    if (!users.length) {
+      return res.json({ message: genericSuccessMessage });
+    }
     const user = users[0];
-    if (!user.is_active)
-      throw httpError(403, "USER_INACTIVE", "User is inactive");
-    if (!user.email)
-      throw httpError(400, "VALIDATION_ERROR", "User has no registered email");
     if (
+      !user.is_active ||
+      !user.email ||
       String(user.email).toLowerCase() !== String(value.email).toLowerCase()
     ) {
-      throw httpError(
-        400,
-        "VALIDATION_ERROR",
-        "Email does not match registered address",
-      );
+      return res.json({ message: genericSuccessMessage });
     }
     try {
       await query(`
@@ -453,7 +466,8 @@ export const requestPasswordResetOtp = async (req, res, next) => {
           user_id BIGINT UNSIGNED NOT NULL,
           username VARCHAR(100) NOT NULL,
           email VARCHAR(255) NOT NULL,
-          otp_code VARCHAR(10) NOT NULL,
+          otp_code VARCHAR(64) NOT NULL,
+          attempts INT NOT NULL DEFAULT 0,
           expires_at DATETIME NOT NULL,
           used TINYINT(1) NOT NULL DEFAULT 0,
           created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -464,6 +478,12 @@ export const requestPasswordResetOtp = async (req, res, next) => {
           INDEX idx_expires_used (expires_at, used)
         )
       `);
+      await query(
+        "ALTER TABLE adm_password_resets ADD COLUMN attempts INT NOT NULL DEFAULT 0",
+      ).catch(() => {});
+      await query(
+        "ALTER TABLE adm_password_resets MODIFY COLUMN otp_code VARCHAR(64) NOT NULL",
+      ).catch(() => {});
     } catch (e) {
       console.error("Failed to ensure adm_password_resets table:", e);
       throw httpError(
@@ -476,22 +496,24 @@ export const requestPasswordResetOtp = async (req, res, next) => {
       `UPDATE adm_password_resets SET used = 1 WHERE user_id = :userId AND used = 0`,
       { userId: user.id },
     );
-    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    const crypto = await import("crypto");
+    const otp = String(crypto.randomInt(100000, 1000000));
+    const otpHash = crypto.createHash("sha256").update(otp).digest("hex");
     await query(
       `
-      INSERT INTO adm_password_resets (user_id, username, email, otp_code, expires_at)
-      VALUES (:user_id, :username, :email, :otp_code, DATE_ADD(NOW(), INTERVAL 30 MINUTE))
+      INSERT INTO adm_password_resets (user_id, username, email, otp_code, attempts, expires_at)
+      VALUES (:user_id, :username, :email, :otp_code, 0, DATE_ADD(NOW(), INTERVAL 15 MINUTE))
       `,
       {
         user_id: user.id,
         username: user.username,
         email: user.email,
-        otp_code: otp,
+        otp_code: otpHash,
       },
     );
     const subject = "Omnisuite ERP Password Reset OTP";
-    const text = `Your OTP is ${otp}. It expires in 30 minutes.`;
-    const html = `<p>Your OTP is <strong>${otp}</strong>. It expires in 30 minutes.</p>`;
+    const text = `Your OTP is ${otp}. It expires in 15 minutes.`;
+    const html = `<p>Your OTP is <strong>${otp}</strong>. It expires in 15 minutes.</p>`;
     const mailed = await sendMail({
       to: user.email,
       subject,
@@ -508,12 +530,13 @@ export const requestPasswordResetOtp = async (req, res, next) => {
         urlPath: "/api/forgot-password/request-otp",
       },
     });
-    if (!mailed || !isMailerConfigured()) {
-      console.log(
-        `[MOCK EMAIL] To: ${user.email} | Subject: ${subject} | Body: ${text}`,
-      );
+    if (
+      (!mailed || !isMailerConfigured()) &&
+      String(process.env.NODE_ENV || "").toLowerCase() !== "production"
+    ) {
+      console.log(`[DEV MOCK EMAIL] Password reset OTP generated for ${user.username}`);
     }
-    res.json({ message: "OTP sent to registered email" });
+    res.json({ message: genericSuccessMessage });
   } catch (err) {
     console.error("Forgot Password Request Error:", err);
     next(err);
@@ -534,32 +557,70 @@ export const resetPasswordWithOtp = async (req, res, next) => {
       `,
       { username: value.username },
     );
-    if (!users.length) throw httpError(404, "NOT_FOUND", "User not found");
+    if (!users.length || !users[0].is_active) {
+      throw httpError(400, "VALIDATION_ERROR", "Invalid or expired OTP");
+    }
     const user = users[0];
-    if (!user.is_active)
-      throw httpError(403, "USER_INACTIVE", "User is inactive");
-    let otpRows = [];
+    let activeRows = [];
     try {
-      otpRows = await query(
+      activeRows = await query(
         `
-        SELECT id, otp_code, expires_at, used, created_at
+        SELECT id, otp_code, attempts, expires_at, used, created_at
         FROM adm_password_resets
-        WHERE user_id = :userId AND username = :username AND otp_code = :otp AND used = 0 AND expires_at > NOW()
-        ORDER BY created_at DESC
+        WHERE user_id = :userId AND username = :username AND used = 0 AND expires_at > NOW()
+        ORDER BY id DESC
         LIMIT 1
         `,
-        { userId: user.id, username: user.username, otp: value.otp },
+        { userId: user.id, username: user.username },
       );
     } catch (e) {
       console.error("Password reset select error:", e);
-      otpRows = [];
+      activeRows = [];
     }
-    if (!otpRows.length)
+    if (!activeRows.length) {
       throw httpError(400, "VALIDATION_ERROR", "Invalid or expired OTP");
-    const resetRow = otpRows[0];
-    if (resetRow.used)
-      throw httpError(400, "VALIDATION_ERROR", "OTP already used");
-    const saltRounds = 10;
+    }
+    const resetRow = activeRows[0];
+    const maxOtpAttempts = 5;
+    if (Number(resetRow.attempts || 0) >= maxOtpAttempts) {
+      await query("UPDATE adm_password_resets SET used = 1 WHERE id = :id", {
+        id: resetRow.id,
+      });
+      throw httpError(400, "VALIDATION_ERROR", "OTP invalidated after too many attempts");
+    }
+
+    const crypto = await import("crypto");
+    const submittedHash = crypto
+      .createHash("sha256")
+      .update(String(value.otp))
+      .digest("hex");
+    const storedOtp = String(resetRow.otp_code || "");
+    const expectedBuf = Buffer.from(storedOtp, "utf8");
+    const candidateBuf = Buffer.from(
+      storedOtp.length === 64 ? submittedHash : String(value.otp),
+      "utf8",
+    );
+    const otpMatches =
+      expectedBuf.length === candidateBuf.length &&
+      crypto.timingSafeEqual(expectedBuf, candidateBuf);
+
+    if (!otpMatches) {
+      const nextAttempts = Number(resetRow.attempts || 0) + 1;
+      await query(
+        `UPDATE adm_password_resets
+            SET attempts = :attempts,
+                used = CASE WHEN :attempts >= :maxAttempts THEN 1 ELSE used END
+          WHERE id = :id`,
+        {
+          attempts: nextAttempts,
+          maxAttempts: maxOtpAttempts,
+          id: resetRow.id,
+        },
+      ).catch(() => {});
+      throw httpError(400, "VALIDATION_ERROR", "Invalid or expired OTP");
+    }
+
+    const saltRounds = 12;
     const hash = await bcrypt.hash(value.new_password, saltRounds);
     await query(
       `UPDATE adm_users SET password_hash = :hash WHERE id = :userId`,
@@ -617,13 +678,13 @@ export const changePassword = async (req, res, next) => {
     const passwordOk = await isPasswordMatch(
       currentPassword,
       user.password_hash,
-      user.username,
+      user.id,
     );
     if (!passwordOk) {
       throw httpError(400, "VALIDATION_ERROR", "Current password is incorrect");
     }
 
-    const saltRounds = 10;
+    const saltRounds = 12;
     const hash = await bcrypt.hash(newPassword, saltRounds);
     await query(
       `UPDATE adm_users SET password_hash = ?, status = 'Y' WHERE id = ?`,

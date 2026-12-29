@@ -2073,7 +2073,7 @@ async function postPurchaseBillVoucherTx(
   let hdr;
   if (isDirectPurchase) {
     const [rows] = await conn.execute(
-      `SELECT h.id, h.dp_no AS bill_no, h.dp_date AS bill_date, h.supplier_id, h.currency_id, h.exchange_rate, h.net_amount, h.freight_charges, h.other_charges, h.tax_amount, s.supplier_name
+      `SELECT h.id, h.dp_no AS bill_no, h.dp_date AS bill_date, h.supplier_id, h.currency_id, h.exchange_rate, h.net_amount, h.freight_charges, h.other_charges, h.tax_amount, s.supplier_name, s.expense_account_id AS supplier_expense_account_id
        FROM pur_direct_purchase_hdr h
        LEFT JOIN pur_suppliers s ON s.id = h.supplier_id
        WHERE h.id = :billId`,
@@ -2082,7 +2082,7 @@ async function postPurchaseBillVoucherTx(
     hdr = rows?.[0];
   } else {
     const [rows] = await conn.execute(
-      `SELECT b.id, b.bill_no, b.bill_date, b.supplier_id, b.currency_id, b.exchange_rate, b.net_amount, b.freight_charges, b.other_charges, b.tax_amount, s.supplier_name
+      `SELECT b.id, b.bill_no, b.bill_date, b.supplier_id, b.currency_id, b.exchange_rate, b.net_amount, b.freight_charges, b.other_charges, b.tax_amount, s.supplier_name, s.expense_account_id AS supplier_expense_account_id
        FROM pur_bills b
        LEFT JOIN pur_suppliers s ON s.id = b.supplier_id
        WHERE b.id = :billId`,
@@ -2174,29 +2174,32 @@ async function postPurchaseBillVoucherTx(
     details = rows || [];
   }
 
-  // Map item purchase accounts
-  const itemIds = Array.from(
-    new Set(details.map((d) => Number(d.item_id)).filter((id) => id > 0)),
-  );
-  const itemAccountMap = new Map();
-  if (itemIds.length) {
-    const placeholders = itemIds.map((_, i) => `:id${i}`).join(",");
-    const params = { companyId };
-    itemIds.forEach((id, i) => (params[`id${i}`] = id));
-    const [itemsRows] = await conn.execute(
-      `SELECT id, purchase_account_id FROM inv_items WHERE company_id = :companyId AND id IN (${placeholders})`,
-      params,
-    );
-    for (const r of itemsRows || []) {
-      itemAccountMap.set(Number(r.id), Number(r.purchase_account_id));
-    }
-  }
+  // Always prioritize pur_suppliers.expense_account_id so Purchases (PV) and Purchase Returns (DN)
+  // debit/credit the exact same expense account. Only fall back to item/default account if supplier has none.
+  const supplierExpenseAccountId = Number(hdr.supplier_expense_account_id || 0) || 0;
 
-  // fallback purchase account
-  let defaultPurchaseAccountId = await resolveChargesExpenseAccountIdAuto(
-    conn,
-    { companyId },
-  ); // or a default COGS
+  const itemAccountMap = new Map();
+  let defaultPurchaseAccountId = 0;
+  if (!supplierExpenseAccountId) {
+    const itemIds = Array.from(
+      new Set(details.map((d) => Number(d.item_id)).filter((id) => id > 0)),
+    );
+    if (itemIds.length) {
+      const placeholders = itemIds.map((_, i) => `:id${i}`).join(",");
+      const params = { companyId };
+      itemIds.forEach((id, i) => (params[`id${i}`] = id));
+      const [itemsRows] = await conn.execute(
+        `SELECT id, purchase_account_id FROM inv_items WHERE company_id = :companyId AND id IN (${placeholders})`,
+        params,
+      );
+      for (const r of itemsRows || []) {
+        itemAccountMap.set(Number(r.id), Number(r.purchase_account_id));
+      }
+    }
+    defaultPurchaseAccountId = await resolveChargesExpenseAccountIdAuto(conn, {
+      companyId,
+    });
+  }
 
   const rate = Number(hdr.exchange_rate || 1);
   const purchaseDebits = new Map();
@@ -2212,7 +2215,9 @@ async function postPurchaseBillVoucherTx(
     const baseNet = net * rate;
 
     const accId =
-      itemAccountMap.get(Number(d.item_id)) || defaultPurchaseAccountId;
+      supplierExpenseAccountId ||
+      itemAccountMap.get(Number(d.item_id)) ||
+      defaultPurchaseAccountId;
     purchaseDebits.set(accId, (purchaseDebits.get(accId) || 0) + baseNet);
 
     const taxAmt = Number(d.tax_amount || 0);
@@ -11887,32 +11892,50 @@ router.post(
   }
 );
 
-router.post("/bills/fix-voucher/:id", async (req, res, next) => {
+router.post(
+  "/bills/fix-voucher/:id",
+  requireAuth,
+  requireCompanyScope,
+  requireBranchScope,
+  requirePermission("PUR.BILLS.EDIT"),
+  async (req, res, next) => {
     const conn = await pool.getConnection();
     try {
-        const id = Number(req.params.id);
-        const [rows] = await conn.execute("SELECT id, company_id, branch_id FROM pur_bills WHERE id = :id OR bill_no = :id", { id: req.params.id });
-        if (rows.length) {
-            const bill = rows[0];
-            await conn.beginTransaction();
-            const vRes = await postPurchaseBillVoucherTx(conn, { billId: bill.id, companyId: bill.company_id, branchId: bill.branch_id, branchIdsStr: '' });
-            if (vRes?.voucherId) {
-                await conn.execute("UPDATE pur_bills SET voucher_id = :vid WHERE id = :bid", { vid: vRes.voucherId, bid: bill.id });
-                await conn.commit();
-                return res.json({ success: true, voucherNo: vRes.voucherNo });
-            }
-            await conn.commit();
-            res.json({ success: true, message: "No voucher returned" });
-        } else {
-            res.status(404).json({ error: "Not found" });
+      const companyId = Number(req.scope?.companyId || 0);
+      const [rows] = await conn.execute(
+        "SELECT id, company_id, branch_id FROM pur_bills WHERE company_id = :companyId AND (id = :id OR bill_no = :id) LIMIT 1",
+        { companyId, id: req.params.id },
+      );
+      if (rows.length) {
+        const bill = rows[0];
+        await conn.beginTransaction();
+        const vRes = await postPurchaseBillVoucherTx(conn, {
+          billId: bill.id,
+          companyId: bill.company_id,
+          branchId: bill.branch_id,
+          branchIdsStr: "",
+        });
+        if (vRes?.voucherId) {
+          await conn.execute(
+            "UPDATE pur_bills SET voucher_id = :vid WHERE id = :bid AND company_id = :companyId",
+            { vid: vRes.voucherId, bid: bill.id, companyId: bill.company_id },
+          );
+          await conn.commit();
+          return res.json({ success: true, voucherNo: vRes.voucherNo });
         }
-    } catch(e) {
-        if (conn) await conn.rollback();
-        next(e);
+        await conn.commit();
+        res.json({ success: true, message: "No voucher returned" });
+      } else {
+        res.status(404).json({ error: "Not found" });
+      }
+    } catch (e) {
+      if (conn) await conn.rollback();
+      next(e);
     } finally {
-        if (conn) conn.release();
+      if (conn) conn.release();
     }
-});
+  },
+);
 
 router.post(
   "/bulk-upload",

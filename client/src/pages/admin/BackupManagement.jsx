@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Table,
   Button,
-  Card,
   Typography,
   Space,
   Popconfirm,
@@ -13,12 +12,12 @@ import {
 import {
   Download,
   Trash2,
-  PlayCircle,
   HardDrive,
   Cloud,
-  AlertCircle,
   CheckCircle,
   ArrowLeft,
+  ChevronRight,
+  Database,
   Settings,
 } from "lucide-react";
 import { toast } from "react-toastify";
@@ -156,67 +155,77 @@ export default function BackupManagement() {
   ];
 
   return (
-    <div style={{ padding: "24px" }}>
-      <div style={{ marginBottom: "16px" }}>
-        <Button
-          type="text"
-          icon={<ArrowLeft size={16} />}
-          onClick={() => navigate("/system-configuration")}
-          style={{
-            paddingLeft: 0,
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            color: "#64748b",
-          }}
-        >
-          Back to System Configuration
-        </Button>
-      </div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "24px",
-        }}
+    <div className="max-w-7xl mx-auto space-y-4 pb-8">
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium pt-1"
       >
-        <div>
-          <Title level={2} style={{ margin: 0 }}>
-            System Backups
-          </Title>
-          <Text type="secondary">Manage your local and cloud backups.</Text>
+        <Link
+          to="/system-configuration"
+          className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+        >
+          System Configuration
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+        <span className="text-slate-800 dark:text-slate-200 font-semibold">
+          Backup Management
+        </span>
+      </nav>
+
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 bg-white dark:bg-slate-900 px-4 py-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950/70 border border-brand-100 dark:border-brand-900 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+            <Database className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              System Backups
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Trigger manual backups and manage local and cloud archives
+            </p>
+          </div>
         </div>
-        <Space>
-          <Button
-            type="default"
-            icon={<Settings size={16} />}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate("/system-configuration")}
+            className="btn-secondary h-9 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft size={15} />
+            <span>Back</span>
+          </button>
+          <button
+            type="button"
             onClick={() => navigate("/system-configuration/backups")}
+            className="btn-secondary h-9 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5"
           >
-            Cloud Storage Settings
-          </Button>
-          <Button
-            type="default"
-            icon={<HardDrive size={16} />}
+            <Settings size={15} />
+            <span>Cloud Settings</span>
+          </button>
+          <button
+            type="button"
             onClick={() => triggerBackup(true, false)}
-            loading={triggeringLocal}
-            disabled={triggeringCloud}
+            disabled={triggeringLocal || triggeringCloud}
+            className="btn-secondary h-9 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5"
           >
-            Backup Locally
-          </Button>
-          <Button
-            type="primary"
-            icon={<Cloud size={16} />}
+            <HardDrive size={15} />
+            <span>{triggeringLocal ? "Backing up..." : "Backup Locally"}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => triggerBackup(false, true)}
-            loading={triggeringCloud}
-            disabled={triggeringLocal}
+            disabled={triggeringCloud || triggeringLocal}
+            className="btn-primary h-9 px-4 text-xs font-semibold inline-flex items-center gap-1.5"
           >
-            Back up to Cloud
-          </Button>
-        </Space>
+            <Cloud size={15} />
+            <span>{triggeringCloud ? "Uploading..." : "Back up to Cloud"}</span>
+          </button>
+        </div>
       </div>
 
-      <Card>
+      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden p-4">
         <Table
           columns={columns}
           dataSource={backups}
@@ -224,31 +233,22 @@ export default function BackupManagement() {
           loading={loading}
           pagination={{ pageSize: 10 }}
         />
-      </Card>
+      </div>
 
-      <Card
-        style={{
-          marginTop: "24px",
-          backgroundColor: "#f6ffed",
-          borderColor: "#b7eb8f",
-        }}
-      >
-        <Space align="start">
-          <CheckCircle color="#52c41a" size={24} style={{ marginTop: 4 }} />
-          <div>
-            <Text strong style={{ fontSize: 16 }}>
-              Automated Backups are Active
-            </Text>
-            <br />
-            <Text type="secondary">
-              Database backups run automatically every night at 12:00 AM and are
-              pushed to the configured cloud storage. Manual backups act as a
-              fallback and will also immediately push data to the cloud and send
-              email notifications.
-            </Text>
-          </div>
-        </Space>
-      </Card>
+      <div className="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 p-4 flex items-start gap-3">
+        <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+        <div>
+          <h3 className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+            Automated Backups are Active
+          </h3>
+          <p className="text-xs text-emerald-800/80 dark:text-emerald-300/80 mt-0.5 leading-relaxed">
+            Database backups run automatically every night at 12:00 AM and are
+            pushed to the configured cloud storage. Manual backups act as a
+            fallback and will also immediately push data to the cloud and send
+            email notifications.
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

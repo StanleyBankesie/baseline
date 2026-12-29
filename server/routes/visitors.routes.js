@@ -37,8 +37,8 @@ router.get(
         params.to = to;
       }
       if (status) {
-        clauses.push("v.status = :status");
-        params.status = status;
+        clauses.push("UPPER(v.status) = UPPER(:status)");
+        params.status = String(status).trim();
       }
       if (department) {
         clauses.push("v.department_visited = :department");
@@ -239,7 +239,7 @@ router.put(
         timeOut: timeOut || null,
         visitDate,
         purpose: purpose || null,
-        status: status || (timeOut ? "COMPLETED" : "ACTIVE"),
+        status: (timeOut && String(timeOut).trim()) ? "COMPLETED" : (status || "ACTIVE"),
       });
       
       res.json({ message: "Visitor record updated successfully" });

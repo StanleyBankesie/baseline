@@ -3,13 +3,12 @@
  * Serves as the main landing dashboard for users, displaying metrics, pending approvals, and notifications.
  */
 
-import React, { useEffect, useState, useMemo, useRef, useCallback } from "react";
+import React, { useEffect, useState, useMemo, useRef, useCallback, Suspense } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import { usePermission } from "../../auth/PermissionContext.jsx";
 import client from "../../api/client";
 import useSocket from "../../hooks/useSocket.js";
-import CompanyFeed from "../../components/CompanyFeed/CompanyFeed";
 import { toast } from "react-toastify";
 import { getModuleDashboards } from "../../data/modulesRegistry.js";
 import { DASHBOARD_CARDS } from "../../data/dashboardCards.js";
@@ -47,13 +46,15 @@ import {
   BarChart3,
   FileText,
   ListTodo,
+  Bell,
 } from "lucide-react";
 import GoldenBellIcon from "../../components/GoldenBellIcon.jsx";
 import MobileMovingCarousel from "../../components/MobileMovingCarousel.jsx";
 import { getFavoritePages, getFrequentPages } from "../../utils/favorites.js";
-import SocialFeedPage from "../social/SocialFeedPage.jsx";
-import HomeProjectBasicDashboard from "./components/HomeProjectBasicDashboard.jsx";
-import SwalModal from "@/components/common/SwalModal.jsx";
+const CompanyFeed = React.lazy(() => import("../../components/CompanyFeed/CompanyFeed"));
+const SocialFeedPage = React.lazy(() => import("../social/SocialFeedPage.jsx"));
+const HomeProjectBasicDashboard = React.lazy(() => import("./components/HomeProjectBasicDashboard.jsx"));
+const SwalModal = React.lazy(() => import("@/components/common/SwalModal.jsx"));
 
 // Self-contained Plus icon component
 const Plus = ({ size = 14, className = "" }) => (
@@ -167,9 +168,30 @@ export default function HomePage() {
     isBasicMode,
   } = perm;
   const navigate = useNavigate();
-  const [pendingItems, setPendingItems] = useState([]);
-  const [notifications, setNotifications] = useState([]);
-  const [sentDocuments, setSentDocuments] = useState([]);
+  const [pendingItems, setPendingItems] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem("omnisuite.home_pending_cache");
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [notifications, setNotifications] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem("omnisuite.home_notifs_cache");
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [sentDocuments, setSentDocuments] = useState(() => {
+    try {
+      const raw = sessionStorage.getItem("omnisuite.home_sent_cache");
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
   const [myFmTasks, setMyFmTasks] = useState([]);
   const [myFmTasksLoading, setMyFmTasksLoading] = useState(false);
   const [actionTab, setActionTab] = useState("pending");
@@ -437,45 +459,7 @@ export default function HomePage() {
   useEffect(() => {
     let cancelled = false;
 
-    client
-      .get("/workflows/approvals/pending")
-      .then((res) => {
-        if (cancelled) return;
-        setPendingItems(Array.isArray(res.data?.items) ? res.data.items : []);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setPendingItems([]);
-      });
-
-    client
-      .get("/workflows/notifications")
-      .then((res) => {
-        if (cancelled) return;
-        setNotifications(Array.isArray(res.data?.items) ? res.data.items : []);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setNotifications([]);
-      });
-
-    client
-      .get("/workflows/approvals/sent")
-      .then((res) => {
-        if (cancelled) return;
-        setSentDocuments(
-          Array.isArray(res.data?.items)
-            ? res.data.items
-            : Array.isArray(res.data?.data)
-            ? res.data.data
-            : []
-        );
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setSentDocuments([]);
-      });
-
+    // Priority 1: Critical above-the-fold data (overview + pending approvals + notifications)
     client
       .get("/bi/home-overview")
       .then((res) => {
@@ -490,72 +474,124 @@ export default function HomePage() {
         if (cancelled) return;
       });
 
-    setMyFmTasksLoading(true);
-    Promise.all([
-      client.get("/facilities/tasks").catch(() => ({ data: { items: [] } })),
-      client.get("/projects/tasks").catch(() => ({ data: { items: [] } })),
-    ])
-      .then(([fmRes, pmRes]) => {
+    client
+      .get("/workflows/approvals/pending")
+      .then((res) => {
         if (cancelled) return;
-        const fmItems = fmRes.data?.items || fmRes.data?.data || [];
-        const pmItems = pmRes.data?.items || pmRes.data?.data || [];
-        const currentUserId = user?.id || user?.sub;
-        const currentUsername = String(user?.username || "").toLowerCase().trim();
-        const currentFullName = String(user?.full_name || user?.name || "").toLowerCase().trim();
-        const currentEmail = String(user?.email || "").toLowerCase().trim();
-        const currentEmpId = user?.employee_id || user?.employeeId;
-
-        const isAssignedToCurrentUser = (t) => {
-          const st = String(t.status || "").toUpperCase();
-          if (
-            st === "COMPLETED" ||
-            st === "CANCELLED" ||
-            Number(t.completion_percent || 0) >= 100 ||
-            t.is_active === "N" ||
-            t.is_active === 0
-          ) {
-            return false;
-          }
-          const taskAssignedId = t.assigned_to_id != null ? String(t.assigned_to_id).trim() : "";
-          const taskAssignedName = String(t.assigned_to_name || t.assigned_user_name || "").toLowerCase().trim();
-          const idTokens = taskAssignedId ? taskAssignedId.split(",").map((s) => s.trim()) : [];
-
-          if (currentUserId && (taskAssignedId === String(currentUserId) || idTokens.includes(String(currentUserId)))) return true;
-          if (currentEmpId && (taskAssignedId === String(currentEmpId) || idTokens.includes(String(currentEmpId)))) return true;
-          if (currentUsername && (taskAssignedName === currentUsername || taskAssignedName.includes(currentUsername))) return true;
-          if (currentFullName && taskAssignedName && (taskAssignedName === currentFullName || taskAssignedName.includes(currentFullName) || currentFullName.includes(taskAssignedName))) return true;
-          if (currentEmail && taskAssignedName.includes(currentEmail.split("@")[0])) return true;
-          return false;
-        };
-
-        const fmAssigned = (Array.isArray(fmItems) ? fmItems : [])
-          .filter(isAssignedToCurrentUser)
-          .map((t) => ({
-            ...t,
-            _source: "fm",
-            _execPath: "/facilities/tasks/execution",
-          }));
-
-        const pmAssigned = (Array.isArray(pmItems) ? pmItems : [])
-          .filter(isAssignedToCurrentUser)
-          .map((t) => ({
-            ...t,
-            _source: "pm",
-            _execPath: `/project-management/tasks/execution?taskId=${t.id}`,
-          }));
-
-        setMyFmTasks([...pmAssigned, ...fmAssigned]);
+        const items = Array.isArray(res.data?.items) ? res.data.items : [];
+        setPendingItems(items);
+        try {
+          sessionStorage.setItem("omnisuite.home_pending_cache", JSON.stringify(items));
+        } catch {}
       })
       .catch(() => {
         if (cancelled) return;
-        setMyFmTasks([]);
-      })
-      .finally(() => {
-        if (!cancelled) setMyFmTasksLoading(false);
       });
+
+    client
+      .get("/workflows/notifications")
+      .then((res) => {
+        if (cancelled) return;
+        const items = Array.isArray(res.data?.items) ? res.data.items : [];
+        setNotifications(items);
+        try {
+          sessionStorage.setItem("omnisuite.home_notifs_cache", JSON.stringify(items));
+        } catch {}
+      })
+      .catch(() => {
+        if (cancelled) return;
+      });
+
+    // Priority 2: Defer secondary/below-the-fold calls so initial paint & KPIs aren't starved
+    const deferredTimer = setTimeout(() => {
+      if (cancelled) return;
+
+      client
+        .get("/workflows/approvals/sent")
+        .then((res) => {
+          if (cancelled) return;
+          const items = Array.isArray(res.data?.items)
+            ? res.data.items
+            : Array.isArray(res.data?.data)
+            ? res.data.data
+            : [];
+          setSentDocuments(items);
+          try {
+            sessionStorage.setItem("omnisuite.home_sent_cache", JSON.stringify(items));
+          } catch {}
+        })
+        .catch(() => {
+          if (cancelled) return;
+        });
+
+      setMyFmTasksLoading(true);
+      Promise.all([
+        client.get("/facilities/tasks").catch(() => ({ data: { items: [] } })),
+        client.get("/projects/tasks").catch(() => ({ data: { items: [] } })),
+      ])
+        .then(([fmRes, pmRes]) => {
+          if (cancelled) return;
+          const fmItems = fmRes.data?.items || fmRes.data?.data || [];
+          const pmItems = pmRes.data?.items || pmRes.data?.data || [];
+          const currentUserId = user?.id || user?.sub;
+          const currentUsername = String(user?.username || "").toLowerCase().trim();
+          const currentFullName = String(user?.full_name || user?.name || "").toLowerCase().trim();
+          const currentEmail = String(user?.email || "").toLowerCase().trim();
+          const currentEmpId = user?.employee_id || user?.employeeId;
+
+          const isAssignedToCurrentUser = (t) => {
+            const st = String(t.status || "").toUpperCase();
+            if (
+              st === "COMPLETED" ||
+              st === "CANCELLED" ||
+              Number(t.completion_percent || 0) >= 100 ||
+              t.is_active === "N" ||
+              t.is_active === 0
+            ) {
+              return false;
+            }
+            const taskAssignedId = t.assigned_to_id != null ? String(t.assigned_to_id).trim() : "";
+            const taskAssignedName = String(t.assigned_to_name || t.assigned_user_name || "").toLowerCase().trim();
+            const idTokens = taskAssignedId ? taskAssignedId.split(",").map((s) => s.trim()) : [];
+
+            if (currentUserId && (taskAssignedId === String(currentUserId) || idTokens.includes(String(currentUserId)))) return true;
+            if (currentEmpId && (taskAssignedId === String(currentEmpId) || idTokens.includes(String(currentEmpId)))) return true;
+            if (currentUsername && (taskAssignedName === currentUsername || taskAssignedName.includes(currentUsername))) return true;
+            if (currentFullName && taskAssignedName && (taskAssignedName === currentFullName || taskAssignedName.includes(currentFullName) || currentFullName.includes(taskAssignedName))) return true;
+            if (currentEmail && taskAssignedName.includes(currentEmail.split("@")[0])) return true;
+            return false;
+          };
+
+          const fmAssigned = (Array.isArray(fmItems) ? fmItems : [])
+            .filter(isAssignedToCurrentUser)
+            .map((t) => ({
+              ...t,
+              _source: "fm",
+              _execPath: "/facilities/tasks/execution",
+            }));
+
+          const pmAssigned = (Array.isArray(pmItems) ? pmItems : [])
+            .filter(isAssignedToCurrentUser)
+            .map((t) => ({
+              ...t,
+              _source: "pm",
+              _execPath: `/project-management/tasks/execution?taskId=${t.id}`,
+            }));
+
+          setMyFmTasks([...pmAssigned, ...fmAssigned]);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setMyFmTasks([]);
+        })
+        .finally(() => {
+          if (!cancelled) setMyFmTasksLoading(false);
+        });
+    }, 180);
 
     return () => {
       cancelled = true;
+      clearTimeout(deferredTimer);
     };
   }, [token]);
 
@@ -585,18 +621,33 @@ export default function HomePage() {
 
   useEffect(() => {
     let cancelled = false;
-    client
-      .get("/auth/user-branches")
-      .then((res) => {
-        if (cancelled) return;
-        setUserBranches(Array.isArray(res.data?.items) ? res.data.items : []);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setUserBranches([]);
-      });
+    try {
+      const cached = sessionStorage.getItem("omnisuite.user_branches_cache");
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setUserBranches(parsed);
+        }
+      }
+    } catch {}
+    const timer = setTimeout(() => {
+      client
+        .get("/auth/user-branches")
+        .then((res) => {
+          if (cancelled) return;
+          const items = Array.isArray(res.data?.items) ? res.data.items : [];
+          setUserBranches(items);
+          try {
+            sessionStorage.setItem("omnisuite.user_branches_cache", JSON.stringify(items));
+          } catch {}
+        })
+        .catch(() => {
+          if (cancelled) return;
+        });
+    }, 220);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, []);
 
@@ -1441,7 +1492,8 @@ export default function HomePage() {
 
   const socket = useSocket();
   useEffect(() => {
-    loadChatUnread();
+    const t = setTimeout(() => loadChatUnread(), 250);
+    return () => clearTimeout(t);
   }, [loadChatUnread]);
 
   useEffect(() => {
@@ -1952,19 +2004,19 @@ export default function HomePage() {
                         setShowPostAlerts(next);
                         if (next) await loadPostAlerts();
                       }}
-                      className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/50 flex items-center justify-center shrink-0 border border-blue-100 dark:border-blue-800/50 relative transition active:scale-95 cursor-pointer"
+                      className="w-8 h-8 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-[#0E3646] dark:text-brand-200 hover:bg-brand-100/80 dark:hover:bg-brand-900/50 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-800/60 shadow-2xs relative transition active:scale-95 cursor-pointer"
                       title={totalNoticeAndMessageUnread > 0 ? `${totalNoticeAndMessageUnread} new bulletin alerts` : "Post Alerts"}
                       aria-label="Toggle Post Alerts"
                     >
-                      <GoldenBellIcon size={21} />
+                      <Bell size={16} />
                       {totalNoticeAndMessageUnread > 0 && (
-                        <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 bg-red-600 text-white text-[11px] font-bold rounded-full flex items-center justify-center ring-2 ring-white dark:ring-slate-900 shadow-sm pointer-events-none">
+                        <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 bg-[#0E3646] text-white text-[11px] font-bold rounded-full flex items-center justify-center ring-2 ring-white dark:ring-slate-900 shadow-sm pointer-events-none">
                           {totalNoticeAndMessageUnread > 99 ? "99+" : totalNoticeAndMessageUnread}
                         </span>
                       )}
                     </button>
                     <div>
-                      <h2 className="text-base font-bold text-slate-900 dark:text-white leading-none">
+                      <h2 className="text-base font-bold text-[#0E3646] dark:text-white leading-none">
                         Company Notice Board
                       </h2>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -1979,7 +2031,7 @@ export default function HomePage() {
                         setHistoryModalFocusId(null);
                         setShowHistoryModal(true);
                       }}
-                      className="px-3.5 py-1.5 rounded-full text-xs font-semibold text-white bg-brand hover:bg-brand-700 transition shadow-smoky-card cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-[#0E3646] hover:bg-[#173d50] transition shadow-smoky-card active:scale-95 cursor-pointer"
                     >
                       History
                     </button>
@@ -2095,20 +2147,22 @@ export default function HomePage() {
 
                 {/* Company Feed Content */}
                 <div ref={postRef} className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
-                  <CompanyFeed compact />
+                  <Suspense fallback={<div className="p-4 text-xs text-slate-400">Loading updates…</div>}>
+                    <CompanyFeed compact />
+                  </Suspense>
                 </div>
               </div>
 
                 {/* Favourite Pages Section */}
-                <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700/80 overflow-hidden flex flex-col">
+                <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-brand-200/90 dark:border-slate-700/80 overflow-hidden flex flex-col">
                   {/* Header */}
                   <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-amber-100/80 dark:bg-amber-950/60 flex items-center justify-center shrink-0 border border-amber-200/80 dark:border-amber-800/50 shadow-2xs">
-                        <Star size={16} className="text-[#F59E0B] fill-[#FBBE23] shrink-0" />
+                      <div className="w-8 h-8 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-[#0E3646] dark:text-brand-200 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-800/60 shadow-2xs">
+                        <Star size={16} className="shrink-0" />
                       </div>
                       <div>
-                        <h2 className="text-base font-bold text-slate-900 dark:text-white leading-none">
+                        <h2 className="text-base font-bold text-[#0E3646] dark:text-white leading-none">
                           Favourite Pages
                         </h2>
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -2452,14 +2506,14 @@ export default function HomePage() {
               </div>
 
               {/* My Assigned Tasks */}
-              <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700/80 overflow-hidden flex flex-col">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-brand-200/90 dark:border-slate-700/80 overflow-hidden flex flex-col">
                 <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-emerald-100/80 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200/80 dark:border-emerald-800/50 shadow-2xs">
+                    <div className="w-8 h-8 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-[#0E3646] dark:text-brand-200 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-800/60 shadow-2xs">
                       <ListTodo size={16} />
                     </div>
                     <div>
-                      <h2 className="text-base font-bold text-slate-900 dark:text-white leading-none">
+                      <h2 className="text-base font-bold text-[#0E3646] dark:text-white leading-none">
                         My Assigned Tasks
                       </h2>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -2468,7 +2522,7 @@ export default function HomePage() {
                     </div>
                   </div>
                   <div className="flex items-center">
-                    <span className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60">
+                    <span className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-brand-50 dark:bg-brand-950/60 text-[#0E3646] dark:text-brand-200 border border-brand-200/80 dark:border-brand-800/60">
                       {myFmTasks.length}
                     </span>
                   </div>
@@ -2503,16 +2557,16 @@ export default function HomePage() {
                         <div
                           key={`${task._source || "fm"}-${task.id}`}
                           onClick={() => navigate(targetPath)}
-                          className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/80 shadow-smoky-card hover:shadow-smoky transition-all flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
+                          className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/80 border border-brand-200/70 dark:border-slate-700/80 hover:border-[#0E3646]/40 dark:hover:border-brand-500/40 shadow-smoky-card hover:shadow-smoky transition-all flex items-center justify-between gap-3 cursor-pointer group active:scale-[0.99]"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
                               {badgeCode && (
-                                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 shrink-0">
+                                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-900/50 text-[#0E3646] dark:text-brand-200 border border-brand-200/70 dark:border-brand-800/60 shrink-0">
                                   {badgeCode}
                                 </span>
                               )}
-                              <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                              <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 truncate group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors">
                                 {task.task_title || task.title || task.task_name || "Assigned Task"}
                               </p>
                             </div>
@@ -2528,10 +2582,10 @@ export default function HomePage() {
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                                 String(task.priority || "").toUpperCase() === "CRITICAL" || String(task.priority || "").toUpperCase() === "HIGH"
-                                  ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
-                                  : "bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300"
+                                  ? "bg-[#0E3646]/10 text-[#0E3646] border-[#0E3646]/25 dark:bg-[#F9B514]/20 dark:text-[#F9B514] dark:border-[#F9B514]/40"
+                                  : "bg-brand-50 text-[#0E3646]/80 border-brand-200/80 dark:bg-slate-800 dark:text-brand-200 dark:border-slate-700"
                               }`}
                             >
                               {task.priority || "MEDIUM"}
@@ -2542,7 +2596,7 @@ export default function HomePage() {
                                 e.stopPropagation();
                                 navigate(targetPath);
                               }}
-                              className="px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition shadow-smoky-card cursor-pointer"
+                              className="px-4 py-1.5 text-xs font-semibold text-white bg-[#0E3646] hover:bg-[#173d50] rounded-xl transition shadow-smoky-card active:scale-95 cursor-pointer"
                             >
                               Execute
                             </button>
@@ -2559,15 +2613,19 @@ export default function HomePage() {
           </div>
         ) : (
           /* Basic Mode: Project-Centric Dashboards for Active Working Project */
-          <HomeProjectBasicDashboard
-            user={user}
-            selectedScope={selectedScope}
-            onScopeChange={setSelectedScope}
-            hideScopeSelector={true}
-          />
+          <Suspense fallback={<div className="p-6 text-xs text-slate-400">Loading dashboard…</div>}>
+            <HomeProjectBasicDashboard
+              user={user}
+              selectedScope={selectedScope}
+              onScopeChange={setSelectedScope}
+              hideScopeSelector={true}
+            />
+          </Suspense>
         )}
       </div>
-      <SwalModal open={showApprovalModal} onClose={closeApprovalModal} width="32rem">
+      {showApprovalModal && (
+        <Suspense fallback={null}>
+          <SwalModal open={showApprovalModal} onClose={closeApprovalModal} width="32rem">
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full shadow-2xl overflow-hidden transition-all flex flex-col max-h-[calc(100vh-4rem)]">
             <div className="shrink-0 px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900">
               <div className="flex items-center gap-3 min-w-0">
@@ -2716,7 +2774,9 @@ export default function HomePage() {
               </button>
             </div>
           </div>
-      </SwalModal>
+          </SwalModal>
+        </Suspense>
+      )}
 
       {/* Document History & Audit Modal */}
       {docHistoryModalOpen && selectedDocItem && (
@@ -2926,14 +2986,16 @@ export default function HomePage() {
 
       {/* Post History Modal */}
       {showHistoryModal && (
-        <SocialFeedPage
-          isModal={true}
-          focusPostId={historyModalFocusId}
-          onClose={() => {
-            setShowHistoryModal(false);
-            setHistoryModalFocusId(null);
-          }}
-        />
+        <Suspense fallback={null}>
+          <SocialFeedPage
+            isModal={true}
+            focusPostId={historyModalFocusId}
+            onClose={() => {
+              setShowHistoryModal(false);
+              setHistoryModalFocusId(null);
+            }}
+          />
+        </Suspense>
       )}
 
       {/* chat v2 floating widget is mounted globally in AppShell */}

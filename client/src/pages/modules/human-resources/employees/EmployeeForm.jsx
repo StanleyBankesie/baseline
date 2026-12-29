@@ -732,12 +732,12 @@ export default function EmployeeForm() {
             {error && <div className="alert alert-error mb-4">{error}</div>}
 
             <div className="flex flex-col md:flex-row gap-8">
-              <div className="flex-1 space-y-6">
+              <div className="flex-1 min-w-0 space-y-6">
                 <section>
                   <h3 className="text-lg font-semibold mb-4 border-b pb-2">
                     Personal Information
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                     <div>
                       <label className="label">First Name *</label>
                       <input
@@ -804,7 +804,7 @@ export default function EmployeeForm() {
                   <h3 className="text-lg font-semibold mb-4 border-b pb-2">
                     Contact Details
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
                     <div>
                       <label className="label">Email</label>
                       <input
@@ -833,7 +833,7 @@ export default function EmployeeForm() {
                     <div>
                       <label className="label">Country</label>
                       <select
-                        className="input w-64"
+                        className="input w-full"
                         value={form.country || "Ghana"}
                         onChange={(e) => update("country", e.target.value)}
                       >
@@ -954,7 +954,7 @@ export default function EmployeeForm() {
             <h3 className="text-lg font-semibold mb-4 border-b pb-2 mt-8">
               Employment Details
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 mb-6">
               <div>
                 <label className="label">Employee Code *</label>
                 <input
@@ -1082,7 +1082,7 @@ export default function EmployeeForm() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4">
                   {displayTaxes.map((t) => {
                     const isChecked = t.groupIds.some((id) =>
                       (form.tax_mappings || []).includes(id),
@@ -1184,7 +1184,7 @@ export default function EmployeeForm() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
                   {/* Card 1: Facial Recognition */}
                   <div className="bg-white dark:bg-slate-900/50 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 flex flex-col justify-between">
                     <div>

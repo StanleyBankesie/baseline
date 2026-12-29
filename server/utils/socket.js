@@ -10,6 +10,7 @@ import {
   lookupGraceToken,
   verifyAccessToken,
 } from "../services/token.service.js";
+import { isAllowedOrigin } from "./corsOrigin.js";
 import { getRedis } from "./redis.js";
 
 // Maintain a global singleton instance of the Socket server
@@ -30,7 +31,10 @@ export const initializeSocket = (server) => {
   ioInstance = new Server(server, {
     cors: {
       origin: function (origin, callback) {
-        callback(null, true);
+        if (isAllowedOrigin(origin)) {
+          return callback(null, true);
+        }
+        return callback(new Error("CORS origin not allowed"), false);
       },
       methods: ["GET", "POST"],
       credentials: true,
@@ -107,22 +111,21 @@ export const initializeSocket = (server) => {
         }
       }
 
-      // Fallback: If query userId is present, allow connection as user
-      const queryUserId = socket.handshake.query?.userId;
-      if (queryUserId) {
-        socket.user = { id: Number(queryUserId), sub: Number(queryUserId) };
-        return next();
-      }
-
-      next();
+      // SECURITY: Reject unauthenticated WebSocket connections (never trust handshake.query.userId)
+      return next(new Error("Authentication required"));
     } catch (error) {
       console.error("Socket.io auth error:", error);
-      next();
+      return next(new Error("Authentication failed"));
     }
   });
 
   ioInstance.on("connection", (socket) => {
-    const userId = socket.user?.sub || socket.user?.id || socket.handshake.query.userId;
+    const userId = Number(socket.user?.sub || socket.user?.id || 0) || null;
+    if (!userId) {
+      socket.disconnect(true);
+      return;
+    }
+    const companyId = Number(socket.user?.company_id || socket.user?.companyId || socket.user?.companyIds?.[0] || 0) || null;
     const warehouseId = socket.handshake.query.warehouseId;
 
     console.log(`✅ User ${userId} connected to socket`);
@@ -154,23 +157,38 @@ export const initializeSocket = (server) => {
     }
 
     socket.join(`user_${userId}`);
-    if (warehouseId) {
+    if (warehouseId && /^\d+$/.test(String(warehouseId))) {
       socket.join(`warehouse_${warehouseId}`);
     }
-    socket.join("company");
+    if (companyId) {
+      socket.join(`company_${companyId}`);
+    }
 
     socket.on("viewing_post", (postId) => {
-      socket.join(`post_${postId}`);
+      if (postId && /^\d+$/.test(String(postId))) {
+        socket.join(`post_${postId}`);
+      }
     });
 
     socket.on("stop_viewing_post", (postId) => {
-      socket.leave(`post_${postId}`);
+      if (postId) socket.leave(`post_${postId}`);
     });
 
-    // Chat Conversation Rooms & Real-time Events
-    socket.on("join_conversation", (conversationId) => {
-      if (conversationId) {
-        socket.join(`conv_${conversationId}`);
+    // Chat Conversation Rooms & Real-time Events (verify participant membership before joining)
+    socket.on("join_conversation", async (conversationId) => {
+      const convId = Number(conversationId);
+      if (!convId || !userId) return;
+      try {
+        const res = await neonQuery(
+          `SELECT 1 FROM chat_participants WHERE conversation_id = $1 AND user_id = $2 LIMIT 1`,
+          [convId, userId],
+        );
+        const rows = Array.isArray(res?.rows) ? res.rows : Array.isArray(res) ? res : [];
+        if (rows.length > 0) {
+          socket.join(`conv_${convId}`);
+        }
+      } catch {
+        // Deny join if participant check fails
       }
     });
 

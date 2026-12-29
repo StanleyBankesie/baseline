@@ -10,6 +10,9 @@ export default function BanksAiFloating() {
   const { user } = useAuth();
   const { hasExceptional, isSuperAdmin } = usePermission();
   const [isOpen, setIsOpen] = useState(false);
+  const [chatWindowOpen, setChatWindowOpen] = useState(() => {
+    try { return Boolean(window.__OMNI_CHAT_OPEN__); } catch { return false; }
+  });
   const [enabled, setEnabled] = useState(() => {
     try {
       const v = localStorage.getItem("omnisuite.banks_ai_enabled");
@@ -63,10 +66,13 @@ export default function BanksAiFloating() {
 
     window.addEventListener("omni.banks_ai.visibility", onVisibility);
     window.addEventListener("storage", onStorage);
+    const onChatState = (e) => setChatWindowOpen(Boolean(e?.detail?.open));
+    window.addEventListener("omni.chat.window_state", onChatState);
     return () => {
       mounted = false;
       window.removeEventListener("omni.banks_ai.visibility", onVisibility);
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener("omni.chat.window_state", onChatState);
     };
   }, []);
 
@@ -96,34 +102,36 @@ export default function BanksAiFloating() {
 
   return (
     <>
-      <div
-        ref={containerRef}
-        data-floating-widget="true"
-        className="fixed bottom-[74px] right-18 sm:right-20 lg:bottom-4 lg:right-20 z-50 pointer-events-auto print:hidden"
-        style={{
-          transform: `translate3d(0, -${shiftY}px, 0)`,
-          transition: "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)",
-          willChange: "transform",
-        }}
-      >
-        <button
-          onClick={handleOpen}
-          title="Ask Banks (Alt + B)"
-          className="relative group flex items-center gap-2.5 bg-gradient-to-r from-brand-900 via-brand-800 to-brand-700 hover:from-brand-800 hover:to-brand-600 text-white pl-3.5 pr-4 py-2.5 rounded-full shadow-erp-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-0.5 border border-brand-500/30 cursor-pointer select-none"
+      {!chatWindowOpen && (
+        <div
+          ref={containerRef}
+          data-floating-widget="true"
+          className="fixed bottom-[74px] right-18 sm:right-20 lg:bottom-4 lg:right-20 z-50 pointer-events-auto print:hidden"
+          style={{
+            transform: `translate3d(0, -${shiftY}px, 0)`,
+            transition: "transform 0.4s cubic-bezier(0.22, 1, 0.36, 1)",
+            willChange: "transform",
+          }}
         >
-          {/* Glowing Aura */}
-          <div className="absolute -inset-0.5 bg-gradient-to-r from-primary to-secondary rounded-full blur opacity-30 group-hover:opacity-75 transition duration-300 pointer-events-none" />
+          <button
+            onClick={handleOpen}
+            title="Ask Banks (Alt + B)"
+            className="relative group flex items-center gap-2.5 bg-gradient-to-r from-brand-900 via-brand-800 to-brand-700 hover:from-brand-800 hover:to-brand-600 text-white pl-3.5 pr-4 py-2.5 rounded-full shadow-erp-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-0.5 border border-brand-500/30 cursor-pointer select-none"
+          >
+            {/* Glowing Aura */}
+            <div className="absolute -inset-0.5 bg-gradient-to-r from-primary to-secondary rounded-full blur opacity-30 group-hover:opacity-75 transition duration-300 pointer-events-none" />
 
-          {/* Banks Icon */}
-          <div className="relative flex items-center justify-center">
-            <img src={banksIcon} alt="Banks" className="w-5 h-5 object-contain" />
-          </div>
+            {/* Banks Icon */}
+            <div className="relative flex items-center justify-center">
+              <img src={banksIcon} alt="Banks" className="w-5 h-5 object-contain" />
+            </div>
 
-          <span className="relative text-xs font-black tracking-wider uppercase text-white drop-shadow-sm flex items-center gap-1">
-            Ask Banks
-          </span>
-        </button>
-      </div>
+            <span className="relative text-xs font-black tracking-wider uppercase text-white drop-shadow-sm flex items-center gap-1">
+              Ask Banks
+            </span>
+          </button>
+        </div>
+      )}
 
       <BanksAiModal isOpen={isOpen} onClose={() => setIsOpen(false)} />
     </>

@@ -829,6 +829,15 @@ export default function AppShell() {
     sidebarDisplayMode: ctxSidebarDisplayMode,
   } = usePermission();
   const { theme } = useTheme();
+  const [kioskFullscreen, setKioskFullscreen] = useState(false);
+
+  useEffect(() => {
+    const onKiosk = (e) => {
+      setKioskFullscreen(Boolean(e?.detail?.active));
+    };
+    window.addEventListener("omnisuite:kiosk-fullscreen", onKiosk);
+    return () => window.removeEventListener("omnisuite:kiosk-fullscreen", onKiosk);
+  }, []);
   const isDark =
     theme === "dark" ||
     (typeof document !== "undefined" &&
@@ -933,6 +942,12 @@ export default function AppShell() {
   const { pending, failed, completed, items, lastEvent } = useOfflineQueue();
   const navigate = useNavigate();
   const location = useLocation();
+  useEffect(() => {
+    const p = location.pathname || "";
+    if (!p.startsWith("/human-resources/visitors-log")) {
+      setKioskFullscreen(false);
+    }
+  }, [location.pathname]);
   const [queueOpen, setQueueOpen] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
@@ -1996,6 +2011,13 @@ export default function AppShell() {
   useEffect(() => {
     if (!token) return;
     const inactivityTimer = setInterval(() => {
+      // Never auto-logout while the Visitors Log kiosk/landing page is open (even if screen turns off)
+      const currentPath =
+        (typeof window !== "undefined" && window.location?.pathname) || "";
+      if (kioskFullscreen || currentPath.startsWith("/human-resources/visitors-log")) {
+        touchLastActivity();
+        return;
+      }
       const timeoutMs = getInactivityTimeoutMs();
       if (timeoutMs <= 0) return;
       const lastActivity = getLastActivity();
@@ -2004,16 +2026,15 @@ export default function AppShell() {
       }
     }, 30000);
     return () => clearInterval(inactivityTimer);
-  }, [token, logout]);
+  }, [token, logout, kioskFullscreen]);
 
-  // Persistent Keep-Alive Heartbeat: keep connection alive when tab is active (skip while screen is off)
+  // Persistent Keep-Alive Heartbeat: keep connection alive when tab is active (do not reset user idle timer)
   useEffect(() => {
     if (!token) return;
     const keepAliveTimer = setInterval(() => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") {
         return;
       }
-      touchLastActivity();
       api.get("/auth/me", BACKGROUND_GET_CONFIG).catch(() => {});
     }, 90000); // Heartbeat every 90 seconds
     return () => clearInterval(keepAliveTimer);
@@ -2422,9 +2443,10 @@ export default function AppShell() {
 
   return (
     <div className="min-h-screen text-slate-900 dark:text-slate-100 flex flex-col bg-slate-50 dark:bg-slate-900">
-      {/* Floating Social Feed Notification - Always Visible */}
-      <SocialFeedNotification />
+      {/* Floating Social Feed Notification - Hidden in Kiosk Fullscreen */}
+      {!kioskFullscreen && <SocialFeedNotification />}
 
+      {!kioskFullscreen && (
       <header
         data-rbac-exempt="true"
         className="h-14 flex justify-between items-center px-4 sm:px-6 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md shadow-apple-xs z-50 sticky top-0"
@@ -2614,6 +2636,7 @@ export default function AppShell() {
           </div>
         </div>
       </header>
+      )}
       {savedToast && (
         <div className="px-6 py-2 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 border-b border-green-300 dark:border-green-800 text-sm">
           Saved Offline
@@ -3533,14 +3556,18 @@ export default function AppShell() {
       {/* Main Content Area */}
       <div className="flex-1 relative z-10 grid grid-cols-1 w-full">
         <main
-          className={`flex-1 overflow-x-hidden min-w-0 relative min-h-[calc(100vh-56px)] pb-24 lg:pb-6 ${
-            resolvedBg.isSolid
-              ? resolvedBg.isSolidDark
-                ? "bg-[#0b0f19]"
-                : location.pathname === "/"
-                  ? "bg-[#fbfcfd]"
-                  : "bg-white"
-              : "bg-slate-100 dark:bg-[#0b0f19]"
+          className={`flex-1 overflow-x-hidden min-w-0 relative ${
+            kioskFullscreen ? "min-h-screen pb-0" : "min-h-[calc(100vh-56px)] pb-24 lg:pb-6"
+          } ${
+            kioskFullscreen
+              ? "bg-white dark:bg-slate-900"
+              : resolvedBg.isSolid
+                ? resolvedBg.isSolidDark
+                  ? "bg-[#0b0f19]"
+                  : location.pathname === "/"
+                    ? "bg-[#fbfcfd]"
+                    : "bg-white"
+                : "bg-slate-100 dark:bg-[#0b0f19]"
           }`}
         >
           {/* Main Application Background Image Layer (strictly inside main application area) */}
@@ -3582,8 +3609,12 @@ export default function AppShell() {
 
           <div
             ref={listPageContentRef}
-            className={`relative z-10 w-full max-w-full 2xl:max-w-[1600px] mx-auto ${
-              location.pathname === "/" ? "p-0" : "p-2 md:p-2 lg:p-3"
+            className={`relative z-10 w-full max-w-full ${
+              kioskFullscreen
+                ? "p-0"
+                : `2xl:max-w-[1600px] mx-auto ${
+                    location.pathname === "/" ? "p-0" : "p-2 md:p-2 lg:p-3"
+                  }`
             }`}
           >
             {pushPromptAllowed ? (
@@ -3639,10 +3670,11 @@ export default function AppShell() {
         onClose={() => setShowPaymentModal(false)}
         companyId={user?.company_id || user?.companyIds?.[0]}
       />
-      {!sidebarOpen && <FloatingChat />}
-      {!sidebarOpen && <BanksAiFloating />}
+      {!kioskFullscreen && !sidebarOpen && <FloatingChat />}
+      {!kioskFullscreen && !sidebarOpen && <BanksAiFloating />}
 
       {/* Apple-style Mobile Bottom Navigation Tab Bar for Small & Medium screens (< lg / 1024px) */}
+      {!kioskFullscreen && (
       <nav
         aria-label="Mobile Navigation"
         data-rbac-exempt="true"
@@ -3717,6 +3749,7 @@ export default function AppShell() {
           <span className="text-[10.5px] sm:text-[11px] font-medium leading-tight">Menu</span>
         </button>
       </nav>
+      )}
     </div>
   );
 }

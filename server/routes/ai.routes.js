@@ -6,7 +6,7 @@
 import express from "express";
 import multer from "multer";
 import { query } from "../db/pool.js";
-import { verifyAccessToken } from "../services/token.service.js";
+import { requireAuth, requireCompanyScope } from "../middleware/auth.js";
 import { checkPromptModulePermission } from "../services/ai/banks.guardrails.js";
 import {
   getChatRetentionDays,
@@ -26,6 +26,13 @@ import {
   getOpenRouterApiKey,
   transcribeAudio,
 } from "../services/ai/banks.service.js";
+import {
+  listFallbackProviders,
+  saveFallbackProvider,
+  deleteFallbackProvider,
+  toggleFallbackProvider,
+  testUniversalProvider,
+} from "../services/ai/banks.providers.js";
 
 const router = express.Router();
 
@@ -34,69 +41,158 @@ const audioUpload = multer({
   limits: { fileSize: 25 * 1024 * 1024 }, // 25MB max audio
 });
 
-// Attach user authentication & tenant/branch scope
-router.use((req, res, next) => {
-  if (!req.user) {
-    const authHeader = String(req.headers.authorization || "");
-    const customHeader = String(req.headers["x-access-token"] || "");
-    const token = authHeader.startsWith("Bearer ")
-      ? authHeader.slice(7).trim()
-      : customHeader.trim();
-    if (token) {
-      try {
-        req.user = verifyAccessToken(token);
-      } catch {}
+// Require valid authenticated session & tenant scope for all AI endpoints
+router.use(requireAuth, requireCompanyScope);
+
+// Short-lived in-memory caches to keep Banks AI chat replies snappy
+const _userCtxCache = new Map();
+const USER_CTX_CACHE_TTL_MS = 30 * 1000;
+let _defaultModelCache = { value: null, at: 0 };
+const DEFAULT_MODEL_CACHE_TTL_MS = 60 * 1000;
+
+function invalidateDefaultModelCache() {
+  _defaultModelCache = { value: null, at: 0 };
+}
+
+async function getCachedDefaultModel() {
+  if (_defaultModelCache.value !== null && Date.now() - _defaultModelCache.at < DEFAULT_MODEL_CACHE_TTL_MS) {
+    return _defaultModelCache.value;
+  }
+  const [dmRow] = await query(
+    "SELECT setting_value FROM adm_system_settings WHERE setting_key = 'banks_ai_default_model' ORDER BY id DESC LIMIT 1",
+  ).catch(() => []);
+  const val = String(dmRow?.setting_value || "").trim();
+  _defaultModelCache = { value: val, at: Date.now() };
+  return val;
+}
+
+async function resolveServerUserContext(req) {
+  const userId = Number(req.user?.sub || req.user?.id || 0);
+  if (userId) {
+    const cached = _userCtxCache.get(userId);
+    if (cached && Date.now() - cached.at < USER_CTX_CACHE_TTL_MS) {
+      return cached.ctx;
     }
   }
-  req.scope = {
-    companyId: req.user?.company_id || req.headers["x-company-id"] || 1,
-    branchId: req.user?.branch_id || req.headers["x-branch-id"] || null,
+  const rawSuperId = process.env.LICENSE_SUPER_ADMIN_ID;
+  const superAdminId = rawSuperId ? parseInt(String(rawSuperId).trim(), 10) : 1;
+
+  let roleId = Number(req.user?.role_id || req.user?.roleId || 0) || null;
+  let roleCode = "";
+  let roleName = String(req.user?.role_name || req.user?.role || "User");
+
+  if (userId) {
+    const rows = await query(
+      `SELECT u.role_id, r.code, r.name
+         FROM adm_users u
+         LEFT JOIN adm_roles r ON r.id = u.role_id
+        WHERE u.id = :userId
+        LIMIT 1`,
+      { userId },
+    ).catch(() => []);
+    if (rows?.[0]) {
+      roleId = Number(rows[0].role_id || 0) || roleId;
+      roleCode = String(rows[0].code || "").toUpperCase();
+      roleName = rows[0].name || roleName;
+    }
+  }
+
+  const normRoleName = String(roleName || "").trim().toLowerCase();
+  const isSuperAdmin = Boolean(
+    userId === 1 ||
+      userId === superAdminId ||
+      roleId === 1 ||
+      roleCode === "SUPER_ADMIN" ||
+      roleCode === "ADMIN" ||
+      ["admin", "superadmin", "super_admin", "super admin", "system administrator"].includes(normRoleName) ||
+      (Array.isArray(req.user?.permissions) && req.user.permissions.includes("*")),
+  );
+
+  let allowedModules = [];
+  if (isSuperAdmin) {
+    allowedModules = ["*"];
+  } else if (roleId) {
+    const modRows = await query(
+      `SELECT module_key FROM adm_role_modules WHERE role_id = :roleId`,
+      { roleId },
+    ).catch(() => []);
+    allowedModules = (modRows || []).map((r) => String(r.module_key || "").toLowerCase()).filter(Boolean);
+  }
+
+  const ctx = {
+    userId,
+    roleName,
+    isSuperAdmin,
+    allowedModules: allowedModules.length ? allowedModules : ["general"],
   };
-  next();
-});
+  if (userId) {
+    _userCtxCache.set(userId, { ctx, at: Date.now() });
+  }
+  return ctx;
+}
+
+async function requireAiAdmin(req, res, next) {
+  try {
+    const ctx = await resolveServerUserContext(req);
+    if (!ctx.isSuperAdmin) {
+      return res.status(403).json({
+        success: false,
+        message: "Administrator permissions required for AI configuration.",
+      });
+    }
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+}
 
 /**
  * POST /api/ai/chat
  * Multi-turn chat with Banks AI with live database tool execution and RBAC security.
  */
 router.post("/chat", async (req, res) => {
+  let serverCtx = null;
   try {
-    const { messages = [], model, customApiKey, openRouterApiKey, userContext } = req.body;
+    const { messages = [], model, customApiKey, openRouterApiKey, pageContext = null } = req.body;
 
     if (!Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ success: false, message: "Messages array is required." });
     }
 
-    // Resolve user context & scope
+    // SECURITY: Always derive RBAC context from server-verified user/role (never trust req.body.userContext)
+    serverCtx = await resolveServerUserContext(req);
     const resolvedUserContext = {
-      roleName: userContext?.roleName || req.user?.role_name || "User",
-      isSuperAdmin: Boolean(
-        userContext?.isSuperAdmin ||
-        req.user?.id === 1 ||
-        (req.user?.permissions && req.user.permissions.includes("*"))
-      ),
-      allowedModules: Array.isArray(userContext?.allowedModules)
-        ? userContext.allowedModules
-        : (req.user?.id === 1 ? ["*"] : ["general"]),
+      roleName: serverCtx.roleName,
+      isSuperAdmin: serverCtx.isSuperAdmin,
+      allowedModules: serverCtx.allowedModules,
     };
 
-    const userId = req.user?.id || req.user?.sub || 1;
-    const companyId = req.scope?.companyId || 1;
+    const userId = serverCtx.userId;
+    const companyId = Number(req.scope?.companyId || req.user?.company_id || 0) || null;
+    if (!userId || !companyId) {
+      return res.status(401).json({ success: false, message: "Authentication required." });
+    }
 
-    // Persist user prompt to chat history
+    // Persist user prompt asynchronously (non-blocking)
     const lastUserMsg = messages[messages.length - 1];
     if (lastUserMsg && lastUserMsg.role === "user" && lastUserMsg.content) {
-      await query(
+      void query(
         `INSERT INTO adm_ai_chat_history (user_id, company_id, role, content)
          VALUES (:userId, :companyId, 'user', :content)`,
         { userId, companyId, content: lastUserMsg.content }
       ).catch(() => {});
     }
 
+    let effectiveModel = model ? String(model).trim() : "";
+    if (!effectiveModel) {
+      effectiveModel = (await getCachedDefaultModel()) || undefined;
+    }
+
     const result = await chatWithBanks(messages, {
-      model,
+      model: effectiveModel,
       customApiKey,
       openRouterApiKey,
+      pageContext,
       userContext: resolvedUserContext,
       scope: {
         ...req.scope,
@@ -104,9 +200,9 @@ router.post("/chat", async (req, res) => {
       },
     });
 
-    // Persist assistant response to chat history
+    // Persist assistant response asynchronously (non-blocking)
     if (result && result.reply) {
-      await query(
+      void query(
         `INSERT INTO adm_ai_chat_history (user_id, company_id, role, content, tools, form, is_error)
          VALUES (:userId, :companyId, 'assistant', :content, :tools, :form, 0)`,
         {
@@ -125,23 +221,22 @@ router.post("/chat", async (req, res) => {
     });
   } catch (err) {
     console.error("[Banks AI Error]:", err?.message);
-    const userId = req.user?.id || req.user?.sub || 1;
-    const companyId = req.scope?.companyId || 1;
+    const ctx = serverCtx || (await resolveServerUserContext(req).catch(() => null));
+    const userId = ctx?.userId || Number(req.user?.sub || req.user?.id || 0);
+    const companyId = Number(req.scope?.companyId || req.user?.company_id || 0) || null;
+    if (!userId || !companyId) {
+      return res.status(401).json({ success: false, message: "Authentication required." });
+    }
 
     const resolvedUserContext = {
-      roleName: req.body?.userContext?.roleName || req.user?.role_name || "User",
-      isSuperAdmin: Boolean(
-        req.body?.userContext?.isSuperAdmin ||
-        req.user?.id === 1 ||
-        (req.user?.permissions && req.user.permissions.includes("*"))
-      ),
-      allowedModules: Array.isArray(req.body?.userContext?.allowedModules)
-        ? req.body.userContext.allowedModules
-        : (req.user?.id === 1 ? ["*"] : ["general"]),
+      roleName: ctx?.roleName || "User",
+      isSuperAdmin: Boolean(ctx?.isSuperAdmin),
+      allowedModules: ctx?.allowedModules || ["general"],
     };
 
     try {
       const fallbackResult = await autonomousDirectResponse(req.body.messages, {
+        pageContext: req.body?.pageContext || null,
         userContext: resolvedUserContext,
         scope: {
           ...req.scope,
@@ -181,6 +276,7 @@ router.post("/chat", async (req, res) => {
  * Check if Groq and OpenRouter APIs are configured and connected.
  */
 router.get("/status", async (req, res) => {
+  const ctx = await resolveServerUserContext(req).catch(() => ({ isSuperAdmin: false }));
   const groqKey = getApiKey();
   const openRouterKey = getOpenRouterApiKey();
 
@@ -188,12 +284,12 @@ router.get("/status", async (req, res) => {
   const isOpenRouterConfigured = Boolean(openRouterKey && openRouterKey.length > 5);
 
   let maskedGroqKey = "";
-  if (isGroqConfigured) {
-    maskedGroqKey = groqKey.substring(0, 7) + "..." + groqKey.substring(groqKey.length - 4);
+  if (isGroqConfigured && ctx.isSuperAdmin) {
+    maskedGroqKey = "********" + groqKey.substring(groqKey.length - 4);
   }
   let maskedOpenRouterKey = "";
-  if (isOpenRouterConfigured) {
-    maskedOpenRouterKey = openRouterKey.substring(0, 7) + "..." + openRouterKey.substring(openRouterKey.length - 4);
+  if (isOpenRouterConfigured && ctx.isSuperAdmin) {
+    maskedOpenRouterKey = "********" + openRouterKey.substring(openRouterKey.length - 4);
   }
 
   let groqConn = { success: false, message: "Groq API key not configured" };
@@ -211,10 +307,41 @@ router.get("/status", async (req, res) => {
   ).catch(() => []);
   const isEnabled = visRow?.setting_value !== undefined ? visRow.setting_value === "true" : true;
 
+  const fallbackProviders = await listFallbackProviders({ includeSecrets: false }).catch(() => []);
+  const enabledFallbackCount = fallbackProviders.filter((p) => p.isEnabled).length;
+
+  const [defaultModelRow] = await query(
+    "SELECT setting_value FROM adm_system_settings WHERE setting_key = 'banks_ai_default_model' ORDER BY id DESC LIMIT 1",
+  ).catch(() => []);
+  let defaultModel = String(defaultModelRow?.setting_value || "").trim() || "openai/gpt-oss-120b";
+  if (defaultModel.startsWith("custom:")) {
+    const targetId = Number(defaultModel.slice(7));
+    if (!fallbackProviders.some((p) => p.id === targetId)) {
+      defaultModel = "openai/gpt-oss-120b";
+    }
+  }
+
+  const fallbackModelEntries = fallbackProviders.map((p) => ({
+    id: `custom:${p.id}`,
+    name: `${p.name} — ${p.model} [${p.providerType}]${p.isEnabled ? "" : " (Disabled)"}`,
+    model: p.model,
+    providerId: p.id,
+    providerType: p.providerType,
+    isEnabled: p.isEnabled,
+    isCustomFallback: true,
+  }));
+
   res.json({
     success: true,
     enabled: isEnabled,
-    isConfigured: isGroqConfigured || isOpenRouterConfigured,
+    // Always ready because OmniSuite's built-in API-free engine handles navigation, form fill & ERP queries natively
+    isConfigured: true,
+    hasExternalApi: isGroqConfigured || isOpenRouterConfigured || enabledFallbackCount > 0,
+    builtInEngine: {
+      enabled: true,
+      mode: "api-free-ready",
+      capabilities: ["page_navigation", "live_form_filling", "erp_queries", "form_builder", "browser_speech_tts_stt"],
+    },
     groq: {
       isConfigured: isGroqConfigured,
       maskedKey: maskedGroqKey,
@@ -227,25 +354,67 @@ router.get("/status", async (req, res) => {
       connected: openRouterConn.success,
       statusMessage: openRouterConn.message,
     },
-    defaultModel: "openai/gpt-oss-120b",
+    fallbackProviders: ctx.isSuperAdmin
+      ? fallbackProviders
+      : fallbackProviders.map(({ id, name, providerType, model, priority, isEnabled }) => ({
+          id,
+          name,
+          providerType,
+          model,
+          priority,
+          isEnabled,
+        })),
+    defaultModel,
     availableModels: [
       { id: "openai/gpt-oss-120b", name: "GPT-OSS 120B [Groq: Deep ERP Reasoning & Tools]" },
+      { id: "qwen/qwen3.8-27b", name: "Qwen 3.8 27B [Groq: Fast Reasoning & Code]" },
+      { id: "openai/gpt-oss-20b", name: "GPT-OSS 20B [Groq: Ultra-Fast Lightweight]" },
       { id: "stealth/ox-alpha", name: "0x Alpha [OpenRouter: 1M Token Context, Free Reasoning & Tools]" },
       { id: "openrouter/free", name: "OpenRouter Free Auto-Router [OpenRouter: Dynamic Free Tool Engine]" },
-      { id: "llama-3.3-70b-versatile", name: "Llama 3.3 70B Versatile [Groq: Fast Meta Enterprise Flagship]" },
-      { id: "qwen/qwen3.6-27b", name: "Qwen 3.6 27B [Groq: High Efficiency & Code Reasoning]" },
       { id: "meta-llama/llama-3.3-70b-instruct:free", name: "Llama 3.3 70B Instruct [OpenRouter Free Tier]" },
       { id: "qwen/qwen-2.5-72b-instruct:free", name: "Qwen 2.5 72B Instruct [OpenRouter Free Tier]" },
-      { id: "llama-3.1-8b-instant", name: "Llama 3.1 8B Instant [Groq: Ultra-Fast Lightweight]" },
+      ...fallbackModelEntries,
     ],
   });
+});
+
+/**
+ * POST /api/ai/default-model
+ * Persist the selected Default AI Model Preference (including custom:<id> universal providers).
+ */
+router.post("/default-model", requireAiAdmin, async (req, res) => {
+  try {
+    const modelId = String(req.body?.model || "").trim();
+    if (!modelId || modelId.length > 220) {
+      return res.status(400).json({ success: false, message: "Valid AI model identifier is required." });
+    }
+    if (modelId.startsWith("custom:")) {
+      const targetId = Number(modelId.slice(7));
+      const all = await listFallbackProviders({ includeSecrets: false }).catch(() => []);
+      if (!all.some((p) => p.id === targetId)) {
+        return res.status(404).json({ success: false, message: "Selected universal fallback provider was not found." });
+      }
+    }
+
+    await query("DELETE FROM adm_system_settings WHERE setting_key = 'banks_ai_default_model'").catch(() => {});
+    await query(
+      `INSERT INTO adm_system_settings (company_id, setting_key, setting_value)
+       VALUES (1, 'banks_ai_default_model', :val)`,
+      { val: modelId },
+    );
+    invalidateDefaultModelCache();
+
+    res.json({ success: true, defaultModel: modelId, message: "Default AI model preference saved." });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 /**
  * POST /api/ai/toggle-visibility
  * Toggle the Ask Banks AI visibility on/off persistently.
  */
-router.post("/toggle-visibility", async (req, res) => {
+router.post("/toggle-visibility", requireAiAdmin, async (req, res) => {
   try {
     const { enabled } = req.body;
     const val = enabled ? "true" : "false";
@@ -273,7 +442,10 @@ router.get("/history", async (req, res) => {
     // Opportunistically run expired history cleanup in the background
     cleanupExpiredAiChatHistory().catch(() => {});
 
-    const userId = req.user?.id || req.user?.sub || 1;
+    const userId = Number(req.user?.id || req.user?.sub || 0);
+    if (!userId) {
+      return res.status(401).json({ success: false, data: [] });
+    }
     const rows = await query(
       `SELECT id, role, content, tools, form, is_error as isError, created_at as createdAt
        FROM adm_ai_chat_history
@@ -320,13 +492,8 @@ router.delete("/history", async (req, res) => {
       req.body?.all === true ||
       req.query?.wipeAll === "true";
 
-    const isAuthorizedAdmin = Boolean(
-      req.user?.id === 1 ||
-      req.user?.is_superadmin ||
-      req.user?.role_id === 1 ||
-      String(req.user?.role_name || "").toLowerCase().includes("admin") ||
-      (Array.isArray(req.user?.permissions) && req.user.permissions.includes("*"))
-    );
+    const ctx = await resolveServerUserContext(req);
+    const isAuthorizedAdmin = Boolean(ctx.isSuperAdmin);
 
     if (isWipeAllRequested) {
       if (!isAuthorizedAdmin) {
@@ -344,7 +511,7 @@ router.delete("/history", async (req, res) => {
       });
     }
 
-    const userId = req.user?.id || req.user?.sub || 1;
+    const userId = ctx.userId;
     const deleteResult = await deleteAiChatHistory({ userId });
 
     res.json({
@@ -382,7 +549,7 @@ router.get("/retention-settings", async (req, res) => {
  * POST /api/ai/retention-settings
  * Save chat retention policy (in days) to adm_system_settings and prune expired records.
  */
-router.post("/retention-settings", async (req, res) => {
+router.post("/retention-settings", requireAiAdmin, async (req, res) => {
   try {
     const { retentionDays } = req.body;
     const parsed = parseInt(retentionDays, 10);
@@ -421,7 +588,7 @@ router.post("/retention-settings", async (req, res) => {
  * POST /api/ai/cleanup-expired-history
  * Manually trigger expired history cleanup based on configured retention policy.
  */
-router.post("/cleanup-expired-history", async (req, res) => {
+router.post("/cleanup-expired-history", requireAiAdmin, async (req, res) => {
   try {
     const result = await cleanupExpiredAiChatHistory();
     const stats = await getChatHistoryStats();
@@ -441,18 +608,42 @@ router.post("/cleanup-expired-history", async (req, res) => {
   }
 });
 
+function normalizePastedApiKey(raw, envVarName = "") {
+  let clean = String(raw || "")
+    .replace(/[\u200B-\u200D\uFEFF\r\n\t]/g, "")
+    .trim();
+  if (envVarName) {
+    const eqRe = new RegExp(`^${envVarName}\\s*=\\s*`, "i");
+    clean = clean.replace(eqRe, "").trim();
+  }
+  clean = clean.replace(/^Bearer\s+/i, "").trim();
+  clean = clean.replace(/^["']+|["']+$/g, "").trim();
+  return clean;
+}
+
 /**
  * POST /api/ai/save-key
  * Validate and save runtime Groq API Key.
  */
-router.post("/save-key", async (req, res) => {
+router.post("/save-key", requireAiAdmin, async (req, res) => {
   try {
     const { apiKey } = req.body;
     if (!apiKey || typeof apiKey !== "string") {
       return res.status(400).json({ success: false, message: "Valid API key is required." });
     }
 
-    const cleanKey = String(apiKey).trim().replace(/^["']|["']$/g, "").trim();
+    const cleanKey = normalizePastedApiKey(apiKey, "GROQ_API_KEY");
+    if (!cleanKey) {
+      return res.status(400).json({ success: false, message: "API key cannot be empty." });
+    }
+    if (!cleanKey.startsWith("gsk_")) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "That does not look like a Groq API key (Groq keys start with 'gsk_'). If you have a key from another provider, add it under '3. Universal Fallback AI Providers'.",
+      });
+    }
+
     const testRes = await testGroqConnection(cleanKey);
 
     if (!testRes.success) {
@@ -478,14 +669,17 @@ router.post("/save-key", async (req, res) => {
  * POST /api/ai/save-openrouter-key
  * Validate and save runtime OpenRouter API Key.
  */
-router.post("/save-openrouter-key", async (req, res) => {
+router.post("/save-openrouter-key", requireAiAdmin, async (req, res) => {
   try {
     const { apiKey } = req.body;
     if (!apiKey || typeof apiKey !== "string") {
       return res.status(400).json({ success: false, message: "Valid OpenRouter API key is required." });
     }
 
-    const cleanKey = String(apiKey).trim().replace(/^["']|["']$/g, "").trim();
+    const cleanKey = normalizePastedApiKey(apiKey, "OPENROUTER_API_KEY");
+    if (!cleanKey) {
+      return res.status(400).json({ success: false, message: "API key cannot be empty." });
+    }
     const testRes = await testOpenRouterConnection(cleanKey);
 
     if (!testRes.success) {
@@ -558,6 +752,88 @@ router.get("/quick-prompts", (req, res) => {
   res.json({ success: true, data: prompts });
 });
 
+
+/**
+ * Universal Fallback AI Providers CRUD & Test (Admin only)
+ * Supports ANY OpenAI-compatible provider, Google Gemini, Anthropic, or local Ollama.
+ */
+router.get("/fallback-providers", requireAiAdmin, async (_req, res) => {
+  try {
+    const items = await listFallbackProviders({ includeSecrets: false });
+    res.json({ success: true, items });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post("/fallback-providers", requireAiAdmin, async (req, res) => {
+  try {
+    const id = await saveFallbackProvider(req.body || {});
+    const items = await listFallbackProviders({ includeSecrets: false });
+    res.status(201).json({ success: true, id, items, message: "Fallback AI provider saved." });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+router.put("/fallback-providers/:id", requireAiAdmin, async (req, res) => {
+  try {
+    const id = await saveFallbackProvider({ ...(req.body || {}), id: Number(req.params.id) });
+    const items = await listFallbackProviders({ includeSecrets: false });
+    res.json({ success: true, id, items, message: "Fallback AI provider updated." });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+router.patch("/fallback-providers/:id/toggle", requireAiAdmin, async (req, res) => {
+  try {
+    await toggleFallbackProvider(Number(req.params.id), Boolean(req.body?.isEnabled));
+    const items = await listFallbackProviders({ includeSecrets: false });
+    res.json({ success: true, items });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+router.delete("/fallback-providers/:id", requireAiAdmin, async (req, res) => {
+  try {
+    const deletedId = Number(req.params.id);
+    await deleteFallbackProvider(deletedId);
+    const [dmRow] = await query(
+      "SELECT setting_value FROM adm_system_settings WHERE setting_key = 'banks_ai_default_model' ORDER BY id DESC LIMIT 1",
+    ).catch(() => []);
+    let defaultModel = String(dmRow?.setting_value || "").trim() || "openai/gpt-oss-120b";
+    if (defaultModel === `custom:${deletedId}`) {
+      defaultModel = "openai/gpt-oss-120b";
+      await query("DELETE FROM adm_system_settings WHERE setting_key = 'banks_ai_default_model'").catch(() => {});
+      invalidateDefaultModelCache();
+    }
+    const items = await listFallbackProviders({ includeSecrets: false });
+    res.json({ success: true, items, defaultModel, message: "Fallback AI provider deleted." });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+router.post("/fallback-providers/test", requireAiAdmin, async (req, res) => {
+  try {
+    const body = req.body || {};
+    let providerToTest = body;
+    if (body.id && (!body.apiKey || String(body.apiKey).includes("********"))) {
+      const all = await listFallbackProviders({ includeSecrets: true });
+      const existing = all.find((p) => p.id === Number(body.id));
+      if (!existing) {
+        return res.status(404).json({ success: false, message: "Provider not found." });
+      }
+      providerToTest = { ...existing, ...body, apiKey: existing.apiKey };
+    }
+    const testRes = await testUniversalProvider(providerToTest);
+    res.status(testRes.success ? 200 : 400).json(testRes);
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
 
 /**
  * POST /api/ai/transcribe

@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import { api } from "../../api/client.js";
 import { toast } from "react-toastify";
 import { useAuth } from "../../auth/AuthContext.jsx";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { ArrowLeft, ChevronRight, CreditCard, Plus } from "lucide-react";
 
 export default function PaymentPackages() {
   const { user } = useAuth();
@@ -171,24 +172,61 @@ export default function PaymentPackages() {
   }
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Payment Packages</h1>
-        <button 
-          onClick={() => navigate(moduleHome)} className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-200 rounded shadow-sm transition">Back to Menu
-        </button>
+    <div className="max-w-7xl mx-auto space-y-4 pb-8">
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium pt-1"
+      >
+        <Link
+          to={moduleHome}
+          className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+        >
+          {isSystemConfig ? "System Configuration" : "Administration"}
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+        <span className="text-slate-800 dark:text-slate-200 font-semibold">
+          Payment Packages
+        </span>
+      </nav>
+
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white dark:bg-slate-900 px-4 py-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950/70 border border-brand-100 dark:border-brand-900 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+            <CreditCard className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Payment Packages
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Manage subscription tiers, hosting, support, and license pricing
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate(moduleHome)}
+            className="btn-secondary h-9 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedPackageId("NEW")}
+            className="btn-primary h-9 px-4 text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Package</span>
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="col-span-1 space-y-6">
-          <div className="bg-white dark:bg-slate-800 p-4 rounded shadow">
-            <h2 className="text-lg font-semibold mb-4">Select Package</h2>
-            <button
-              onClick={() => setSelectedPackageId("NEW")}
-              className="w-full mb-4 bg-green-600 text-white px-4 py-2 rounded shadow hover:bg-green-700 transition"
-            >
-              + Create New Package
-            </button>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="col-span-1 space-y-4">
+          <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-3">Select Package</h2>
             <div className="relative">
               <input
                 type="text"

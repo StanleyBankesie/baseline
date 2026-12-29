@@ -29,6 +29,7 @@ import { useGhanaCities } from "../../../../hooks/useGhanaCities";
 import { useDispatch } from "react-redux";
 import { setRefresh } from "../../../../store/ui/refreshSlice.js";
 import PhoneInput from "../../../../components/PhoneInput.jsx";
+import SearchableAccountInput from "../../../../components/SearchableAccountInput.jsx";
 import { useAuth } from "../../../../auth/AuthContext.jsx";
 import { Button } from "@/components/ui";
 
@@ -797,25 +798,17 @@ export default function CustomerForm() {
                     label="Revenue Account"
                     hint="Default sales income account"
                   >
-                    <select
-                      className="input w-full"
+                    <SearchableAccountInput
+                      accounts={salesAccounts}
                       value={
                         form.sales_account_id
                           ? String(form.sales_account_id)
                           : ""
                       }
-                      onChange={(e) =>
-                        update("sales_account_id", e.target.value)
-                      }
-                    >
-                      <option value="">-- Select Revenue Account --</option>
-                      {salesAccounts.map((a) => (
-                        <option key={a.id} value={String(a.id)}>
-                          {a.code ? `${a.code} - ` : ""}
-                          {a.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => update("sales_account_id", val)}
+                      placeholder="Search revenue account..."
+                      disabled={loading || isViewOnly}
+                    />
                   </FormField>
 
                   <div className={form.enforce_credit_limit ? "" : "md:col-span-2"}>

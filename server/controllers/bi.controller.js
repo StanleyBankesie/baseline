@@ -716,17 +716,26 @@ export const deleteCustomDashboard = async (req, res, next) => {
 // 8. ADVANCED EXPORT CONTROLLER
 // ==========================================
 
+function sanitizeCsvCell(val) {
+  const s = val == null ? "" : String(val);
+  if (/^[=+\-@\t\r]/.test(s)) {
+    return `'${s}`;
+  }
+  return s;
+}
+
 export const exportCustomBiDataset = async (req, res, next) => {
   try {
     const { format = "xlsx", title = "BI_Export", columns = [], rows = [], summary = {} } = req.body;
+    const safeTitle = String(title || "BI_Export").replace(/[^A-Za-z0-9._ -]/g, "_").slice(0, 80) || "BI_Export";
 
     if (format === "csv") {
-      const headers = columns.map(c => c.label || c.key).join(",");
-      const dataRows = rows.map(r => columns.map(c => JSON.stringify(r[c.key] ?? "")).join(",")).join("\n");
+      const headers = columns.map(c => JSON.stringify(sanitizeCsvCell(c.label || c.key))).join(",");
+      const dataRows = rows.map(r => columns.map(c => JSON.stringify(sanitizeCsvCell(r[c.key] ?? ""))).join(",")).join("\n");
       const csvContent = headers + "\n" + dataRows;
 
-      res.setHeader("Content-Type", "text/csv");
-      res.setHeader("Content-Disposition", `attachment; filename="${title}.csv"`);
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="${safeTitle}.csv"`);
       return res.send(csvContent);
     }
 
@@ -737,7 +746,8 @@ export const exportCustomBiDataset = async (req, res, next) => {
     const formattedRows = rows.map(r => {
       const obj = {};
       columns.forEach(c => {
-        obj[c.label || c.key] = r[c.key] ?? "";
+        const rawVal = r[c.key] ?? "";
+        obj[c.label || c.key] = typeof rawVal === "string" ? sanitizeCsvCell(rawVal) : rawVal;
       });
       return obj;
     });
@@ -746,10 +756,10 @@ export const exportCustomBiDataset = async (req, res, next) => {
 
     // Sheet 2: Executive Summary & Lineage
     const summaryRows = [
-      { Metric: "Report Title", Value: title },
+      { Metric: "Report Title", Value: safeTitle },
       { Metric: "Generated At", Value: new Date().toISOString() },
       { Metric: "Total Rows", Value: rows.length },
-      ...Object.entries(summary).map(([k, v]) => ({ Metric: k, Value: String(v) }))
+      ...Object.entries(summary).map(([k, v]) => ({ Metric: sanitizeCsvCell(k), Value: sanitizeCsvCell(v) }))
     ];
     const wsSummary = xlsx.utils.json_to_sheet(summaryRows);
     xlsx.utils.book_append_sheet(wb, wsSummary, "Summary & Lineage");
@@ -757,7 +767,7 @@ export const exportCustomBiDataset = async (req, res, next) => {
     const excelBuffer = xlsx.write(wb, { type: "buffer", bookType: "xlsx" });
 
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", `attachment; filename="${title}.xlsx"`);
+    res.setHeader("Content-Disposition", `attachment; filename="${safeTitle}.xlsx"`);
     res.send(excelBuffer);
   } catch (err) { next(err); }
 };
@@ -766,23 +776,20 @@ export const exportCustomBiDataset = async (req, res, next) => {
 // LEGACY HANDLERS REUSED BY MODULES
 // ==========================================
 
-// In-memory cache for home overview dashboard metrics (60-second TTL)
+// In-memory stale-while-revalidate cache for home overview dashboard metrics
 const homeOverviewCache = new Map();
 const homeOverviewInFlight = new Map();
 const HOME_OVERVIEW_TTL_MS = 5 * 60 * 1000;
+const HOME_OVERVIEW_MAX_STALE_MS = 60 * 60 * 1000;
 
 export const getHomeOverview = async (req, res, next) => {
   try {
     const { companyId, branchId = null, branchIdsStr = '' } = req.scope || {};
     const cacheKey = `${companyId || 'all'}:${branchId ?? 'all'}:${branchIdsStr || ''}`;
     const cached = homeOverviewCache.get(cacheKey);
-    if (cached && Date.now() - cached.timestamp < HOME_OVERVIEW_TTL_MS) {
+    const cacheAge = cached ? Date.now() - cached.timestamp : Infinity;
+    if (cached && cacheAge < HOME_OVERVIEW_TTL_MS) {
       return res.json(cached.data);
-    }
-
-    if (homeOverviewInFlight.has(cacheKey)) {
-      const payload = await homeOverviewInFlight.get(cacheKey);
-      return res.json(payload);
     }
 
     const p = { companyId, branchId, branchIdsStr: String(branchIdsStr || '') };
@@ -792,7 +799,17 @@ export const getHomeOverview = async (req, res, next) => {
       ? "FIND_IN_SET(branch_id, :branchIdsStr)"
       : "1=1";
 
-    const computePromise = (async () => {
+    const startCompute = () => {
+      if (homeOverviewInFlight.has(cacheKey)) return homeOverviewInFlight.get(cacheKey);
+      const promise = (async () => {
+      const nowD = new Date();
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const fmtDate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      const todayStr = fmtDate(nowD);
+      const tomorrowStr = fmtDate(new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate() + 1));
+      const monthStartStr = fmtDate(new Date(nowD.getFullYear(), nowD.getMonth(), 1));
+      const lastMonthStartStr = fmtDate(new Date(nowD.getFullYear(), nowD.getMonth() - 1, 1));
+      const dp = { ...p, todayStr, tomorrowStr, monthStartStr, lastMonthStartStr };
       const [
         [posAgg],
         [retAgg],
@@ -809,30 +826,30 @@ export const getHomeOverview = async (req, res, next) => {
         [finData]
       ] = await Promise.all([
         safeQuery(`SELECT
-            COALESCE(SUM(CASE WHEN DATE(sale_datetime) = CURDATE() THEN COALESCE(gross_amount,0) + COALESCE(tax_amount,0) - COALESCE(discount_amount,0) ELSE 0 END), 0) AS today_total,
-            SUM(CASE WHEN DATE(sale_datetime) = CURDATE() THEN 1 ELSE 0 END) AS today_count,
-            COALESCE(SUM(CASE WHEN MONTH(sale_datetime) = MONTH(CURDATE()) AND YEAR(sale_datetime) = YEAR(CURDATE()) THEN COALESCE(gross_amount,0) + COALESCE(tax_amount,0) - COALESCE(discount_amount,0) ELSE 0 END), 0) AS month_total,
-            COALESCE(SUM(CASE WHEN MONTH(sale_datetime) = MONTH(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) AND YEAR(sale_datetime) = YEAR(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) THEN COALESCE(gross_amount,0) + COALESCE(tax_amount,0) - COALESCE(discount_amount,0) ELSE 0 END), 0) AS last_month_total,
+            COALESCE(SUM(CASE WHEN sale_datetime >= :todayStr AND sale_datetime < :tomorrowStr THEN COALESCE(gross_amount,0) + COALESCE(tax_amount,0) - COALESCE(discount_amount,0) ELSE 0 END), 0) AS today_total,
+            SUM(CASE WHEN sale_datetime >= :todayStr AND sale_datetime < :tomorrowStr THEN 1 ELSE 0 END) AS today_count,
+            COALESCE(SUM(CASE WHEN sale_datetime >= :monthStartStr AND sale_datetime < :tomorrowStr THEN COALESCE(gross_amount,0) + COALESCE(tax_amount,0) - COALESCE(discount_amount,0) ELSE 0 END), 0) AS month_total,
+            COALESCE(SUM(CASE WHEN sale_datetime >= :lastMonthStartStr AND sale_datetime < :monthStartStr THEN COALESCE(gross_amount,0) + COALESCE(tax_amount,0) - COALESCE(discount_amount,0) ELSE 0 END), 0) AS last_month_total,
             COALESCE(SUM(COALESCE(gross_amount,0) + COALESCE(tax_amount,0) - COALESCE(discount_amount,0)), 0) AS all_total,
             COUNT(*) AS all_count
           FROM pos_sales
-          WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND status = 'COMPLETED'`, p, [{ today_total: 0, today_count: 0, month_total: 0, last_month_total: 0, all_total: 0, all_count: 0 }]),
+          WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND status = 'COMPLETED'`, dp, [{ today_total: 0, today_count: 0, month_total: 0, last_month_total: 0, all_total: 0, all_count: 0 }]),
         safeQuery(`SELECT
-            COALESCE(SUM(CASE WHEN DATE(return_datetime) = CURDATE() THEN total_refund ELSE 0 END), 0) AS today_refund,
-            COALESCE(SUM(CASE WHEN MONTH(return_datetime) = MONTH(CURDATE()) AND YEAR(return_datetime) = YEAR(CURDATE()) THEN total_refund ELSE 0 END), 0) AS month_refund,
-            COALESCE(SUM(CASE WHEN MONTH(return_datetime) = MONTH(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) AND YEAR(return_datetime) = YEAR(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) THEN total_refund ELSE 0 END), 0) AS last_month_refund,
+            COALESCE(SUM(CASE WHEN return_datetime >= :todayStr AND return_datetime < :tomorrowStr THEN total_refund ELSE 0 END), 0) AS today_refund,
+            COALESCE(SUM(CASE WHEN return_datetime >= :monthStartStr AND return_datetime < :tomorrowStr THEN total_refund ELSE 0 END), 0) AS month_refund,
+            COALESCE(SUM(CASE WHEN return_datetime >= :lastMonthStartStr AND return_datetime < :monthStartStr THEN total_refund ELSE 0 END), 0) AS last_month_refund,
             COALESCE(SUM(total_refund), 0) AS all_refund
           FROM pos_returns
-          WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch}`, p, [{ today_refund: 0, month_refund: 0, last_month_refund: 0, all_refund: 0 }]),
+          WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch}`, dp, [{ today_refund: 0, month_refund: 0, last_month_refund: 0, all_refund: 0 }]),
         safeQuery(`SELECT
-            COALESCE(SUM(CASE WHEN DATE(invoice_date) = CURDATE() THEN total_amount ELSE 0 END), 0) AS today_total,
-            SUM(CASE WHEN DATE(invoice_date) = CURDATE() THEN 1 ELSE 0 END) AS today_count,
-            COALESCE(SUM(CASE WHEN MONTH(invoice_date) = MONTH(CURDATE()) AND YEAR(invoice_date) = YEAR(CURDATE()) THEN total_amount ELSE 0 END), 0) AS month_total,
-            COALESCE(SUM(CASE WHEN MONTH(invoice_date) = MONTH(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) AND YEAR(invoice_date) = YEAR(DATE_SUB(CURDATE(), INTERVAL 1 MONTH)) THEN total_amount ELSE 0 END), 0) AS last_month_total,
+            COALESCE(SUM(CASE WHEN invoice_date >= :todayStr AND invoice_date < :tomorrowStr THEN total_amount ELSE 0 END), 0) AS today_total,
+            SUM(CASE WHEN invoice_date >= :todayStr AND invoice_date < :tomorrowStr THEN 1 ELSE 0 END) AS today_count,
+            COALESCE(SUM(CASE WHEN invoice_date >= :monthStartStr AND invoice_date < :tomorrowStr THEN total_amount ELSE 0 END), 0) AS month_total,
+            COALESCE(SUM(CASE WHEN invoice_date >= :lastMonthStartStr AND invoice_date < :monthStartStr THEN total_amount ELSE 0 END), 0) AS last_month_total,
             COALESCE(SUM(total_amount), 0) AS all_total,
             COUNT(*) AS all_count
           FROM sal_invoices
-          WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND status NOT IN ('CANCELLED','DRAFT')`, p, [{ today_total: 0, today_count: 0, month_total: 0, last_month_total: 0, all_total: 0, all_count: 0 }]),
+          WHERE (company_id = :companyId OR company_id IS NULL) AND ${whereBranch} AND status NOT IN ('CANCELLED','DRAFT')`, dp, [{ today_total: 0, today_count: 0, month_total: 0, last_month_total: 0, all_total: 0, all_count: 0 }]),
         safeQuery(`SELECT COUNT(*) as count FROM sal_customers WHERE (company_id = :companyId OR company_id IS NULL) AND is_active = 1`, p, [{ count: 0 }]),
       safeQuery(`SELECT 
           (SELECT COUNT(*) FROM inv_items WHERE (company_id = :companyId OR company_id IS NULL) AND is_active = 1) as totalItems,
@@ -1009,15 +1026,22 @@ export const getHomeOverview = async (req, res, next) => {
 
       homeOverviewCache.set(cacheKey, { timestamp: Date.now(), data: responseData });
       return responseData;
-    })();
+      })().finally(() => {
+        homeOverviewInFlight.delete(cacheKey);
+      });
 
-    homeOverviewInFlight.set(cacheKey, computePromise);
-    try {
-      const responseData = await computePromise;
-      res.json(responseData);
-    } finally {
-      homeOverviewInFlight.delete(cacheKey);
+      homeOverviewInFlight.set(cacheKey, promise);
+      return promise;
+    };
+
+    // Stale-while-revalidate: serve stale cache instantly while refreshing in background
+    if (cached && cacheAge < HOME_OVERVIEW_MAX_STALE_MS) {
+      startCompute().catch(() => {});
+      return res.json(cached.data);
     }
+
+    const responseData = await startCompute();
+    res.json(responseData);
   } catch (err) { next(err); }
 };
 

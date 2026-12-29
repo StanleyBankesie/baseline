@@ -8,6 +8,12 @@ function mapPermissionKeyToModuleAndAction(key) {
   // Dictionary mapping permission prefixes to their standard module keys
   const moduleMap = {
     ADMIN: "administration",
+    ADMINISTRATION: "administration",
+    SYSTEM: "administration",
+    BACKUP: "administration",
+    BACKUPS: "administration",
+    LICENSE: "administration",
+    LICENSES: "administration",
     SALES: "sales",
     SAL: "sales",
     INVENTORY: "inventory",
@@ -15,12 +21,26 @@ function mapPermissionKeyToModuleAndAction(key) {
     PURCHASE: "purchase",
     PUR: "purchase",
     FIN: "finance",
+    FINANCE: "finance",
     HR: "human-resources",
     POS: "pos",
     BI: "business-intelligence",
     MAINT: "maintenance",
+    MAINTENANCE: "maintenance",
     PROD: "production",
+    PRODUCTION: "production",
     PROJ: "project-management",
+    PM: "project-management",
+    PROJECT: "project-management",
+    PROJECTS: "project-management",
+    CONSTRUCTION: "construction",
+    FACILITIES: "facilities",
+    FM: "facilities",
+    PROPERTY: "property-management",
+    ASSETS: "asset-management",
+    ASSET: "asset-management",
+    WORKFLOW: "workflows",
+    WORKFLOWS: "workflows",
     SERVICE: "service-management",
     SVC: "service-management",
     TRANSPORT: "transport",
@@ -88,10 +108,18 @@ export function requirePermission(permissionKey) {
     }
 
     const url = String(req.baseUrl || req.originalUrl || "");
-    // Map the required permission key to a module and action
+    // Map the required permission key to a module and action (FAIL-CLOSED if unknown)
     const { moduleKey, action } =
       mapPermissionKeyToModuleAndAction(permissionKey);
-    if (!moduleKey) return next();
+    if (!moduleKey) {
+      return next(
+        httpError(
+          403,
+          "FORBIDDEN",
+          `Unrecognized permission scope: ${String(permissionKey || "")}`,
+        ),
+      );
+    }
     // Sequentially check module access, then specific module action
     const m1 = checkModuleAccess(moduleKey);
     const m2 = checkModuleAction(moduleKey, action);
@@ -125,20 +153,26 @@ export function requireAnyPermission(permissionKeys) {
     }
 
     const url = String(req.baseUrl || req.originalUrl || "");
-    if (!keys.length) return next();
+    if (!keys.length) {
+      return next(httpError(403, "FORBIDDEN", "Permission required"));
+    }
     try {
-      // Iterate over each permission key to find at least one valid access
+      // Iterate over each permission key to find at least one valid module + action grant
       for (const k of keys) {
-        const { moduleKey } = mapPermissionKeyToModuleAndAction(k);
+        const { moduleKey, action } = mapPermissionKeyToModuleAndAction(k);
         if (!moduleKey) continue;
         let allowed = false;
         const m1 = checkModuleAccess(moduleKey);
+        const m2 = checkModuleAction(moduleKey, action);
         await new Promise((resolve) => {
           m1(req, res, (err) => {
-            if (!err) {
-              allowed = true;
-            }
-            resolve(null);
+            if (err) return resolve(null);
+            m2(req, res, (actErr) => {
+              if (!actErr) {
+                allowed = true;
+              }
+              resolve(null);
+            });
           });
         });
         // If access is granted for the current key, proceed to the next middleware

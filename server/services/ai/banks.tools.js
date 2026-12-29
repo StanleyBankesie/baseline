@@ -6,6 +6,7 @@
 
 import { query } from "../../db/pool.js";
 import { checkSqlTablePermissions } from "./banks.guardrails.js";
+import { resolveNavigationIntent, isRouteAllowedForScope, ERP_ROUTE_CATALOG } from "./banks.navigation.js";
 
 // Helper safe query
 async function sq(sql, params = {}, fallback = []) {
@@ -331,6 +332,42 @@ export const BANKS_TOOLS = [
           },
         },
         required: ["title", "fields"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "navigate_to_page",
+      description:
+        "Directly navigate/move the user's OmniSuite ERP screen to any module, page, or form (e.g. 'system configurations', 'sales invoices', 'new customer', 'hr', 'payroll', 'general settings', 'finance', 'inventory'). Automatically minimizes the Banks AI window and moves the virtual cursor to that page.",
+      parameters: {
+        type: "object",
+        properties: {
+          target: {
+            type: "string",
+            description: "The module, page, or form name or route path to open (e.g. 'system configurations', 'new sales invoice', '/system-configuration').",
+          },
+        },
+        required: ["target"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "click_page_button",
+      description:
+        "Move the Banks AI virtual cursor to click a visible button, link, or tab on the currently open OmniSuite ERP page (e.g. 'New Invoice', 'Add Customer', 'Export', 'Search', 'Back'). Never clicks Save/Delete automatically unless explicitly requested.",
+      parameters: {
+        type: "object",
+        properties: {
+          buttonLabel: {
+            type: "string",
+            description: "Visible label or name of the button, tab, or link to click.",
+          },
+        },
+        required: ["buttonLabel"],
       },
     },
   },
@@ -1002,16 +1039,35 @@ export async function executeTool(name, args = {}, scope = {}) {
           return { error: "No SQL query provided." };
         }
 
-        // Safety check: ensure query is read-only (disallow mutating operations)
-        const forbiddenPatterns = /\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|REPLACE|GRANT|REVOKE|FLUSH|KILL|EXEC|CALL|LOCK)\b/i;
-        if (forbiddenPatterns.test(rawSql)) {
+        const strippedSql = rawSql.replace(/;+\s*$/, "").trim();
+        // Require query to start with a read-only statement and disallow multi-statements
+        if (!/^(SELECT|SHOW|DESCRIBE|DESC|EXPLAIN)\b/i.test(strippedSql) || strippedSql.includes(";")) {
           return {
-            error: "Security restriction: Only read-only SQL queries (SELECT, SHOW, DESCRIBE, EXPLAIN) are permitted.",
+            error: "Security restriction: Only single read-only SQL queries (SELECT, SHOW, DESCRIBE, EXPLAIN) are permitted.",
+          };
+        }
+
+        // Disallow mutating, file-IO, or DoS SQL primitives
+        const forbiddenPatterns =
+          /\b(INSERT|UPDATE|DELETE|DROP|ALTER|TRUNCATE|REPLACE|GRANT|REVOKE|FLUSH|KILL|EXEC|CALL|LOCK|INTO\s+OUTFILE|INTO\s+DUMPFILE|LOAD_FILE|SLEEP|BENCHMARK)\b/i;
+        if (forbiddenPatterns.test(strippedSql)) {
+          return {
+            error: "Security restriction: Forbidden SQL operation or function detected.",
+          };
+        }
+
+        // Block sensitive authentication, secret, and security tables from AI query execution
+        const forbiddenTablesRe =
+          /\b(adm_users|refresh_tokens|adm_password_resets|adm_backup_settings|adm_system_settings|app_settings|adm_audit_logs|adm_company_licenses|adm_admin_page_permissions|mysql|performance_schema)\b/i;
+        if (forbiddenTablesRe.test(strippedSql)) {
+          return {
+            accessDenied: true,
+            error: "Security restriction: Querying authentication, credential, license, or system secret tables via AI is prohibited.",
           };
         }
 
         // Module permission guardrail check on referenced tables
-        const guardCheck = checkSqlTablePermissions(rawSql, scope);
+        const guardCheck = checkSqlTablePermissions(strippedSql, scope);
         if (!guardCheck.allowed) {
           return {
             accessDenied: true,
@@ -1020,9 +1076,9 @@ export async function executeTool(name, args = {}, scope = {}) {
         }
 
         try {
-          let sqlToRun = rawSql.replace(/;+\s*$/, "");
+          let sqlToRun = strippedSql;
           // Auto-append LIMIT 100 if no LIMIT is provided to prevent memory overload
-          if (!/\bLIMIT\s+\d+/i.test(sqlToRun)) {
+          if (/^SELECT\b/i.test(sqlToRun) && !/\bLIMIT\s+\d+/i.test(sqlToRun)) {
             sqlToRun += " LIMIT 100";
           }
           const rows = await query(sqlToRun);
@@ -1042,7 +1098,15 @@ export async function executeTool(name, args = {}, scope = {}) {
 
       case "get_database_schema": {
         const table = String(args.tableName || "").trim();
+        const hiddenTablesRe =
+          /^(adm_users|refresh_tokens|adm_password_resets|adm_backup_settings|adm_system_settings|app_settings|adm_audit_logs|adm_company_licenses|adm_admin_page_permissions)$/i;
         if (table) {
+          if (hiddenTablesRe.test(table)) {
+            return {
+              accessDenied: true,
+              error: "Security restriction: Schema inspection of authentication and secret tables is prohibited.",
+            };
+          }
           const guardCheck = checkSqlTablePermissions(table, scope);
           if (!guardCheck.allowed) {
             return {
@@ -1071,7 +1135,9 @@ export async function executeTool(name, args = {}, scope = {}) {
             [],
           );
           return {
-            databaseTables: tables.map((t) => t.TABLE_NAME || t.table_name),
+            databaseTables: tables
+              .map((t) => t.TABLE_NAME || t.table_name)
+              .filter((t) => !hiddenTablesRe.test(String(t || ""))),
           };
         }
       }
@@ -1110,6 +1176,60 @@ export async function executeTool(name, args = {}, scope = {}) {
           success: true,
           message: `Successfully created interactive form: "${title}" with ${fields.length} field(s).`,
           form: formObject,
+        };
+      }
+
+      case "navigate_to_page": {
+        const target = String(args?.target || "").trim();
+        if (!target) {
+          return { success: false, error: "Target page or module name is required." };
+        }
+        // Match either exact route path or natural phrase
+        let route = ERP_ROUTE_CATALOG.find(
+          (r) => r.path.toLowerCase() === target.toLowerCase(),
+        );
+        let allowed = route ? isRouteAllowedForScope(route, scope) : false;
+
+        if (!route) {
+          const navRes = resolveNavigationIntent(`open ${target}`, scope);
+          if (navRes?.route) {
+            route = navRes.route;
+            allowed = navRes.allowed;
+          }
+        }
+
+        if (!route) {
+          return {
+            success: false,
+            error: `Could not find an ERP page matching "${target}".`,
+          };
+        }
+        if (!allowed) {
+          return {
+            accessDenied: true,
+            error: `Access Denied: You do not have permission to open ${route.title} (${route.module}).`,
+          };
+        }
+        return {
+          success: true,
+          action: "navigate",
+          path: route.path,
+          title: route.title,
+          module: route.module,
+          message: `Navigating to ${route.title} (${route.path}) and minimizing Banks AI.`,
+        };
+      }
+
+      case "click_page_button": {
+        const buttonLabel = String(args?.buttonLabel || "").trim();
+        if (!buttonLabel) {
+          return { success: false, error: "buttonLabel is required." };
+        }
+        return {
+          success: true,
+          action: "clickButton",
+          label: buttonLabel,
+          message: `Clicking "${buttonLabel}" on the current page.`,
         };
       }
 

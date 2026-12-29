@@ -4,6 +4,8 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { google } from "googleapis";
+import { requireAuth } from "../middleware/auth.js";
+import { requirePermission } from "../middleware/requirePermission.js";
 import {
   runBackup,
   testGoogleDriveConnection,
@@ -80,9 +82,32 @@ function renderOAuthPopupHtml({ ok, email = "", error = "" }) {
 }
 
 const router = express.Router();
+const requireBackupAdmin = [
+  requireAuth,
+  requirePermission("ADMIN.BACKUPS.MANAGE"),
+];
+
+function resolveSafeBackupPath(filename) {
+  const clean = String(filename || "").trim();
+  if (
+    !clean ||
+    clean.includes("/") ||
+    clean.includes("\\") ||
+    clean.includes("..") ||
+    !clean.toLowerCase().endsWith(".zip")
+  ) {
+    return null;
+  }
+  const resolvedBase = path.resolve(BACKUP_DIR);
+  const resolvedFile = path.resolve(resolvedBase, clean);
+  if (!resolvedFile.startsWith(resolvedBase + path.sep)) {
+    return null;
+  }
+  return resolvedFile;
+}
 
 // GET /api/backups - List all available backups
-router.get("/", async (req, res) => {
+router.get("/", ...requireBackupAdmin, async (req, res) => {
   try {
     if (!fs.existsSync(BACKUP_DIR)) {
       return res.json({ backups: [] });
@@ -115,7 +140,7 @@ router.get("/", async (req, res) => {
 });
 
 // POST /api/backups/trigger - Trigger manual backup
-router.post("/trigger", async (req, res) => {
+router.post("/trigger", ...requireBackupAdmin, async (req, res) => {
   // Allow up to 10 minutes for full DB dump + zip + cloud uploads
   req.setTimeout(10 * 60 * 1000);
   res.setTimeout(10 * 60 * 1000);
@@ -137,7 +162,7 @@ router.post("/trigger", async (req, res) => {
 });
 
 // POST /api/backups/test-gdrive - Test Google Drive credentials and folder access
-router.post("/test-gdrive", async (req, res) => {
+router.post("/test-gdrive", ...requireBackupAdmin, async (req, res) => {
   try {
     const result = await testGoogleDriveConnection(req.body || {});
     res.json({ ok: true, ...result });
@@ -152,7 +177,7 @@ router.post("/test-gdrive", async (req, res) => {
 });
 
 // POST /api/backups/gdrive/oauth/url - Generate Google OAuth 2.0 consent URL
-router.post("/gdrive/oauth/url", async (req, res) => {
+router.post("/gdrive/oauth/url", ...requireBackupAdmin, async (req, res) => {
   try {
     cleanupExpiredOAuthStates();
     const dbConfig = await loadBackupDbConfig();
@@ -306,7 +331,7 @@ router.get("/gdrive/oauth/callback", async (req, res) => {
 });
 
 // POST /api/backups/gdrive/oauth/disconnect - Clear saved Google OAuth refresh token
-router.post("/gdrive/oauth/disconnect", async (req, res) => {
+router.post("/gdrive/oauth/disconnect", ...requireBackupAdmin, async (req, res) => {
   try {
     await upsertBackupSetting("BACKUP_GDRIVE_OAUTH_REFRESH_TOKEN", "");
     await upsertBackupSetting("BACKUP_GDRIVE_OAUTH_EMAIL", "");
@@ -321,7 +346,7 @@ router.post("/gdrive/oauth/disconnect", async (req, res) => {
 });
 
 // POST /api/backups/test-s3 - Test AWS S3 credentials and bucket write access
-router.post("/test-s3", async (req, res) => {
+router.post("/test-s3", ...requireBackupAdmin, async (req, res) => {
   try {
     const result = await testS3Connection(req.body || {});
     res.json({ ok: true, ...result });
@@ -336,7 +361,7 @@ router.post("/test-s3", async (req, res) => {
 });
 
 // POST /api/backups/test-b2 - Test Backblaze B2 credentials and bucket write access
-router.post("/test-b2", async (req, res) => {
+router.post("/test-b2", ...requireBackupAdmin, async (req, res) => {
   try {
     const result = await testBackblazeConnection(req.body || {});
     res.json({ ok: true, ...result });
@@ -351,21 +376,15 @@ router.post("/test-b2", async (req, res) => {
 });
 
 // GET /api/backups/download/:filename - Download specific backup
-router.get("/download/:filename", (req, res) => {
+router.get("/download/:filename", ...requireBackupAdmin, (req, res) => {
   try {
-    const { filename } = req.params;
-    
-    // Prevent directory traversal
-    if (filename.includes("/") || filename.includes("\\") || filename.includes("..")) {
+    const filePath = resolveSafeBackupPath(req.params.filename);
+    if (!filePath) {
       return res.status(400).json({ error: "Invalid filename" });
     }
-    
-    const filePath = path.join(BACKUP_DIR, filename);
-    
     if (!fs.existsSync(filePath)) {
       return res.status(404).json({ error: "Backup file not found" });
     }
-    
     res.download(filePath);
   } catch (error) {
     console.error("[Backup API] Error downloading backup:", error);
@@ -374,21 +393,15 @@ router.get("/download/:filename", (req, res) => {
 });
 
 // DELETE /api/backups/:filename - Delete specific backup
-router.delete("/:filename", async (req, res) => {
+router.delete("/:filename", ...requireBackupAdmin, async (req, res) => {
   try {
-    const { filename } = req.params;
-    
-    // Prevent directory traversal
-    if (filename.includes("/") || filename.includes("\\") || filename.includes("..")) {
+    const filePath = resolveSafeBackupPath(req.params.filename);
+    if (!filePath) {
       return res.status(400).json({ error: "Invalid filename" });
     }
-    
-    const filePath = path.join(BACKUP_DIR, filename);
-    
     if (!fs.existsSync(filePath)) {
       return res.status(404).json({ error: "Backup file not found" });
     }
-    
     await fs.promises.unlink(filePath);
     res.json({ message: "Backup deleted successfully" });
   } catch (error) {

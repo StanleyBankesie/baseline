@@ -31,6 +31,25 @@ const CAROUSEL_MESSAGES = [
   "Streamline Your Delivery Today",
 ];
 
+const LOGIN_BRANDING_CACHE_KEY = "omnisuite.login_branding";
+
+function readCachedLoginBranding() {
+  try {
+    const raw = localStorage.getItem(LOGIN_BRANDING_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedLoginBranding(value) {
+  try {
+    localStorage.setItem(LOGIN_BRANDING_CACHE_KEY, JSON.stringify(value));
+  } catch {}
+}
+
 /**
  * LoginPage component
  * Renders the login form, handles API authentication, and manages remembered credentials.
@@ -47,9 +66,18 @@ export default function LoginPage() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [loginBackgroundUrl, setLoginBackgroundUrl] = useState(null);
-  const [loginBackgroundOpacity, setLoginBackgroundOpacity] = useState(20);
-  const [loginHeroImageUrl, setLoginHeroImageUrl] = useState(null);
+  const initialBranding = useRef(readCachedLoginBranding()).current;
+  const [loginBackgroundUrl, setLoginBackgroundUrl] = useState(
+    () => initialBranding?.backgroundUrl || null,
+  );
+  const [loginBackgroundOpacity, setLoginBackgroundOpacity] = useState(() =>
+    typeof initialBranding?.backgroundOpacity === "number"
+      ? initialBranding.backgroundOpacity
+      : 20,
+  );
+  const [loginHeroImageUrl, setLoginHeroImageUrl] = useState(
+    () => initialBranding?.heroUrl || null,
+  );
   const [rememberMe, setRememberMe] = useState(() =>
     authStorage.readRememberMePreference(),
   );
@@ -179,37 +207,62 @@ export default function LoginPage() {
 
   useEffect(() => {
     let mounted = true;
-    async function loadLoginBackground() {
-      try {
-        const resp = await api.get("/admin/settings/login-bg-info");
-        const meta = resp?.data;
-        if (!mounted || !meta?.hasBackground) return;
-        const version = meta.updatedAt || Date.now();
-        const base = api.defaults?.baseURL || "/api";
-        setLoginBackgroundUrl(
-          `${base}/admin/settings/login-background?v=${encodeURIComponent(
-            String(version),
-          )}`,
-        );
-      } catch {}
-    }
-    loadLoginBackground().catch(() => {});
+    const base = api.defaults?.baseURL || "/api";
 
-    async function loadLoginHeroBackground() {
+    async function fetchBrandingMeta() {
       try {
-        const resp = await api.get("/admin/settings/login-hero-bg-info");
-        const meta = resp?.data;
-        if (!mounted || !meta?.hasBackground) return;
-        const version = meta.updatedAt || Date.now();
-        const base = api.defaults?.baseURL || "/api";
-        setLoginHeroImageUrl(
-          `${base}/admin/settings/login-hero-background?v=${encodeURIComponent(
-            String(version),
-          )}`,
-        );
+        // Single combined roundtrip for both background & hero metadata
+        const resp = await api.get("/admin/settings/login-branding-info", {
+          __background: true,
+          __skipNetworkRetry: true,
+        });
+        if (resp?.data?.background && resp?.data?.hero) {
+          return resp.data;
+        }
       } catch {}
+
+      // Fallback for older servers lacking the combined endpoint
+      const [bgResp, heroResp] = await Promise.all([
+        api.get("/admin/settings/login-bg-info", { __background: true, __skipNetworkRetry: true }).catch(() => null),
+        api.get("/admin/settings/login-hero-bg-info", { __background: true, __skipNetworkRetry: true }).catch(() => null),
+      ]);
+      return {
+        background: bgResp?.data || { hasBackground: false, opacity: 20, updatedAt: null },
+        hero: heroResp?.data || { hasBackground: false, updatedAt: null },
+      };
     }
-    loadLoginHeroBackground().catch(() => {});
+
+    fetchBrandingMeta()
+      .then((meta) => {
+        if (!mounted || !meta) return;
+        const bgMeta = meta.background || {};
+        const heroMeta = meta.hero || {};
+
+        const nextBgOpacity =
+          typeof bgMeta.opacity === "number" && !isNaN(bgMeta.opacity)
+            ? bgMeta.opacity
+            : 20;
+        const nextBgUrl = bgMeta.hasBackground
+          ? `${base}/admin/settings/login-background${
+              bgMeta.updatedAt ? `?v=${encodeURIComponent(String(bgMeta.updatedAt))}` : ""
+            }`
+          : null;
+        const nextHeroUrl = heroMeta.hasBackground
+          ? `${base}/admin/settings/login-hero-background${
+              heroMeta.updatedAt ? `?v=${encodeURIComponent(String(heroMeta.updatedAt))}` : ""
+            }`
+          : null;
+
+        setLoginBackgroundOpacity(nextBgOpacity);
+        setLoginBackgroundUrl(nextBgUrl);
+        setLoginHeroImageUrl(nextHeroUrl);
+        writeCachedLoginBranding({
+          backgroundUrl: nextBgUrl,
+          backgroundOpacity: nextBgOpacity,
+          heroUrl: nextHeroUrl,
+        });
+      })
+      .catch(() => {});
 
     return () => {
       mounted = false;
@@ -780,6 +833,9 @@ export default function LoginPage() {
                 <img
                   src={loginHeroImageUrl}
                   alt="Hero Illustration"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                   className="w-full h-full object-cover object-center transition-all duration-300"
                 />
               </div>

@@ -5,6 +5,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
+import { ArrowLeft, Building2, Check, ChevronRight, Globe, Image as ImageIcon } from "lucide-react";
 import { api } from "api/client";
 import { useGhanaCities } from "../../../../hooks/useGhanaCities";
 import { useAuth } from "@/auth/AuthContext.jsx";
@@ -330,242 +331,326 @@ export default function CompanyForm() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
+    <div className="max-w-7xl mx-auto space-y-4 pb-8">
+      <nav
+        aria-label="Breadcrumb"
+        className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium pt-1"
+      >
+        <Link
+          to={moduleHome}
+          className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+        >
+          {isSystemConfig ? "System Configuration" : "Administration"}
+        </Link>
+        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
         <Link
           to={backPath}
-          className="text-sm text-brand hover:text-brand-600 dark:text-brand-400 dark:hover:text-brand-300 mb-2 inline-block"
+          className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
         >
-          ← Back to Companies
+          Company Setup
         </Link>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-          {isEdit ? "Edit Company" : "New Company"}
-        </h1>
-        <p className="text-sm mt-1">Company profile</p>
+        <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+        <span className="text-slate-800 dark:text-slate-200 font-semibold">
+          {isEdit ? form.name || "Edit Company" : "New Company"}
+        </span>
+      </nav>
+
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white dark:bg-slate-900 px-4 py-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950/70 border border-brand-100 dark:border-brand-900 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+            <Building2 className="w-5 h-5" />
+          </div>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              {isEdit ? "Edit Company" : "New Company"}
+            </h1>
+            <span
+              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold ${
+                form.isActive
+                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  form.isActive ? "bg-emerald-500" : "bg-slate-400"
+                }`}
+              />
+              {form.isActive ? "Active" : "Inactive"}
+            </span>
+          </div>
+        </div>
+
+        <Link
+          to={backPath}
+          className="btn-secondary h-9 px-3.5 text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Companies</span>
+        </Link>
       </div>
 
-      <form onSubmit={submit}>
-        <div className="card">
-          <div className="card-body space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="label">Code *</label>
-                <input
-                  className="input"
-                  value={form.code}
-                  onChange={(e) => update("code", e.target.value)}
-                  required
-                />
-              </div>
-              <div>
-                <label className="label">Name *</label>
-                <input
-                  className="input"
-                  value={form.name}
-                  onChange={(e) => update("name", e.target.value)}
-                  required
-                />
-              </div>
-              <div>
-                <label className="label">Status</label>
-                <select
-                  className="input"
-                  value={form.isActive ? "1" : "0"}
-                  onChange={(e) => update("isActive", e.target.value === "1")}
-                >
-                  <option value="1">Active</option>
-                  <option value="0">Inactive</option>
-                </select>
-              </div>
-              <div className="md:col-span-2">
-                <label className="label">Address</label>
-                <input
-                  className="input"
-                  value={form.address}
-                  onChange={(e) => update("address", e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="label">City</label>
-                <input
-                  className="input"
-                  list="ghana-cities"
-                  value={form.city}
-                  onChange={(e) => update("city", e.target.value)}
-                />
-                <datalist id="ghana-cities">
-                  {ghanaCities.map((c) => (
-                    <option key={c} value={c} />
-                  ))}
-                </datalist>
-              </div>
-              <div>
-                <label className="label">State</label>
-                <input
-                  className="input"
-                  list="ghana-regions"
-                  value={form.state}
-                  onChange={(e) => update("state", e.target.value)}
-                />
-                <datalist id="ghana-regions">
-                  {GHANA_REGIONS.map((r) => (
-                    <option key={r} value={r} />
-                  ))}
-                </datalist>
-              </div>
-              <div>
-                <label className="label">Postal Code</label>
-                <input
-                  className="input"
-                  value={form.postal_code}
-                  onChange={(e) => update("postal_code", e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="label">Country</label>
-                <input
-                  className="input"
-                  list="world-countries"
-                  value={form.country}
-                  onChange={(e) => update("country", e.target.value)}
-                />
-                <datalist id="world-countries">
-                  {countries.map((c) => (
-                    <option key={c} value={c} />
-                  ))}
-                </datalist>
-              </div>
-              <div>
-                <label className="label">Telephone</label>
-                <input
-                  className="input"
-                  value={form.telephone}
-                  onChange={(e) => update("telephone", e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="label">Email</label>
-                <input
-                  className="input"
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => update("email", e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="label">Website</label>
-                <input
-                  className="input"
-                  value={form.website}
-                  onChange={(e) => update("website", e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="label">Tax ID</label>
-                <input
-                  className="input"
-                  value={form.tax_id}
-                  onChange={(e) => update("tax_id", e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="label">Registration No.</label>
-                <input
-                  className="input"
-                  value={form.registration_no}
-                  onChange={(e) => update("registration_no", e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="label">Fiscal Year Start Month</label>
-                <input
-                  className="input"
-                  type="number"
-                  min="1"
-                  max="12"
-                  value={form.fiscal_year_start_month}
-                  onChange={(e) =>
-                    update("fiscal_year_start_month", e.target.value)
-                  }
-                />
-              </div>
-              <div>
-                <label className="label">Timezone</label>
-                <input
-                  className="input"
-                  value={form.timezone}
-                  onChange={(e) => update("timezone", e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="label">Base/Functional Currency *</label>
-                <select
-                  className="input"
-                  value={form.currency_id}
-                  onChange={(e) => update("currency_id", e.target.value)}
-                  required
-                >
-                  <option value="">Select Base Currency</option>
-                  {currencies.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {(c.code || c.currency_code) +
-                        " - " +
-                        (c.name || c.currency_name)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="md:col-span-2">
-                <label className="label">Company Logo</label>
-                <div className="flex items-center gap-4">
-                  <div className="w-20 h-20 border border-gray-200 rounded-lg flex items-center justify-center bg-white dark:bg-slate-800">
-                    {logoPreview ? (
-                      <img
-                        src={logoPreview}
-                        alt="Logo Preview"
-                        className="w-full h-full object-contain"
-                      />
-                    ) : (
-                      <span className="text-sm text-slate-500">No logo</span>
-                    )}
-                  </div>
-                  <div className="flex flex-col">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleLogoUpload}
-                      className="input"
+      {error && (
+        <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm font-medium">
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={submit} className="space-y-4">
+        {/* Section 1: Core Profile & Contact */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800/80 flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+              <Building2 className="w-3.5 h-3.5" />
+            </div>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Company Profile &amp; Contact
+            </h2>
+          </div>
+          <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="label">Code *</label>
+              <input
+                className="input"
+                value={form.code}
+                onChange={(e) => update("code", e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="label">Name *</label>
+              <input
+                className="input"
+                value={form.name}
+                onChange={(e) => update("name", e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="label">Status</label>
+              <select
+                className="input"
+                value={form.isActive ? "1" : "0"}
+                onChange={(e) => update("isActive", e.target.value === "1")}
+              >
+                <option value="1">Active</option>
+                <option value="0">Inactive</option>
+              </select>
+            </div>
+            <div className="md:col-span-2">
+              <label className="label">Address</label>
+              <input
+                className="input"
+                value={form.address}
+                onChange={(e) => update("address", e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="label">City</label>
+              <input
+                className="input"
+                list="ghana-cities"
+                value={form.city}
+                onChange={(e) => update("city", e.target.value)}
+              />
+              <datalist id="ghana-cities">
+                {ghanaCities.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            </div>
+            <div>
+              <label className="label">State / Region</label>
+              <input
+                className="input"
+                list="ghana-regions"
+                value={form.state}
+                onChange={(e) => update("state", e.target.value)}
+              />
+              <datalist id="ghana-regions">
+                {GHANA_REGIONS.map((r) => (
+                  <option key={r} value={r} />
+                ))}
+              </datalist>
+            </div>
+            <div>
+              <label className="label">Postal Code</label>
+              <input
+                className="input"
+                value={form.postal_code}
+                onChange={(e) => update("postal_code", e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="label">Country</label>
+              <input
+                className="input"
+                list="world-countries"
+                value={form.country}
+                onChange={(e) => update("country", e.target.value)}
+              />
+              <datalist id="world-countries">
+                {countries.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            </div>
+            <div>
+              <label className="label">Telephone</label>
+              <input
+                className="input"
+                value={form.telephone}
+                onChange={(e) => update("telephone", e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="label">Email</label>
+              <input
+                className="input"
+                type="email"
+                value={form.email}
+                onChange={(e) => update("email", e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="label">Website</label>
+              <input
+                className="input"
+                value={form.website}
+                onChange={(e) => update("website", e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Section 2: Statutory, Fiscal & Branding */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800/80 flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+              <Globe className="w-3.5 h-3.5" />
+            </div>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Fiscal, Statutory &amp; Branding
+            </h2>
+          </div>
+          <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="label">Tax ID</label>
+              <input
+                className="input"
+                value={form.tax_id}
+                onChange={(e) => update("tax_id", e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="label">Registration No.</label>
+              <input
+                className="input"
+                value={form.registration_no}
+                onChange={(e) => update("registration_no", e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="label">Fiscal Year Start Month</label>
+              <input
+                className="input"
+                type="number"
+                min="1"
+                max="12"
+                value={form.fiscal_year_start_month}
+                onChange={(e) =>
+                  update("fiscal_year_start_month", e.target.value)
+                }
+              />
+            </div>
+            <div>
+              <label className="label">Timezone</label>
+              <input
+                className="input"
+                value={form.timezone}
+                onChange={(e) => update("timezone", e.target.value)}
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="label">Base/Functional Currency *</label>
+              <select
+                className="input"
+                value={form.currency_id}
+                onChange={(e) => update("currency_id", e.target.value)}
+                required
+              >
+                <option value="">Select Base Currency</option>
+                {currencies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {(c.code || c.currency_code) +
+                      " - " +
+                      (c.name || c.currency_name)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="md:col-span-3 pt-1">
+              <label className="label flex items-center gap-1.5">
+                <ImageIcon className="w-3.5 h-3.5 text-brand" />
+                Company Logo
+              </label>
+              <div className="flex flex-wrap items-center gap-4 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+                <div className="w-20 h-20 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-center bg-white dark:bg-slate-900 p-1.5 shrink-0">
+                  {logoPreview ? (
+                    <img
+                      src={logoPreview}
+                      alt="Logo Preview"
+                      className="w-full h-full object-contain"
                     />
-                    <div className="mt-2">
-                      {logoFile && (
-                        <button
-                          type="button"
-                          onClick={uploadLogo}
-                          className="btn-success"
-                          disabled={logoUploading}
-                        >
-                          {logoUploading ? "Uploading..." : "Upload Logo"}
-                        </button>
-                      )}
+                  ) : (
+                    <span className="text-xs text-slate-400">No logo</span>
+                  )}
+                </div>
+                <div className="flex flex-col gap-2 flex-1 min-w-[200px]">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleLogoUpload}
+                    className="input"
+                  />
+                  {logoFile && (
+                    <div>
+                      <button
+                        type="button"
+                        onClick={uploadLogo}
+                        className="btn-primary h-9 px-4 text-xs"
+                        disabled={logoUploading}
+                      >
+                        {logoUploading ? "Uploading..." : "Upload Logo"}
+                      </button>
                     </div>
-                    {logoError && (
-                      <div className="text-red-600 text-xs mt-2">
-                        {logoError}
-                      </div>
-                    )}
-                  </div>
+                  )}
+                  {logoError && (
+                    <div className="text-rose-600 text-xs">{logoError}</div>
+                  )}
                 </div>
               </div>
             </div>
+          </div>
+        </div>
 
-            <div className="flex justify-end gap-3">
-              <Link to={backPath} className="btn-success">
-                Cancel
-              </Link>
-              <button className="btn-success" type="submit" disabled={loading}>
-                {loading ? "Saving..." : isEdit ? "Update" : "Create"}
-              </button>
-            </div>
+        {/* Sticky Bottom Action Dock */}
+        <div className="sticky bottom-3 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-erp-md px-4 py-3 flex items-center justify-between gap-3">
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            Required fields are marked with <span className="text-rose-500 font-bold">*</span>
+          </span>
+          <div className="flex items-center gap-2.5">
+            <Link to={backPath} className="btn-secondary h-10 px-4 inline-flex items-center">
+              Cancel
+            </Link>
+            <button
+              className="btn-primary h-10 px-6 inline-flex items-center gap-2"
+              type="submit"
+              disabled={loading}
+            >
+              <Check className="w-4 h-4" />
+              <span>{loading ? "Saving..." : isEdit ? "Update Company" : "Create Company"}</span>
+            </button>
           </div>
         </div>
       </form>
