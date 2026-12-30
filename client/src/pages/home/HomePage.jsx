@@ -6,6 +6,7 @@
 import React, { useEffect, useState, useMemo, useRef, useCallback, Suspense } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
+import { getPageWhiteIcon } from "../../layout/AppShell.jsx";
 import { usePermission } from "../../auth/PermissionContext.jsx";
 import client from "../../api/client";
 import useSocket from "../../hooks/useSocket.js";
@@ -1995,7 +1996,7 @@ export default function HomePage() {
                 {/* Company Notice Board */}
                 <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700/80 flex flex-col relative">
                 {/* Header */}
-                <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 rounded-t-2xl bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
+                <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 rounded-t-2xl bg-brand-50 dark:bg-brand-950/40 border-b border-brand-200/80 dark:border-brand-800/60">
                   <div className="flex items-center gap-2.5">
                     <button
                       type="button"
@@ -2004,7 +2005,7 @@ export default function HomePage() {
                         setShowPostAlerts(next);
                         if (next) await loadPostAlerts();
                       }}
-                      className="w-8 h-8 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-[#0E3646] dark:text-brand-200 hover:bg-brand-100/80 dark:hover:bg-brand-900/50 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-800/60 shadow-2xs relative transition active:scale-95 cursor-pointer"
+                      className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900 text-[#0E3646] dark:text-brand-200 hover:bg-brand-100/60 dark:hover:bg-slate-800 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-800/60 shadow-2xs relative transition active:scale-95 cursor-pointer"
                       title={totalNoticeAndMessageUnread > 0 ? `${totalNoticeAndMessageUnread} new bulletin alerts` : "Post Alerts"}
                       aria-label="Toggle Post Alerts"
                     >
@@ -2156,9 +2157,9 @@ export default function HomePage() {
                 {/* Favourite Pages Section */}
                 <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-brand-200/90 dark:border-slate-700/80 overflow-hidden flex flex-col">
                   {/* Header */}
-                  <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
+                  <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-brand-50 dark:bg-brand-950/40 border-b border-brand-200/80 dark:border-brand-800/60">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-[#0E3646] dark:text-brand-200 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-800/60 shadow-2xs">
+                      <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900 text-[#0E3646] dark:text-brand-200 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-800/60 shadow-2xs">
                         <Star size={16} className="shrink-0" />
                       </div>
                       <div>
@@ -2175,18 +2176,18 @@ export default function HomePage() {
                   {/* Favourite Pages: 2 Grid Columns under Notice Board */}
                   <div className="p-4 sm:p-6">
                   {displayPages.length > 0 ? (
-                    <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                    <div className="flex flex-wrap gap-2.5 sm:gap-3">
                       {displayPages.map((page, idx) => (
                         <button
                           key={page.path || idx}
                           type="button"
                           onClick={() => navigate(page.path)}
-                          className="p-3 sm:p-3.5 rounded-2xl bg-slate-50/70 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/70 hover:border-amber-400/60 dark:hover:border-amber-400/50 shadow-smoky-card transition-all duration-200 flex flex-col justify-between text-left group active:scale-95 min-h-[105px] sm:min-h-[115px]"
+                          className="w-[104px] h-[104px] sm:w-[110px] sm:h-[110px] p-2.5 sm:p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/70 hover:border-amber-400/60 dark:hover:border-amber-400/50 shadow-smoky-card transition-all duration-200 flex flex-col justify-between text-left group active:scale-95 shrink-0"
                           title={`Open ${page.title}`}
                         >
                           <div className="flex items-start justify-between w-full">
                             <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200/60 dark:border-slate-700/60 flex items-center justify-center text-slate-700 dark:text-slate-300 group-hover:scale-105 group-hover:text-amber-600 transition-all shadow-2xs">
-                              {renderFavIcon(page.iconKey)}
+                              {React.cloneElement(getPageWhiteIcon(page.title, page.path), { size: 16, className: "w-4 h-4" })}
                             </div>
                             <Star
                               size={16}
@@ -2217,9 +2218,9 @@ export default function HomePage() {
               <div className="flex flex-col gap-5 sm:gap-6">
               <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-brand-200/90 dark:border-slate-700/80 overflow-hidden flex flex-col">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-6 py-3.5 bg-brand-50 dark:bg-brand-950/40 border-b border-brand-200/80 dark:border-brand-800/60">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-[#0E3646] dark:text-brand-200 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-800/60 shadow-2xs">
+                    <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900 text-[#0E3646] dark:text-brand-200 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-800/60 shadow-2xs">
                       <ClipboardCheck size={16} />
                     </div>
                     <div>
@@ -2230,17 +2231,17 @@ export default function HomePage() {
                   </div>
 
                   {/* Tabs: Pending vs Approved vs Sent */}
-                  <div className="flex items-center p-1 bg-brand-50/80 dark:bg-slate-800/80 rounded-full border border-brand-200/70 dark:border-slate-700/60 shadow-smoky-card self-start sm:self-center">
+                  <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
                     <button
                       type="button"
                       onClick={() => {
                         setActionTab("pending");
                         setSelectedCategory("ALL");
                       }}
-                      className={`px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 border cursor-pointer ${
                         actionTab === "pending"
-                          ? "bg-[#0E3646] dark:bg-[#F9B514] text-white dark:text-slate-950 shadow-sm"
-                          : "text-[#0E3646]/75 dark:text-slate-400 hover:text-[#0E3646] dark:hover:text-white"
+                          ? "bg-[#0E3646] dark:bg-[#F9B514] text-white dark:text-slate-950 border-[#0E3646] dark:border-[#F9B514] shadow-sm"
+                          : "bg-white dark:bg-slate-900 text-[#0E3646] dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-[#0E3646]"
                       }`}
                     >
                       <span>Pending</span>
@@ -2248,7 +2249,7 @@ export default function HomePage() {
                         className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                           actionTab === "pending"
                             ? "bg-[#173d50] dark:bg-slate-950/15 text-[#F9B514] dark:text-slate-950"
-                            : "bg-brand-100 dark:bg-slate-700 text-[#0E3646] dark:text-slate-300"
+                            : "bg-slate-100 dark:bg-slate-800 text-[#0E3646] dark:text-slate-300"
                         }`}
                       >
                         {filteredPending.length}
@@ -2260,10 +2261,10 @@ export default function HomePage() {
                         setActionTab("approved");
                         setSelectedCategory("ALL");
                       }}
-                      className={`px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 border cursor-pointer ${
                         actionTab === "approved"
-                          ? "bg-[#0E3646] dark:bg-[#F9B514] text-white dark:text-slate-950 shadow-sm"
-                          : "text-[#0E3646]/75 dark:text-slate-400 hover:text-[#0E3646] dark:hover:text-white"
+                          ? "bg-[#0E3646] dark:bg-[#F9B514] text-white dark:text-slate-950 border-[#0E3646] dark:border-[#F9B514] shadow-sm"
+                          : "bg-white dark:bg-slate-900 text-[#0E3646] dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-[#0E3646]"
                       }`}
                     >
                       <span>Approved</span>
@@ -2271,7 +2272,7 @@ export default function HomePage() {
                         className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                           actionTab === "approved"
                             ? "bg-[#173d50] dark:bg-slate-950/15 text-[#F9B514] dark:text-slate-950"
-                            : "bg-brand-100 dark:bg-slate-700 text-[#0E3646] dark:text-slate-300"
+                            : "bg-slate-100 dark:bg-slate-800 text-[#0E3646] dark:text-slate-300"
                         }`}
                       >
                         {approvedList.length}
@@ -2283,10 +2284,10 @@ export default function HomePage() {
                         setActionTab("sent");
                         setSelectedCategory("ALL");
                       }}
-                      className={`px-3 py-1 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 border cursor-pointer ${
                         actionTab === "sent"
-                          ? "bg-[#0E3646] dark:bg-[#F9B514] text-white dark:text-slate-950 shadow-sm"
-                          : "text-[#0E3646]/75 dark:text-slate-400 hover:text-[#0E3646] dark:hover:text-white"
+                          ? "bg-[#0E3646] dark:bg-[#F9B514] text-white dark:text-slate-950 border-[#0E3646] dark:border-[#F9B514] shadow-sm"
+                          : "bg-white dark:bg-slate-900 text-[#0E3646] dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-[#0E3646]"
                       }`}
                     >
                       <span>Sent</span>
@@ -2294,7 +2295,7 @@ export default function HomePage() {
                         className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                           actionTab === "sent"
                             ? "bg-[#173d50] dark:bg-slate-950/15 text-[#F9B514] dark:text-slate-950"
-                            : "bg-brand-100 dark:bg-slate-700 text-[#0E3646] dark:text-slate-300"
+                            : "bg-slate-100 dark:bg-slate-800 text-[#0E3646] dark:text-slate-300"
                         }`}
                       >
                         {sentDocuments.length}
@@ -2307,7 +2308,7 @@ export default function HomePage() {
                 <div className="p-4 sm:p-6">
                 {/* Filter Badges for Pending tab */}
                 {actionTab === "pending" && (
-                  <div className="flex flex-wrap items-center gap-1.5 mb-4 p-1 rounded-xl bg-brand-50/50 dark:bg-slate-800/40 border border-brand-200/60 dark:border-slate-700/50 shadow-smoky-card">
+                  <div className="flex flex-wrap items-center gap-2 mb-4">
                     <button
                       type="button"
                       onClick={() => setSelectedCategory("ALL")}
@@ -2354,7 +2355,7 @@ export default function HomePage() {
                             title="Click to view document history and user actions"
                           >
                             <div className="flex items-center gap-3 min-w-0">
-                              <div className="w-9 h-9 rounded-full bg-brand-50 dark:bg-brand-900/50 border border-brand-200 dark:border-brand-700 flex items-center justify-center text-xs font-semibold text-[#0E3646] dark:text-brand-200 shrink-0 shadow-2xs">
+                              <div className="w-9 h-9 rounded-full bg-transparent border border-slate-300 dark:border-slate-600 flex items-center justify-center text-xs font-semibold text-[#0E3646] dark:text-brand-200 shrink-0">
                                 {item.initiator ? item.initiator.charAt(0).toUpperCase() : "U"}
                               </div>
                               <div className="min-w-0">
@@ -2392,7 +2393,7 @@ export default function HomePage() {
                                       : `/administration/workflows/approvals`
                                   )
                                 }
-                                className="px-4 py-1.5 text-xs font-medium text-[#0E3646] dark:text-brand-200 bg-brand-50/60 dark:bg-slate-800 border border-brand-200 dark:border-slate-700 hover:bg-brand-100/80 dark:hover:bg-slate-700 rounded-xl transition shadow-smoky-card cursor-pointer"
+                                className="px-4 py-1.5 text-xs font-medium text-[#0E3646] dark:text-brand-200 bg-transparent border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition cursor-pointer"
                               >
                                 Review
                               </button>
@@ -2507,9 +2508,9 @@ export default function HomePage() {
 
               {/* My Assigned Tasks */}
               <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-md border border-brand-200/90 dark:border-slate-700/80 overflow-hidden flex flex-col">
-                <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800">
+                <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-brand-50 dark:bg-brand-950/40 border-b border-brand-200/80 dark:border-brand-800/60">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-[#0E3646] dark:text-brand-200 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-800/60 shadow-2xs">
+                    <div className="w-8 h-8 rounded-xl bg-white dark:bg-slate-900 text-[#0E3646] dark:text-brand-200 flex items-center justify-center shrink-0 border border-brand-200/80 dark:border-brand-800/60 shadow-2xs">
                       <ListTodo size={16} />
                     </div>
                     <div>
@@ -2522,7 +2523,7 @@ export default function HomePage() {
                     </div>
                   </div>
                   <div className="flex items-center">
-                    <span className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-brand-50 dark:bg-brand-950/60 text-[#0E3646] dark:text-brand-200 border border-brand-200/80 dark:border-brand-800/60">
+                    <span className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold bg-white dark:bg-slate-900 text-[#0E3646] dark:text-brand-200 border border-brand-200/80 dark:border-brand-800/60">
                       {myFmTasks.length}
                     </span>
                   </div>
@@ -2562,7 +2563,7 @@ export default function HomePage() {
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
                               {badgeCode && (
-                                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-brand-50 dark:bg-brand-900/50 text-[#0E3646] dark:text-brand-200 border border-brand-200/70 dark:border-brand-800/60 shrink-0">
+                                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-transparent text-[#0E3646] dark:text-brand-200 border border-slate-300 dark:border-slate-600 shrink-0">
                                   {badgeCode}
                                 </span>
                               )}
@@ -2584,8 +2585,8 @@ export default function HomePage() {
                             <span
                               className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
                                 String(task.priority || "").toUpperCase() === "CRITICAL" || String(task.priority || "").toUpperCase() === "HIGH"
-                                  ? "bg-[#0E3646]/10 text-[#0E3646] border-[#0E3646]/25 dark:bg-[#F9B514]/20 dark:text-[#F9B514] dark:border-[#F9B514]/40"
-                                  : "bg-brand-50 text-[#0E3646]/80 border-brand-200/80 dark:bg-slate-800 dark:text-brand-200 dark:border-slate-700"
+                                  ? "bg-transparent text-[#0E3646] border-[#0E3646]/35 dark:text-[#F9B514] dark:border-[#F9B514]/50"
+                                  : "bg-transparent text-[#0E3646]/80 border-slate-300 dark:text-brand-200 dark:border-slate-600"
                               }`}
                             >
                               {task.priority || "MEDIUM"}

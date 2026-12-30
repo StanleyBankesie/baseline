@@ -79,7 +79,8 @@ export async function listEmployees(req, res, next) {
     const items = await query(
       `SELECT e.id, e.emp_code, e.first_name, e.last_name, e.middle_name, e.email, e.phone, e.dept_id, e.pos_id, e.manager_id,
               e.employment_type, e.employment_type_id, e.category_id, e.location_id, e.status, e.base_salary, e.joining_date,
-              e.face_descriptor, e.face_photo, e.face_registered_at,
+              e.face_registered_at,
+              CASE WHEN e.face_registered_at IS NOT NULL THEN 1 ELSE 0 END as biometric_enrolled,
               e.fingerprint_template, e.fingerprint_photo, e.fingerprint_registered_at,
               COALESCE(d.dept_name, ad.name) as dept_name, p.pos_name, m.first_name as manager_first_name, m.last_name as manager_last_name,
               CONCAT(e.first_name, ' ', COALESCE(e.middle_name, ''), ' ', e.last_name) as full_name,
@@ -1214,6 +1215,11 @@ export async function getEmployeeById(req, res, next) {
 
     const item = rows[0];
 
+    // Biometric Attendance 2.0: Never expose raw face_descriptor or raw face_photo through employee APIs
+    delete item.face_descriptor;
+    delete item.face_photo;
+    item.biometric_enrolled = Boolean(item.face_registered_at);
+
     // Parse JSON mapping fields if they are strings
     try {
       if (typeof item.tax_mappings === "string") {
@@ -1293,9 +1299,6 @@ export async function saveEmployee(req, res, next) {
           picture_url = ?, national_id = ?, city = ?, state = ?, country = ?, emergency_contact_name = ?, emergency_contact_phone = ?, bank_name = ?, bank_account_number = ?, ssnit_number = ?,
           tax_mappings = ?, allowance_mappings = ?,
           has_paye = ?, has_ssnit = ?, has_tier3 = ?,
-          face_descriptor = COALESCE(?, face_descriptor),
-          face_photo = COALESCE(?, face_photo),
-          face_registered_at = CASE WHEN ? IS NOT NULL THEN NOW() ELSE face_registered_at END,
           fingerprint_template = COALESCE(?, fingerprint_template),
           fingerprint_photo = COALESCE(?, fingerprint_photo),
           fingerprint_registered_at = CASE WHEN ? IS NOT NULL THEN NOW() ELSE fingerprint_registered_at END,
@@ -1342,9 +1345,6 @@ export async function saveEmployee(req, res, next) {
           hasPaye,
           hasSsnit,
           hasTier3,
-          body.face_descriptor !== undefined ? body.face_descriptor : null,
-          body.face_photo !== undefined ? body.face_photo : null,
-          body.face_descriptor || null,
           body.fingerprint_template !== undefined ? body.fingerprint_template : null,
           body.fingerprint_photo !== undefined ? body.fingerprint_photo : null,
           body.fingerprint_template || null,
@@ -1392,8 +1392,8 @@ export async function saveEmployee(req, res, next) {
           company_id, branch_id, emp_code, first_name, last_name, middle_name,
           gender, dob, joining_date, email, phone, dept_id, pos_id, manager_id, location_id,
           employment_type, employment_type_id, category_id, status, base_salary, address, picture_url, national_id, city, state, country, emergency_contact_name, emergency_contact_phone, bank_name, bank_account_number, ssnit_number, tax_mappings, allowance_mappings,
-          has_paye, has_ssnit, has_tier3, face_descriptor, face_photo, face_registered_at, fingerprint_template, fingerprint_photo, fingerprint_registered_at, created_by
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          has_paye, has_ssnit, has_tier3, fingerprint_template, fingerprint_photo, fingerprint_registered_at, created_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           companyId,
           branchId,
@@ -1437,9 +1437,6 @@ export async function saveEmployee(req, res, next) {
           hasPaye,
           hasSsnit,
           hasTier3,
-          body.face_descriptor || null,
-          body.face_photo || null,
-          body.face_descriptor ? new Date() : null,
           body.fingerprint_template || null,
           body.fingerprint_photo || null,
           body.fingerprint_template ? new Date() : null,
@@ -3197,7 +3194,7 @@ export async function clockOut(req, res, next) {
 export async function listAttendance(req, res, next) {
   try {
     await ensureHRTables();
-    const { employee_id, from_date, to_date } = req.query;
+    const { employee_id, from_date, to_date, q } = req.query;
     const clauses = [];
     const params = {};
     if (employee_id && employee_id !== "undefined" && employee_id !== "null") {
@@ -3212,15 +3209,23 @@ export async function listAttendance(req, res, next) {
       clauses.push("a.attendance_date <= :to_date");
       params.to_date = to_date;
     }
+    if (q && String(q).trim()) {
+      clauses.push("(e.first_name LIKE :q OR e.last_name LIKE :q OR e.emp_code LIKE :q)");
+      params.q = `%${String(q).trim()}%`;
+    }
     const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
     let items = [];
     try {
       items = await query(
-        `SELECT a.*, e.first_name, e.last_name, e.emp_code
+        `SELECT a.*, e.first_name, e.last_name, e.emp_code,
+                COALESCE(l.location_name, b.name, '') AS location_name,
+                COALESCE(b.name, '') AS branch_name
            FROM hr_attendance a
          LEFT JOIN hr_employees e ON e.id = a.employee_id
+         LEFT JOIN hr_locations l ON l.id = a.location_id
+         LEFT JOIN adm_branches b ON b.id = e.branch_id
          ${where}
-           ORDER BY a.attendance_date DESC`,
+           ORDER BY a.attendance_date DESC, a.id DESC`,
         params,
       );
     } catch (e) {

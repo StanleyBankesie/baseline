@@ -1,10 +1,26 @@
 import "./utils/loadServerEnv.js";
-import * as Sentry from "@sentry/node";
+
+const noopSentry = {
+  init: () => {},
+  setupExpressErrorHandler: () => {},
+  captureException: () => {},
+  captureMessage: () => {},
+};
+
+let Sentry = noopSentry;
+try {
+  const mod = await import("@sentry/node");
+  if (mod) {
+    Sentry = mod;
+  }
+} catch (err) {
+  console.warn("[instrument] @sentry/node not installed; continuing without Sentry:", err.code || err.message);
+}
 
 const dsn = process.env.SENTRY_DSN;
 const isProd = String(process.env.NODE_ENV || "").toLowerCase() === "production";
 
-if (dsn) {
+if (dsn && typeof Sentry.init === "function") {
   Sentry.init({
     dsn,
     environment:

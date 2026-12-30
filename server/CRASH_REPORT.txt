@@ -35759,3 +35759,1253 @@ Error: Unknown column 'status' in 'field list'
     at async query (file:///C:/Users/stanl/demo/server/db/pool.js:585:20)
     at async file:///C:/Users/stanl/demo/server/routes/chat.routes.js:133:22
 --------------------------------------------------------------------------------
+
+[2026-12-30T08:30:02.446Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: my9vjp7t-ac3los22
+durationMs: 10085
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:30:33.716Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/setup/departments (status 404)
+Context:
+requestId: my9vkl3k-5md9px01
+durationMs: 36
+method: GET
+url: /api/hr/setup/departments
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:30:33.731Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/setup/positions (status 404)
+Context:
+requestId: my9vkl3v-geyjupk8
+durationMs: 40
+method: GET
+url: /api/hr/setup/positions
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:30:36.738Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/taxes (status 404)
+Context:
+requestId: my9vknew-vyigf23c
+durationMs: 58
+method: GET
+url: /api/hr/taxes
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:32:01.141Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAgMAAQQFBgcI/8QAOxAAAgIBAwIFAwMDAwMDBAMAAQIAESEDEjEEQQUTIlFhBjJxB4GRFEKhI7HBM1LRFeHwFiRigqKy8f/EABkBAQEBAQEBAAAAAAAAAAAAAAEAAgMEBf/EACARAQEBAQEAAwEBAQEBAAAAAAABEQIhEjFBA2FRIhP/2gAMAwEAAhEDEQA/APYNp/PEqmdtp4mp9Oj7iWEIFBRUuvZjrMJXT9NXkSm0apmz+JoKdhiGVJUAi5nmYuu/WbyQFwf2g+UStTXsIFVLGlxnMb9H5sq6IHP7SxpHfZmllocC5NuKImJGOutKKX8SKnsciO22oligeI2awzBDuJMg0iW5mrapNVUM6KrlWBmZzl1SSMa6IV7vMLyfSQO/ImjavIEsC50+2vkypoBXrIlvoKTz+ZpKnkZMhSsmGHdZk0l0x/tIPvIAmkIGBJEtdPHE3rnWQ6AqxyYS6G1b95qGnyTiCEozMdL1sZqAXaJAjKOOZo8sbuJbgihUxYwUmm3PaLZDuOJqCmsQCtnMOudROwHBEryR2E1FRB2m+JqeRMw0n3XUi6SsxNVNJFCQAkcRkTK2hXfiANMk3Nm3tUE6QrjM59cb6iTogrTY+YnyXLbfabipCgkyAAZExJhlxgOkRjbGeTtGBNWwM0oLnaYyNfJmOkwU0IDISw3r+02gUYLaSk2czF42s26x+RTWAQJAjliCtqZt8u8DtLYEDIuOYrGBtI0AB+0j6A21WTNS6d5hFV57iYn2MZB042XeYk9N5jV2u50Nh3D5lMu00Kmotcs6FNZJJjAmOJr8v1WRYk8nc3sIWNyshG1sSX6aAmg6F2QcyvJxlZmRq2VhfRBth/EWenQi1v5ub3AqhFlABNb5jlfa4Piy7fDyD2OBPNpoByWM9f4qo/pCanm108mv4nPP/WtTrJhCrtNc3H6elizDXSG7IjwtMK4kzPtu6Lp/9KxiPbRp+CTC6L/p1WTNzAKmQCYZ7rrGFEK/aaMF9P1YHM2jSViNoo94TaQ3AAZnO8e6LGBtC0AODBXRN8UJuOmAabmBRF4no3wc3GFtEjUIEUyFd…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:32:03.569Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAgMBBAUABgcI/8QAOBAAAgICAgEDBAEDBAIABgIDAQIAEQMhBBIxBSJBBhNRYXEUMoEHQpGhFSMkM1KxwdEWYjSS8f/EABkBAAMBAQEAAAAAAAAAAAAAAAABAgMEBf/EACIRAQEBAQEAAwEAAgMBAAAAAAABEQIhAxIxQRNhBCJRcf/aAAwDAQACEQMRAD8A939kA0G8xn2QqH5jOpsggSUU9qk/X3V9XSgpZPFTlwgG73GlepozgNyk2lHEAbHmT9oHzHEUahBNTPrj3SlJ+1rZM4AqaljoR53BOJu9igJUO3QFSQL0JKpuh4jgl+RcMr2PiOTCV2Qk0JIx2CAY8qW0BU5cdMISCq4wsHownxDrqPYHvXxJCX8S7RfVVcF0d3GfbPXzUf1r4hqike40JN9Cp9qhY3IXDuzLRStLsQkxjr+4oJVZcTBrE44CT5loKa0v+ZBAJk/1f2VlxU1+JLoTLQx2LkDGymyId87EarJjEP7OjG9fdqM6k49LuZc8/X8CmuLr4MNsIK/uWlxgLZG4t1IbcLNCu2O1oyETtpjqWuikWZP2xrpuP4/ArnCAKHiLdCf5l1tnrWxFtj14hdtX11swgKQovc4IfIlhcZIqpKgWEKxdTzEc+Kj4rF1C+2vWwKMs5MQBsQCp+RqTmRX2VhjPbt8yHQt8GW1x9vElkHWROcV91EYd38wvsd7LGpY60ZJUETTv2M5cuqDJRr8Q/tFVFy2MSkGhIoTKc+q6uqhVjogzitCjLZWx8XFnGSaMfU9LVQp1Fr5hrgLLfiPKAaqSLEuKlVTjodTB+2CtbqW3UPAZDehqTfU1WKEbHxA6mvEs/NVO6j5uOQKjYi3kagHj2NN4+JcYb1BZPd28Rc+VfFxmnFfm5xQKtGXigu4nLi1d/wCJPXKuOsYvqmIf0pcE6nmTgGZwBPX+qa4ZAWec6Bcljz+Jl9PdVfk9JHH6mmMb0ZBrcZ0trjVAqVedY9dW0ODH2awNzT4+GkokypiFZAfE2eNjvENRTnCLxp9vxZJgfaByljY3NAIoWq3+YDYgBdmOTLpWaqNiVj8xL4QzeDNAY6FwW…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:32:05.826Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAgMBBAUABgcI/8QAPxAAAgICAgEDAwIFAwMCAgsBAQIAEQMhEjEEBSJBE1FhBnEHFDKBkSNCoRWxwVLRJGIWJjNTcnOCosLh8fD/xAAYAQADAQEAAAAAAAAAAAAAAAAAAQIDBP/EACERAQEBAQEBAQEBAAMBAQAAAAABEQIhMRJBAxNRYSIy/9oADAMBAAIRAxEAPwD6AUB/eGmDf4klVBsR2NQV5Ey5bglz0l8Q++oK2q1LBTma6k/SF1K/XhbtVuHJv3hjxyu77lj+XWwb1CdLQKk5vzl2GrJiY7knEGIFR64yurjPpEbHU0nwpMVj4w7vcBsJWXKFdSPphhdGC92Ka4z9oxcLt0JY4jjxqSAVHzUVRhBwkGpK4guzLAHI1J+mV2f8S+evMBXChdwVSmJEdxb+qtRgx899SD1V42R+Z30QmSwZZOMIdQnTkVobk2aJ4rkH7XDGP2Weo7gQ2jcNV9tGofDioV5Cuos4PdYNzSOJClkQVxKQNaBk2+jyxSGKju4X0yN0a+8vFEJ0oqCwofiGr56xSYGjBUN8y+MIYWRIGJB2I73PjK/VLJjYgGSuP23Lox2aBoSDiAPULNh2qBxX31J+kFWgblo4bN3qMxooNgf5hyjmyKQxPUg471WvmXzjPI9VOZFrrf3k9Xa0l8UThUaUSTjFV8y02MAhpwxqTyq5N9V+lJsW9TkxU9/MutjX7QVxb3EzvtVWwqzWb3BPjqtg3/eXAgvf9oDVRvZk9+iqqYhjUju4LoaoAy2uMESWFqFrcM2FzMUhgN7nHEWFG5c+ma+xkkADjW5PMbc3GccRB/EI4SBqXONtVSDiFkXD8/0u76pJ4wW26Jgvjo7v95fXHQo7gPj/ADc1/Wi9MzJgB2IIwhTa/wB5pHESB9oDYxfFRuZ93af7ZnkJ/wDDuB2QRPI5cAGU8hue38nD/ot8Gp5HPjrymB+8iWxP1WXCDGqgA43qOTFr3f8AEZ/Lry7MrdPnrJheJCz18TZ8bEy4q+8qYMaqRNbxk5r9odXS5uUtMAHzGHFQqWBiVHq7qFwv3DUy6irdUfp8WqS+Mk+6Wvpcm…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:32:16.282Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAgMBBAUABgcI/8QAPRAAAgICAgECBQMDAgUCBgIDAQIAEQMhEjEEBUEGEyJRYTJxgQcUkSOhFUJSscFi0RYzU3Lh8STwNoKy/8QAGAEAAwEBAAAAAAAAAAAAAAAAAAECAwT/xAAjEQEBAQEBAQADAAIDAQEAAAAAARECITEDEkEiURMycWEE/9oADAMBAAIRAxEAPwD6FUh/H5qXPtLHybEJAQOPHUDlxUTGKFGTw4/mWvlr2B/E75XL8R6OrqtwncBUsBBfEyBiJNe0E30hMIs3CKEDQ1LQxEAa1JOOxx9orC4v61XGK0u4S4yN/aWVxpwqpypugIH/AHVfiS1md8v/AFL9paKi+pIxgL3VxGqfI5sdwlwsnvHleLUouGuNmHIzOQK3Dieu4xUJFxrLT1GqqFfpl54XPnqqyn2g8NgGXClXS3AGINtgZHPB26RwJNe0lcJDfTLbKvEUOoFUw4n+JcqbCRjJbidQXwcHsGXRjvuQyKD95nipcigcQZgTDOtS0qAHawjjVuxKs8wc3KpEMRodyBiruXuABA9pxQE2RJ55/Uu6pnGw3Un5XJeXuJaCsTTDX3hDEBsjUXd0uazmxW/5hHEaphLxxqDoCQcQaLm4J9UvlH8wuFruXAlED7TnUFaAmkq6zzhteJOoK4ePU0OKnFxA3OTAP+aK3UX2qQXdnuS2MMbMunEoPUH5a3sf4k/Ds1QOP2qoRQ8aG5abH9VCT8ql/Mnr/Ic84zxhYncn5O9mXjjJ6AgrhLd/5mc59UqjEOJG4Bw8RXUujHRqQV9iI8V+ykcBrU75ND8y1wBO4YxX7ASZE6pfK1owcmMAggS78tSp3uD8uhsXKk1pz1jPy49b2ZWOIE2bmo+G7IiVxWSa6mfXGs79ZvkYXbxHQe4nkc3j1kNme/zqDhbVa6njvKS/KIAhjTnqM9cRNVLKKV7h48R5/aP+SCaikxN6KRWDgAaubHjJaAGVEwluh1NTxcdIAYYhONSbBuvaNXGQpaPXGPcQvlkoeMeK5VDgO2EX8sV3LbIQKJkfLBXQikxXN9VjiYL3EPgLNL4QgVI+UC1HQl83L…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:32:19.485Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAgMBBAUABgcI/8QAPxAAAgICAgEDBAAEBAQEBQQDAQIAEQMhEjEEBSJBBhNRYQcycYEUI0KRUqGxwRUkM9EWQ2Jy8CWC4fEmY7L/xAAYAQADAQEAAAAAAAAAAAAAAAAAAQIDBP/EACARAQEBAQEAAwEAAwEAAAAAAAABEQIhEjFBAxNRYSL/2gAMAwEAAhEDEQA/APflSTCGC9mWFVAmhuQAOcdiuevjQDEpWiai1w29dy2E5CQPt423dxK7/pSuARt6kFfbcslEybnBKWjDUfLSFxFt1JGNg11LSjQEIoKu6gUI+3Y90S+IA1uXKA7nMouxF+nbqucH+XYnJjIFSzVSVVePW4WD7V+JuhOGF2azqWhjo+4QWNHqROcFLCBPmQy66jWUuAwFCcEJW6lykrhFbTQhjN1eo04yNgajVxpW+5NnovquEI0ZPADqWRiW73JGIXFYUmKoxgXWoK4iH5GXftAm5zYwT+IYaqQehO4kC73LH2t66hHCCNaMJ4X6qcTRPzIUHkSZYbE4agP7w1wr87is1cpAQEEkgQGwMRzlsYFB7MZx+ANQkw/kzvtmrMD7JbJbdTRbFbQTio9Se76Uz9VCtCgJHGzcvfaWtgQPtKW0KEjDqocfKq7jWxAJZlkY1VbAAkMqsbaa83JiNU+FaEScROXrUvlE4mgYsKaNdw0UlsVIJH2iUq6lo4yQA3/KH9tAupl0GecNaHc4YSNA9y46Cr+Zy4xxuoublPVT7AvcH7AGpaIIPUBlvREOp8qdquMbcruT9vjurJlgKKqScfts9SZz8adus/7JL+4GQ2DjsG5oDGpW+xBfH/tLtRGbkxM5q9RZxcTrYmgUBFAf3gPhAAIkZCs91meVi/8AKsV/E8nnw8sxP4nuc2INjKnQInjMgJyFqoGROctrSfStjQg8vmO48u44YwMYI2TDxpQqtmYc8en1fBY0BxgXdTS8RGCdalfCgBFzTw4/8sETazxFQcYNEHf4jQHCbEcmMVYjAl9xTnxUuqAxNzJIMh8fI7uX2x0O6iyosRczKmRWXCrd3UXl8dWP9JdKivau4PEXvuaX1p/Pv…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:33:25.867Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAgMBBAUABgcI/8QAPxAAAgICAgEDAwMCBQMCBQIHAQIAEQMhBBIxBSJBBhNRMmFxB4EUI0KRoRVSsTPBFkNictGS4SY0U6Ky8PH/xAAYAQADAQEAAAAAAAAAAAAAAAAAAQIDBP/EACERAQEBAQEBAAMAAwEBAAAAAAABEQIhMQMSQRNRYXEi/9oADAMBAAIRAxEAPwD6EEITQnKh2DHM3+lIaYz0utwvoVjgRxTWZy4QqdD4lpVIJGgYJXf5mf6+t+e/MJC/AnNhJq5ZVK2F3CKsRuaysv6qhCmpLYARYJuWvsg1cI41I/H7RX0S+qiK4/T/AHhjGy+ZYCgaqSFByC9iLMR1NuqgxAsWaSuFmJFal3IqHwJwVlWx4MiRUuKjYTXXwJK4iqkX5lhhqqnKCR4ljq6rDBZ87jPsWN+fzLH2yG3GV8VF/T58VfthQNmD0BeyNywUPagISoBoizHbqL6rHEWaGMLCkB1LRX2+JI/NTOxfNxUbEQK8QPskHzL5UH4kHCFP5hEWS+s8Y/ffzDVCDrctrjQnxUM41A0Kj+j4pMpJ2IJwg7+ZdCA+ROGFb8x/w91T6tVHUH7AGzszR+ypFGAcIEmTAz1wsH/Yxhx9dCXQoqq8SDjHaZ/KmM98JJsRgUhaqXRhTqTA+2PnxH1Jh6pNjJ8yftALYlp0BrqNwxgLKB1N/tI45PVE47G5K4q2PEtnFR61IXE1+4al/tgkVXx9luDj4wJLE7/eXmUUNai2UA6k305MVTjAFCD9ihcsjEWN1QjAiFaEzwVT66v4i/ssboS99rdUanMlNUWHyz1xMDVSWxuDfmXOg71VmE2I1dSv1Uz/ALRVT2HmR9vVDxLpxhvid0AvUq/Gdm1QbH1W4socnkeJeyoGHiKFqCKmf60Ty6zeYjf4dgB5HmeRzcdhlOxc95lxhsZDHRnkM6EZCWFGac+XVKC42Bsy3jxsQDdSceHuPNS0EAAEXdHFylfas7aaXD49Y7ETiRG/V8TS4ooUPEza9dakYLIDRo4q9vMcOurF/vHKgZfEfNys+fFJuMt3dmAcX/cfEuviI1cHpoiVerVb4…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:33:26.746Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHQAAAgMBAQEBAQAAAAAAAAAAAgMBBAUABgcICf/EAEEQAAICAgIBAwMCBQMCBQEGBwECABEDIRIxBAUiQQYTUWFxBxQygZEjQqGxwRUzUmLh0RYkJSZygjRDRKKy8PH/xAAYAQADAQEAAAAAAAAAAAAAAAAAAQIDBP/EACIRAQEBAQEAAwEBAAMBAQAAAAABEQIhEjFBA1ETImEycf/aAAwDAQACEQMRAD8A9/wPKhGnEauWCmMC6/xJ4CgPiGNuu/FUYSw/JkBON8hUuEBV1AZCwsLcistVQpLQ2SxcsDFqxQhcAV4wnMKeVUCAsJYVCdN1HJiB6AFTmUDqViurpP29EASPsAJv/EsAak8blaW+Ky4m76EJMXu5XZliq1JU8T7dTO87dGq5xjkTZuQMJ/tLRUM05lA13Hz4JcViDYAjExctjUYi011G8GYaoCKwv1VGIA3ckA3LRxe2tXFFAD+TC/Srfwh8bN2aEPHgA3Rlig1WsYewAIv5+FYpNiIsV3BTDxN3uX+AL3OfCDuq/aXalSbFyHzc5U4DYlxEC2DuM4gjYBmWYJGfxs38wTiJYN8zQ+2t2FEgJZ5SOpqpcU2VuIB1A+0OQN3Lpxq776hDCoNgRzISicVuDDbFoSycJLXJOMA2d/vHaFJlP4i/s8j+JfZL/pURaoSTrqRzAT9v2VJXEOO7qWlQcar/ADJGIVv/ABNZcVLikMXvuoXAXcshaYi+5xCIP6bmP6L1qi+Ll/ac2MkVLhVCRXzBOMi9WJPXqpfFP7JNbuSMQDGXUUA2dSCg7FSbyXNyqbIdACccXPREtcCXoCQyEGjDEd+3VE426Ag/aZTVbMvKtDcg47NzSTCt9VfsMBer/EW+MnRMvBT8wGx7upHUXKojHXU77K1yqifmWGXd1JcAp+I+SrM8zB/91bjZNTxr4/t5mBBFme9zD/QavgTx/kLz8htfMy64l71r/PrFRMAZa/MMePw0epYVaI1HNiY5BsETfjrEdUtcdoO7mr4qqMAvv8ROPH7AAo/eaPj4lGMcgLmfft0+KFMYLAxwwlWLgbjFVR/tlgY/9O/iRJh85KptjJINbisil3+2Rr8y9wYto…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:33:27.682Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAgMBBAUABgcI/8QAPRAAAgICAgECBQIFAwMEAgAHAQIAEQMhBBIxBUEGEyJRYTJxBxRCgZEjobEVUsEWM9HhYnIkJkOisvDx/8QAGAEAAwEBAAAAAAAAAAAAAAAAAAECAwT/xAAhEQEBAQEBAAMBAAMBAQAAAAAAARECIRIxQQMTUWEyQv/aAAwDAQACEQMRAD8A+gfL1r2nKhaxXiNZWDUI3GpC/vK6ujpVOMwvkEkMRv7yx8ujZ95IBP0hf7yS58ukHEb1JOJhUs9bFULndWJAIqK1pbpAxD38yRjIa/tLJxn2g/La/MLNT17MIyDtoeYK4aHjctjGACwEkIGH2kZ6meRWGPVbH3hfJUHRNyyQAoAG/vOCr3F+JQ4VytUBI+UTsywVBf8AEYcdAbuPq7DVRhCgGH8r6ftHhN0YxWodWH95EnmK+VU8WLoSbsyDjrkBzLJx2bGhOCfV1Ey7/nque/fQFQTZO5HQdrlhsS+bM5MdsSdxXn/Y6736IOHudagHF115lt08UZJWx4hIjr1VGMMRZktjKmxLePEK8VJKgDzcqUb4zyCvkQkBGwJbOIObqT0ULVSbPRzcVCrDyKuR1INy30DHe4RVa2Lll16ohST+IQQk9QJZCLfihJXHR0IYqXIosrfpPiSmJarcuZEFaAucijpR/eRIlW+VSeIJQ9dalsq1jeoAQM+yK+0V5V118pisnHFE3BKEGpeONaoCD8pY79YJc8UziJ8bE44B0qpbOmAUanZAw8bEjnlXz8xSXEy+PEj5ILXcuhVb8QGXfiazxjZqr8nepLYyy9SfEs9fEk4xuiJPf0qKQwBT5kNiKjWzLfXUk4/eplIdqj0ZtVJbFSa9pbVACbkNjsXUueCM8qar7wPkBtMf8S6cYIutxZxtexM/j6JVHlYR/JMoPtPI50Icj8z2+bH3xMo81PJcvD05B/M0+WVrz1GccVuNncsjH1A3CVBfiPRNkERd3fGVu0WHCOoa9zV4uJTjAuUUWqAmtw0AXUieLv05cJVjQ1CbBf1XuWqWvuZKquwRF/S7BxmqnymSCVLfSBuXWWz5gEBfGz95j…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:33:28.763Z] HTTP_409
+Summary: Request failed with status 409
+Request: POST /api/hr/biometrics/enrollments (status 409)
+Context:
+requestId: my9voc54-5r9kjg86
+durationMs: 67
+method: POST
+url: /api/hr/biometrics/enrollments
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+status: 409
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:33:42.759Z] HTTP_404
+Summary: Request failed with status 404
+Request: DELETE /api/hr/biometrics/enrollments/ (status 404)
+Context:
+requestId: my9vomzb-riy5qlnf
+durationMs: 16
+method: DELETE
+url: /api/hr/biometrics/enrollments/
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:38:18.614Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/setup/departments (status 404)
+Context:
+requestId: my9vujt8-0ri49ii8
+durationMs: 42
+method: GET
+url: /api/hr/setup/departments
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:38:18.638Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/setup/positions (status 404)
+Context:
+requestId: my9vujtf-bkrt8lja
+durationMs: 59
+method: GET
+url: /api/hr/setup/positions
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:38:18.672Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/hr/taxes (status 404)
+Context:
+requestId: my9vujvf-1s02tj3e
+durationMs: 21
+method: GET
+url: /api/hr/taxes
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:38:42.546Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAQIAAwQFBgcI/8QARBAAAQMDAwIFAgUDAgMFBwUAAQACEQMSIQQxQQVRBhMiYXEygQcUQpGhI7HBUtEVM+EWYrLw8RckJTRDcqJEU1SCwv/EABkBAQEBAQEBAAAAAAAAAAAAAAEAAgMEBf/EACIRAQEBAQADAQEAAgMBAAAAAAABEQIDITESQRMiMlFhBP/aAAwDAQACEQMRAD8A+u1KJiRul8gwJ2WogRAT02ggyNljx+jjIKcNt4R9UhpENC1Cm1wMHZVuYQchPXv0FBpFxlFlIifdaQxw/SUTTIE794RmTDvvVXlgsyqXUZMgQtraQwSMKOpAQRmUc+mrdZCHAAQldTcQMLaGsDSSM8IBkmQYCb9ZZBRa0XDdO2nme61NpU3HeVAwF1sp3VLjMKWYGyP5cXGY+60eUODPwhYA31HKDerVAZaCChYVeA4AgtlFrWweSm1ndUWiIOUoaQTAWgNkcJm027zKymU0y50lWWQMLRY08R8ItZBLYweUdNcs3lngSg+m5pB3WoN3GyhpCRCxDjHYSchEtl0O2C1lgLcCCh5II5T38YrE9hJjcKNptAhbXMhkAIMY0tgtyuUXNy6zOpm3J34SGjK2GkAfdEsEzEosdP17YRSGcYUfSvIB2C2OYZwErmBoCs9jqsobAtDUTSIGIC12N3AE+6U0hu7b2Cv6P16ZPJg3coeXIMrUacsu4RNIEAsW9EuMxYbeUgpiLcx7rU4RhLZzBWJ6VrN5bcwJRFFoH+FotjhEQAZCq1zcZDSeXEj90jqTg0GFtDfdQtkbrM9Lq6xtpCIMo+Q0SI3Wkgf6ULDF0remfGR1AtHpCRrLTgLaGklRzBOd1i+2Kw+VJLii6g1rQQN1rFMRsAp5YAMiUNS+3Pc2MDZVikMkLY6n6jAMJLIUZcc7U0z5LsyIXkKtACs4Z3XvS0WmQO8rx9amW1i2SY5K53n/AG1jr2xNpi4CAtlGiAJJACLKQLv91cym0H3XT+rRbRLsThdTR0i2n6BthY6YjiV1NMIaIU3pmsJB/smbTOxwrbc5B+ysDR7rh1xp1jfTJflQsjYZWxzJUgARC…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:38:44.337Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAQIAAwQFBgcI/8QAPhAAAQMDAwMCBQIEBAYCAgMAAQACEQMSIQQxQQUiUQZhEzJxgZEHoRQjQsEVM7HRJFJicuHxFoIXJlOy8P/EABgBAQEBAQEAAAAAAAAAAAAAAAEAAgME/8QAIhEBAQEBAQADAQADAAMAAAAAAAERAiEDEjFBEyJRMmFx/9oADAMBAAIRAxEAPwD6r8K4H3TNpwIOyv8Ah2jBRDIN2yzuunN+rM+mW8YSCkX+VtLJb7JSADIys9Kd1lFINnyhaZ2wttlwmBlK6ncQJiE26Orqj4RiEhoGZiIW1rTMcDlBwzhX91hkFN2ZCZ1EACAJC0NYPCMZgbLN9rXF+v4zEOttOygokxIwtAo2mUwBVJkFus7qRGAZSmk5oMLSWwVC0khalUZmU7hlM6iNgVfbCIHELn3NunfFJpAMxuqw110gZWuw+EpaW4U1KqNMkdv4QFI5vC0ACJlAAE5KZ5WbdZzSBb7KMpWyZ22WmzZAsaXYP2WOpqnWMpp3ZdgFKKRDsBbhTJExhGyBkBPFyMspDiBGVU6mS+WhbfhgneAlsErnWtUFjgwZVPwwDI3W0skItYG5ARItYDTe4yQVDSJbstr2XeUtnaAVuU6yikQfZRzCRnZaw0D6JS2eFm+mVl+FLeUhpmIOFutJjCU05d3cLI6ZRT7YlQMtC0uY0NwCg1pmB+4T/GFFgjI33SGndg7LX8OHe3ulLWuys2NRmdpoaHDZAUyTkrQASYnCssDRjK1N/GawmmRgTCjqWIC1hlzvCBA4Wc911+3jA+lbhQUS3AO+63GljICrNMXAwrfWevWUUzGIU+E6Vrc2PuhbI2R1Nuqfjn1KUuxwqzSAMgLe6kCd4SFmItKLNblxztQw/Adk5C8fVpk1TIyCvd1actIPheO1LLNU4EHflZ+rPXqhrBEEK5tMti3J9kWAEhXsY4fKrMYn6DKbnFty7GmpzR3yFhptP1XW0o/lZC5yeY1voincANj7oikGmR+FoDReMK2wHIaEfV156YSwvdkSi+mXNjhbC21u0KtzTEj8JnA/GA0AZEKNo2tgLY1huzhMWRiJ9…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:38:45.225Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHQAAAgMBAQEBAQAAAAAAAAAAAQIAAwQFBgcICf/EAD4QAAEDAwMCBQMCBQMCBAcAAAEAAhEDITEEEkEFUQYTImFxMoGRB6EUI0KxwRVS0SThM2Jy8BYXNJKywvH/xAAYAQEBAQEBAAAAAAAAAAAAAAABAAIDBP/EACARAQEBAQEBAQEBAAMBAAAAAAABEQIhMRIDQTJRcSL/2gAMAwEAAhEDEQA/APquwmnBwgyjFogHlaiwhnf7INaYuDdDfhRSY1txIVJaTiYWotLTEFRzWkY+y53n3Wv15jK5jgARcICm4iYK1BrtskJmtvEJjnazeS5rJJCgoggOP4WktvChEhValZTTc0GBDSUHUyLZWst9MHCmz0Lng6rM2kWgwYKDaZLrrSWCQm2AGQtSMshouBBIlTyDnC2ACLoBoS1LjOKWwbjMosYS7cZlaALIlpGApr9aymmGmb/CU0i5xe3nK1OBLcKAWiFi30ayljnHBVjKPpg2lXxDrKA3uty+M/6pdp2tEglUmiZHb2W0gEKBgwFy79+t74xnThtwSQo1liAVr2iCEQwERgeyozrCaRPdNtLSBMxhazTAEAFAUmxJTfRrI8OykFMiStgp/dTywRcIs0MYpmZAKhYZF1pcLoim03Iuqxpm2GZQ2k8LZsgRCGyBEWRhjCaYcJhQ0SGi1lsNFouiWy32HCKKy+U8t3CPuk2BxvK2BgcyBhDYBYN/K541rKae24F0nlS6SLLaWjbEJXUwACFrqDq6w+US7Nk/lSMQtAY4mIyiWkOgAwiMMgoAZKBoiFsLfUlcBusm+mMpokgCDZA6eW91rIIgJXAzcLMmOn6rIKBDpUfT9N8rWG82QLPZap57srnmnH0qssMycLe6k3skNNskXWarXN1NI1NPUDZgtK8fXokaggmy97VYC0hvZeNrsI1TgbkGJWZM8cWRlMh0A2WhlAbdycU4aIuVcxjoEj8LSniCgXsHC6ejoFrM/hUUmtgSDK6emEU1j8+69F78w/lkxJtwh5ZCvaFYxk4CLPMcv9ZfJgXQezcIK11GEO4+yTZC1zMjesW07SAICUMMYWzZfChZ2C1fXK/dYvJGDIUNENGZW…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:43:48.985Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHAAAAgIDAQEAAAAAAAAAAAAAAgMBBAAFBgcI/8QAPBAAAgIBBAECBQIEBgEDBAMBAQIAEQMEEiExBSJBBhNRYXEygQcUkaEVI0JSscHRJDNiFkNy4YKS8PH/xAAZAQADAQEBAAAAAAAAAAAAAAAAAQIDBAX/xAAiEQEBAQEBAQEBAQEBAAMBAAAAARECITESQQNRIgQTMlL/2gAMAwEAAhEDEQA/AHNjD8CZiQ4wRUaVA6hgWORM+5rTm4r0C0nYp5qOOPmxVSVQbuZHPOFL/wCgKCVoyfl3RuG6ruoExyYx8sA8ysaddbCDjAPBuLbCC1mXGQAeniCuPcsuYi3VYacdrGLjYCo1Uo7T19ob4ga2mU0t2YrlCODGJhtLjkxvdtRWM6JEjtjzcqlsKkmoa4NwJIj6BPIjFUkekXM+fIlTGl/3moa4EKnk8S0VJWqkolDkAzonXiorDCu3/uDkoAXLrY6XqoK4dx5k3rYXUUwnzeWPEfjwhRwTLB04HUNBXFUJlzcKeKrYyOYJxgj1A1LwRWH0gnGoF8zLqbdbc9eKwSlFdTGsjqMKEm6MYuMXyDzK45Z91S+SSd0YFNXUs/KpifaEoseofiLrlXPeKi4wz2w5jHwt8vgivpHjEQTzIKEvybH0kdTD57VlT6zP5ctkBlpcPq5PEYoBNHqXxcKdXVFsW47WkDGVa5eGJfmX7SHxrdiP9YXV1UONgt+xi/lEA/eWyrXXtGjCPlXxcJfdRFD5V4qupiYQqkS4EVRtMWRtJX+kX+l0KwxleOa9pjKQbltLoLVyHx30JzzmRpVPbucCTkx5AQQP3lnEgD8iS4DvV0B1NObiOpsVBi9Nv3IbTjJzZ4lgCmsi45cW62uvsJXNxe+YoLhKNY59oObDwWHUvNjrrqLdFK8mVOs9H6awJzVTGUg2Ja2h3KgVXvDXCAKbmZKig2LdjJujU5XVY92rY1zc7TNi9Dbf6TlNTjrOxJ5uKeHyrEMU2gcCBRY7ZZC7veoaYwW4riXrHqf+tIx4fWBfE22mwsq8e8QmHcQRNrpUVV+sL62nXgceJiaEP+Xrm5bRLFgfvAYEHkTP/SfpN9I5AqpBxiuOz…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:43:53.444Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAgMBBAUABgcI/8QAPRAAAgICAgECBQMCBAYBAwQDAQIAEQMhBBIxBUEGEyJRYTJxgRSRByNCoRUzUrHB0fAkQ+EWJTTxU2KC/8QAGQEAAwEBAQAAAAAAAAAAAAAAAAECAwQF/8QAIREBAQEBAQADAQADAQEAAAAAAAERAiEDEjFBIlFhE0L/2gAMAwEAAhEDEQA/AN9MYYV7SPl9bC/pjWVwBXj8RqIClFamcmXV9eyRSC71GlGoX7xzYBZIMJUtACIWelPCVxEmiJIxsHjiOo15holrZ8ypMafeqxwnvY8R4wB8fa/EZ0o1VxgHsuo5GfF+tVfkL1N+Zy4iUC+JaqvIk6IGpPcX1b1+qpxE+YacYV9Pn7yzQYCgIXTqCUmF5RVJEZGP3hLjLggjUsdQxqqhriKbAuac+FFY4mUUZPyGAsCWHFv43Jute81tJVXFd9tQl44LEHYMd+t40IF/eZ8zOtb8/J5hRQ406roRQQlZcuxsXIVW7VVCR8nN6pdd6p/K3uSMRDUp0ZfKDrVRfy6OhJvKebhAwMX/ABJODdFpZC0Zyp9f1bmvFyYm92qq4yW6yThIFeZbONVNiQMYqxM/kmlzfr+KbYWCagrj7AKDLwX71JCBRoCHx+HbqkOOysQDqQ+OiLGpaYMW0IQxWsfyf5FKz3x230ioTYXIFnxLhxrX1CSqA6EmcHqm2I9NwfkWPql90BWqkrj0DXiOzxf21RXAOt2ZIx2al1l7GqiflHtoTHE2kHCwbQ1+JJwEC6loCiAZDBj4BqLPD+1Umwkj8zhxxVEy6UFbWCcd1UOPE2qP9KMbWJBxFvBqXmxC9wPlkE0NRZ7pzpUTGwHWDkxswKy31PlRJKnz1MqzRx5VHFjIEaMQN3LXRfl2Fo/tF9DezIvPutOrqhmwdhSxOPEVYqJpumtCLXCKOt/ea8JZ+TEQtn3i3FYWHjU0Xx6oypnRejDxqZ9zVSvFcrGzZyoHvFtgIUK00OTiK52r7xaY+z/VDiZE2+kpj6KK8xowEJcecPg6jVAqouudG+6ngYXVi1TSCMaNQeGi0NS519qjkxPXpPRSmgbix…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:43:54.345Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHAAAAgIDAQEAAAAAAAAAAAAAAgMBBAAFBgcI/8QAPxAAAgIBBAEDAwIEBQMDAwMFAQIAEQMEEiExBSJBUQYTYTJxBxSBkRUjQqGxUsHRJDNiFuHwFzTxQ1NzkrL/xAAZAQADAQEBAAAAAAAAAAAAAAAAAQIDBAX/xAAiEQEBAQEBAQEBAQEAAwEBAAAAARECITESQQNRIjJhE3H/2gAMAwEAAhEDEQA/AN6cC7dwNkwRhCkkXZl3Eno+IYwgtfEqWxp/rNmVQGEg7tpuF9mwCwMvMqg1cEpzZmXXOtJ3+ecVhhoVzUk42VaAlkKT7SWSvTHYw3bqsMb5EoCwIQwkgD3HtLONSpqoTKQKi4n5+I69pAQKOuYpsByCq4l37a7ahIno5hJ6JFTGhQbSJi4v87dRNS4yL7CzJRCL4i6mizetVnXewFSFw7chMtbCegJn2qBPcmctZ3ivsJapgx1+JZVbb4mNjFdyp4nVfaQtQgpXj5j/ALdgAyRiogTK8b1olV1wKx9d37TEw0xWpe+2CtkD94G0b7l3/gqsEKvUJsbJzxZlvYp5k7FYUYXrzFW6oHDt5IkjGSOpd2CqIuSECjiRiL6pnFk2XXExcfHqUiXeOoJsk1D+q5uKX2STVcSftUdo6loUTzC+2SOAI4N1U+0CO+pJwKeT3LRxCwK/eEUXqod+wpcUhhFdQTiHQEuMoH4gqltdSp15hX1WGIjsyDgJF+8unGCbMxkB4mfUVzcqkmMqLAksLUKTLmwbdoAEhsYK7aHEin1dqoqFeaoQfsjeWuXDitK94IwEDuL8nfVY4/cgwdhx+3cuhKTkcwSoJ5hiMUmxndY5uEcbVZlkpuPEgYT7mOQ78Umx7uT7SRjAHRqXDhYDqSMVr6pa+bigV2mwOZDpxZEu/a55AisyG6HQ9pz9T07dUjiLcnuL+1dg3/SXVx3fcjYFJ4j5iOfKpPhH29pBqVcuEHEw96myy2Vr5iWwn7TddRWL3a4nJjP32Fe8w4WC8zYalNuUg1wYOzcvMc+LnSpiwKAfa49UKjaI5FrkiOCcbiOJfNT/AKdanRowPAlsKWaiJOmQMvB5l7HhX45lbrH+qzYax…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:43:55.325Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAgMBBAUABgcI/8QAQRAAAgIBBAEDAwIEBAQEBQQDAQIAEQMEEiExBSJBUQYTYXGBFDJCkQcVI6EzscHRJHLh8BYXNFJiRJKy8VNzov/EABkBAAMBAQEAAAAAAAAAAAAAAAABAgMEBf/EACQRAQEBAQEBAAMAAwADAQEAAAABEQIhMQMSQRNRYQQiMhRx/9oADAMBAAIRAxEAPwDZKkiiZC6ZAvMsBAByJOy6qOXGvXXuq401tuU0RJ+3uFHuWWTaw4NRmPGg5AiHPd1WGOlqpIx7jx3LTYweROTGQCxHMOrsO9KxxNdERwUpi2ywqAiz3AItgokdTfES4qHHzO+0VFj3l1sXFAEyCKIWu+5rzcmHqsMW/hrAnHAxIVOfyZaCWaEds2gNRmHXJ3tnnTnGLJkjEG5PEtuisbq5wUIPUvcv9vHP+vuq+PGC22+I1k2njmMx4wckYyBmIEjPdVxMU8iWu32nYsCIpIEtDF6ugYw4QFDL79iaRrVVMdmzGdkAgywMdfpBK00w/JPRqucYDe8V9oK5IPMvfbGyyLMEYQRZElPfqqcTEgkSyqgY6uzDCBSAeRJcAdDiPPMPnrzFUod9KOYRxkVxzLP29xDiGFLG6jnORCg2NibqEt9GW323tIgjGm/3mXU1WquQC6EW2nLjdUvvjQjoAyFUhaI4l8TKn/qoiEDbXU58XFXLYSvYEQlVK5UGHX3SkxQ+yQPmcuL2A6l4oByoghCX5FTTmqI+wwXee4vYTxXcvOLWoC4xtujcy/J6LVQ4mvnqS2Ifb55MtbQzAQvt/K8SeJhy5MUlVyDu9uoBW35HEvPi9NiCcJ6AEV+kqjDuNgQDiYvyKlwqU9pxAKkiP4qeKn2QAaJ/SCMSrdgy0FsVCXGCORZiv3V3rzFBtOQdwnDH6LIMutjqQwAWgKj/AG8Zz4okBkPPAiXx2m08CX2xllNCKClL3C5leZSsZ7YCBYvn5isiEKQR2O5qZReMUJUy4qQk/ErmSE8brMRGoI/MWmMLkB5uaGsQHUkj5i1x3zxc03w+fChiA5B7kDGQ1gR/KngQ0U3bCZdc74fR2kxkc…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:43:58.220Z] HTTP_400
+Summary: Request failed with status 400
+Request: POST /api/hr/biometrics/verify (status 400)
+Context:
+requestId: my9w1td4-evb74ltr
+durationMs: 676
+method: POST
+url: /api/hr/biometrics/verify
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+status: 400
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:44:07.476Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHAAAAgIDAQEAAAAAAAAAAAAAAgMBBAAFBgcI/8QAQBAAAgIBBAEDAwIFAgQEBQQDAQIAEQMEEiExBSJBUQYTYXGBBxQykaFCsRUjwdEzUmLhJCWSsvAWNENygsLx/8QAGQEAAwEBAQAAAAAAAAAAAAAAAAECAwQF/8QAIhEBAQEBAQADAQEAAwEBAAAAAAERAiESMUEDURMiYUJx/9oADAMBAAIRAxEAPwDYrjYrQWT9ilMt1Quu5IxkrZ6kuj5qeLThgT1J+1TAEcXLQxbWodQ9hCf09xVMpQRe1HMhsO48dxu0qQaqPxqasr+8nmZWd8qmMewVtNzPslhbij7TYbBt9QiWreSRxK69bfyuQhcLBCTIKnZwZcAVk/EgYlYErxD8xP8AW74pJj2njmOGLcSwBjWw7OuTJUkcE1ftJvExjxPj9KxxqTZHI6hrjcoQCOZa2Kf9IMYMRK3QEi8SN517qi2JlUCGqWv5Et/ZP4/MgYwTQEc5Z93bquVDrXvMGO15PMauEjJxcc2FdwIEPgjny6pnGS3AkHAQwbsy+qr0Bz+ZBw8y+rsxU+1XZdD4kLhDMRcey81UwKB1zOf4jv2q4xtvPwIB0xJ3AdmXft89GGEJql4j5nunz4onB6fRDGNvt7WPEtNiAMk4weTxKp2+KrY22hVNyBjIQqR3LAx+v02IYwEi7i/MZ3d1UGAhbhKjrxUtBPVREY2JVT1Gj+IpkPq61zYTvv5hLi5FNLYxLt6sydgA6hbqZMVf5ba2+7gshNgDuXK4qB9ouSeqlX2YaoMHq5jMeA7iZbGIVuPElVBNA1I5uRSk+PcaPUj7CD5/WXPtWejBOJuz1M1c3KpnGa7uB9lieKuXgG6ocwftMG4lHao/YZSWruFweGlxht4PMX9oMeAJHXOsrNVHwFhfNRX2gnQ/ebI42A5EWcKluuPiEmNZ1njXHGd24GphwlzbS/kxop9Igsl4+AJVE7cv5nC25DXVzUqvJBE6Hy4G5dwM1P2lJsCZ9e0SkLpVc2GoyTg2tRI4lkY6PEMLY5UXLnhD0uLewB6mzbCVUCxEaDCWJPU2RxArRlb4JPVNcfHBmHCym5dGBePaG…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:44:08.376Z] HTTP_500
+Summary: Biometric processing encountered an internal error.
+Request: POST /api/hr/biometrics/sessions/detect (status 500)
+Context:
+status: 500
+code: INTERNAL_ERROR
+method: POST
+url: /api/hr/biometrics/sessions/detect
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+body: {"frame":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAHgAoADASIAAhEBAxEB/8QAHAAAAQUBAQEAAAAAAAAAAAAAAgABAwQFBgcI/8QAPhAAAgICAgECBQMCBAUDBAEFAQIAEQMhBBIxBUEGEyJRYTJxgRSRBxUjoUJSscHRFiRiM3Lh8PFDgoOywv/EABkBAAMBAQEAAAAAAAAAAAAAAAABAgMEBf/EACERAQEBAQEBAQEBAAMBAQAAAAABEQIhMRIDQRNRYQRx/9oADAMBAAIRAxEAPwDUTGSSCY+TGSQNyx1rdbhdb2RHJjf9+YrjApoExzhQCgJMygG6jqtjUjPWc69V0xAtRvXvJ1xlmFQzjIoCFjU3sSjnxC2Ng3sTGCGql5UX7bjHFTWoH7RZvqFRMRGqhtiIoGWihGveGcY+X73Ho1QGIs/SpIeN7AydV+W5I944Xs1wVb6hPH1Q+nUj+UelgeJcYQfl68/xC3xnPqDGlggyYYFbGVPvDGOhCUEHUwkz1pqJcJx0o2I4BB8eJMFI9rj9SQdSuaL6rFA79z5Ef5QLe8tIgApojV9QP2i6nhW+qp49mxB+V1NiXK+mB0sixqYWLnSJcZP8wvlmj4lhMSqpIJP2iCFhqE4T1fVYIbuNlwl2BvxLBXqaIMcKftKnKbVf5JVQGHmCcKA6lxkZttBGIF68xz6eq6oAuoDJ9Vy8cKA0ILYwsnvmU70qriG2qjGXHbWdS2cYK2YAxsTvxJ5ie7sQFCDYgvi7eQZcbGgUdYyKO33hYOJii2LuAPFahJx/lm5ebEC9qoj/ACgV3HxMre/0UWxKQfzEKC9faWnxb/EH5Sg3U35vjLq76rMp6VVxIlJRuWvl2LEcYbFkTn7nrPPdZjYj8zQMk+UpXd9pfyY1CjUj+V3qloRT5jSfdUvlaK3uCcARTZuXjiIOhE2L6LoQw9Zox6oajfJAayJfXEvsNyJ1YMfpH7xYqXKoZ1/0WI0KnI8lQeSR7AztOWo+Qw60KnJ5cSnOxqzccvqe/bqsMXY68Q1xDt9RMnGP3jqo7bEJ91nYWHHbaE2sXG/9sD5MzsOMlwR4m7iW8AA8R9TWk6xEqKqhveA6nKRuWxj+mqES4QFNKP3kYfXW1R6lTUZsYIu5c+VZJO4HyRsR/UWqQxkE1…"}
+query: {}
+Technical details:
+Error: Biometric processing encountered an internal error.
+    at postBiometricJson (file:///C:/Users/stanl/demo/server/services/faceService.js:59:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async detectFrame (file:///C:/Users/stanl/demo/server/controllers/biometric.controller.js:367:20)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:48:00.792Z] HTTP_429
+Summary: Request failed with status 429
+Request: POST /api/hr/biometrics/verify (status 429)
+Context:
+requestId: my9w70dd-wijjy8e8
+durationMs: 887
+method: POST
+url: /api/hr/biometrics/verify
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+status: 429
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:48:07.509Z] HTTP_429
+Summary: Request failed with status 429
+Request: POST /api/hr/biometrics/verify (status 429)
+Context:
+requestId: my9w75mk-7ddzitml
+durationMs: 793
+method: POST
+url: /api/hr/biometrics/verify
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+status: 429
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:48:18.061Z] HTTP_429
+Summary: Request failed with status 429
+Request: POST /api/hr/biometrics/verify (status 429)
+Context:
+requestId: my9w7dni-jexmd5gd
+durationMs: 943
+method: POST
+url: /api/hr/biometrics/verify
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+status: 429
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:48:24.720Z] HTTP_400
+Summary: Request failed with status 400
+Request: POST /api/hr/biometrics/verify (status 400)
+Context:
+requestId: my9w7j1j-aasye3ou
+durationMs: 616
+method: POST
+url: /api/hr/biometrics/verify
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+status: 400
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:48:30.973Z] HTTP_429
+Summary: Request failed with status 429
+Request: POST /api/hr/biometrics/verify (status 429)
+Context:
+requestId: my9w7nst-i2fahwsr
+durationMs: 704
+method: POST
+url: /api/hr/biometrics/verify
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+status: 429
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:50:18.578Z] HTTP_400
+Summary: Request failed with status 400
+Request: POST /api/hr/biometrics/verify (status 400)
+Context:
+requestId: my9w9yub-nb9fsobo
+durationMs: 687
+method: POST
+url: /api/hr/biometrics/verify
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+status: 400
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T08:50:36.009Z] HTTP_400
+Summary: Request failed with status 400
+Request: POST /api/hr/biometrics/verify (status 400)
+Context:
+requestId: my9wac5k-b5ygtugj
+durationMs: 865
+method: POST
+url: /api/hr/biometrics/verify
+ip: ::ffff:127.0.0.1
+origin: http://localhost:5173
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: null
+status: 400
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T09:29:39.581Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/adm/branches (status 404)
+Context:
+requestId: my9xol4b-2svdesmx
+durationMs: 18
+method: GET
+url: /api/adm/branches
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T09:29:39.671Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/compliance (status 404)
+Context:
+requestId: my9xol6p-44iqmwuh
+durationMs: 22
+method: GET
+url: /api/transport/templates/compliance
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T09:29:39.746Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/servicing (status 404)
+Context:
+requestId: my9xol8i-mz9zwie7
+durationMs: 32
+method: GET
+url: /api/transport/templates/servicing
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T09:35:24.585Z] HTTP_404
+Summary: Company logo not found
+Request: GET /api/admin/companies/2/logo?t=1798623324507 (status 404)
+Context:
+status: 404
+code: NOT_FOUND
+method: GET
+url: /api/admin/companies/2/logo?t=1798623324507
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: null
+branchId: null
+body: {}
+query: {"t":"1798623324507"}
+Technical details:
+Error: Company logo not found
+    at httpError (file:///C:/Users/stanl/demo/server/utils/httpError.js:16:15)
+    at getCompanyLogo (file:///C:/Users/stanl/demo/server/controllers/companies.controller.js:447:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+--------------------------------------------------------------------------------
+
+[2026-12-30T09:36:51.393Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/adm/branches (status 404)
+Context:
+requestId: my9xxub8-im2hxwo1
+durationMs: 13
+method: GET
+url: /api/adm/branches
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T09:36:51.445Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/compliance (status 404)
+Context:
+requestId: my9xxucr-plch3sr7
+durationMs: 10
+method: GET
+url: /api/transport/templates/compliance
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T09:36:51.489Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/servicing (status 404)
+Context:
+requestId: my9xxue1-8onyshq6
+durationMs: 8
+method: GET
+url: /api/transport/templates/servicing
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T09:36:58.061Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/adm/branches (status 404)
+Context:
+requestId: my9xxzgd-vceisman
+durationMs: 16
+method: GET
+url: /api/adm/branches
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T09:36:58.954Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/compliance (status 404)
+Context:
+requestId: my9xy059-phv7133c
+durationMs: 13
+method: GET
+url: /api/transport/templates/compliance
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T09:36:59.011Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/servicing (status 404)
+Context:
+requestId: my9xy06v-pxtvx3pj
+durationMs: 11
+method: GET
+url: /api/transport/templates/servicing
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T09:52:26.751Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/compliance (status 404)
+Context:
+requestId: my9yhw00-62pnbf88
+durationMs: 63
+method: GET
+url: /api/transport/templates/compliance
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T09:52:27.199Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/servicing (status 404)
+Context:
+requestId: my9yhwdn-xfogt9ki
+durationMs: 20
+method: GET
+url: /api/transport/templates/servicing
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T09:53:29.508Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/compliance (status 404)
+Context:
+requestId: my9yj8gh-6wmc9dz1
+durationMs: 18
+method: GET
+url: /api/transport/templates/compliance
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T09:53:29.550Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/servicing (status 404)
+Context:
+requestId: my9yj8hv-0bs6sc44
+durationMs: 11
+method: GET
+url: /api/transport/templates/servicing
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T10:01:54.935Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/compliance (status 404)
+Context:
+requestId: my9yu2ft-l1x62zpa
+durationMs: 25
+method: GET
+url: /api/transport/templates/compliance
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T10:01:55.018Z] HTTP_404
+Summary: Request failed with status 404
+Request: GET /api/transport/templates/servicing (status 404)
+Context:
+requestId: my9yu2i3-54cul59d
+durationMs: 31
+method: GET
+url: /api/transport/templates/servicing
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: null
+companyId: null
+branchId: null
+status: 404
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T10:02:06.512Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: my9yu3ma-bo13q2nf
+durationMs: 10078
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T10:23:38.912Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: my9zm0ix-t40uu27t
+durationMs: 120
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T10:23:41.771Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: my9zm2r0-tjge6hc6
+durationMs: 95
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T10:24:18.772Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: my9zmnki-4jpi131i
+durationMs: 10114
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T10:38:41.757Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: mya055hd-uhqsfw4k
+durationMs: 10076
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T10:39:09.340Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: mya05xt9-anev32lc
+durationMs: 943
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T10:42:39.616Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: mya0agnh-rynyoozr
+durationMs: 179
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T10:43:28.747Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: mya0bil1-rpj5inbv
+durationMs: 150
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T10:45:39.825Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: mya0ebso-qdqxsrpn
+durationMs: 57
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T10:45:46.329Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: mya0egs9-pheav1g7
+durationMs: 96
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Linux; Android 17; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.112 Mobile Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T10:46:29.243Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: mya0fdu3-2ww39cgo
+durationMs: 176
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------
+
+[2026-12-30T11:08:15.805Z] HTTP_500
+Summary: Request failed with status 500
+Request: GET /api/social-feed?offset=0&limit=15 (status 500)
+Context:
+requestId: mya176co-xp3zby7f
+durationMs: 10069
+method: GET
+url: /api/social-feed?offset=0&limit=15
+ip: ::ffff:127.0.0.1
+origin: 
+userAgent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36
+userId: 1
+companyId: 1
+branchId: 1
+status: 500
+Technical details:
+(no stack)
+--------------------------------------------------------------------------------

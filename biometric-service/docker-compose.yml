@@ -1,0 +1,41 @@
+version: "3.9"
+
+services:
+  biometric-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: omnisuite-biometric-v2
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      BIOMETRIC_HOST: "0.0.0.0"
+      BIOMETRIC_PORT: "5050"
+      BIOMETRIC_ENV: "production"
+      ONNX_EXECUTION_PROVIDERS: "CPUExecutionProvider"
+      ONNX_INTRA_THREADS: "2"
+    ports:
+      # Bind ONLY to loopback or private WireGuard/VPN interface in production!
+      - "127.0.0.1:5050:5050"
+    volumes:
+      - ./models:/app/models
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: "2.0"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5050/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    container_name: omnisuite-biometric-redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:6380:6379"

@@ -5,16 +5,16 @@ import {
   Users,
   ShieldAlert,
   CheckCircle2,
-  Clock,
-  Activity,
   ChevronLeft,
-  RefreshCw,
   Search,
   Filter,
   FileSpreadsheet,
+  Laptop,
+  AlertTriangle,
 } from "lucide-react";
 import { api } from "@/api/client.js";
 import { toast } from "react-toastify";
+import MobileMovingCarousel from "@/components/MobileMovingCarousel";
 
 export default function BiometricAnalyticsPage() {
   const [data, setData] = useState({
@@ -24,29 +24,26 @@ export default function BiometricAnalyticsPage() {
       enrollment_rate: 0,
       today_biometric_attendances: 0,
       spoof_attempts_blocked_30d: 0,
+      failed_verifications_30d: 0,
+      active_devices: 0,
     },
     recent_logs: [],
+    audit_logs: [],
   });
   const [loading, setLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState("verifications"); // verifications | audit
   const [searchTerm, setSearchTerm] = useState("");
   const [resultFilter, setResultFilter] = useState("ALL");
 
-  const loadData = async () => {
-    setLoading(true);
-    try {
-      const res = await api.get("/hr/biometrics/analytics");
-      if (res.data) {
-        setData(res.data);
-      }
-    } catch (err) {
-      toast.error("Failed to load biometric analytics");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadData();
+    setLoading(true);
+    api
+      .get("/hr/biometrics/analytics")
+      .then((res) => {
+        if (res.data) setData(res.data);
+      })
+      .catch(() => toast.error("Failed to load biometric analytics"))
+      .finally(() => setLoading(false));
   }, []);
 
   const filteredLogs = (data.recent_logs || []).filter((log) => {
@@ -54,226 +51,256 @@ export default function BiometricAnalyticsPage() {
       !searchTerm ||
       log.employee_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       log.emp_code?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.remarks?.toLowerCase().includes(searchTerm.toLowerCase());
-
-    const matchesResult =
-      resultFilter === "ALL" || log.result === resultFilter;
-
+      log.failure_reason?.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesResult = resultFilter === "ALL" || log.result === resultFilter;
     return matchesSearch && matchesResult;
   });
 
   const exportCSV = () => {
     if (!filteredLogs.length) return;
-    const headers = ["Timestamp", "Employee", "Emp Code", "Event", "Result", "Match Score", "Liveness Score", "Latency (ms)", "Remarks"];
+    const headers = ["Timestamp", "Employee", "Emp Code", "Operation", "Result", "Confidence", "Liveness", "Latency (ms)", "Reason"];
     const rows = filteredLogs.map((l) => [
       new Date(l.created_at).toLocaleString(),
-      `"${l.employee_name || "Unknown"}"`,
+      `"${l.employee_name || "Unmatched"}"`,
       l.emp_code || "",
-      l.event_type,
+      l.operation_type,
       l.result,
-      l.match_score ? `${(Number(l.match_score) * 100).toFixed(1)}%` : "",
-      l.liveness_score ? `${(Number(l.liveness_score) * 100).toFixed(1)}%` : "",
+      l.recognition_confidence ? `${(Number(l.recognition_confidence) * 100).toFixed(1)}%` : "",
+      l.liveness_confidence ? `${(Number(l.liveness_confidence) * 100).toFixed(1)}%` : "",
       l.latency_ms || "",
-      `"${l.remarks || ""}"`,
+      `"${l.failure_reason || ""}"`,
     ]);
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
+    const csv = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `biometric_audit_logs_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.href = encodeURI(csv);
+    link.download = `biometric_v2_logs_${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
   };
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+    <div className="p-4 max-w-7xl mx-auto space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Link
-              to="/human-resources/attendance"
-              className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 flex items-center gap-1"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" /> Time & Attendance
-            </Link>
-          </div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-emerald-500" /> Biometric Attendance Analytics & Audit Trail
+          <Link
+            to="/human-resources"
+            className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 inline-flex items-center gap-1 mb-0.5"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" /> Back to Human Resources
+          </Link>
+          <h1 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-emerald-600" /> Biometric Monitoring &amp; Audit Reports
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Real-time verification telemetry, biometric enrollment rate, and anti-spoofing security logs.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            onClick={exportCSV}
-            className="btn-secondary text-xs flex items-center gap-1.5 px-3 py-2"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-500" /> Export CSV
+          <Link to="/human-resources/biometric-enrollment" className="btn-primary btn-sm px-3">
+            Manage Enrollments
+          </Link>
+          <button type="button" onClick={exportCSV} className="btn-secondary btn-sm flex items-center gap-1.5 px-3">
+            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" /> Export CSV
           </button>
-          
         </div>
       </div>
 
-      {/* KPI Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mb-2">
-            <span>Biometric Enrolled</span>
-            <Users className="w-4 h-4 text-emerald-500" />
-          </div>
-          <div className="text-2xl font-bold text-slate-900 dark:text-white">
-            {data.metrics.enrolled_employees}{" "}
-            <span className="text-xs font-normal text-slate-400">
-              / {data.metrics.total_employees}
-            </span>
-          </div>
-          <div className="mt-2 text-xs text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-            <span>{data.metrics.enrollment_rate}% Workforce Coverage</span>
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mb-2">
-            <span>Today's Face Clock-Ins</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-          </div>
-          <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-            {data.metrics.today_biometric_attendances}
-          </div>
-          <div className="mt-2 text-xs text-slate-400 font-medium">
-            Biometrically Verified Today
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs mb-2">
-            <span>Spoof Attacks Blocked (30d)</span>
-            <ShieldAlert className="w-4 h-4 text-rose-500" />
-          </div>
-          <div className="text-2xl font-bold text-rose-500">
-            {data.metrics.spoof_attempts_blocked_30d}
-          </div>
-          <div className="mt-2 text-xs text-slate-400 font-medium">
-            Photo / Screen Replays Prevented
-          </div>
-        </div>
-
-
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
-        <div className="relative w-full sm:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-          <input
-            type="text"
-            placeholder="Search employee, ID or remarks..."
-            className="input w-full pl-9 text-xs"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Filter className="w-3.5 h-3.5 text-slate-400" />
-          <select
-            className="input text-xs"
-            value={resultFilter}
-            onChange={(e) => setResultFilter(e.target.value)}
+      {/* Application Report KPI Cards */}
+      <MobileMovingCarousel data-page-carousel gridColsClass="md:grid-cols-5" gapClass="gap-3">
+        {[
+          {
+            label: "Enrolled Workforce",
+            val: `${data.metrics.enrolled_employees} / ${data.metrics.total_employees}`,
+            sub: `${data.metrics.enrollment_rate}% Coverage`,
+            icon: <Users size={18} className="stroke-[2.5]" />,
+            color: "bg-brand-900 text-white",
+          },
+          {
+            label: "Today's Scans",
+            val: data.metrics.today_biometric_attendances,
+            sub: "Verified today",
+            icon: <CheckCircle2 size={18} className="stroke-[2.5]" />,
+            color: "bg-emerald-600 text-white",
+          },
+          {
+            label: "Spoofs Blocked (30d)",
+            val: data.metrics.spoof_attempts_blocked_30d,
+            sub: "Liveness rejections",
+            icon: <ShieldAlert size={18} className="stroke-[2.5]" />,
+            color: "bg-rose-600 text-white",
+          },
+          {
+            label: "Failed Scans (30d)",
+            val: data.metrics.failed_verifications_30d,
+            sub: "No match / quality",
+            icon: <AlertTriangle size={18} className="stroke-[2.5]" />,
+            color: "bg-amber-500 text-white",
+          },
+          {
+            label: "Active Devices",
+            val: data.metrics.active_devices,
+            sub: "Authorized terminals",
+            icon: <Laptop size={18} className="stroke-[2.5]" />,
+            color: "bg-sky-600 text-white",
+          },
+        ].map((stat, i) => (
+          <div
+            key={i}
+            className="card p-4 flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm"
           >
-            <option value="ALL">All Event Outcomes</option>
-            <option value="SUCCESS">Success Only</option>
-            <option value="FAILED_MATCH">Failed Match</option>
-            <option value="FAILED_LIVENESS">Failed Liveness (Spoof)</option>
-            <option value="FAILED_QUALITY">Failed Quality</option>
-          </select>
-        </div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+                {stat.label}
+              </p>
+              <p className="text-xl font-bold text-slate-900 dark:text-white mt-0.5">{stat.val}</p>
+              <p className="text-[11px] text-slate-400 mt-0.5 truncate">{stat.sub}</p>
+            </div>
+            <div className={`p-2.5 rounded-full shadow-sm shrink-0 ${stat.color}`}>{stat.icon}</div>
+          </div>
+        ))}
+      </MobileMovingCarousel>
+
+      {/* Tabs */}
+      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800">
+        <button
+          type="button"
+          onClick={() => setActiveTab("verifications")}
+          className={`px-4 py-2 text-xs font-semibold border-b-2 ${
+            activeTab === "verifications"
+              ? "border-[#0E3646] text-[#0E3646] dark:text-emerald-400 dark:border-emerald-400"
+              : "border-transparent text-slate-500"
+          }`}
+        >
+          Verification &amp; Recognition Logs ({data.recent_logs?.length || 0})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("audit")}
+          className={`px-4 py-2 text-xs font-semibold border-b-2 ${
+            activeTab === "audit"
+              ? "border-[#0E3646] text-[#0E3646] dark:text-emerald-400 dark:border-emerald-400"
+              : "border-transparent text-slate-500"
+          }`}
+        >
+          Enrollment &amp; Security Audit Trail ({data.audit_logs?.length || 0})
+        </button>
       </div>
 
-      {/* Audit Log Table */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
-            <thead className="bg-slate-50 dark:bg-slate-800/60 uppercase font-semibold text-[10px] text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-              <tr>
-                <th className="px-4 py-3">Timestamp</th>
-                <th className="px-4 py-3">Employee</th>
-                <th className="px-4 py-3">Action</th>
-                <th className="px-4 py-3">Result</th>
-                <th className="px-4 py-3">Match Confidence</th>
-                <th className="px-4 py-3">Liveness</th>
-                <th className="px-4 py-3">Latency</th>
-                <th className="px-4 py-3">Remarks</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {loading ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
-                    Loading telemetry logs...
-                  </td>
-                </tr>
-              ) : filteredLogs.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
-                    No biometric verification events found matching filters.
-                  </td>
-                </tr>
-              ) : (
-                filteredLogs.map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
-                    <td className="px-4 py-3 text-[11px] font-mono">
-                      {new Date(log.created_at).toLocaleString()}
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
-                      {log.employee_name || "Unmatched Face"}
-                      {log.emp_code && (
-                        <span className="block text-[10px] font-mono text-slate-400">
-                          {log.emp_code}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                        {log.event_type}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          log.result === "SUCCESS"
-                            ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400"
-                            : log.result === "FAILED_LIVENESS"
-                            ? "bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400"
-                            : "bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400"
-                        }`}
-                      >
-                        {log.result}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 font-mono text-[11px]">
-                      {log.match_score ? `${(Number(log.match_score) * 100).toFixed(1)}%` : "-"}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-[11px]">
-                      {log.liveness_score ? `${(Number(log.liveness_score) * 100).toFixed(1)}%` : "-"}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-[11px]">
-                      {log.latency_ms ? `${log.latency_ms} ms` : "-"}
-                    </td>
-                    <td className="px-4 py-3 text-[11px] text-slate-500 max-w-xs truncate">
-                      {log.remarks || "-"}
-                    </td>
+      {activeTab === "verifications" ? (
+        <>
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white dark:bg-slate-900 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div className="relative w-full sm:w-72">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                placeholder="Search employee or reason..."
+                className="input w-full pl-9 text-xs"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <Filter className="w-3.5 h-3.5 text-slate-400" />
+              <select className="input text-xs" value={resultFilter} onChange={(e) => setResultFilter(e.target.value)}>
+                <option value="ALL">All Outcomes</option>
+                <option value="SUCCESS">Success</option>
+                <option value="FAILED_LIVENESS">Liveness Failed</option>
+                <option value="UNKNOWN_EMPLOYEE">Not Recognized</option>
+                <option value="FAILED_QUALITY">Poor Quality</option>
+                <option value="DUPLICATE_PREVENTED">Duplicate Prevented</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 uppercase font-semibold text-[10px] text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                  <tr>
+                    <th className="px-4 py-3">Timestamp</th>
+                    <th className="px-4 py-3">Employee</th>
+                    <th className="px-4 py-3">Operation</th>
+                    <th className="px-4 py-3">Result</th>
+                    <th className="px-4 py-3">Confidence</th>
+                    <th className="px-4 py-3">Liveness</th>
+                    <th className="px-4 py-3">Latency</th>
+                    <th className="px-4 py-3">Details</th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {loading ? (
+                    <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-400">Loading logs...</td></tr>
+                  ) : filteredLogs.length === 0 ? (
+                    <tr><td colSpan={8} className="px-4 py-8 text-center text-slate-400">No verification logs found.</td></tr>
+                  ) : (
+                    filteredLogs.map((log) => (
+                      <tr key={log.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                        <td className="px-4 py-3 font-mono text-[11px]">{new Date(log.created_at).toLocaleString()}</td>
+                        <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
+                          {log.employee_name || "Unmatched"}
+                          {log.emp_code && <span className="block text-[10px] font-mono text-slate-400">{log.emp_code}</span>}
+                        </td>
+                        <td className="px-4 py-3">{log.operation_type}</td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              log.result === "SUCCESS"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : log.result === "FAILED_LIVENESS"
+                                ? "bg-rose-50 text-rose-700"
+                                : "bg-amber-50 text-amber-700"
+                            }`}
+                          >
+                            {log.result}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 font-mono text-[11px]">
+                          {log.recognition_confidence ? `${(Number(log.recognition_confidence) * 100).toFixed(1)}%` : "—"}
+                        </td>
+                        <td className="px-4 py-3 font-mono text-[11px]">
+                          {log.liveness_confidence ? `${(Number(log.liveness_confidence) * 100).toFixed(1)}%` : "—"}
+                        </td>
+                        <td className="px-4 py-3 font-mono text-[11px]">{log.latency_ms ? `${log.latency_ms} ms` : "—"}</td>
+                        <td className="px-4 py-3 text-[11px] text-slate-500 max-w-xs truncate">{log.failure_reason || "—"}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+              <thead className="bg-slate-50 dark:bg-slate-800/60 uppercase font-semibold text-[10px] text-slate-500 border-b border-slate-200 dark:border-slate-800">
+                <tr>
+                  <th className="px-4 py-3">Timestamp</th>
+                  <th className="px-4 py-3">Action</th>
+                  <th className="px-4 py-3">Target Employee</th>
+                  <th className="px-4 py-3">Reason</th>
+                  <th className="px-4 py-3">IP Address</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {(data.audit_logs || []).length === 0 ? (
+                  <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-400">No audit events recorded yet.</td></tr>
+                ) : (
+                  data.audit_logs.map((a) => (
+                    <tr key={a.id}>
+                      <td className="px-4 py-3 font-mono text-[11px]">{new Date(a.created_at).toLocaleString()}</td>
+                      <td className="px-4 py-3 font-semibold">{a.action}</td>
+                      <td className="px-4 py-3">{a.employee_name || "—"} {a.emp_code ? `(${a.emp_code})` : ""}</td>
+                      <td className="px-4 py-3">{a.reason || "—"}</td>
+                      <td className="px-4 py-3 font-mono text-[11px] text-slate-400">{a.ip_address || "—"}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

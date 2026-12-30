@@ -1,5 +1,5 @@
 import cors from "cors";
-import * as Sentry from "@sentry/node";
+import Sentry from "./instrument.js";
 import "./utils/loadServerEnv.js";
 import fs from "fs";
 import express from "express";
@@ -1338,7 +1338,9 @@ if (_spaFrontendPath && serveFrontendFlag) {
 
 /* ---------------- ERRORS ---------------- */
 app.use(notFound); // Handled by SPA catch-all now, or use for API 404s if desired
-Sentry.setupExpressErrorHandler(app);
+if (typeof Sentry?.setupExpressErrorHandler === "function") {
+  Sentry.setupExpressErrorHandler(app);
+}
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 4002;

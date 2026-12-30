@@ -5,7 +5,8 @@
 
 import React from "react";
 import * as Sentry from "@sentry/react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { stopAllCameraStreams } from "./utils/cameraManager.js";
 
 const SentryRoutes = Sentry.withSentryReactRouterV7Routing(Routes);
 import { ToastContainer } from "react-toastify";
@@ -31,6 +32,19 @@ import { useAuth } from "./auth/AuthContext.jsx";
 import { clearGeneralCache } from "./offline/cache.js";
 import { clearPosCache } from "./offline/db.js";
 import ScrollToTop from "./components/ScrollToTop.jsx";
+
+function CameraRouteGuard() {
+  const { pathname } = useLocation();
+  React.useEffect(() => {
+    const isCameraPage =
+      pathname.includes("/biometric-clock") ||
+      pathname.includes("/biometric-enrollment");
+    if (!isCameraPage) {
+      stopAllCameraStreams();
+    }
+  }, [pathname]);
+  return null;
+}
 
 const AppShell = React.lazy(() => import("./layout/AppShell.jsx"));
 
@@ -103,6 +117,7 @@ export default function App() {
       future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
     >
       <ScrollToTop />
+      <CameraRouteGuard />
       <Provider store={store}>
         <ThemeProvider>
           <AntdThemeConfig>

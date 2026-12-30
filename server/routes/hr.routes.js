@@ -33,12 +33,7 @@ router.get(
   requireCompanyScope,
   hrController.getEmployeeById,
 );
-router.post(
-  "/employees/:id/face",
-  requireAuth,
-  requireCompanyScope,
-  hrController.registerEmployeeFace,
-);
+// Legacy /employees/:id/face removed in Biometric Attendance 2.0 — use /hr/biometrics/enrollments
 router.post(
   "/employees/:id/fingerprint",
   requireAuth,
@@ -360,12 +355,7 @@ router.get(
   requireCompanyScope,
   hrController.listTimesheets,
 );
-router.post(
-  "/attendance/biometric",
-  requireAuth,
-  requireCompanyScope,
-  hrController.biometricWebhook,
-);
+// Legacy /attendance/biometric webhook removed in Biometric Attendance 2.0 — use /hr/biometrics/verify
 
 // Leave Management
 router.get(

@@ -75,6 +75,12 @@ export const ensureCompanyColumns = async () => {
   if (!(await hasColumn(table, "created_by"))) {
     await query(`ALTER TABLE ${table} ADD COLUMN created_by BIGINT UNSIGNED NULL`);
   }
+  if (!(await hasColumn(table, "latitude"))) {
+    await query(`ALTER TABLE ${table} ADD COLUMN latitude DECIMAL(10, 8) NULL`);
+  }
+  if (!(await hasColumn(table, "longitude"))) {
+    await query(`ALTER TABLE ${table} ADD COLUMN longitude DECIMAL(11, 8) NULL`);
+  }
 };
 
 /**
@@ -184,6 +190,8 @@ export const updateCompanies = async (req, res, next) => {
       fiscal_year_start_month,
       timezone,
       currency_id,
+      latitude,
+      longitude,
     } = req.body || {};
     if (!name || !code)
       throw httpError(400, "VALIDATION_ERROR", "name and code are required");
@@ -215,6 +223,18 @@ export const updateCompanies = async (req, res, next) => {
         timezone,
         currency_id:
           currency_id !== undefined ? toNumber(currency_id, null) : undefined,
+        latitude:
+          latitude !== undefined
+            ? latitude === "" || latitude === null
+              ? null
+              : Number(latitude)
+            : undefined,
+        longitude:
+          longitude !== undefined
+            ? longitude === "" || longitude === null
+              ? null
+              : Number(longitude)
+            : undefined,
       };
       const setClauses = [
         "name = ?",

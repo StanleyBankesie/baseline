@@ -1,112 +1,161 @@
+import crypto from "crypto";
+
 /**
- * Client service to communicate with the Python / FastAPI InsightFace Facial Recognition Microservice.
+ * Authenticated internal HTTP client for the OmniSuite Biometric Attendance 2.0 Python AI Service.
+ * React NEVER calls the Python service directly — Node.js is the sole authorized gateway.
  */
 
-const FACE_SERVICE_URL = process.env.FACE_SERVICE_URL || "http://127.0.0.1:5050";
+function getServiceUrl() {
+  return (
+    process.env.BIOMETRIC_SERVICE_URL ||
+    process.env.FACE_SERVICE_URL ||
+    "http://127.0.0.1:5050"
+  ).replace(/\/+$/, "");
+}
 
-async function postJson(endpoint, data, timeoutMs = 12000) {
+function buildAuthHeaders(requestId, rawBody) {
+  const headers = {
+    "Content-Type": "application/json",
+    "X-Request-Id": requestId,
+  };
+
+  const apiKey = String(process.env.BIOMETRIC_SERVICE_API_KEY || "").trim();
+  if (apiKey) {
+    headers["X-Service-Key"] = apiKey;
+  }
+
+  const hmacSecret = String(process.env.BIOMETRIC_HMAC_SECRET || "").trim();
+  if (hmacSecret) {
+    const ts = String(Math.floor(Date.now() / 1000));
+    const signingPayload = `${ts}.${requestId}.${rawBody}`;
+    const signature = crypto
+      .createHmac("sha256", hmacSecret)
+      .update(signingPayload, "utf8")
+      .digest("hex");
+    headers["X-Request-Timestamp"] = ts;
+    headers["X-Request-Signature"] = signature;
+  }
+
+  return headers;
+}
+
+async function postBiometricJson(endpoint, payload, { timeoutMs = 15000, requestId = null } = {}) {
+  const reqId = requestId || crypto.randomUUID();
+  const rawBody = JSON.stringify(payload);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const res = await fetch(`${FACE_SERVICE_URL}${endpoint}`, {
+    const res = await fetch(`${getServiceUrl()}${endpoint}`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
+      headers: buildAuthHeaders(reqId, rawBody),
+      body: rawBody,
       signal: controller.signal,
     });
-
     clearTimeout(timer);
 
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const errBody = await res.json().catch(() => ({}));
-      const err = new Error(errBody.detail || errBody.message || `Face service returned ${res.status}`);
+      const err = new Error(data.detail || data.message || `Biometric service returned HTTP ${res.status}`);
       err.status = res.status;
-      err.details = errBody;
+      err.code = data.code || "BIOMETRIC_SERVICE_ERROR";
+      err.details = data;
       throw err;
     }
-
-    return await res.json();
+    return data;
   } catch (err) {
     clearTimeout(timer);
     if (err.name === "AbortError") {
-      throw new Error(`Facial recognition microservice request timed out after ${timeoutMs}ms`);
+      const timeoutErr = new Error("Biometric processing timed out. Please try again.");
+      timeoutErr.status = 504;
+      timeoutErr.code = "PROCESSING_TIMEOUT";
+      throw timeoutErr;
     }
-    if (err.cause?.code === "ECONNREFUSED" || err.message?.includes("fetch failed")) {
-      throw new Error("Facial recognition microservice is offline or unreachable at " + FACE_SERVICE_URL);
+    if (err.cause?.code === "ECONNREFUSED" || String(err.message || "").includes("fetch failed")) {
+      const connErr = new Error("Biometric recognition service is currently unavailable.");
+      connErr.status = 503;
+      connErr.code = "SERVICE_UNAVAILABLE";
+      throw connErr;
     }
     throw err;
   }
 }
 
-export async function checkFaceServiceHealth() {
+export async function checkBiometricServiceHealth() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3000);
-    const res = await fetch(`${FACE_SERVICE_URL}/health`, { signal: controller.signal });
+    const res = await fetch(`${getServiceUrl()}/health`, { signal: controller.signal });
     clearTimeout(timer);
     if (!res.ok) return { online: false, status: res.status };
     const data = await res.json();
-    return { online: true, ...data };
+    return { online: Boolean(data.ready), ...data };
   } catch (err) {
-    return { online: false, error: err.message };
+    clearTimeout(timer);
+    return { online: false, error: "Biometric service unreachable" };
   }
 }
 
-/**
- * Extracts 512-D InsightFace ArcFace embedding, checks image quality and liveness on a single image.
- */
-export async function extractEmbedding(imageBase64, { checkLiveness = true, livenessThreshold = 0.65 } = {}) {
-  return await postJson("/api/v1/extract-embedding", {
-    image: imageBase64,
-    check_liveness: checkLiveness,
-    liveness_threshold: livenessThreshold,
-  });
-}
-
-/**
- * Verifies a probe image against an enrolled 512-D vector (1:1).
- */
-export async function verifyMatch(probeImageBase64, enrolledEmbedding, { threshold = 0.45, checkLiveness = true, livenessThreshold = 0.65 } = {}) {
-  return await postJson("/api/v1/verify-match", {
-    probe_image: probeImageBase64,
-    enrolled_embedding: enrolledEmbedding,
-    threshold,
-    check_liveness: checkLiveness,
-    liveness_threshold: livenessThreshold,
-  });
-}
-
-/**
- * Identifies a face against a list of enrolled candidate employees (1:N) using InsightFace ArcFace.
- */
-export async function identifyEmployee(
-  probeImageBase64,
-  candidates,
-  { additionalFrames = [], threshold = 0.45, checkLiveness = true, livenessThreshold = 0.65 } = {}
-) {
-  return await postJson(
-    "/api/v1/identify",
-    {
-      probe_image: probeImageBase64,
-      additional_frames: additionalFrames,
-      candidates,
-      threshold,
-      check_liveness: checkLiveness,
-      liveness_threshold: livenessThreshold,
-    },
-    15000
+export async function detectFaceQuick(frame, { minFaceSize = 90, requestId = null } = {}) {
+  return postBiometricJson(
+    "/api/v2/detect",
+    { frame, min_face_size: minFaceSize },
+    { timeoutMs: 5000, requestId }
   );
 }
 
-/**
- * Evaluates liveness across multiple frames.
- */
-export async function checkLiveness(frames, { threshold = 0.85 } = {}) {
-  return await postJson("/api/v1/check-liveness", {
-    frames,
-    threshold,
-  });
+export async function enrollFrames(
+  frames,
+  {
+    requireLiveness = true,
+    livenessThreshold = 0.7,
+    minFaceSize = 90,
+    minBlurVariance = 35.0,
+    minQualityScore = 50.0,
+    timeoutMs = 15000,
+    requestId = null,
+  } = {}
+) {
+  return postBiometricJson(
+    "/api/v2/enroll",
+    {
+      frames,
+      require_liveness: requireLiveness,
+      liveness_threshold: livenessThreshold,
+      min_face_size: minFaceSize,
+      min_blur_variance: minBlurVariance,
+      min_quality_score: minQualityScore,
+    },
+    { timeoutMs, requestId }
+  );
+}
+
+export async function verifyFrames(
+  frames,
+  {
+    requireLiveness = true,
+    livenessThreshold = 0.7,
+    recognitionThreshold = 0.4,
+    minFaceSize = 90,
+    minBlurVariance = 35.0,
+    minQualityScore = 50.0,
+    timeoutMs = 15000,
+    requestId = null,
+  } = {}
+) {
+  return postBiometricJson(
+    "/api/v2/verify",
+    {
+      frames,
+      candidates: null,
+      return_embedding: true,
+      recognition_threshold: recognitionThreshold,
+      require_liveness: requireLiveness,
+      liveness_threshold: livenessThreshold,
+      min_face_size: minFaceSize,
+      min_blur_variance: minBlurVariance,
+      min_quality_score: minQualityScore,
+    },
+    { timeoutMs, requestId }
+  );
 }

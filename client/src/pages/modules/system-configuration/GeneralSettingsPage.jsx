@@ -953,6 +953,7 @@ export default function GeneralSettingsPage() {
           { id: "integrations", label: "Integrations" },
           { id: "appearance", label: "Appearance" },
           { id: "security", label: "Security & Modules" },
+          { id: "biometrics", label: "Biometric & Location" },
           { id: "templates", label: "Broadcast & Templates" },
         ].map((t) => (
           <button
@@ -2187,8 +2188,10 @@ export default function GeneralSettingsPage() {
 
         <PosDayControlSection />
 
-        <BiometricLocationSecuritySection />
+      </div>
 
+      <div className={activeTab === "biometrics" ? "space-y-4" : "hidden"}>
+        <BiometricLocationSecuritySection />
       </div>
 
       <div className={activeTab === "templates" ? "space-y-4" : "hidden"}>

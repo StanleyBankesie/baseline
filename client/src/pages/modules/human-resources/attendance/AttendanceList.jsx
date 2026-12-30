@@ -298,6 +298,7 @@ export default function AttendanceList() {
                 <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Employee</th>
                 <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Date</th>
                 <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status</th>
+                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Work Location</th>
                 <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Actions</th>
               </tr>
             </thead>
@@ -317,6 +318,22 @@ export default function AttendanceList() {
                       {r.status}
                     </span>
                   </td>
+                  <td className="px-4 py-2 text-xs">
+                    {r.location_status === "IN_LOCATION" ? (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">At Work{r.location_distance_meters != null ? ` (${r.location_distance_meters}m)` : ""}</span>
+                    ) : r.location_status === "OUT_OF_LOCATION" ? (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700">Outside Location{r.location_distance_meters != null ? ` (${r.location_distance_meters}m)` : ""}</span>
+                    ) : r.location_status === "NO_GPS" ? (
+                      <span className="text-slate-400">No GPS</span>
+                    ) : (
+                      <span className="text-slate-500">{r.location_name || "—"}</span>
+                    )}
+                    {r.latitude != null && r.longitude != null && (
+                      <a href={`https://www.google.com/maps?q=${r.latitude},${r.longitude}`} target="_blank" rel="noopener noreferrer" className="block text-[10px] font-mono text-sky-600 hover:underline mt-0.5">
+                        {Number(r.latitude).toFixed(5)}, {Number(r.longitude).toFixed(5)}
+                      </a>
+                    )}
+                  </td>
                   <td className="px-4 py-2 text-right">
                     <button
                       onClick={() => {
@@ -332,7 +349,7 @@ export default function AttendanceList() {
               ))}
               {items.length === 0 && !loading && (
                 <tr>
-                  <td colSpan={4} className="text-center py-10 text-slate-500">No records found for selected filters</td>
+                  <td colSpan={5} className="text-center py-10 text-slate-500">No records found for selected filters</td>
                 </tr>
               )}
             </tbody>

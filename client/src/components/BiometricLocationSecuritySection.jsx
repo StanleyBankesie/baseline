@@ -5,8 +5,6 @@ import {
   MapPin,
   ShieldCheck,
   AlertTriangle,
-  Plus,
-  Trash2,
   Edit2,
   LocateFixed,
   Radio,
@@ -14,149 +12,132 @@ import {
   Bell,
   Mail,
   Smartphone,
+  MessageCircle,
   CheckCircle2,
   X,
+  Plus,
   Loader2,
   Navigation,
+  Building2,
 } from "lucide-react";
 
+function parseList(str) {
+  return String(str || "")
+    .split(/[,;\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Biometric & Company Location Security Section (General Settings — Dedicated Tab).
+ * Conforms to OmniSuite Application Page Design UI (card / card-body / 42px controls).
+ * Supports per-mode alert recipient entries for Email, SMS (Arkesel), and WhatsApp (Green API).
+ */
 export default function BiometricLocationSecuritySection() {
-  const [locations, setLocations] = useState([]);
-  const [branches, setBranches] = useState([]);
-  const [loadingLocations, setLoadingLocations] = useState(false);
-  const [settingsLoading, setSettingsLoading] = useState(false);
+  const [companies, setCompanies] = useState([]);
+  const [editingCompany, setEditingCompany] = useState(null);
+  const [loadingCompany, setLoadingCompany] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [faceServiceHealth, setFaceServiceHealth] = useState(null);
 
-  // Settings state
   const [settings, setSettings] = useState({
-    match_threshold: 0.45,
-    liveness_threshold: 0.65,
-    require_liveness: false,
-    enforce_geofence: true,
-    geofence_policy: "FLAG_AND_NOTIFY", // STRICT_REJECT or FLAG_AND_NOTIFY
+    match_threshold: 0.4,
+    liveness_threshold: 0.7,
+    require_liveness: true,
+    enforce_geofence: false,
+    geofence_policy: "FLAG_AND_NOTIFY",
     default_geofence_radius: 150,
     alert_email_enabled: true,
     alert_sms_enabled: false,
-    alert_recipients: "",
+    alert_whatsapp_enabled: false,
+    emailList: [],
+    smsList: [],
+    whatsappList: [],
   });
 
-  // Modal state
+  // Per-mode input drafts
+  const [draftEmail, setDraftEmail] = useState("");
+  const [draftSms, setDraftSms] = useState("");
+  const [draftWhatsapp, setDraftWhatsapp] = useState("");
+
+  // Streamlined Edit Company GPS Modal
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingLocation, setEditingLocation] = useState(null);
   const [savingLocation, setSavingLocation] = useState(false);
   const [locForm, setLocForm] = useState({
-    location_name: "",
-    code: "",
-    address: "",
     latitude: "",
     longitude: "",
-    geofence_radius: 150,
-    facility_type: "OFFICE",
-    branch_id: "",
-    is_active: true,
+    allowable_distance_m: 150,
   });
 
-  // Load locations, settings and face service health
   useEffect(() => {
     loadData();
   }, []);
 
   async function loadData() {
-    setLoadingLocations(true);
-    setSettingsLoading(true);
+    setLoadingCompany(true);
     try {
-      const [locRes, setRes, branchRes, healthRes] = await Promise.allSettled([
-        api.get("/hr/biometrics/locations"),
+      const [compRes, setRes, healthRes] = await Promise.allSettled([
+        api.get("/hr/biometrics/company-location"),
         api.get("/hr/biometrics/settings"),
-        api.get("/adm/branches"),
         api.get("/hr/biometrics/health"),
       ]);
 
-      if (locRes.status === "fulfilled" && locRes.value.data?.items) {
-        setLocations(locRes.value.data.items);
+      if (compRes.status === "fulfilled") {
+        const list = compRes.value.data?.companies || (compRes.value.data?.company ? [compRes.value.data.company] : []);
+        setCompanies(list);
       }
       if (setRes.status === "fulfilled" && setRes.value.data?.settings) {
         const s = setRes.value.data.settings;
+        const legacy = parseList(s.alert_recipients);
+        const emailList = parseList(s.alert_email_recipients).length
+          ? parseList(s.alert_email_recipients)
+          : legacy.filter((x) => x.includes("@"));
+        const smsList = parseList(s.alert_sms_recipients).length
+          ? parseList(s.alert_sms_recipients)
+          : legacy.filter((x) => !x.includes("@") && /\d/.test(x));
+        const whatsappList = parseList(s.alert_whatsapp_recipients);
+
         setSettings({
-          match_threshold: Number(s.match_threshold ?? 0.45),
-          liveness_threshold: Number(s.liveness_threshold ?? 0.65),
-          require_liveness: Boolean(s.require_liveness),
-          enforce_geofence: Boolean(s.enforce_geofence ?? 1),
+          match_threshold: Number(s.recognition_threshold ?? s.match_threshold ?? 0.4),
+          liveness_threshold: Number(s.liveness_threshold ?? 0.7),
+          require_liveness: Boolean(s.require_liveness ?? 1),
+          enforce_geofence: Boolean(s.enforce_geofence ?? 0),
           geofence_policy: s.geofence_policy || "FLAG_AND_NOTIFY",
-          default_geofence_radius: Number(s.default_geofence_radius ?? 150),
+          default_geofence_radius: Number(s.default_geofence_radius_m ?? s.default_geofence_radius ?? 150),
           alert_email_enabled: Boolean(s.alert_email_enabled ?? 1),
           alert_sms_enabled: Boolean(s.alert_sms_enabled ?? 0),
-          alert_recipients: s.alert_recipients || "",
+          alert_whatsapp_enabled: Boolean(s.alert_whatsapp_enabled ?? 0),
+          emailList,
+          smsList,
+          whatsappList,
         });
-      }
-      if (branchRes.status === "fulfilled" && branchRes.value.data?.data) {
-        setBranches(branchRes.value.data.data);
       }
       if (healthRes.status === "fulfilled" && healthRes.value.data) {
         setFaceServiceHealth(healthRes.value.data.service || healthRes.value.data);
       }
     } catch (err) {
-      console.warn("Error loading biometric & location data:", err);
+      console.warn("Error loading biometric & company location data:", err);
     } finally {
-      setLoadingLocations(false);
-      setSettingsLoading(false);
+      setLoadingCompany(false);
     }
   }
 
-  // Save Settings
-  async function handleSaveSettings(e) {
-    if (e) e.preventDefault();
-    setSavingSettings(true);
-    try {
-      await api.post("/hr/biometrics/settings", settings);
-      toast.success("Biometric security & geofence rules updated successfully");
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to save settings");
-    } finally {
-      setSavingSettings(false);
-    }
-  }
-
-  // Open Create/Edit Modal
-  function handleOpenModal(loc = null) {
-    if (loc) {
-      setEditingLocation(loc);
-      setLocForm({
-        location_name: loc.location_name || "",
-        code: loc.code || "",
-        address: loc.address || "",
-        latitude: loc.latitude != null ? String(loc.latitude) : "",
-        longitude: loc.longitude != null ? String(loc.longitude) : "",
-        geofence_radius: loc.geofence_radius || 150,
-        facility_type: loc.facility_type || "OFFICE",
-        branch_id: loc.branch_id || "",
-        is_active: loc.is_active === 1 || loc.is_active === true,
-      });
-    } else {
-      setEditingLocation(null);
-      setLocForm({
-        location_name: "",
-        code: "",
-        address: "",
-        latitude: "",
-        longitude: "",
-        geofence_radius: settings.default_geofence_radius || 150,
-        facility_type: "OFFICE",
-        branch_id: branches[0]?.id || "",
-        is_active: true,
-      });
-    }
+  function handleOpenModal(comp) {
+    if (!comp) return;
+    setEditingCompany(comp);
+    setLocForm({
+      latitude: comp.latitude != null ? String(comp.latitude) : "",
+      longitude: comp.longitude != null ? String(comp.longitude) : "",
+      allowable_distance_m: Number(comp.allowable_distance_m ?? settings.default_geofence_radius ?? 150),
+    });
     setModalOpen(true);
   }
 
-  // Fetch Current Device GPS
   function handleDetectCurrentGPS() {
     if (!navigator.geolocation) {
       toast.error("Geolocation is not supported by your browser.");
       return;
     }
-    toast.info("Acquiring GPS position...");
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setLocForm((prev) => ({
@@ -164,200 +145,179 @@ export default function BiometricLocationSecuritySection() {
           latitude: pos.coords.latitude.toFixed(6),
           longitude: pos.coords.longitude.toFixed(6),
         }));
-        toast.success(`Coordinates acquired: ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)} (±${Math.round(pos.coords.accuracy)}m)`);
+        toast.success("Current GPS coordinates captured.");
       },
       (err) => {
-        toast.error(`Could not acquire GPS: ${err.message}`);
+        toast.error("Could not capture GPS: " + (err.message || "Permission denied"));
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   }
 
-  // Save Location
-  async function handleSaveLocation(e) {
+  async function handleSaveCompanyLocation(e) {
     e.preventDefault();
-    if (!locForm.location_name.trim()) {
-      toast.warning("Location name is required");
-      return;
-    }
-
+    if (!editingCompany) return;
     setSavingLocation(true);
     try {
-      const payload = {
-        ...locForm,
-        id: editingLocation?.id,
-        latitude: locForm.latitude !== "" ? Number(locForm.latitude) : null,
-        longitude: locForm.longitude !== "" ? Number(locForm.longitude) : null,
-        geofence_radius: Number(locForm.geofence_radius) || 150,
-      };
-
-      await api.post("/hr/biometrics/locations", payload);
-      toast.success(editingLocation ? "Work location updated successfully" : "New acceptable work location added");
+      await api.put("/hr/biometrics/company-location", {
+        company_id: editingCompany.id,
+        latitude: locForm.latitude,
+        longitude: locForm.longitude,
+        allowable_distance_m: Number(locForm.allowable_distance_m || 150),
+      });
+      toast.success(`GPS location & allowable distance saved for ${editingCompany.name}.`);
       setModalOpen(false);
-      // Reload locations
-      const locRes = await api.get("/hr/biometrics/locations");
-      if (locRes.data?.items) setLocations(locRes.data.items);
+      setEditingCompany(null);
+      loadData();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to save work location");
+      toast.error(err.response?.data?.message || "Failed to update company location");
     } finally {
       setSavingLocation(false);
     }
   }
 
-  // Delete Location
-  async function handleDeleteLocation(id, name) {
-    if (!window.confirm(`Are you sure you want to remove the work location "${name}"?`)) return;
+  function addEntry(listKey, value, clearFn, validator, invalidMsg) {
+    const clean = String(value || "").trim();
+    if (!clean) return;
+    if (validator && !validator(clean)) {
+      toast.warning(invalidMsg);
+      return;
+    }
+    setSettings((prev) => {
+      if (prev[listKey].includes(clean)) return prev;
+      return { ...prev, [listKey]: [...prev[listKey], clean] };
+    });
+    clearFn("");
+  }
+
+  function removeEntry(listKey, item) {
+    setSettings((prev) => ({
+      ...prev,
+      [listKey]: prev[listKey].filter((x) => x !== item),
+    }));
+  }
+
+  async function handleSaveSettings(e) {
+    if (e) e.preventDefault();
+    setSavingSettings(true);
     try {
-      await api.delete(`/hr/biometrics/locations/${id}`);
-      toast.success("Location removed");
-      setLocations((prev) => prev.filter((l) => l.id !== id));
+      const emailStr = settings.emailList.join(", ");
+      const smsStr = settings.smsList.join(", ");
+      const waStr = settings.whatsappList.join(", ");
+      await api.put("/hr/biometrics/settings", {
+        recognition_threshold: Number(settings.match_threshold),
+        liveness_threshold: Number(settings.liveness_threshold),
+        require_liveness: settings.require_liveness ? 1 : 0,
+        enforce_geofence: settings.enforce_geofence ? 1 : 0,
+        geofence_policy: settings.geofence_policy,
+        default_geofence_radius_m: Number(settings.default_geofence_radius || 150),
+        alert_email_enabled: settings.alert_email_enabled ? 1 : 0,
+        alert_sms_enabled: settings.alert_sms_enabled ? 1 : 0,
+        alert_whatsapp_enabled: settings.alert_whatsapp_enabled ? 1 : 0,
+        alert_email_recipients: emailStr,
+        alert_sms_recipients: smsStr,
+        alert_whatsapp_recipients: waStr,
+        alert_recipients: [...settings.emailList, ...settings.smsList].join(", "),
+      });
+      toast.success("Biometric security, distance, and alert settings saved successfully.");
+      loadData();
     } catch (err) {
-      toast.error(err.response?.data?.message || "Failed to delete location");
+      toast.error(err.response?.data?.message || "Failed to save settings");
+    } finally {
+      setSavingSettings(false);
     }
   }
 
   return (
-    <div className="card border-brand-200 dark:border-brand-800 shadow-sm bg-gradient-to-br from-white to-slate-50 dark:from-slate-900 dark:to-slate-900/80">
-      <div className="card-body space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-900/90 text-white flex items-center justify-center shadow-inner">
-              <ShieldCheck size={22} className="text-emerald-400" />
-            </div>
-            <div>
-              <div className="text-lg font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                <span>InsightFace Biometric Attendance & Location Geofencing</span>
+    <div className="space-y-4">
+      {/* Card 1: Company Work Locations (adm_companies) */}
+      <div className="card border-slate-200 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-900">
+        <div className="card-body space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950/60 border border-brand-100 dark:border-brand-900 text-brand-900 dark:text-brand-300 flex items-center justify-center shrink-0">
+                <Building2 className="w-5 h-5" />
               </div>
-              <div className="text-xs text-slate-500">
-                Manage acceptable work site locations, GPS geofence radiuses, and biometric out-of-location security alerts.
+              <div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                  Company Work Locations (Company Setup)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  All companies from Company Setup. Employee biometric scans are automatically compared against their company&apos;s GPS coordinates.
+                </p>
               </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-2">
             {faceServiceHealth?.online ? (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-3 py-1 rounded-full border border-emerald-300 dark:border-emerald-800">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                InsightFace ArcFace 512-D Online
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                <CheckCircle2 size={14} /> Biometric AI Service Online
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 px-3 py-1 rounded-full border border-rose-300 dark:border-rose-800">
-                <AlertTriangle size={13} className="text-rose-500" /> Face Service Offline
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
+                <AlertTriangle size={14} /> Biometric AI Service Offline
               </span>
             )}
           </div>
-        </div>
 
-        {/* Section 1: Acceptable Work Locations & Geofences */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-emerald-500" /> Acceptable Work Locations & Geofence Radii
-              </h2>
-              <p className="text-xs text-slate-500">
-                Employees assigned to these locations must be within the geofence perimeter to clock in.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleOpenModal()}
-              className="btn-primary text-xs inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500"
-            >
-              <Plus size={14} /> Add Acceptable Location
-            </button>
-          </div>
-
-          {loadingLocations ? (
-            <div className="py-6 text-center text-xs text-slate-400">Loading locations...</div>
-          ) : locations.length === 0 ? (
-            <div className="p-6 text-center border border-dashed rounded-xl border-slate-300 dark:border-slate-700 text-xs text-slate-400 space-y-2">
-              <Navigation className="w-6 h-6 mx-auto text-slate-300" />
-              <p>No acceptable work locations configured yet.</p>
-              <button
-                type="button"
-                onClick={() => handleOpenModal()}
-                className="text-emerald-600 hover:underline font-semibold"
-              >
-                Create your first geofenced work site
-              </button>
+          {loadingCompany ? (
+            <div className="py-6 text-center text-xs text-slate-400">Loading companies...</div>
+          ) : companies.length === 0 ? (
+            <div className="p-6 text-center border border-dashed rounded-xl border-slate-300 dark:border-slate-700 text-xs text-slate-400">
+              No companies found in Company Setup.
             </div>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 uppercase text-[10px] font-semibold">
                   <tr>
-                    <th className="py-2.5 px-3 font-semibold">Location Name</th>
-                    <th className="py-2.5 px-3 font-semibold">Code / Type</th>
-                    <th className="py-2.5 px-3 font-semibold">Branch</th>
-                    <th className="py-2.5 px-3 font-semibold">GPS Coordinates</th>
-                    <th className="py-2.5 px-3 font-semibold">Geofence Radius</th>
-                    <th className="py-2.5 px-3 font-semibold">Status</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Actions</th>
+                    <th className="py-3 px-4">Company Name</th>
+                    <th className="py-3 px-4">GPS Coordinates</th>
+                    <th className="py-3 px-4">Allowable Distance</th>
+                    <th className="py-3 px-4 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {locations.map((loc) => {
-                    const hasGPS = loc.latitude != null && loc.longitude != null;
+                  {companies.map((comp) => {
+                    const compHasGps = comp.latitude != null && comp.longitude != null;
                     return (
-                      <tr key={loc.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                        <td className="py-2.5 px-3 font-medium text-slate-800 dark:text-slate-200">
-                          {loc.location_name}
-                          {loc.address && <div className="text-[11px] text-slate-400 truncate max-w-xs">{loc.address}</div>}
+                      <tr key={comp.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                        <td className="py-3 px-4">
+                          <div className="font-semibold text-slate-900 dark:text-white">
+                            {comp.name}
+                            {comp.code && (
+                              <span className="text-[10px] font-mono text-slate-400 ml-1.5">({comp.code})</span>
+                            )}
+                          </div>
+                          {comp.address && <div className="text-[11px] text-slate-400">{comp.address}</div>}
                         </td>
-                        <td className="py-2.5 px-3">
-                          <span className="font-mono text-[11px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-300">
-                            {loc.code || "—"}
-                          </span>
-                          <span className="ml-1.5 text-[10px] text-slate-400 uppercase">{loc.facility_type || "OFFICE"}</span>
-                        </td>
-                        <td className="py-2.5 px-3 text-slate-600 dark:text-slate-300">
-                          {loc.branch_name || "All Branches"}
-                        </td>
-                        <td className="py-2.5 px-3">
-                          {hasGPS ? (
-                            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
-                              <MapPin size={11} /> {Number(loc.latitude).toFixed(4)}, {Number(loc.longitude).toFixed(4)}
-                            </span>
+                        <td className="py-3 px-4">
+                          {compHasGps ? (
+                            <a
+                              href={`https://www.google.com/maps?q=${comp.latitude},${comp.longitude}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-600 hover:underline"
+                            >
+                              <MapPin size={12} /> {Number(comp.latitude).toFixed(6)}, {Number(comp.longitude).toFixed(6)}
+                            </a>
                           ) : (
-                            <span className="text-amber-500 text-[11px] flex items-center gap-1">
-                              <AlertTriangle size={11} /> No GPS Set
+                            <span className="text-amber-600 text-[11px] inline-flex items-center gap-1">
+                              <AlertTriangle size={12} /> Not Set — Click Edit GPS
                             </span>
                           )}
                         </td>
-                        <td className="py-2.5 px-3 font-medium text-slate-700 dark:text-slate-300">
-                          <span className="px-2 py-0.5 rounded bg-brand-50 dark:bg-brand-950/30 text-brand-700 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
-                            {loc.geofence_radius || 150} meters
+                        <td className="py-3 px-4">
+                          <span className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-semibold">
+                            {comp.allowable_distance_m || settings.default_geofence_radius}m
                           </span>
                         </td>
-                        <td className="py-2.5 px-3">
-                          {loc.is_active ? (
-                            <span className="px-2 py-0.5 text-[10px] rounded-full bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 font-semibold">
-                              Active
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 text-[10px] rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 font-medium">
-                              Inactive
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-2.5 px-3 text-right space-x-2">
+                        <td className="py-3 px-4 text-right">
                           <button
                             type="button"
-                            onClick={() => handleOpenModal(loc)}
-                            className="p-1 text-slate-400 hover:text-brand-600 transition"
-                            title="Edit Location"
+                            onClick={() => handleOpenModal(comp)}
+                            className="btn-secondary btn-sm inline-flex items-center gap-1.5 px-3"
                           >
-                            <Edit2 size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteLocation(loc.id, loc.location_name)}
-                            className="p-1 text-slate-400 hover:text-rose-500 transition"
-                            title="Delete Location"
-                          >
-                            <Trash2 size={13} />
+                            <Edit2 size={12} /> Edit GPS
                           </button>
                         </td>
                       </tr>
@@ -368,25 +328,60 @@ export default function BiometricLocationSecuritySection() {
             </div>
           )}
         </div>
+      </div>
 
-        {/* Section 2: Biometric Calibration & Geofence Policy */}
-        <div className="border-t border-slate-100 dark:border-slate-800 pt-5 space-y-4">
-          <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-            <Sliders className="w-4 h-4 text-emerald-500" /> Biometric Calibration & Location Security Rules
-          </h2>
+      {/* Card 2: Biometric Calibration & Distance Tuning */}
+      <div className="card border-slate-200 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-900">
+        <div className="card-body space-y-4">
+          <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 flex items-center justify-center shrink-0">
+              <Sliders className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                Biometric Calibration &amp; Allowable Distance Tuning
+              </h2>
+              <p className="text-xs text-slate-500">
+                Tune the permitted distance between company GPS and verified employee GPS, plus recognition strictness.
+              </p>
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            {/* Geofence Enforcement Policy */}
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 space-y-3">
-              <div className="flex items-center justify-between">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 space-y-3">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">
+                    Allowable Distance from Company Location:{" "}
+                    <strong className="text-emerald-600 font-mono">{settings.default_geofence_radius}m</strong>
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="5"
+                  max="1000"
+                  step="5"
+                  value={settings.default_geofence_radius}
+                  onChange={(e) => setSettings({ ...settings, default_geofence_radius: Number(e.target.value) })}
+                  className="w-full accent-emerald-600"
+                />
+                <div className="flex justify-between text-[10px] text-slate-400 mt-0.5">
+                  <span>5m (Strict)</span>
+                  <span>150m (Standard)</span>
+                  <span>500m (Campus)</span>
+                  <span>1000m</span>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
                 <span className="font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                  <Radio className="w-3.5 h-3.5 text-emerald-500" /> GPS Geofence Enforcement
+                  <Radio className="w-3.5 h-3.5 text-emerald-600" /> Enforce Geofence Policy
                 </span>
                 <input
                   type="checkbox"
                   checked={settings.enforce_geofence}
                   onChange={(e) => setSettings({ ...settings, enforce_geofence: e.target.checked })}
-                  className="rounded text-emerald-600 focus:ring-emerald-500"
+                  className="rounded text-emerald-600"
                 />
               </div>
 
@@ -398,41 +393,20 @@ export default function BiometricLocationSecuritySection() {
                   disabled={!settings.enforce_geofence}
                   className="input w-full text-xs"
                 >
-                  <option value="FLAG_AND_NOTIFY">Flag for Review & Send Security Alert (Allow Clock-in)</option>
-                  <option value="STRICT_REJECT">Strict Rejection (Block Clock-in Outside Geofence)</option>
+                  <option value="FLAG_AND_NOTIFY">Flag as Outside Location &amp; Allow Clock-in</option>
+                  <option value="STRICT_REJECT">Strict Rejection (Block Clock-in Outside Distance)</option>
                 </select>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  {settings.geofence_policy === "STRICT_REJECT"
-                    ? "Attendance attempts outside authorized coordinates are immediately rejected."
-                    : "Clock-in succeeds but is flagged as 'PENDING_REVIEW' and managers are alerted."}
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-slate-500 mb-1">
-                  Default Geofence Radius: <strong>{settings.default_geofence_radius}m</strong>
-                </label>
-                <input
-                  type="range"
-                  min="30"
-                  max="1000"
-                  step="10"
-                  value={settings.default_geofence_radius}
-                  onChange={(e) => setSettings({ ...settings, default_geofence_radius: Number(e.target.value) })}
-                  disabled={!settings.enforce_geofence}
-                  className="w-full accent-emerald-600"
-                />
               </div>
             </div>
 
-            {/* InsightFace Biometric Sensitivity */}
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 space-y-3">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 space-y-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-semibold text-slate-700 dark:text-slate-200">
-                    InsightFace Cosine Similarity: <strong className="text-emerald-600 font-mono">{Number(settings.match_threshold).toFixed(3)}</strong>
+                    SFace Recognition Threshold:{" "}
+                    <strong className="text-emerald-600 font-mono">{Number(settings.match_threshold).toFixed(3)}</strong>
                   </span>
-                  <span className="text-[11px] text-slate-400">Standard: 0.450</span>
+                  <span className="text-[11px] text-slate-400">Recommended: 0.400</span>
                 </div>
                 <input
                   type="range"
@@ -443,193 +417,291 @@ export default function BiometricLocationSecuritySection() {
                   onChange={(e) => setSettings({ ...settings, match_threshold: parseFloat(e.target.value) })}
                   className="w-full accent-emerald-600"
                 />
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Higher threshold requires stricter facial landmark correspondence.
-                </p>
               </div>
 
               <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
                 <div>
-                  <span className="font-semibold text-slate-700 dark:text-slate-200 block">Require Live Anti-Spoofing</span>
-                  <span className="text-[11px] text-slate-400">MiniFASNet presentation attack check</span>
+                  <span className="font-semibold text-slate-700 dark:text-slate-200 block">
+                    Require Passive Anti-Spoofing
+                  </span>
+                  <span className="text-[11px] text-slate-400">MiniFASNetV2 presentation attack check</span>
                 </div>
                 <input
                   type="checkbox"
                   checked={settings.require_liveness}
                   onChange={(e) => setSettings({ ...settings, require_liveness: e.target.checked })}
-                  className="rounded text-emerald-600 focus:ring-emerald-500"
+                  className="rounded text-emerald-600"
                 />
               </div>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Section 3: Security Alert Recipients & Automated Dispatch */}
-        <div className="border-t border-slate-100 dark:border-slate-800 pt-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-              <Bell className="w-4 h-4 text-emerald-500" /> Out-of-Location Security Alert Dispatch
-            </h2>
-            <div className="flex items-center gap-3 text-xs">
-              <label className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+      {/* Card 3: Out-of-Location Alert Dispatch (Per-Mode Entries: Email, SMS, WhatsApp) */}
+      <div className="card border-slate-200 dark:border-slate-800 shadow-sm bg-white dark:bg-slate-900">
+        <div className="card-body space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 flex items-center justify-center shrink-0">
+                <Bell className="w-4 h-4" />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Out-of-Location Alert Dispatch
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Enable alert channels and add recipients per mode (uses system SMTP, Arkesel SMS, and Green API WhatsApp configs).
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+            {/* Mode 1: Email */}
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 space-y-3">
+              <label className="flex items-center justify-between cursor-pointer">
+                <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-sky-600" /> Email Alerts
+                </span>
                 <input
                   type="checkbox"
                   checked={settings.alert_email_enabled}
                   onChange={(e) => setSettings({ ...settings, alert_email_enabled: e.target.checked })}
-                  className="rounded text-emerald-600 focus:ring-emerald-500"
+                  className="rounded text-emerald-600"
                 />
-                <Mail size={13} className="text-slate-400" /> Email Alerts
               </label>
-              <label className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+
+              {settings.alert_email_enabled && (
+                <div className="space-y-2.5 pt-2 border-t border-slate-200/80 dark:border-slate-700">
+                  <div className="flex gap-2">
+                    <input
+                      type="email"
+                      value={draftEmail}
+                      onChange={(e) => setDraftEmail(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addEntry("emailList", draftEmail, setDraftEmail, (v) => v.includes("@"), "Enter a valid email address");
+                        }
+                      }}
+                      placeholder="hr@company.com"
+                      className="input flex-1 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        addEntry("emailList", draftEmail, setDraftEmail, (v) => v.includes("@"), "Enter a valid email address")
+                      }
+                      className="btn-secondary btn-sm px-3 inline-flex items-center gap-1"
+                    >
+                      <Plus size={13} /> Add
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 min-h-[28px]">
+                    {settings.emailList.length === 0 ? (
+                      <span className="text-[11px] text-slate-400">No email recipients added yet.</span>
+                    ) : (
+                      settings.emailList.map((email) => (
+                        <span
+                          key={email}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-[11px]"
+                        >
+                          {email}
+                          <button
+                            type="button"
+                            onClick={() => removeEntry("emailList", email)}
+                            className="text-slate-400 hover:text-rose-500"
+                          >
+                            <X size={12} />
+                          </button>
+                        </span>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Mode 2: SMS (Arkesel) */}
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 space-y-3">
+              <label className="flex items-center justify-between cursor-pointer">
+                <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                  <Smartphone className="w-4 h-4 text-amber-600" /> SMS Alerts
+                </span>
                 <input
                   type="checkbox"
                   checked={settings.alert_sms_enabled}
                   onChange={(e) => setSettings({ ...settings, alert_sms_enabled: e.target.checked })}
-                  className="rounded text-emerald-600 focus:ring-emerald-500"
+                  className="rounded text-emerald-600"
                 />
-                <Smartphone size={13} className="text-slate-400" /> Arkesel SMS
               </label>
+
+              {settings.alert_sms_enabled && (
+                <div className="space-y-2.5 pt-2 border-t border-slate-200/80 dark:border-slate-700">
+                  <div className="flex gap-2">
+                    <input
+                      type="tel"
+                      value={draftSms}
+                      onChange={(e) => setDraftSms(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addEntry("smsList", draftSms, setDraftSms, (v) => /\d{7,}/.test(v), "Enter a valid phone number");
+                        }
+                      }}
+                      placeholder="+233241234567"
+                      className="input flex-1 text-xs font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        addEntry("smsList", draftSms, setDraftSms, (v) => /\d{7,}/.test(v), "Enter a valid phone number")
+                      }
+                      className="btn-secondary btn-sm px-3 inline-flex items-center gap-1"
+                    >
+                      <Plus size={13} /> Add
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 min-h-[28px]">
+                    {settings.smsList.length === 0 ? (
+                      <span className="text-[11px] text-slate-400">No SMS phone numbers added yet.</span>
+                    ) : (
+                      settings.smsList.map((phone) => (
+                        <span
+                          key={phone}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-[11px]"
+                        >
+                          {phone}
+                          <button
+                            type="button"
+                            onClick={() => removeEntry("smsList", phone)}
+                            className="text-slate-400 hover:text-rose-500"
+                          >
+                            <X size={12} />
+                          </button>
+                        </span>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Mode 3: WhatsApp (Green API) */}
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 space-y-3">
+              <label className="flex items-center justify-between cursor-pointer">
+                <span className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                  <MessageCircle className="w-4 h-4 text-emerald-600" /> WhatsApp Alerts
+                </span>
+                <input
+                  type="checkbox"
+                  checked={settings.alert_whatsapp_enabled}
+                  onChange={(e) => setSettings({ ...settings, alert_whatsapp_enabled: e.target.checked })}
+                  className="rounded text-emerald-600"
+                />
+              </label>
+
+              {settings.alert_whatsapp_enabled && (
+                <div className="space-y-2.5 pt-2 border-t border-slate-200/80 dark:border-slate-700">
+                  <div className="flex gap-2">
+                    <input
+                      type="tel"
+                      value={draftWhatsapp}
+                      onChange={(e) => setDraftWhatsapp(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addEntry("whatsappList", draftWhatsapp, setDraftWhatsapp, (v) => /\d{7,}/.test(v), "Enter a valid WhatsApp number");
+                        }
+                      }}
+                      placeholder="+233241234567"
+                      className="input flex-1 text-xs font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        addEntry("whatsappList", draftWhatsapp, setDraftWhatsapp, (v) => /\d{7,}/.test(v), "Enter a valid WhatsApp number")
+                      }
+                      className="btn-secondary btn-sm px-3 inline-flex items-center gap-1"
+                    >
+                      <Plus size={13} /> Add
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 min-h-[28px]">
+                    {settings.whatsappList.length === 0 ? (
+                      <span className="text-[11px] text-slate-400">No WhatsApp numbers added yet.</span>
+                    ) : (
+                      settings.whatsappList.map((phone) => (
+                        <span
+                          key={phone}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-[11px]"
+                        >
+                          {phone}
+                          <button
+                            type="button"
+                            onClick={() => removeEntry("whatsappList", phone)}
+                            className="text-slate-400 hover:text-rose-500"
+                          >
+                            <X size={12} />
+                          </button>
+                        </span>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-              Security Alert Recipients (Emails & Phone Numbers, comma-separated)
-            </label>
-            <input
-              type="text"
-              value={settings.alert_recipients}
-              onChange={(e) => setSettings({ ...settings, alert_recipients: e.target.value })}
-              placeholder="e.g. security@omnisuite.com, hr@company.com, +233241234567"
-              className="input w-full text-xs font-mono"
-            />
-            <p className="text-[11px] text-slate-400">
-              When an employee scans outside their authorized geofence radius, an instant alert with GPS distance and coordinates will be dispatched to these recipients.
-            </p>
-          </div>
-
-          <div className="flex justify-end pt-2">
+          <div className="flex justify-end pt-3 border-t border-slate-100 dark:border-slate-800">
             <button
               type="button"
               onClick={handleSaveSettings}
               disabled={savingSettings}
-              className="btn-primary text-xs inline-flex items-center gap-2 px-5 py-2 bg-emerald-600 hover:bg-emerald-500"
+              className="btn-primary text-xs inline-flex items-center gap-2 px-5"
             >
-              {savingSettings ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-              Save Biometric & Location Settings
+              {savingSettings ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+              Save Biometric, Distance &amp; Alert Settings
             </button>
           </div>
         </div>
       </div>
 
-      {/* Add / Edit Location Modal */}
+      {/* Streamlined Edit Company GPS Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-lg w-full overflow-hidden">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full overflow-hidden">
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
               <h3 className="font-bold text-sm text-slate-800 dark:text-white flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-emerald-500" />
-                {editingLocation ? "Edit Geofenced Work Location" : "Add Acceptable Work Location"}
+                <MapPin className="w-4 h-4 text-emerald-600" />
+                Company GPS Location &amp; Distance
               </h3>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-              >
+              <button type="button" onClick={() => setModalOpen(false)} className="text-slate-400 hover:text-slate-600">
                 <X size={16} />
               </button>
             </div>
 
-            <form onSubmit={handleSaveLocation} className="p-5 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2 sm:col-span-1">
-                  <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Location Name <span className="text-rose-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={locForm.location_name}
-                    onChange={(e) => setLocForm({ ...locForm, location_name: e.target.value })}
-                    placeholder="e.g. Accra Central Hub"
-                    className="input w-full text-xs"
-                  />
-                </div>
-
-                <div className="col-span-2 sm:col-span-1">
-                  <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Site Code
-                  </label>
-                  <input
-                    type="text"
-                    value={locForm.code}
-                    onChange={(e) => setLocForm({ ...locForm, code: e.target.value })}
-                    placeholder="e.g. ACC-HQ-01"
-                    className="input w-full text-xs font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Branch Association
-                  </label>
-                  <select
-                    value={locForm.branch_id}
-                    onChange={(e) => setLocForm({ ...locForm, branch_id: e.target.value })}
-                    className="input w-full text-xs"
-                  >
-                    <option value="">All Branches</option>
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                    Facility Type
-                  </label>
-                  <select
-                    value={locForm.facility_type}
-                    onChange={(e) => setLocForm({ ...locForm, facility_type: e.target.value })}
-                    className="input w-full text-xs"
-                  >
-                    <option value="OFFICE">Corporate Office</option>
-                    <option value="WAREHOUSE">Warehouse / Depot</option>
-                    <option value="CONSTRUCTION">Construction Site</option>
-                    <option value="CLIENT_SITE">Client Facility</option>
-                    <option value="REMOTE_HUB">Remote Hub</option>
-                  </select>
-                </div>
-              </div>
-
+            <form onSubmit={handleSaveCompanyLocation} className="p-5 space-y-4 text-xs">
               <div>
-                <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Physical Address
-                </label>
-                <input
-                  type="text"
-                  value={locForm.address}
-                  onChange={(e) => setLocForm({ ...locForm, address: e.target.value })}
-                  placeholder="Street name, landmark, town"
-                  className="input w-full text-xs"
-                />
+                <label className="block font-medium text-slate-500 mb-1">Company (from Company Setup)</label>
+                <div className="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 font-semibold text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700">
+                  {editingCompany?.name || "Company"}
+                </div>
               </div>
 
-              {/* GPS Coordinates Section */}
-              <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+              <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1">
-                    <Navigation size={12} className="text-emerald-500" /> GPS Geofence Coordinates
+                    <Navigation size={12} className="text-emerald-600" /> GPS Coordinates
                   </span>
                   <button
                     type="button"
                     onClick={handleDetectCurrentGPS}
-                    className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
+                    className="text-[11px] font-semibold text-emerald-600 hover:underline flex items-center gap-1"
                   >
                     <LocateFixed size={12} /> Use My Current GPS
                   </button>
@@ -637,79 +709,62 @@ export default function BiometricLocationSecuritySection() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] text-slate-500 mb-0.5">Latitude</label>
+                    <label className="block text-[11px] text-slate-500 mb-1">Latitude</label>
                     <input
                       type="number"
                       step="any"
                       value={locForm.latitude}
                       onChange={(e) => setLocForm({ ...locForm, latitude: e.target.value })}
-                      placeholder="e.g. 5.6037"
+                      placeholder="e.g. 5.603717"
                       className="input w-full text-xs font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-slate-500 mb-0.5">Longitude</label>
+                    <label className="block text-[11px] text-slate-500 mb-1">Longitude</label>
                     <input
                       type="number"
                       step="any"
                       value={locForm.longitude}
                       onChange={(e) => setLocForm({ ...locForm, longitude: e.target.value })}
-                      placeholder="e.g. -0.1870"
+                      placeholder="e.g. -0.186964"
                       className="input w-full text-xs font-mono"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] text-slate-500 mb-0.5">
-                    Permitted Geofence Radius (Meters): <strong>{locForm.geofence_radius}m</strong>
+                  <label className="block text-[11px] text-slate-500 mb-1">
+                    Allowable Distance (Meters): <strong>{locForm.allowable_distance_m}m</strong>
                   </label>
                   <input
                     type="range"
-                    min="30"
+                    min="5"
                     max="1000"
-                    step="10"
-                    value={locForm.geofence_radius}
-                    onChange={(e) => setLocForm({ ...locForm, geofence_radius: e.target.value })}
+                    step="5"
+                    value={locForm.allowable_distance_m}
+                    onChange={(e) => setLocForm({ ...locForm, allowable_distance_m: Number(e.target.value) })}
                     className="w-full accent-emerald-600"
                   />
                   <div className="flex justify-between text-[10px] text-slate-400 mt-0.5">
-                    <span>30m (Strict)</span>
+                    <span>5m (Strict)</span>
                     <span>150m (Standard)</span>
-                    <span>500m (Large Campus)</span>
+                    <span>500m (Campus)</span>
                     <span>1000m</span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  type="checkbox"
-                  id="loc_is_active"
-                  checked={locForm.is_active}
-                  onChange={(e) => setLocForm({ ...locForm, is_active: e.target.checked })}
-                  className="rounded text-emerald-600 focus:ring-emerald-500"
-                />
-                <label htmlFor="loc_is_active" className="text-slate-700 dark:text-slate-300 font-medium">
-                  Active (Authorized for biometric attendance)
-                </label>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="btn-secondary text-xs px-3 py-1.5"
-                >
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button type="button" onClick={() => setModalOpen(false)} className="btn-secondary text-xs px-4">
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingLocation}
-                  className="btn-primary text-xs inline-flex items-center gap-1.5 px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500"
+                  className="btn-primary text-xs inline-flex items-center gap-1.5 px-4"
                 >
                   {savingLocation && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  {editingLocation ? "Update Location" : "Save Location"}
+                  Update Location
                 </button>
               </div>
             </form>

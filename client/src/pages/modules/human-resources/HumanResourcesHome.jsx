@@ -75,6 +75,7 @@ import AttendanceDashboard from "./attendance/AttendanceDashboard.jsx";
 const BulkAttendance = React.lazy(() => import("./attendance/BulkAttendance.jsx"));
 const TimesheetView = React.lazy(() => import("./attendance/TimesheetView.jsx"));
 const BiometricClockPage = React.lazy(() => import("./attendance/BiometricClockPage.jsx"));
+const BiometricEnrollmentPage = React.lazy(() => import("./attendance/BiometricEnrollmentPage.jsx"));
 const BiometricDevicesPage = React.lazy(() => import("./attendance/BiometricDevicesPage.jsx"));
 const BiometricSettingsPage = React.lazy(() => import("./attendance/BiometricSettingsPage.jsx"));
 const BiometricAnalyticsPage = React.lazy(() => import("./attendance/BiometricAnalyticsPage.jsx"));
@@ -126,143 +127,6 @@ export const humanResourcesSections = [
         ],
         description: "Record employee promotions and salary changes",
         icon: "⬆",
-      },
-    ],
-  },
-  {
-    title: "Reports",
-    icon: "📊",
-    features: [
-      {
-        name: "Organogram Report",
-        path: "/human-resources/organogram",
-        actions: [
-          {
-            label: "View",
-            path: "/human-resources/organogram",
-            type: "outline",
-          },
-        ],
-        description:
-          "Interactive visual chart of company positions and reporting structure",
-        icon: "📊",
-      },
-      {
-        name: "Employee Information",
-        path: "/human-resources/reports/employees",
-        actions: [
-          {
-            label: "View",
-            path: "/human-resources/reports/employees",
-            type: "outline",
-          },
-        ],
-        description: "View comprehensive employee information reports",
-        icon: "👥",
-      },
-      {
-        name: "SSF (SSNIT) Contributions",
-        path: "/human-resources/reports/ssf",
-        actions: [
-          {
-            label: "View",
-            path: "/human-resources/reports/ssf",
-            type: "outline",
-          },
-        ],
-        description: "View SSF and SSNIT contribution breakdown reports",
-        icon: "🛡️",
-      },
-      {
-        name: "Income Tax (PAYE)",
-        path: "/human-resources/reports/paye",
-        actions: [
-          {
-            label: "View",
-            path: "/human-resources/reports/paye",
-            type: "outline",
-          },
-        ],
-        description: "View statutory Income Tax and PAYE deduction reports",
-        icon: "🧾",
-      },
-      {
-        name: "Salaries Report",
-        path: "/human-resources/reports/salaries",
-        actions: [
-          {
-            label: "View",
-            path: "/human-resources/reports/salaries",
-            type: "outline",
-          },
-        ],
-        description: "View processed base salary, allowances, deductions and net salary reports",
-        icon: "💰",
-      },
-      {
-        name: "Monthly Payroll Report",
-        path: "/human-resources/reports/monthly-payroll",
-        actions: [
-          {
-            label: "View",
-            path: "/human-resources/reports/monthly-payroll",
-            type: "outline",
-          },
-        ],
-        description: "Full report of processed salaries per month with detailed employee or consolidated views",
-        icon: "📑",
-      },
-      {
-        name: "Employee Loans",
-        path: "/human-resources/reports/loans",
-        actions: [
-          {
-            label: "View",
-            path: "/human-resources/reports/loans",
-            type: "outline",
-          },
-        ],
-        description: "View employee loan statements and repayment reports",
-        icon: "💳",
-      },
-      {
-        name: "Employee Allowances Report",
-        path: "/human-resources/reports/allowances",
-        actions: [
-          {
-            label: "View",
-            path: "/human-resources/reports/allowances",
-            type: "outline",
-          },
-        ],
-        description: "View recurring and statutory employee allowance reports and distribution",
-        icon: "🎁",
-      },
-      {
-        name: "Visitors Log Report",
-        path: "/human-resources/reports/visitors-log",
-        actions: [
-          {
-            label: "View",
-            path: "/human-resources/reports/visitors-log",
-            type: "outline",
-          },
-        ],
-        description: "View, filter, and export visitor check-in and check-out logs",
-        icon: "🪪",
-      },
-      {
-        name: "HR Reports Dashboard",
-        path: "/human-resources/reports",
-        actions: [
-          {
-            label: "View",
-            path: "/human-resources/reports",
-            type: "outline",
-          },
-        ],
-        description: "Comprehensive HR metrics, reports and analytics dashboard",
-        icon: "📊",
       },
     ],
   },
@@ -877,6 +741,143 @@ export const humanResourcesSections = [
       },
     ],
   },
+  {
+    title: "Reports",
+    icon: "📊",
+    features: [
+      {
+        name: "Organogram Report",
+        path: "/human-resources/organogram",
+        actions: [
+          {
+            label: "View",
+            path: "/human-resources/organogram",
+            type: "outline",
+          },
+        ],
+        description:
+          "Interactive visual chart of company positions and reporting structure",
+        icon: "📊",
+      },
+      {
+        name: "Employee Information",
+        path: "/human-resources/reports/employees",
+        actions: [
+          {
+            label: "View",
+            path: "/human-resources/reports/employees",
+            type: "outline",
+          },
+        ],
+        description: "View comprehensive employee information reports",
+        icon: "👥",
+      },
+      {
+        name: "SSF (SSNIT) Contributions",
+        path: "/human-resources/reports/ssf",
+        actions: [
+          {
+            label: "View",
+            path: "/human-resources/reports/ssf",
+            type: "outline",
+          },
+        ],
+        description: "View SSF and SSNIT contribution breakdown reports",
+        icon: "🛡️",
+      },
+      {
+        name: "Income Tax (PAYE)",
+        path: "/human-resources/reports/paye",
+        actions: [
+          {
+            label: "View",
+            path: "/human-resources/reports/paye",
+            type: "outline",
+          },
+        ],
+        description: "View statutory Income Tax and PAYE deduction reports",
+        icon: "🧾",
+      },
+      {
+        name: "Salaries Report",
+        path: "/human-resources/reports/salaries",
+        actions: [
+          {
+            label: "View",
+            path: "/human-resources/reports/salaries",
+            type: "outline",
+          },
+        ],
+        description: "View processed base salary, allowances, deductions and net salary reports",
+        icon: "💰",
+      },
+      {
+        name: "Monthly Payroll Report",
+        path: "/human-resources/reports/monthly-payroll",
+        actions: [
+          {
+            label: "View",
+            path: "/human-resources/reports/monthly-payroll",
+            type: "outline",
+          },
+        ],
+        description: "Full report of processed salaries per month with detailed employee or consolidated views",
+        icon: "📑",
+      },
+      {
+        name: "Employee Loans",
+        path: "/human-resources/reports/loans",
+        actions: [
+          {
+            label: "View",
+            path: "/human-resources/reports/loans",
+            type: "outline",
+          },
+        ],
+        description: "View employee loan statements and repayment reports",
+        icon: "💳",
+      },
+      {
+        name: "Employee Allowances Report",
+        path: "/human-resources/reports/allowances",
+        actions: [
+          {
+            label: "View",
+            path: "/human-resources/reports/allowances",
+            type: "outline",
+          },
+        ],
+        description: "View recurring and statutory employee allowance reports and distribution",
+        icon: "🎁",
+      },
+      {
+        name: "Visitors Log Report",
+        path: "/human-resources/reports/visitors-log",
+        actions: [
+          {
+            label: "View",
+            path: "/human-resources/reports/visitors-log",
+            type: "outline",
+          },
+        ],
+        description: "View, filter, and export visitor check-in and check-out logs",
+        icon: "🪪",
+      },
+      {
+        name: "HR Reports Dashboard",
+        path: "/human-resources/reports",
+        actions: [
+          {
+            label: "View",
+            path: "/human-resources/reports",
+            type: "outline",
+          },
+        ],
+        description: "Comprehensive HR metrics, reports and analytics dashboard",
+        icon: "📊",
+      },
+    ],
+  },
 ];
 
 function HRDashboard() {
@@ -1133,8 +1134,9 @@ export default function HumanResourcesHome() {
         <Route path="payroll/elements" element={<AllowanceList />} />
         {/* Time & Attendance extra routes */}
         <Route path="biometric-clock" element={<BiometricClockPage />} />
+        <Route path="biometric-enrollment" element={<BiometricEnrollmentPage />} />
         <Route path="biometric-devices" element={<BiometricDevicesPage />} />
-        <Route path="biometric-settings" element={<Navigate to="/administration/settings?tab=biometrics" replace />} />
+        <Route path="biometric-settings" element={<BiometricSettingsPage />} />
         <Route path="biometric-analytics" element={<BiometricAnalyticsPage />} />
         <Route path="attendance" element={<AttendanceDashboard />} />
         <Route path="attendance/new" element={<AttendanceForm />} />

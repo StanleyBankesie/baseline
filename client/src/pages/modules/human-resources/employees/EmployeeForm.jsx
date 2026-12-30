@@ -607,31 +607,13 @@ export default function EmployeeForm() {
     }
   }
 
-  const handleFaceRegistered = async ({ descriptor, photoBase64, success, alreadyEnrolled }) => {
-    if (!success && !photoBase64) return;
-    const descStr = descriptor ? JSON.stringify(descriptor) : null;
+  const handleFaceRegistered = async ({ success, enrolled_at }) => {
+    if (!success) return;
     setForm((prev) => ({
       ...prev,
-      face_descriptor: descStr,
-      face_photo: photoBase64,
-      face_registered_at: new Date().toISOString(),
+      biometric_enrolled: true,
+      face_registered_at: enrolled_at || new Date().toISOString(),
     }));
-
-    if (isEdit && id) {
-      if (!alreadyEnrolled) {
-        try {
-          await api.post(`/hr/employees/${id}/face`, {
-            face_descriptor: descStr,
-            face_photo: photoBase64,
-          });
-          toast.success("Facial credentials registered and saved to employee record");
-        } catch (err) {
-          toast.info("Face credentials captured (will be saved when form is submitted)");
-        }
-      }
-    } else {
-      toast.success("Face credentials captured (will be saved with employee)");
-    }
   };
 
   const handleClearFace = async () => {
@@ -641,10 +623,11 @@ export default function EmployeeForm() {
     setClearingFace(true);
     try {
       if (isEdit && id) {
-        await api.delete(`/hr/biometrics/employees/${id}`);
+        await api.delete(`/hr/biometrics/enrollments/${id || form.id}`);
       }
       setForm((prev) => ({
         ...prev,
+        biometric_enrolled: false,
         face_descriptor: null,
         face_photo: null,
         face_registered_at: null,
@@ -1197,7 +1180,7 @@ export default function EmployeeForm() {
                             Facial Recognition
                           </span>
                         </div>
-                        {form.face_descriptor ? (
+                        {(form.biometric_enrolled || form.face_registered_at) ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
                             <CheckCircle2 className="w-3.5 h-3.5" /> Enrolled
                           </span>
@@ -1208,7 +1191,7 @@ export default function EmployeeForm() {
                         )}
                       </div>
 
-                      {form.face_descriptor ? (
+                      {(form.biometric_enrolled || form.face_registered_at) ? (
                         <div className="flex items-center gap-3.5">
                           <div className="relative shrink-0">
                             <img
@@ -1222,7 +1205,7 @@ export default function EmployeeForm() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
-                              InsightFace 512-D Biometric Active
+                              Encrypted Biometric Template Active (AES-256-GCM)
                             </span>
                             <span className="text-[11px] text-slate-400 block mt-0.5">
                               {form.face_registered_at
@@ -1239,7 +1222,7 @@ export default function EmployeeForm() {
                     </div>
 
                     <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-200 dark:border-slate-700/60 mt-4">
-                      {form.face_descriptor ? (
+                      {(form.biometric_enrolled || form.face_registered_at) ? (
                         <>
                           <button
                             type="button"
@@ -1380,7 +1363,8 @@ export default function EmployeeForm() {
           onClose={() => setShowFaceModal(false)}
           onCapture={handleFaceRegistered}
           mode="register"
-          employeeId={id}
+          employeeId={id || form.id}
+          replaceExisting={Boolean(form.biometric_enrolled || form.face_registered_at)}
           employeeName={`${form.first_name || ""} ${form.last_name || ""}`.trim() || "Employee"}
         />
       )}

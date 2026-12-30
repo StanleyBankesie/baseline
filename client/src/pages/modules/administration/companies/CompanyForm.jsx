@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
-import { ArrowLeft, Building2, Check, ChevronRight, Globe, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, Building2, Check, ChevronRight, Globe, Image as ImageIcon, MapPin, LocateFixed } from "lucide-react";
 import { api } from "api/client";
 import { useGhanaCities } from "../../../../hooks/useGhanaCities";
 import { useAuth } from "@/auth/AuthContext.jsx";
@@ -45,6 +45,8 @@ export default function CompanyForm() {
     fiscal_year_start_month: 1,
     timezone: "",
     currency_id: "",
+    latitude: "",
+    longitude: "",
   });
   const [currencies, setCurrencies] = useState([]);
   const [logoFile, setLogoFile] = useState(null);
@@ -52,6 +54,7 @@ export default function CompanyForm() {
   const [logoUploading, setLogoUploading] = useState(false);
   const [logoError, setLogoError] = useState("");
   const [countries, setCountries] = useState([]);
+  const [capturingGps, setCapturingGps] = useState(false);
 
   const GHANA_REGIONS = [
     "Greater Accra", "Ashanti", "Central", "Eastern", "Western", 
@@ -119,6 +122,8 @@ export default function CompanyForm() {
           fiscal_year_start_month: it.fiscal_year_start_month || 1,
           timezone: it.timezone || "",
           currency_id: it.currency_id || "",
+          latitude: it.latitude !== null && it.latitude !== undefined ? String(it.latitude) : "",
+          longitude: it.longitude !== null && it.longitude !== undefined ? String(it.longitude) : "",
         });
         try {
           const timestamp = new Date().getTime();
@@ -248,6 +253,27 @@ export default function CompanyForm() {
     setForm((p) => ({ ...p, [name]: value }));
   }
 
+  function captureCompanyGps() {
+    if (!navigator.geolocation) {
+      setError("Geolocation is not supported by your browser.");
+      return;
+    }
+    setCapturingGps(true);
+    setError("");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        update("latitude", pos.coords.latitude.toFixed(6));
+        update("longitude", pos.coords.longitude.toFixed(6));
+        setCapturingGps(false);
+      },
+      (err) => {
+        setError("Could not capture GPS location: " + (err.message || "Permission denied"));
+        setCapturingGps(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  }
+
   async function submit(e) {
     e.preventDefault();
     setLoading(true);
@@ -277,6 +303,14 @@ export default function CompanyForm() {
           form.currency_id !== "" && form.currency_id !== null
             ? Number(form.currency_id)
             : undefined,
+        latitude:
+          form.latitude !== "" && form.latitude !== null
+            ? Number(form.latitude)
+            : null,
+        longitude:
+          form.longitude !== "" && form.longitude !== null
+            ? Number(form.longitude)
+            : null,
       };
       let companyId = id;
       if (isEdit) {
@@ -519,6 +553,44 @@ export default function CompanyForm() {
                 value={form.website}
                 onChange={(e) => update("website", e.target.value)}
               />
+            </div>
+          </div>
+        </div>
+
+        {/* Section 1B: Company GPS Location (Biometric Attendance Verification) */}
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                <MapPin className="w-3.5 h-3.5" />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Company GPS Location (Work Perimeter)</h2>
+                <p className="text-[11px] text-slate-500">Used to automatically verify whether employees clock in at work or outside company premises.</p>
+              </div>
+            </div>
+            <button type="button" onClick={captureCompanyGps} disabled={capturingGps} className="btn-secondary h-9 px-3 text-xs font-semibold inline-flex items-center gap-1.5">
+              <LocateFixed className="w-3.5 h-3.5 text-emerald-600" />
+              <span>{capturingGps ? "Capturing GPS..." : "Capture Current GPS"}</span>
+            </button>
+          </div>
+          <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div>
+              <label className="label">Company Latitude</label>
+              <input className="input font-mono" type="number" step="any" placeholder="e.g. 5.603717" value={form.latitude} onChange={(e) => update("latitude", e.target.value)} />
+            </div>
+            <div>
+              <label className="label">Company Longitude</label>
+              <input className="input font-mono" type="number" step="any" placeholder="e.g. -0.186964" value={form.longitude} onChange={(e) => update("longitude", e.target.value)} />
+            </div>
+            <div>
+              {form.latitude && form.longitude ? (
+                <a href={`https://www.google.com/maps?q=${form.latitude},${form.longitude}`} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-sky-600 hover:underline inline-flex items-center gap-1 py-2">
+                  <MapPin className="w-3.5 h-3.5" /> View Coordinates on Map
+                </a>
+              ) : (
+                <span className="text-xs text-slate-400 block py-2">Enter coordinates manually or click Capture Current GPS.</span>
+              )}
             </div>
           </div>
         </div>
