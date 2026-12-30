@@ -344,3 +344,42 @@
   margin-right: 8px;
   cursor: pointer;
 }
+
+/* Dark mode overrides for PostCreator */
+.dark .post-creator-card {
+  background: #0f172a;
+  border-color: #1e293b;
+  color: #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.dark .post-input {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+.dark .post-input::placeholder {
+  color: #94a3b8;
+}
+
+.dark .post-input:focus {
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+}
+
+.dark .user-select-section {
+  border-top-color: #1e293b;
+  color: #e2e8f0;
+}
+
+.dark .user-list {
+  background: #1e293b;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+
+.dark .btn-post {
+  background: #0e3646;
+  color: #f8fafc;
+}
